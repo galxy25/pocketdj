@@ -159,6 +159,15 @@ final class SetlistPlayer {
     @ObservationIgnored private var singleLoading = false
     /// True once the single has sounded (its first audio). A failure before this is "failed before sound".
     @ObservationIgnored private var singleSounded = false
+    /// The first start outcome has been decided for the current token (the load's result or its timeout).
+    @ObservationIgnored private var singleDecided = false
+    @ObservationIgnored private var singleTimer: Task<Void, Never>?
+    /// The listener paused, or the route went away, while the single loaded: it arrives silent, and ▶ starts it.
+    @ObservationIgnored private var singleHoldSilent = false
+    /// The listener paused the single. A stray MusicKit play must not resume it.
+    @ObservationIgnored private(set) var singleUserPaused = false
+    /// The last token whose lane actually started. A superseded start only silences its own lane.
+    @ObservationIgnored private var laneStartedToken = -1
     /// The single's own position, sampled about once a second while it sounds. A restart resumes from it (0:00 only when unknown).
     @ObservationIgnored private var singleLastPositionMs: Int?
     #if DEBUG
@@ -585,7 +594,7 @@ final class SetlistPlayer {
     /// MusicKit started playing while the set's current row is NOT an Apple Music stream, and
     /// the provider silenced it (`AppleMusicPlaybackProvider.checkForStrayPlay`).
     func reclaimFromStrayMusicKit() {
-        if isSingleActive { _ = resumeSingle(); return }   // a stray MusicKit play resumes the single, never the set row
+        if isSingleActive { _ = resumeSingle(stray: true); return }   // a stray MusicKit play resumes the single, never the set row
 
         let action = Self.strayReclaimAction(isRunning: isRunning, isHeld: isHeldForResume,
                                              appleMusicActive: coordinator.activeBackend == .appleMusic,
@@ -1113,7 +1122,7 @@ final class SetlistPlayer {
             Task { @MainActor in
                 guard let self else { return }
                 self.observePlayStateForSession()
-                guard self.isRunning, !self.isHeldForResume else { return }
+                guard self.isRunning, !self.isHeldForResume, !self.isSingleActive else { return }
                 self.sessionStore?.updatePosition(ms: self.sessionPositionMs(),
                                                   isPlaying: self.sessionIsPlaying())
             }
@@ -5369,8 +5378,6 @@ final class SetlistPlayer {
     private func observeNowPlaying() {
         // The change callback runs in a Task later. A single that starts or clears in between changes the token, so the
         // queued adopt is then the single's own song, not a jump (see adoptQueuedAfterChange).
-        let stamp = singleToken.current
-        let wasSingle = isSingleActive
         withObservationTracking {
             _ = rips.nowPlaying?.songId
             // An Apple Music row ▶ never touches `rips.nowPlaying` — its identity lands on
@@ -5379,6 +5386,9 @@ final class SetlistPlayer {
             _ = coordinator.appleMusic.nowPlaying?.songId
             _ = coordinator.activeBackend
         } onChange: { [weak self] in
+            // The stamp is taken when the adopt is queued (here), so a single that started earlier is not a stale stamp.
+            let stamp = self?.singleToken.current ?? -1
+            let wasSingle = self?.isSingleActive ?? false
             Task { @MainActor in self?.adoptQueuedAfterChange(stamp: stamp, wasSingle: wasSingle) }
         }
     }
@@ -5556,6 +5566,10 @@ final class SetlistPlayer {
         singleLastPositionMs = nil
         singleLoading = false
         singleSounded = false
+        singleDecided = false
+        singleTimer?.cancel(); singleTimer = nil
+        singleHoldSilent = false
+        singleUserPaused = false
         interruptingSingle = nil
         singleCapture = nil
         return captured
@@ -5606,6 +5620,10 @@ final class SetlistPlayer {
         interruptingSingle = it
         singleSounded = false
         singleLastPositionMs = nil
+        singleHoldSilent = false
+        singleUserPaused = false
+        waitingForLive = false
+        djSkipPending = nil
         singleToken.advance()
         let token = singleToken.current
         coordinator.ripProvider.onPlayFailed = { [weak self] id in self?.singleRipFailed(songId: id, token: token) }
@@ -5619,60 +5637,94 @@ final class SetlistPlayer {
         }
     }
 
-    /// The load and its start window: the first to finish wins. A load that does not win in time is failed before sound.
+    /// The load and its start window. The first outcome to settle wins; a late one is discarded by its token. The timer
+    /// is unstructured on purpose, so a load that ignores cancellation cannot hold up the timeout.
     private func loadSingle(_ it: Item, startMs: Int?, token: Int) async {
+        singleDecided = false
+        singleTimer?.cancel()
         let timeout = singleStartTimeout
-        let result: SingleLoadResult = await withTaskGroup(of: SingleLoadResult.self) { group in
-            group.addTask { @MainActor [weak self] in
-                guard let self else { return .cancelled }
-                return await self.attemptSingleLoad(it, startMs: startMs, token: token)
-            }
-            group.addTask {
-                do { try await Task.sleep(nanoseconds: timeout); return .timedOut } catch { return .cancelled }
-            }
-            let first = await group.next() ?? .cancelled
-            group.cancelAll()
-            return first
+        singleTimer = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: timeout)
+            guard !Task.isCancelled else { return }
+            self?.settleSingle(.timedOut, token: token)
         }
-        guard singleToken.accepts(token) else { return }   // a newer single or a clear owns the state now
+        let result = await attemptSingleLoad(it, startMs: startMs, token: token)
+        settleSingle(result, token: token)
+    }
+
+    /// The single's one start outcome. Only the current token may settle, and only once.
+    private func settleSingle(_ result: SingleLoadResult, token: Int) {
+        guard singleToken.accepts(token), !singleDecided, interruptingSingle != nil else { return }
+        singleDecided = true
         singleLoading = false
+        singleTimer?.cancel(); singleTimer = nil
         switch result {
-        case .loaded, .cancelled: return
+        case .loaded:
+            // It arrived while the listener held it or the route was gone: the lane goes silent; ▶ starts it.
+            if singleHoldSilent { singleHoldSilent = false; logLane("hold:silent"); holdSingleLaneSilent() }
         case .failed, .timedOut: singleFailedBeforeSound(token: token)
+        case .cancelled: break
         }
     }
 
-    /// One load attempt. A burned file on this device plays locally, as the set's own burned rows do. Anything else
-    /// plays through the cloud chain (Apple Music, rip, YouTube); the Apple Music card is handed over after it wins.
+    private func holdSingleLaneSilent() {
+        player.pause()
+        if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.pausePlayback() }
+        if coordinator.activeBackend == .youtube, coordinator.youtube?.isPlaying == true { coordinator.youtube?.togglePlayPause() }
+    }
+
+    /// Waits until this single's lane has arrived: sounding, or held silent (a held single does not wait for sound).
+    private func waitForSingleArrival(token: Int) async -> Bool {
+        while singleToken.accepts(token) {
+            if singleSounded || singleHoldSilent || isAudiblyPlaying { return true }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+        return false
+    }
+
+    /// A superseded start whose lane already went out is silenced, unless a newer single has started its own lane.
+    private func silenceLateLane(token: Int) {
+        guard laneStartedToken < token else { return }
+        logLane("stop:late")
+        silenceAllLanes()
+    }
+
+    /// One load attempt. Every step checks the token before it starts anything, so a superseded attempt never plays.
     private func attemptSingleLoad(_ it: Item, startMs: Int?, token: Int) async -> SingleLoadResult {
         #if DEBUG
         lastSingleLoadStartMsForTests = startMs
         #endif
         logLane("start:single")
+        guard singleToken.accepts(token) else { return .cancelled }
         if let res = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision) {
-            guard singleToken.accepts(token) else { return .cancelled }
+            guard singleToken.accepts(token) else { res.release?(); return .cancelled }
             let start = burns.startMs(forSong: res.id)
             playLocalFile(res.url, songId: it.id, title: it.title, artist: it.artist,
                           startMs: start, rips: rips, player: player,
                           endBoundaryMs: sharedFileEndBoundaryMs(it, startMs: start),
                           atMs: startMs, release: res.release,
                           leadIn: startMs == nil && albumLeadIn(it, startMs: start))
-            return .loaded
+            laneStartedToken = token
+            return await waitForSingleArrival(token: token) ? .loaded : .cancelled
         }
         #if DEBUG
         if let stub = singleCloudLoadStubForTests {
             let won = await stub(it)
-            guard singleToken.accepts(token) else { return .cancelled }
+            guard singleToken.accepts(token) else { silenceLateLane(token: token); return .cancelled }
+            laneStartedToken = token
             return won ? .loaded : .failed
         }
         #endif
+        guard singleToken.accepts(token) else { return .cancelled }
         coordinator.ripProvider.singleWaitSongId = it.id
         await coordinator.play(id: it.id, title: it.title, artist: it.artist, atMs: startMs, variant: it.variant)
         coordinator.ripProvider.singleWaitSongId = nil
-        guard singleToken.accepts(token) else { return .cancelled }
-        guard coordinator.activeBackend != nil else { return .failed }
+        guard singleToken.accepts(token) else { silenceLateLane(token: token); return .cancelled }
+        // The error is this play's own (lastErrorMessage is cleared by the play); a row's leftover backend is not a result.
+        guard coordinator.activeBackend != nil, coordinator.lastErrorMessage == nil else { return .failed }
+        laneStartedToken = token
         if coordinator.activeBackend == .appleMusic { handOffCardToAppleMusic(for: it) }
-        return .loaded
+        return await waitForSingleArrival(token: token) ? .loaded : .cancelled
     }
 
     /// The rip's real result: a resolve for the single's own song threw. The single fails at once unless a fallback lane
@@ -5704,8 +5756,12 @@ final class SetlistPlayer {
     /// is still loading or already sounding is left alone. A paused single resumes on its own lane; a single with
     /// nothing loaded starts its load again.
     @discardableResult
-    private func resumeSingle() -> Bool {
+    private func resumeSingle(stray: Bool = false) -> Bool {
         guard let it = interruptingSingle, !singleLoading, !isAudiblyPlaying else { return false }
+        // A stray MusicKit play never resumes a single the listener paused; an explicit ▶ does.
+        if stray, singleUserPaused { return false }
+        singleUserPaused = false
+        singleHoldSilent = false
         if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.resume(); return true }
         if coordinator.activeBackend == .youtube {
             if coordinator.youtube?.isPlaying == false { coordinator.youtube?.togglePlayPause() }
@@ -5856,6 +5912,8 @@ final class SetlistPlayer {
 
     /// Test seam: clear a single as the single's exit does.
     func endSingleForTests() { endSingle() }
+    func holdSingleSilentForTests() { singleHoldSilent = true }
+    func noteSingleListenerPausedForTests() { singleUserPaused = true }
     #endif
 
     /// Natural end-of-track. OWNERSHIP GUARD: ignore a stray end-event from an unrelated /
@@ -7400,6 +7458,7 @@ extension SetlistPlayer {
     /// device is a controller (true = handled), else recorded as listener intent (false).
     func routeListenerPlayPause(_ request: RemoteRedirect = .playPause) -> Bool {
         if redirectedToRemote(request) { return true }
+        noteSingleListenerIntent(request)
         // Blind hold (switch on, list loading or the row ruled out): a ▶ from any surface (lock screen,
         // CarPlay, headphones) re-enters the start guard. It re-holds if still blind; never sounds blind.
         if blindHeld, isRunning {
@@ -7417,6 +7476,16 @@ extension SetlistPlayer {
         default: noteListenerPlayIntent(!(isRunning && isAudiblyPlaying))
         }
         return false
+    }
+
+    /// The listener's play/pause while a single is set: a pause is remembered (a stray MusicKit play can't resume it),
+    /// and a pause while the single still loads makes it arrive silent.
+    private func noteSingleListenerIntent(_ request: RemoteRedirect) {
+        guard isSingleActive else { return }
+        var wantsPlay = !(isRunning && isAudiblyPlaying)
+        if case .setPlaying(let on) = request { wantsPlay = on }
+        singleUserPaused = !wantsPlay
+        if !wantsPlay, singleLoading { singleHoldSilent = true }
     }
 
     /// A Remote session made this device a CONTROLLER: go silent and STAY silent. A start in
@@ -7442,6 +7511,7 @@ extension SetlistPlayer {
 
     /// Cancel any start in flight and silence every lane (no notice, no cascade flag).
     private func cancelStartAndSilence(reason: String) {
+        if isSingleActive, singleLoading { singleHoldSilent = true }   // a single still loading arrives silent
         playTask?.cancel(); playTask = nil
         startQueued = false
         playGeneration &+= 1                  // a resolve still in flight must not start audio now

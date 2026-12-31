@@ -495,6 +495,77 @@ final class SingleStateTests: XCTestCase {
         }
     }
 
+    func testAHoldDuringTheLoadMakesTheSingleArriveSilent() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.singleCloudLoadStubForTests = { _ in try? await Task.sleep(nanoseconds: 100_000_000); return true }
+        rig.seq.playSingle(item("x"))
+        rig.seq.holdSingleSilentForTests()
+        for _ in 0..<200 where rig.seq.singleLoadingForTests { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertTrue(rig.seq.laneCallLogForTests.contains("hold:silent"), "the single arrived held and went silent")
+        XCTAssertTrue(rig.seq.isSingleActive, "the single stays set; ▶ starts it")
+    }
+
+    func testARouteLossDuringTheLoadMakesTheSingleArriveSilent() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.singleCloudLoadStubForTests = { _ in try? await Task.sleep(nanoseconds: 100_000_000); return true }
+        rig.seq.playSingle(item("x"))
+        rig.seq.holdSilentForRemote()
+        for _ in 0..<200 where rig.seq.singleLoadingForTests { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertTrue(rig.seq.laneCallLogForTests.contains("hold:silent"))
+        XCTAssertTrue(rig.seq.isSingleActive)
+    }
+
+    func testTheSinglesClockNeverSamplesTheRowsPosition() {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.playSingle(item("x"))
+        var sampled: [String] = []
+        rig.seq.onPositionSample = { id, _, _ in sampled.append(id) }
+        rig.seq.positionTickForTesting()
+        XCTAssertTrue(sampled.isEmpty, "while a single is set, no row is credited with its time")
+    }
+
+    func testAStrayMusicKitPlayNeverResumesASingleTheListenerPaused() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.singleCloudLoadStubForTests = { _ in true }
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<200 where rig.seq.singleLoadingForTests { try? await Task.sleep(nanoseconds: 10_000_000) }
+        let before = rig.seq.laneCallLogForTests.filter { $0 == "start:single" }.count
+        rig.seq.noteSingleListenerPausedForTests()
+        rig.seq.reclaimFromStrayMusicKit()
+        let after = rig.seq.laneCallLogForTests.filter { $0 == "start:single" }.count
+        XCTAssertEqual(after, before, "a stray play did not restart the paused single")
+        XCTAssertTrue(rig.seq.isSingleActive)
+    }
+
+    func testAStartThatIgnoresCancellationStillTimesOut() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.singleStartTimeoutOverrideForTests = 50_000_000
+        // A load that does not honour cancellation (a plain timer, not Task.sleep).
+        rig.seq.singleCloudLoadStubForTests = { _ in
+            await withCheckedContinuation { c in DispatchQueue.global().asyncAfter(deadline: .now() + 30) { c.resume(returning: true) } }
+        }
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<100 where rig.seq.isSingleActive { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertFalse(rig.seq.isSingleActive, "the window ends the single even while its load is still running")
+        XCTAssertEqual(rig.seq.index, 0, "the captured row comes back")
+    }
+
+    func testASupersededStartNeverRunsItsLoad() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        var started: [String] = []
+        rig.seq.singleCloudLoadStubForTests = { it in started.append(it.id); return true }
+        rig.seq.playSingle(item("a"))
+        rig.seq.playSingle(item("b"))
+        for _ in 0..<200 where rig.seq.singleLoadingForTests { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(started, ["b"], "the first single's load was superseded before it could start")
+    }
+
     func testTheTrimStaysAtZeroDuringASingle() {
         // The gain decision, headless: a single is never leveled, DJ on or off. The set's row
         // is leveled again only once the single has ended.
