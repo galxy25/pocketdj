@@ -286,7 +286,7 @@ extension CollectionsStore {
     }
 
     /// The short undo handle the CLI prints: the first 12 hex characters of SHA-256 over the conflict key (48 bits).
-    static func undoHandle(for key: String) -> String {
+    nonisolated static func undoHandle(for key: String) -> String {
         SHA256.hash(data: Data(key.utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
     }
 

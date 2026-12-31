@@ -81,6 +81,9 @@ final class CollectionsStore {
     /// even when their tasks are scheduled out of order.
     /// Bumped by every document save (see `save()`); read by the sync merge to detect edits made during a merge.
     @ObservationIgnored private(set) var saveVersion = 0
+    /// The `saveVersion` of the newest EDIT. Playing is not an edit (Levi 2026-12-31): a play saves the file but keeps its
+    /// modified time, which is what sync compares, so a play is never uploaded over another device's newer edit.
+    @ObservationIgnored private var lastEditVersion = 0
     /// Bumped by every erase (clear). A merge pass that started before it writes nothing after it (MergeSeam.eraseCount).
     @ObservationIgnored private(set) var eraseCount = 0
     /// Last-known "N songs · runtime" per collection, so the list never regresses to "0 songs"
@@ -2778,7 +2781,7 @@ final class CollectionsStore {
         } else {
             setlists.append(set)
         }
-        save()
+        savePlayback()
         MainThreadStallWatchdog.shared.marker("playNow-done \(tracks.count)")
         return set
     }
@@ -2825,7 +2828,7 @@ final class CollectionsStore {
                           name: name ?? "Now Playing", seed: "now-playing",
                           generatedAt: now, totalMs: totalMs, tracks: tracks)
         setlists.append(set)
-        save()
+        savePlayback()
         return set
     }
 
@@ -3565,12 +3568,12 @@ final class CollectionsStore {
     /// Stamp a playlist's `lastPlayedAt` = now, WITHOUT touching `updatedAt`.
     func markPlayed(playlistId id: String) {
         guard let i = playlists.firstIndex(where: { $0.id == id }) else { return }
-        playlists[i].lastPlayedAt = now; save()
+        playlists[i].lastPlayedAt = now; savePlayback()
     }
     /// Stamp a pocket's `lastPlayedAt` = now, WITHOUT touching `updatedAt`.
     func markPlayed(pocketId id: String) {
         guard let i = pockets.firstIndex(where: { $0.id == id }) else { return }
-        pockets[i].lastPlayedAt = now; save()
+        pockets[i].lastPlayedAt = now; savePlayback()
     }
     /// Bind a collection to the Apple Music library playlist the sync just pushed it to.
     ///
@@ -4042,7 +4045,13 @@ final class CollectionsStore {
         return try? SyncJSON.parse(data)
     }
 
-    func save() {
+    /// Persist an EDIT: the file gets a new modified time, so sync uploads it.
+    func save() { persist(isEdit: true) }
+
+    /// Persist what a play changed (the last-played stamp, the Now Playing set). The file keeps its modified time.
+    private func savePlayback() { persist(isEdit: false) }
+
+    private func persist(isEdit: Bool) {
         // Every mutator funnels through here, so this is the one honest memo key.
         membershipRevision &+= 1
         // ENCODE + WRITE OFF THE MAIN THREAD. This used to JSONEncode the whole document and
@@ -4063,10 +4072,11 @@ final class CollectionsStore {
                                       memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords,
                                       appliedMembers: syncApplied)
         saveVersion &+= 1
-        let v = saveVersion, url = fileURL, w = writer, merges = writesMergeRecords()
+        if isEdit { lastEditVersion = saveVersion }
+        let v = saveVersion, edit = lastEditVersion, url = fileURL, w = writer, merges = writesMergeRecords()
         let enroller = timbreEnrollment
         Task.detached(priority: .userInitiated) {
-            await w.write(doc, version: v, to: url, mergeRecords: merges)
+            await w.write(doc, version: v, editVersion: edit, to: url, mergeRecords: merges)
             // CLOUD TIMBRE ENROLLMENT — deliberately inside the DETACHED task, after the write.
             // The membership union walks every playlist's node tree, and a source playlist can
             // hold 26,821 tracks; doing that on the main actor for every mutation is exactly the
@@ -4166,7 +4176,7 @@ final class CollectionsStore {
         syncMemberRecords = doc.memberRecords ?? [:]
         syncConflicts = doc.conflicts ?? []
         membershipRevision &+= 1
-        let wrote = flushDocumentNow()
+        let wrote = flushDocumentNow(isEdit: true)
         onChange?()
         return wrote
     }
@@ -4181,8 +4191,11 @@ final class CollectionsStore {
     /// write below then supersedes it on disk), and every straggler that arrives later is
     /// version-dropped. Writing first and marking after left a window where an older queued
     /// save landed on top of the flushed file — the reload tests caught exactly that.
+    ///
+    /// A flush with no edit waiting keeps the file's modified time (see `savePlayback`). `isEdit`: the flush itself carries
+    /// changed content (an applied cloud copy).
     @discardableResult
-    func flushDocumentNow() -> Bool {
+    func flushDocumentNow(isEdit: Bool = false) -> Bool {
         let doc = CollectionsDocument(schemaVersion: collectionsSchemaVersion, pockets: pockets,
                                       playlists: playlists, setlists: setlists,
                                       folders: folders, lastAddTarget: lastAddTarget,
@@ -4192,7 +4205,8 @@ final class CollectionsStore {
                                       memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords,
                                       appliedMembers: syncApplied)
         saveVersion &+= 1
-        let v = saveVersion, url = fileURL, w = writer
+        if isEdit { lastEditVersion = saveVersion }
+        let v = saveVersion, edit = lastEditVersion, url = fileURL, w = writer
         let barrier = DispatchSemaphore(value: 0)
         Task.detached(priority: .userInitiated) {
             await w.invalidate(through: v)
@@ -4202,7 +4216,7 @@ final class CollectionsStore {
         // thread, so this cannot deadlock; the timeout is a belt against a wedged executor).
         _ = barrier.wait(timeout: .now() + 5)
         guard let data = try? CollectionsCodec.encode(doc, mergeRecords: writesMergeRecords()) else { return false }
-        do { try data.write(to: url, options: .atomic); return true } catch { return false }
+        return w.stamp.write(data, to: url, editVersion: edit)
     }
 
     /// Re-decode the on-disk document after CloudSyncService pulled a newer cloud copy
@@ -4211,8 +4225,19 @@ final class CollectionsStore {
     func reloadFromDisk() {
         guard let data = try? Data(contentsOf: fileURL),
               let doc = try? CollectionsCodec.decode(data) else { return }
+        // A play no longer makes this device's file the newest, so a pull can land while a set plays. This device keeps its own
+        // Now Playing set and its newer last-played stamps, in memory; the next save writes them.
+        let localNowPlaying = setlists.filter { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
+        let playedPockets = Dictionary(pockets.map { ($0.id, $0.lastPlayedAt) }, uniquingKeysWith: { a, _ in a })
+        let playedPlaylists = Dictionary(playlists.map { ($0.id, $0.lastPlayedAt) }, uniquingKeysWith: { a, _ in a })
         pockets = doc.pockets
         playlists = doc.playlists
+        for i in pockets.indices {
+            if let mine = playedPockets[pockets[i].id] ?? nil, mine > (pockets[i].lastPlayedAt ?? 0) { pockets[i].lastPlayedAt = mine }
+        }
+        for i in playlists.indices {
+            if let mine = playedPlaylists[playlists[i].id] ?? nil, mine > (playlists[i].lastPlayedAt ?? 0) { playlists[i].lastPlayedAt = mine }
+        }
         setlists = doc.setlists
         noteBlackFlags()
         folders = doc.folders
@@ -4223,11 +4248,14 @@ final class CollectionsStore {
         syncConflicts = doc.conflicts ?? []
         syncApplied = CollectionsStore.appliedSetOnLoad(doc)
         setlists.removeAll { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
+        setlists += localNowPlaying
         membershipRevision &+= 1
         // The file now holds cloud-pulled content newer than anything the async writer may still
         // have queued — invalidate those stragglers so a pre-pull save can't overwrite the pull.
         saveVersion &+= 1
+        // Any edit still queued is superseded by the pull, so nothing is waiting to mark this file as edited.
         let v = saveVersion, w = writer
+        w.stamp.supersede(lastEditVersion)
         Task.detached { await w.invalidate(through: v) }
         onChange?()
     }
@@ -4267,6 +4295,38 @@ final class CollectionsStore {
 // MARK: - Background document writer (encode + write off the main actor)
 // ============================================================================
 
+/// Writes the document and decides its modified time, the value sync compares between devices. A write that carries an edit
+/// not on disk yet gets the current time; any other write (a play, a flush with nothing new) keeps the file's own time.
+/// The version comparison covers a play saved right after an edit: if the edit's own write was dropped as older, the
+/// play's write carries the edit and is stamped as one.
+final class DocumentEditStamp: @unchecked Sendable {
+    private let lock = NSLock()
+    private var editOnDisk = 0
+
+    /// Edits up to `version` no longer wait for a stamp (a pulled copy replaced them).
+    func supersede(_ version: Int) { lock.withLock { editOnDisk = max(editOnDisk, version) } }
+
+    func write(_ data: Data, to url: URL, editVersion: Int) -> Bool {
+        lock.withLock {
+            var old = stat()
+            if editVersion <= editOnDisk, stat(url.path, &old) == 0 {
+                // Stamp a temporary copy, then rename it, so sync never sees the new bytes with a new time.
+                let tmp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString)")
+                do {
+                    try data.write(to: tmp)
+                    var times = [old.st_atimespec, old.st_mtimespec]
+                    if utimensat(AT_FDCWD, tmp.path, &times, 0) == 0, rename(tmp.path, url.path) == 0 { return true }
+                } catch {}
+                try? FileManager.default.removeItem(at: tmp)
+                return false
+            }
+            guard (try? data.write(to: url, options: .atomic)) != nil else { return false }
+            editOnDisk = max(editOnDisk, editVersion)
+            return true
+        }
+    }
+}
+
 /// Serialized, VERSION-ORDERED writer for the collections document. Both the JSON encode and
 /// the disk write happen inside the actor — off the main actor — because the encode is the
 /// expensive half: a document holding a large Now Playing setlist encodes megabytes of track
@@ -4279,12 +4339,13 @@ final class CollectionsStore {
 /// made the on-disk content newer than every queued write.
 actor CollectionsDocumentWriter {
     private var latest = 0
+    nonisolated let stamp = DocumentEditStamp()
 
-    func write(_ doc: CollectionsDocument, version: Int, to url: URL, mergeRecords: Bool) {
+    func write(_ doc: CollectionsDocument, version: Int, editVersion: Int, to url: URL, mergeRecords: Bool) {
         guard version > latest else { return }
         latest = version
         guard let data = try? CollectionsCodec.encode(doc, mergeRecords: mergeRecords) else { return }
-        try? data.write(to: url, options: .atomic)
+        _ = stamp.write(data, to: url, editVersion: editVersion)
     }
 
     func delete(version: Int, at url: URL) {
