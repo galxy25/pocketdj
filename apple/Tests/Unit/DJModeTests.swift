@@ -1009,6 +1009,26 @@ final class DJModeTests: XCTestCase {
         r.seq.setDJMode(false)
         XCTAssertEqual(r.dsp.djDisplay.leveling.current.status, .inactive, "DJ off ⇒ no readout")
     }
+
+    /// A burn in a picked folder can't be read until its folder is opened: leveling opens it, and
+    /// if it still can't, a leveled song keeps its gain (it used to jump back to full volume).
+    func testLevelingSurvivesAnUnreadableBurnFolder() async throws {
+        let r = try rig(["u1", "u2"])
+        var closed = true
+        r.seq.readLoudnessKey = { id, url, start, length in
+            defer { closed.toggle() }                         // unreadable, then readable once opened
+            return closed ? nil : LoudnessCache.key(songId: id, url: url, startMs: start, lengthMs: length)
+        }
+        try await startDJ(r, ["u1", "u2"])
+        await waitUntil("leveled through the opened folder", timeout: 15) {
+            abs(r.dsp.levelTargetDb) > 0.05 && !r.dsp.levelRampInFlight && r.dsp.djDisplay.leveling.current.status == .measured
+        }
+        let gain = r.dsp.levelTargetDb
+        r.seq.readLoudnessKey = { _, _, _, _ in nil }         // now it can't be read at all
+        r.seq.relevelForTesting()
+        XCTAssertEqual(r.dsp.levelTargetDb, gain, accuracy: 0.01, "the gain stays")
+        XCTAssertFalse(r.dsp.levelRampInFlight, "and nothing ramps")
+    }
 }
 
 /// A mutable flag the `mixSessionActive` seam reads (observable, like `MixEngine.isRunning`).
