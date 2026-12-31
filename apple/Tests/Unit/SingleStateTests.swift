@@ -672,6 +672,42 @@ final class SingleStateTests: XCTestCase {
         XCTAssertFalse(later.contains("start:single"), "a late load did not start a new single")
     }
 
+    func testAPausedLoadThatFailsReturnsTheRowHeld() async {
+        // G: the listener pauses while the single loads, the load fails, and the captured row comes back HELD, not playing.
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2"), item("s3")], index: 1)
+        let gate = LateLoadGate()
+        rig.seq.singleCloudLoadStubForTests = { _ in await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in gate.continuation = c } }
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<100 where gate.continuation == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        _ = rig.seq.routeListenerPlayPause(.setPlaying(false))
+        XCTAssertTrue(rig.seq.singleUserPaused, "precondition: the listener paused during the load")
+        gate.continuation?.resume(returning: false)   // the load fails
+        for _ in 0..<100 where rig.seq.isSingleActive { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertFalse(rig.seq.isSingleActive, "the failed single ended")
+        XCTAssertEqual(rig.seq.index, 1, "the captured row comes back")
+        XCTAssertTrue(rig.seq.isHeldForResume, "the paused row comes back HELD, not playing")
+    }
+
+    func testALateLoadAfterNextNeverSilencesTheSet() async {
+        // Next ends the single while its load is still open; the late load then returns. It must stop nothing.
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2"), item("s3")], index: 1)
+        let gate = LateLoadGate()
+        rig.seq.singleCloudLoadStubForTests = { _ in await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in gate.continuation = c } }
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<100 where gate.continuation == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        rig.seq.skipNextForTests()
+        XCTAssertFalse(rig.seq.isSingleActive, "Next ended the single")
+        try? await Task.sleep(nanoseconds: 100_000_000)   // let the set's own row start settle first
+        let logBefore = rig.seq.laneCallLogForTests.count
+        gate.continuation?.resume(returning: true)
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        let later = Array(rig.seq.laneCallLogForTests.dropFirst(logBefore))
+        XCTAssertFalse(later.contains { $0.hasPrefix("stop:") }, "the late load after Next silenced nothing: \(later)")
+        XCTAssertFalse(later.contains("start:single"), "the late load did not start the single again")
+    }
+
     func testTheTrimStaysAtZeroDuringASingle() {
         // The gain decision, headless: a single is never leveled, DJ on or off. The set's row
         // is leveled again only once the single has ended.
