@@ -272,11 +272,12 @@ enum CollectionsSyncMerge {
             if !mergedTombs.isEmpty { tombs[kind] = mergedTombs } else { tombs[kind] = nil }
         }
 
-        // A playlist whose folder no longer exists goes to the top level. Otherwise a folder deleted on one
-        // device would hide its playlists on every device.
+        // A playlist or pocket whose folder no longer exists goes to the top level. Otherwise a folder deleted on
+        // one device would hide its contents on every device. (Folders carry no parent link, so nothing else to clear.)
         let liveFolders = Set((out["folders"]?.arrayValue ?? []).compactMap { $0.objectValue?["id"]?.stringValue })
-        if let playlists = out["playlists"]?.arrayValue {
-            out["playlists"] = .array(playlists.map { item in
+        for kind in ["playlists", "pockets"] {
+            guard let items = out[kind]?.arrayValue else { continue }
+            out[kind] = .array(items.map { item in
                 guard var o = item.objectValue, let folder = o["folderId"]?.stringValue,
                       !liveFolders.contains(folder) else { return item }
                 o["folderId"] = nil

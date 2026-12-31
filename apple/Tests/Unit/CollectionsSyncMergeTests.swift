@@ -346,6 +346,14 @@ final class CollectionsSyncMergeTests: XCTestCase {
         XCTAssertEqual(out.newConflicts, 1)
     }
 
+    func testPocketInADeletedFolderGoesToTheTopLevel() {
+        // A folder deleted elsewhere must not hide a pocket: its folderId is cleared, as for playlists.
+        let p = SyncJSON.object(["id": .string("P"), "name": .string("A"), "updatedAt": .number(100),
+                                 "createdAt": .number(10), "folderId": .string("F")])
+        let out = M.merge(base: nil, local: doc(pockets: [p]), cloud: doc(pockets: [p]), context: ctx("A", "B"))
+        XCTAssertNil(out.document.objectValue?["pockets"]?.arrayValue?.first?.objectValue?["folderId"])
+    }
+
     // MARK: - Randomized devices (new and old builds, edits, plays, deletes, restores, offline gaps)
 
     private struct SimRng {
