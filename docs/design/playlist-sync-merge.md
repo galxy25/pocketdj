@@ -159,7 +159,7 @@ which covers the common case.
   applied-set format (`appliedSetFormatVersion`, beside the schema version). On load it is trusted when the format and the
   schema are this build's and the build is the same or older (an older build's set lists only nodes that build could read);
   otherwise this build rebuilds it from the content, so no removal is derived from another set. The format changes when the
-  member keys change (identity, memberScopes, decode strictness); a fixed-document test pins the keys, so a change to them
+  member keys change (identity, memberScopes, how a member is read); a fixed-document test pins the keys, so a change to them
   fails until the format is raised. A missing set, another device's tag or a newer build means no removal is derived. The base copy is used for field
   comparisons only. Never derived from the cloud copy.
   Which removals need it: a member removed by a local edit (a song or a note taken out of a list) writes NO record at save

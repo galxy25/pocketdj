@@ -61,7 +61,7 @@ import Foundation
 let collectionsSchemaVersion = 7
 
 /// The applied set's format (see CollectionsSyncMerge.appliedObject). Bump it when the member keys change: how identity(),
-/// memberScopes or the decode strictness work. A set in another format is not trusted, so no old key is seen as a removal.
+/// memberScopes or how a member is read. A set in another format is not trusted, so no old key is seen as a removal.
 let appliedSetFormatVersion = 1
 
 enum PocketKind: String, Codable, Hashable, Sendable { case harmonic, performance }
