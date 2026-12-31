@@ -24,7 +24,8 @@ final class PlayIsNotAnEditTests: XCTestCase {
         let url = dir.appendingPathComponent("\(name).json")
         let store = CollectionsStore(fileURL: url)
         let sync = CloudSyncService(database: db, enabled: { true }, stateURL: dir.appendingPathComponent("\(name)-state.json"))
-        sync.register("collections", fileURL: url) { [weak store] in store?.reloadFromDisk() }
+        sync.register("collections", fileURL: url, reload: { [weak store] in store?.reloadFromDisk() },
+                      settle: { [weak store] in store?.settleBeforePull() })
         return Device(store: store, sync: sync, url: url)
     }
 
@@ -147,6 +148,38 @@ final class PlayIsNotAnEditTests: XCTestCase {
         XCTAssertTrue(stamp.write(Data("3".utf8), to: url, editVersion: 3))
         XCTAssertGreaterThan(try mtime(url), old + 10_000)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path), ["x.json"], "no temporary file is left")
+    }
+
+    /// Plays still being written when a pull lands must not put the old list back over it, in memory or in the file.
+    func testAPullIsNotOverwrittenByPlaysStillBeingSaved() async throws {
+        let (a, b, _, list) = try await pair()
+        a.store.addSong("sng_bbbbbbbbbbbb", toPlaylist: list)
+        a.store.flushDocumentNow()
+        await a.sync.syncNow()
+        for _ in 0..<200 { b.store.markPlayed(playlistId: list) }
+        await b.sync.syncNow()
+        b.store.settleBeforePull()      // every queued save has now landed or been dropped
+        let both = ["sng_aaaaaaaaaaaa", "sng_bbbbbbbbbbbb"]
+        XCTAssertEqual(songs(b, list), both, "the pulled list is on screen")
+        let file = try fileDoc(b.url).playlists.first { $0.id == list }
+        XCTAssertEqual((file?.sequences ?? []).flatMap { $0.children ?? [] }.compactMap(\.songId), both, "and in the file")
+        XCTAssertNotNil(b.store.playlist(list)?.lastPlayedAt, "the play is kept")
+    }
+
+    /// An edit still being written when a pull lands is newer than the pulled copy: it stays and is uploaded.
+    func testAnEditStillBeingSavedIsNotReplacedByAPull() async throws {
+        let (a, b, _, list) = try await pair()
+        a.store.addSong("sng_bbbbbbbbbbbb", toPlaylist: list)
+        a.store.flushDocumentNow()
+        try age(a.url, ms: 30_000)
+        await a.sync.syncNow()
+        for _ in 0..<200 { b.store.markPlayed(playlistId: list) }
+        b.store.addSong("sng_cccccccccccc", toPlaylist: list)
+        await b.sync.syncNow()
+        XCTAssertTrue(songs(b, list).contains("sng_cccccccccccc"))
+        await b.sync.syncNow()
+        await a.sync.syncNow()
+        XCTAssertTrue(songs(a, list).contains("sng_cccccccccccc"), "and the other device receives it")
     }
 
     /// A pull can now land while a set plays: the playing device keeps its own Now Playing set.

@@ -2317,6 +2317,7 @@ struct PocketDJApp: App {
         cloudSync.mergeAcrossDevices = { [weak settings] in settings?.mergeAcrossDevices ?? CloudSyncService.mergeAcrossDevicesShipped }
         collections.writesMergeRecords = { [weak settings] in settings?.mergeAcrossDevices ?? CloudSyncService.mergeAcrossDevicesShipped }
         cloudSync.register("collections", fileURL: collections.syncFileURL, reload: { [weak collections] in collections?.reloadFromDisk() },
+                           settle: { [weak collections] in collections?.settleBeforePull() },
                            merge: CloudSyncService.MergeSeam(
             baseURL: collections.syncBaseURL,
             prepareLocal: { [weak collections] in collections?.flushDocumentNow() ?? true },

@@ -49,6 +49,10 @@ final class CloudSyncService {
         /// total order. The closure MUST write the payload to `fileURL` synchronously
         /// (the mtime watermark is read immediately after).
         var applyPayload: ((Data) -> Void)?
+        /// Called right before a pulled copy replaces the file, on the main actor with no suspension until `reload` returns.
+        /// The store finishes or drops its queued saves, so an older one cannot land on the pulled copy; a waiting edit is
+        /// written first, which makes the file newer. Not used with a merge seam (it has its own barrier).
+        var settle: (() -> Void)?
         /// OPTIONAL merge seam (collections, imported songs). When set, the document is merged
         /// three-way against the base snapshot instead of compared by file time: see `MergeSeam`.
         var merge: MergeSeam? = nil
@@ -228,9 +232,9 @@ final class CloudSyncService {
     }
 
     func register(_ key: String, fileURL: URL, reload: (() -> Void)? = nil,
-                  applyPayload: ((Data) -> Void)? = nil, merge: MergeSeam? = nil) {
+                  applyPayload: ((Data) -> Void)? = nil, settle: (() -> Void)? = nil, merge: MergeSeam? = nil) {
         entries.append(Entry(key: key, fileURL: fileURL, reload: reload,
-                             applyPayload: applyPayload, merge: merge))
+                             applyPayload: applyPayload, settle: settle, merge: merge))
     }
 
     /// True when a pass may run at all (account availability is checked async per pass).
@@ -422,6 +426,7 @@ final class CloudSyncService {
                     let erasedBefore = activeMerge(entry)?.eraseCount?()
                     guard let doc = try await database.fetch(entry.key) else { continue }
                     if erasedSince(generation) || activeMerge(entry)?.eraseCount?() != erasedBefore { break }
+                    if activeMerge(entry) == nil { entry.settle?() }
                     switch try applyPull(doc, to: entry) {
                     case .applied: pulled.append(entry.key)
                     case .unreadable:
@@ -539,6 +544,9 @@ final class CloudSyncService {
                     if let doc = try await database.fetch(entry.key) {
                         // Erased during the fetch: the copy is from before the erase, so nothing is applied (and the loop stops).
                         if erasedSince(generation) { break }
+                        entry.settle?()
+                        // An edit was still waiting to be written: this device's file is now the newer one, and the next pass uploads it.
+                        if let settledMs = fileMtimeMs(entry.fileURL), cloudMs <= settledMs + Self.skewMs { continue }
                         if try applyPull(doc, to: entry) == .applied { pulled.append(entry.key) }
                     }
                 } else if let localMs,

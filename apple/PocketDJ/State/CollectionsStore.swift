@@ -4233,6 +4233,19 @@ final class CollectionsStore {
         return w.stamp.write(data, to: url, editVersion: edit)
     }
 
+    /// Before a pulled copy replaces the file: no save queued earlier may land after it. A play's queued save is dropped (its
+    /// changes are in memory, and `reloadFromDisk` keeps them); an edit still waiting is written now.
+    func settleBeforePull() {
+        if writer.stamp.isWaiting(lastEditVersion) { flushDocumentNow(); return }
+        let v = saveVersion, w = writer
+        let barrier = DispatchSemaphore(value: 0)
+        Task.detached(priority: .userInitiated) {
+            await w.invalidate(through: v)
+            barrier.signal()
+        }
+        _ = barrier.wait(timeout: .now() + 5)
+    }
+
     /// Re-decode the on-disk document after CloudSyncService pulled a newer cloud copy
     /// (whole-document LWW). Mirrors init's decode + stale Now Playing cleanup, then fires
     /// `onChange` so Spotlight/Siri donations reindex against the pulled collections.
@@ -4319,6 +4332,9 @@ final class DocumentEditStamp: @unchecked Sendable {
 
     /// Edits up to `version` no longer wait for a stamp (a pulled copy replaced them).
     func supersede(_ version: Int) { lock.withLock { editOnDisk = max(editOnDisk, version) } }
+
+    /// True when the edit saved as `version` has not reached the disk yet.
+    func isWaiting(_ version: Int) -> Bool { lock.withLock { version > editOnDisk } }
 
     func write(_ data: Data, to url: URL, editVersion: Int) -> Bool {
         lock.withLock {
