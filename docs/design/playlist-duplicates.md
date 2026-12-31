@@ -248,6 +248,14 @@ lacks. A `distinct` entry does not expire while both ids are live, and is droppe
 3. **Follow a fold.** Another device may add pocket B to a playlist, or make a setlist of playlist B, after B was
    folded into A. Beside the existing dangling-folder cleanup (`:643`), references to a gone id that a live `version`
    entry names in `from` are pointed at its `id`.
+   - The fold counts only while the folded id's delete is the fold's own. An id that came back and was deleted later was
+     deleted by a person, and nothing moves to the survivor.
+   - A slot the rewrite fills that has an old removal record gets `present: true` at rev + 1; otherwise the next pass
+     would apply the old removal and drop the folded content. A removal of the survivor made after the fold can therefore
+     come back once, through a stale device's reference.
+   - Repeats: the larger count of the survivor and any one folded id, never the sum. A reference dropped as a repeat takes
+     its own note and repeat count with it.
+   - Accepted: a settled clash is not reopened by a later losing copy with exactly the same content.
 
 A build that has today's merge without rule 1 can pick the open entry over the settled one and ask again. **Ship step
 1 (§10) in the first release that carries the new sync merge, if that is still possible** (release status unverified).
