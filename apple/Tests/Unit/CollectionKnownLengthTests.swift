@@ -243,4 +243,16 @@ final class CollectionKnownLengthTests: XCTestCase {
         XCTAssertEqual(tracks.first?.displayLengthMs, 120_000)
         XCTAssertEqual(total, 120_000)
     }
+
+    func testDigitalSongPointerWithoutTimestampsDecodesAndOwnLengthWins() throws {
+        // Digital songs carry a disc/track pointer with no startMs/endMs. It must decode, carry no
+        // timestamps, and leave the song's own `length` as the total.
+        let s = try pointedSong("dig1", albumId: nil, length: 61_160,
+                                pointer: ["disc": 1, "track": 1, "timestamps": NSNull()])
+        XCTAssertEqual(s.id, "dig1")
+        XCTAssertNil(s.pointer?.startMs)
+        XCTAssertNil(s.pointer?.endMs)
+        XCTAssertNil(s.pointer?.lengthMs)
+        XCTAssertEqual(CollectionCatalog.knownLengthMs(of: s, album: nil), 61_160)
+    }
 }
