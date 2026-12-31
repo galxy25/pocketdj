@@ -1816,6 +1816,7 @@ async function runDigitalJob(job, song) {
     }
     job.missingWait = true;
     persistQueue(job);
+    console.error(`  library miss ${song.id} on ${slot.id} (${st.reason}); waiting for ${open.map(hostLabel).join(' or ')}`);
     setPhase(job, 'queued', { message: `${hostLabel(slot.id)}: ${st.reason}; waiting for ${open.map(hostLabel).join(' or ')}` });
     return;
   }
