@@ -1268,8 +1268,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertNil(late.outgoingDocument.objectValue?["tombstones"], "the same-age tombstone is pruned from B's outgoing copy")
 
         // Counter-case: past the edge, a real edit on B does upload, and the uploaded copy holds none of the pruned records.
-        // Removing the keep rule in merge's pruning or in comparable() breaks the first assertion; removing the pruning
-        // of conflicts, tombstones or the kind record breaks the last three.
+        // B's edit adds s9, so differsFromCloud is true whether or not the keep rule prunes: the first assertion does not depend on
+        // pruning. The last three (no expired conflict, tombstone or kind record in the uploaded copy) do: they fail if merge stops
+        // pruning those entries by age.
         guard case .object(var edited) = doc else { return XCTFail("shape") }
         edited["playlists"] = conflictDoc(songs: ["s9"], present: true, rev: 2, restoredAt: nil, at: stamp).objectValue?["playlists"]
         let editedB = CollectionsSyncMerge.merge(base: doc, local: .object(edited), cloud: doc, context: context("B", at: edge + hour))
