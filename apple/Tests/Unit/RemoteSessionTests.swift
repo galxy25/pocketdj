@@ -425,6 +425,95 @@ final class RemoteSessionTests: XCTestCase {
 
     // MARK: - Review fixes (phase 1 + the session layer of phase 2)
 
+    // MARK: - A Now Playing single on a speaker or the host is this device's own
+
+    /// A paused session + a single on a speaker: the session's pause is not applied to the single.
+    func testPausedSessionDoesNotToggleASingleOnASpeaker() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"], playing: false))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isRunning }
+        b.target.singleStarts(atMs: 0, playing: true)
+        let before = b.target.log.count
+        for _ in 0..<4 { advance(500); b.controller.tick() }
+        XCTAssertEqual(Array(b.target.log.dropFirst(before)), [], "the session's pause is not applied to the single")
+        XCTAssertTrue(b.target.isPlaying, "the single still sounds")
+        XCTAssertEqual(commandsSent(b), 0)
+    }
+
+    /// A playing session + a single at another position: the single's position is never sent or applied as a seek.
+    func testPlayingSessionSendsNoSeekWhileASingleSounds() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        let before = b.target.log.count
+        b.target.singleStarts(atMs: 90_000, playing: true)
+        for _ in 0..<4 { advance(500); b.controller.tick() }
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0, "the single's position is not the session's")
+        XCTAssertFalse(Array(b.target.log.dropFirst(before)).contains("seek"), "no seek to the session under the single")
+    }
+
+    /// A session advance (the host skips) does not cut the single or move the set's row under it.
+    func testASessionAdvanceDoesNotCutASingle() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" }
+        b.target.singleStarts(atMs: 0, playing: true)
+        let before = b.target.log.count
+        a.controller.send(.skipNext)
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertTrue(b.target.isSingleActive)
+        XCTAssertTrue(b.target.isPlaying)
+        XCTAssertEqual(b.currentId, "s1", "the set's row is not moved under the single")
+        XCTAssertEqual(Array(b.target.log.dropFirst(before)), [], "no jump, play or pause while the single sounds")
+    }
+
+    /// The single ends by itself: the speaker re-baselines, then reconciles ONCE to the session's position, and
+    /// sends no command.
+    func testASingleEndingReconcilesOnceAndSendsNothing() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.target.singleStarts(atMs: 5_000, playing: true)
+        b.controller.tick()
+        a.controller.send(.seek(ms: 60_000))            // the session moves on while the single sounds
+        await barrier(a, b)
+        b.target.singleEnds(byListener: false)
+        let before = b.target.log.count
+        b.controller.tick()
+        let after = Array(b.target.log.dropFirst(before))
+        XCTAssertEqual(after.filter { $0 == "seek" }.count, 1, "one reconcile to the session's position")
+        XCTAssertEqual(after.count, 1, "nothing else was applied on the return")
+        XCTAssertEqual(commandsSent(b), 0, "the return is never sent as a listener action")
+        b.controller.tick()
+        XCTAssertEqual(b.target.log.count, before + 1, "no second move once in sync")
+    }
+
+    /// The host's heartbeat position is the session model's, never the single's position on the host's own player.
+    func testHostHeartbeatPositionIgnoresASingleOnTheHost() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        a.controller.tick()
+        a.target.singleStarts(atMs: 90_000, playing: true)
+        advance(2_500)
+        a.controller.tick()
+        await barrier(a, b)
+        let beats = a.link.sent.filter { $0.0.kind == RemoteMessageKind.heartbeat.rawValue }
+        guard let last = beats.last, let hb = last.0.decode(RemoteHeartbeat.self) else {
+            return XCTFail("no heartbeat sent")
+        }
+        XCTAssertEqual(hb.positionMs, a.controller.model.position(at: clock.t))
+        XCTAssertLessThan(hb.positionMs, 60_000, "the single's 90 s is not the session's position")
+    }
+
     private func sentKinds(_ d: Device) -> [String] { d.link.sent.map(\.0.kind) }
 
     private func sentCommands(_ d: Device) -> [RemoteCommand] {

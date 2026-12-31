@@ -5590,6 +5590,20 @@ final class SetlistPlayer {
     /// True while a single plays over the set.
     var isSingleActive: Bool { interruptingSingle != nil }
 
+    /// Bumped when the LISTENER's own action (a set start, a jump, play-now, rewind, Stop) ends a single. The Remote
+    /// session reads it to tell that change apart from the single simply finishing.
+    private(set) var listenerEndedSingleSeq = 0
+
+    /// What the set itself is doing: while a single sounds, the state the set was captured in (the single's audio is
+    /// not the set's); otherwise the live read.
+    var setPlaybackForRemote: (isPlaying: Bool, positionMs: Int) {
+        if isSingleActive {
+            guard let c = singleCapture else { return (false, 0) }
+            return (c.state == .playing, c.positionMs)
+        }
+        return (isAudiblyPlaying, songPositionMs)
+    }
+
     /// Record what the set is doing before a single cancels anything. Kept across successive singles: the first
     /// capture is the one the set returns to. Returns nil when there is no row to capture.
     @discardableResult
@@ -5985,7 +5999,9 @@ final class SetlistPlayer {
     /// The transport and row taps call this first: a single is cleared only when one is set, so with no single
     /// nothing here changes.
     private func clearSingleIfActive() {
-        if isSingleActive { endSingle() }
+        guard isSingleActive else { return }
+        listenerEndedSingleSeq &+= 1     // the listener's own action ended it (not the single finishing)
+        endSingle()
     }
 
     #if DEBUG

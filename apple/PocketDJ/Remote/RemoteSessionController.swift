@@ -228,6 +228,9 @@ final class RemoteSessionController {
     @ObservationIgnored private var pendingBaseRevision = -1
     @ObservationIgnored private var lastDriftFixAt: Double = -.infinity
     @ObservationIgnored private var driftStrikes = 0
+    /// A single was sounding at the last reconcile; `singleSeqSeen` is the listener-ended counter then.
+    @ObservationIgnored private var singleWasActive = false
+    @ObservationIgnored private var singleSeqSeen = 0
     /// A new revision arrived: a position difference past the threshold is a session SEEK,
     /// applied at once (no strikes / cooldown).
     @ObservationIgnored private var seekOwed = false
@@ -342,6 +345,7 @@ final class RemoteSessionController {
         model = RemoteQueueModel()
         ridByUid = [:]; resolutionCache = [:]; expected = nil
         heldAfterEnd = nil; locallyFailed = []; pendingSeekMs = nil; lastPlayApply = nil
+        singleWasActive = false; singleSeqSeen = 0
         reportedUnavailable = nil
         stateRequested = [:]
         let hub = showcaseHub
@@ -662,8 +666,10 @@ final class RemoteSessionController {
         let items = (lo..<hi).map { target.item(at: $0) }
         model.rows = items.map { localRow($0) }
         model.index = target.currentIndex - lo
-        model.isPlaying = target.isPlaying || target.isTransitioning   // a start in flight means ▶
-        model.positionMs = target.positionMs
+        // The SET's play state and position (a single over it is this device's own, not the session's).
+        let playSet = target.setPlayback
+        model.isPlaying = playSet.isPlaying || (!target.isSingleActive && target.isTransitioning)   // a start in flight means ▶
+        model.positionMs = playSet.positionMs
         model.anchor = now
         model.repeatMode = target.repeatMode
         model.revision = 1
@@ -843,6 +849,26 @@ final class RemoteSessionController {
         isReconciling = true
         defer { isReconciling = false }
         guard isActive, localRole == .speaker, let target, state != nil else { return }
+        // A Now Playing single is this device's own: the set's audio and position are neither read nor moved, and
+        // nothing is sent. Incoming session state is still stored (receiveState / receiveHeartbeat).
+        if target.isSingleActive {
+            singleWasActive = true
+            singleSeqSeen = target.listenerEndedSingleSeq
+            return
+        }
+        if singleWasActive {
+            singleWasActive = false
+            // The listener ended the single ON PURPOSE (a jump, a new set): that change is theirs, so the set's last
+            // state stays the baseline and observeLocalChanges reports it. Otherwise the single simply finished: re-
+            // baseline first (the return is not read as a seek, advance or play/pause), then reconcile once.
+            if target.listenerEndedSingleSeq == singleSeqSeen {
+                expected = observe()
+                pendingSeekMs = nil
+                lastPlayApply = nil
+                driftStrikes = 0
+                seekOwed = true
+            }
+        }
         // The listener's own action FIRST — reconciling before reading it would revert it.
         if expected != nil { observeLocalChanges() }
         guard isActive, localRole == .speaker, let s = state else { return }

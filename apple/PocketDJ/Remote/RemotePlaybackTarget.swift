@@ -26,6 +26,13 @@ protocol RemotePlaybackTarget: AnyObject {
     /// The device's SYSTEM silenced the audio (an interruption that didn't resume, a route loss)
     /// and nothing has started it since — a speaker must not resume it on its own.
     var isSystemPaused: Bool { get }
+    /// A Now Playing single sounds over the set: this device's own audio, not the session's. While true the
+    /// reconciler reads nothing from the player and moves nothing; incoming session state is still stored.
+    var isSingleActive: Bool { get }
+    /// The set's own play state and position (what the row does with no single over it). Used to seed a host.
+    var setPlayback: (isPlaying: Bool, positionMs: Int) { get }
+    /// Bumped each time the LISTENER ended a single on purpose (a jump, a new set, Stop).
+    var listenerEndedSingleSeq: Int { get }
 
     /// Bumped on every current-row change / restart, with WHY (`SetlistPlayer.TransitionCause`):
     /// only `.user` transitions are the listener's intent; the rest are the player's own.
@@ -96,6 +103,9 @@ final class SetlistPlayerRemoteTarget: RemotePlaybackTarget {
     var isTransitioning: Bool { sequencer.isStartInFlight || player.reasonForWaitingToPlay != "-" }
     var hasCoarsePosition: Bool { coordinator.activeBackend == .appleMusic }
     var isSystemPaused: Bool { player.systemPauseHeld }
+    var isSingleActive: Bool { sequencer.isSingleActive }
+    var setPlayback: (isPlaying: Bool, positionMs: Int) { sequencer.setPlaybackForRemote }
+    var listenerEndedSingleSeq: Int { sequencer.listenerEndedSingleSeq }
     var transitionSeq: Int { sequencer.transitionSeq }
     var lastTransitionCause: SetlistPlayer.TransitionCause { sequencer.lastTransitionCause }
     var lastUserTransitionSeq: Int { sequencer.lastUserTransitionSeq }
@@ -179,6 +189,14 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     var isTransitioning = false
     var hasCoarsePosition = false
     private(set) var isSystemPaused = false
+    /// A single sounding over the set (test stand-in). The set's own state is kept aside while it sounds.
+    private(set) var isSingleActive = false
+    private(set) var listenerEndedSingleSeq = 0
+    private var setStashed: (isPlaying: Bool, positionMs: Int)?
+    var setPlayback: (isPlaying: Bool, positionMs: Int) {
+        if let kept = setStashed { return kept }
+        return (isPlaying: isPlaying, positionMs: positionMs)
+    }
     private(set) var transitionSeq = 0
     private(set) var lastTransitionCause: SetlistPlayer.TransitionCause = .user
     private(set) var lastUserTransitionSeq = 0
@@ -305,6 +323,28 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     func userPlay(_ items: [SetlistPlayer.Item]) {
         queue = items; currentIndex = 0; isRunning = true; isPlaying = true; setPosition(0)
         transition(.user)
+    }
+
+    // MARK: Simulated single (a Now Playing single over the set)
+
+    /// A single starts: its audio replaces the set's, and the set's state is kept aside.
+    func singleStarts(atMs ms: Int, playing: Bool = true) {
+        guard !isSingleActive else { return }
+        setStashed = (isPlaying: isPlaying, positionMs: positionMs)
+        isSingleActive = true
+        isPlaying = playing
+        setPosition(ms)
+    }
+
+    /// The single ends. `byListener`: the listener ended it on purpose (a jump, a new set, Stop). The set's
+    /// state comes back as it was kept.
+    func singleEnds(byListener: Bool) {
+        guard isSingleActive, let kept = setStashed else { return }
+        setStashed = nil
+        isSingleActive = false
+        if byListener { listenerEndedSingleSeq += 1 }
+        isPlaying = kept.isPlaying
+        setPosition(kept.positionMs)
     }
 
     // MARK: Simulated player-driven events (no listener involved)
