@@ -81,7 +81,7 @@ extension CollectionsStore {
                 removedKeys: removedMemberKeys(kind: group.kind, id: survivorId),
                 facts: factsLookup(items: parsed.items),
                 options: VersionMerge.Options(putBackRemoved: putBack))
-            let undo = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, at: now)
+            let undo = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "merged", at: now)
             let removed = replaceContents(kind: group.kind, id: survivorId, with: result.content, at: now)
             materializePortableItems(parsed.items)
             save()
@@ -91,13 +91,13 @@ extension CollectionsStore {
 
         case .keep(let version):
             if version == Self.fileVersionId {
-                let undo = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, at: now)
+                let undo = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "replaced", at: now)
                 let removed = replaceContents(kind: group.kind, id: survivorId, with: fileContent, at: now)
                 materializePortableItems(parsed.items)
                 save()
                 return .done(ref, added: 0, removed: removed, leftOut: [], sameRecording: [], settingsKept: [], undo: undo)
             }
-            let undo = storeVersion(kind: group.kind, id: survivorId, content: fileContent, at: now)
+            let undo = storeVersion(kind: group.kind, id: survivorId, content: fileContent, resolution: "kept", at: now)
             save()
             return .done(ref, added: 0, removed: 0, leftOut: [], sameRecording: [], settingsKept: [], undo: undo)
 

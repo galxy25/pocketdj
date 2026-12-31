@@ -3568,9 +3568,11 @@ final class CollectionsStore {
     }
 
     /// Stores a version of a collection (the library copy before a merge, a file that was kept, and so on) as a `version`
-    /// entry, so it can be brought back (spec §6). Returns its conflict key, which is the undo target.
+    /// entry, so it can be brought back (spec §6). Returns its conflict key, which is the undo target. The entry is
+    /// settled at `t` with `resolution` (`merged`, `replaced` or `kept`), the same stamp as the removals the decision makes.
     @discardableResult
-    func storeVersion(kind: CollectionImportKind, id: String, content: VersionContent, at t: Double) -> String? {
+    func storeVersion(kind: CollectionImportKind, id: String, content: VersionContent,
+                      resolution: String, at t: Double) -> String? {
         let entity: SyncJSON?
         switch kind {
         case .playlist: entity = content.playlist.flatMap { encodedJSON($0) }
@@ -3581,6 +3583,7 @@ final class CollectionsStore {
             "kind": .string(kind == .pocket ? "pockets" : "playlists"),
             "id": .string(id), "from": .string(id), "reason": .string("version"),
             "at": .number(t), "payload": payload,
+            "resolvedAt": .number(t), "resolution": .string(resolution),
         ]
         if !content.pockets.isEmpty {
             fields["pockets"] = .array(content.pockets.compactMap { encodedJSON($0) })
@@ -3598,6 +3601,7 @@ final class CollectionsStore {
         let entry: SyncJSON = .object([
             "kind": .string(kind == .pocket ? "pockets" : "playlists"),
             "id": .string(b), "reason": .string("distinct"), "key": .string(a + "|" + b), "at": .number(t),
+            "resolvedAt": .number(t),
         ])
         let key = CollectionsSyncMerge.conflictKey(entry)
         if !syncConflicts.contains(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
