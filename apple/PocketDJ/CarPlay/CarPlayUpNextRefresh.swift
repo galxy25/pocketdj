@@ -1,15 +1,22 @@
-/// When the CarPlay Up Next list is refreshed in place. Pure and Foundation-free so the rule can be
-/// unit tested: a head unit's CPListTemplate cannot be driven headless, so the controller only asks
-/// this function and does the template work itself.
+import Foundation
+
+/// What the CarPlay Up Next list is built from: the sounding song, the sounding index, and the rows in
+/// order. Rows are compared by uid, not song id, so a removed row, a moved row and an adjacent duplicate
+/// of the same song each change the snapshot.
+struct CarPlayUpNextSnapshot: Equatable {
+    var songId: String?
+    var index: Int
+    var rows: [UUID]
+}
+
+/// When the CarPlay Up Next list is refreshed in place. Pure and unit tested: a head unit's CPListTemplate
+/// cannot be driven headless, so the controller asks this rule and does the template work itself.
 enum CarPlayUpNextRefresh {
-    /// Refresh only when all of these hold:
-    /// - the Up Next list is on the stack (a popped list is never updated);
-    /// - no tap on one of its rows is being handled (the tap refreshes the list itself, once, when done);
-    /// - the song the list was last built with is not the song sounding now.
-    /// So a change of song refreshes once, and a second look at the same song does nothing.
-    static func shouldRefresh(onStack: Bool, handlingTap: Bool,
-                              builtSongId: String?, currentSongId: String?) -> Bool {
-        guard onStack, !handlingTap else { return false }
-        return builtSongId != currentSongId
+    /// Refresh when the list is on the stack and the snapshot it was built from differs from the current one.
+    /// A tap that edits the queue rebuilds the list itself; the observer runs after that synchronous work and
+    /// finds the snapshot already equal, so the tap needs no flag of its own.
+    static func shouldRefresh(onStack: Bool, built: CarPlayUpNextSnapshot?, current: CarPlayUpNextSnapshot) -> Bool {
+        guard onStack else { return false }
+        return built != current
     }
 }

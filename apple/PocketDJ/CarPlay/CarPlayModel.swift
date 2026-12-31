@@ -206,6 +206,12 @@ final class CarPlayModel {
     /// The current track's song id, for display telemetry (the Up Next row compares against it).
     func nowPlayingSongId() -> String? { currentSongId() }
 
+    /// What the Up Next list is built from, read the same way the rows are.
+    func upNextSnapshot() -> CarPlayUpNextSnapshot {
+        CarPlayUpNextSnapshot(songId: currentSongId(), index: services.setlistPlayer.index,
+                              rows: upNext().map(\.uid))
+    }
+
     // MARK: - Favorite (the ♥ on the CarPlay Now Playing template)
 
     /// Is the currently-playing track favorited? Drives the heart button's filled/outline glyph.

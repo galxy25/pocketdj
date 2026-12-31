@@ -76,8 +76,8 @@ final class CarPlayController {
     private var upNextRowAt = Date.distantPast
     /// Bumped on every Up Next build. Artwork that lands for an older build is dropped, not drawn.
     private var upNextGeneration = 0
-    /// True while a tap on an Up Next row is being handled; the tap refreshes the list itself.
-    private var upNextTapInFlight = false
+    /// What the list was last built from (rows, index, song). The observer compares against it.
+    private var upNextBuilt: CarPlayUpNextSnapshot?
     /// Bumped on each arm of the observation; an older loop exits instead of re-arming.
     private var upNextArmGeneration = 0
     /// The Playlists tab + its (expensive, catalog-walked) row section, kept so the one-row
@@ -1042,6 +1042,7 @@ final class CarPlayController {
     /// Now Playing template.
     private func upNextSections(why: String) -> [CPListSection] {
         var sections: [CPListSection] = []
+        let snapshot = model?.upNextSnapshot()
         upNextGeneration += 1
         let generation = upNextGeneration
         let current = model?.nowPlaying()
@@ -1053,6 +1054,7 @@ final class CarPlayController {
         }
         sections.append(upNextSection(generation: generation))
         noteUpNextRow(why: why, songId: current == nil ? nil : model?.nowPlayingSongId(), title: current?.title)
+        upNextBuilt = snapshot
         return sections
     }
 
@@ -1091,7 +1093,8 @@ final class CarPlayController {
     private func presentUpNextActions(_ item: CarPlayModel.UpNextItem) {
         guard let model else { return }
         let playNow = CPAlertAction(title: "Play now", style: .default) { [weak self] _ in
-            self?.inUpNextTap { model.jump(uid: item.uid); self?.refreshUpNext() }
+            model.jump(uid: item.uid)
+            self?.refreshUpNext()
             self?.interfaceController.dismissTemplate(animated: true) { _, _ in
                 // Land on the Now Playing card (same outcome as presentSongActions's Play now).
                 // Up Next is only ever pushed FROM the shared CPNowPlayingTemplate (its Up Next
@@ -1103,15 +1106,18 @@ final class CarPlayController {
         }
         let remove = CPAlertAction(title: "Remove from queue", style: .destructive) { [weak self] _ in
             self?.interfaceController.dismissTemplate(animated: true, completion: nil)
-            self?.inUpNextTap { model.removeFromQueue(uid: item.uid); self?.refreshUpNext() }
+            model.removeFromQueue(uid: item.uid)
+            self?.refreshUpNext()
         }
         let playNext = CPAlertAction(title: "Play next", style: .default) { [weak self] _ in
             self?.interfaceController.dismissTemplate(animated: true, completion: nil)
-            self?.inUpNextTap { model.playNext(uid: item.uid); self?.refreshUpNext() }
+            model.playNext(uid: item.uid)
+            self?.refreshUpNext()
         }
         let toEnd = CPAlertAction(title: "Move to end", style: .default) { [weak self] _ in
             self?.interfaceController.dismissTemplate(animated: true, completion: nil)
-            self?.inUpNextTap { model.moveToEnd(uid: item.uid); self?.refreshUpNext() }
+            model.moveToEnd(uid: item.uid)
+            self?.refreshUpNext()
         }
         let cancel = CPAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
             self?.interfaceController.dismissTemplate(animated: true, completion: nil)
@@ -1125,13 +1131,6 @@ final class CarPlayController {
     /// `updateSections` keeps the same template, so CarPlay never gets a second one pushed.
     private func refreshUpNext(why: String = "refresh") {
         upNextTemplate?.updateSections(upNextSections(why: why))
-    }
-
-    /// Runs a tap's own edit with the flag up, so an observation that fires meanwhile does not refresh too.
-    private func inUpNextTap(_ body: () -> Void) {
-        upNextTapInFlight = true
-        defer { upNextTapInFlight = false }
-        body()
     }
 
     /// Whether the Up Next template is still on CarPlay's stack.
@@ -1151,7 +1150,7 @@ final class CarPlayController {
         withObservationTracking {
             _ = p.isRunning
             _ = p.index
-            _ = p.queue.count
+            _ = p.queue          // any queue edit (remove, move, insert) rebuilds the rows, not only a count change
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self, self.upNextArmGeneration == arm else { return }
@@ -1165,8 +1164,7 @@ final class CarPlayController {
     private func refreshUpNextIfStale() {
         guard let model else { return }
         let stale = CarPlayUpNextRefresh.shouldRefresh(
-            onStack: upNextIsOnStack, handlingTap: upNextTapInFlight,
-            builtSongId: upNextRowSongId, currentSongId: model.nowPlayingSongId())
+            onStack: upNextIsOnStack, built: upNextBuilt, current: model.upNextSnapshot())
         if stale { refreshUpNext(why: "observed") }
     }
 

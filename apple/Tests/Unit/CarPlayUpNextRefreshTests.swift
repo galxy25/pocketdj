@@ -1,68 +1,67 @@
 import XCTest
 @testable import PocketDJ
 
-/// The Up Next refresh rule (`CarPlayUpNextRefresh`). The CarPlay list itself is system UI that
-/// cannot run headless, so these hold the decision to the rule and the controller only acts on it.
+/// The Up Next refresh rule (`CarPlayUpNextRefresh`). The CarPlay list is system UI that cannot run headless,
+/// so these hold the decision to the rule and the controller only acts on it. Before this change the rule
+/// compared song ids only, so the cases below for rows, index and duplicates would not refresh.
 final class CarPlayUpNextRefreshTests: XCTestCase {
+    private let a = UUID(), b = UUID(), c = UUID()
 
-    func testSongChangeWhileListIsOnStackRefreshes() {
-        XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, handlingTap: false,
-                                                         builtSongId: "a", currentSongId: "b"))
+    private func snap(_ song: String? = "s1", index: Int = 0, _ rows: [UUID]) -> CarPlayUpNextSnapshot {
+        CarPlayUpNextSnapshot(songId: song, index: index, rows: rows)
+    }
+
+    func testSongChangeWhileOnStackRefreshes() {
+        XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: snap("s1", [a, b]),
+                                                         current: snap("s2", index: 1, [a, b])))
     }
 
     func testPoppedListIsNeverRefreshed() {
-        XCTAssertFalse(CarPlayUpNextRefresh.shouldRefresh(onStack: false, handlingTap: false,
-                                                          builtSongId: "a", currentSongId: "b"))
+        XCTAssertFalse(CarPlayUpNextRefresh.shouldRefresh(onStack: false, built: snap([a]),
+                                                          current: snap("s2", [b])))
     }
 
-    func testTapInFlightSuppressesRefresh() {
-        XCTAssertFalse(CarPlayUpNextRefresh.shouldRefresh(onStack: true, handlingTap: true,
-                                                          builtSongId: "a", currentSongId: "b"))
+    func testSameSnapshotDoesNotRefresh() {
+        XCTAssertFalse(CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: snap([a, b]),
+                                                          current: snap([a, b])))
     }
 
-    func testSameSongNeverRefreshes() {
-        XCTAssertFalse(CarPlayUpNextRefresh.shouldRefresh(onStack: true, handlingTap: false,
-                                                          builtSongId: "a", currentSongId: "a"))
+    func testRemovedRowRefreshesEvenWhenTheSongDidNotChange() {
+        XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: snap([a, b, c]),
+                                                         current: snap([a, c])))
+    }
+
+    func testMovedRowRefreshesWithTheSameSet() {
+        XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: snap([a, b, c]),
+                                                         current: snap([b, a, c])))
+    }
+
+    func testAdjacentDuplicateOfTheSameSongRefreshesWhenOneIsRemoved() {
+        // Two rows of the same song id, adjacent. Removing one changes the rows, not the song id.
+        XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: snap([a, b, c]),
+                                                         current: snap([a, c])))
+    }
+
+    func testIndexChangeWithTheSameRowsRefreshes() {
+        XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: snap(index: 0, [a, b]),
+                                                         current: snap(index: 1, [a, b])))
     }
 
     func testGoingIdleRefreshesToDropTheNowPlayingRow() {
-        XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, handlingTap: false,
-                                                         builtSongId: "a", currentSongId: nil))
+        XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: snap("s1", [a]),
+                                                         current: snap(nil, [a])))
     }
 
-    func testIdleAndIdleDoesNothing() {
-        XCTAssertFalse(CarPlayUpNextRefresh.shouldRefresh(onStack: true, handlingTap: false,
-                                                          builtSongId: nil, currentSongId: nil))
-    }
-
-    /// A run of observations across one song change refreshes exactly once: the caller records the
-    /// song it built with, so repeated looks at the new song see no difference.
-    func testOneSongChangeRefreshesOnceAcrossRepeatedLooks() {
-        var built: String? = "a"
+    /// Repeated observations across one change refresh exactly once: the caller records what it built.
+    func testOneChangeRefreshesOnceAcrossRepeatedLooks() {
+        var built: CarPlayUpNextSnapshot? = snap("s1", [a, b])
         var refreshes = 0
-        for current in ["a", "b", "b", "b", "b"] {
-            if CarPlayUpNextRefresh.shouldRefresh(onStack: true, handlingTap: false,
-                                                  builtSongId: built, currentSongId: current) {
+        for current in [snap("s2", index: 1, [a, b]), snap("s2", index: 1, [a, b]), snap("s2", index: 1, [a, b])] {
+            if CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: built, current: current) {
                 refreshes += 1
                 built = current
             }
         }
-        XCTAssertEqual(refreshes, 1)
-        XCTAssertEqual(built, "b")
-    }
-
-    /// A tap that changes the queue refreshes the list itself; an observation during the tap must not
-    /// add a second rebuild, and the next look after the tap finds the list already current.
-    func testTapRefreshesOnceAndLaterLookIsQuiet() {
-        var built: String? = "a"
-        var refreshes = 0
-        // Tap handled: flag up, the observation sees B, nothing happens; the tap rebuilds with B.
-        if CarPlayUpNextRefresh.shouldRefresh(onStack: true, handlingTap: true,
-                                              builtSongId: built, currentSongId: "b") { refreshes += 1 }
-        built = "b"; refreshes += 1
-        // Next look after the tap.
-        if CarPlayUpNextRefresh.shouldRefresh(onStack: true, handlingTap: false,
-                                              builtSongId: built, currentSongId: "b") { refreshes += 1 }
         XCTAssertEqual(refreshes, 1)
     }
 }
