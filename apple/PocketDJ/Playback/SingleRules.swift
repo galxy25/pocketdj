@@ -78,11 +78,24 @@ enum SingleRules {
     /// - `repeatAll`: with no row to continue from, the set wraps to the first row.
     /// - `repeatOne`: a natural end over a playing set replays the repeated row from its saved position.
     ///   Next still advances. A row's remaining repeat count does not apply to a single: its count is not spent.
+    /// - `returnsHeld`: this device is a speaker or host in a shared session. Every exit (natural end, failure,
+    ///   Next, Previous) lands held: nothing loads or sounds, and the session's reconcile sets the row, position and
+    ///   play state. The interrupted row comes back at its position; if it is gone, the set holds on the continue-from row.
+    /// - `sessionPaused`: the shared session is paused, so the held landing is `.paused` instead of `.held`.
     static func outcome(for exit: SingleExit, captured: SingleCapture, located: SingleLocation,
-                        repeatAll: Bool, repeatOne: Bool) -> SingleOutcome {
+                        repeatAll: Bool, repeatOne: Bool,
+                        returnsHeld: Bool = false, sessionPaused: Bool = false) -> SingleOutcome {
         func onward(_ state: SetPlayState) -> SingleOutcome {
             if located.continueFrom != nil { return SingleOutcome(target: .followingRow, state: state) }
             return SingleOutcome(target: repeatAll ? .wrapToFirstRow : .finish, state: state)
+        }
+
+        if returnsHeld {
+            let landing: SetPlayState = sessionPaused ? .paused : .held
+            if located.rowStillInQueue {
+                return SingleOutcome(target: .interruptedRow(positionMs: captured.positionMs), state: landing)
+            }
+            return onward(landing)
         }
 
         // The interrupted row is gone: it cannot be returned to, so the set continues from the row after it.

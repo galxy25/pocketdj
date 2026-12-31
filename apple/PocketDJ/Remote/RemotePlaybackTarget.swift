@@ -37,6 +37,10 @@ protocol RemotePlaybackTarget: AnyObject {
     var singleEdgeSeq: Int { get }
     /// This device became a controller: a single over the set ends silently (no command, no row start).
     func endSingleSilently()
+    /// A single's exit lands held (SingleRules, `returnsHeld`) while this device is a speaker in an active session.
+    var singleReturnsHeld: Bool { get set }
+    /// With `singleReturnsHeld`: the session is paused, so the held landing is paused.
+    var singleReturnsPaused: Bool { get set }
 
     /// Bumped on every current-row change / restart, with WHY (`SetlistPlayer.TransitionCause`):
     /// only `.user` transitions are the listener's intent; the rest are the player's own.
@@ -112,6 +116,14 @@ final class SetlistPlayerRemoteTarget: RemotePlaybackTarget {
     var listenerEndedSingleSeq: Int { sequencer.listenerEndedSingleSeq }
     var singleEdgeSeq: Int { sequencer.singleEdgeSeq }
     func endSingleSilently() { sequencer.endSingleSilentlyForRemote() }
+    var singleReturnsHeld: Bool {
+        get { sequencer.singleReturnsHeld }
+        set { sequencer.singleReturnsHeld = newValue }
+    }
+    var singleReturnsPaused: Bool {
+        get { sequencer.singleReturnsPaused }
+        set { sequencer.singleReturnsPaused = newValue }
+    }
     var transitionSeq: Int { sequencer.transitionSeq }
     var lastTransitionCause: SetlistPlayer.TransitionCause { sequencer.lastTransitionCause }
     var lastUserTransitionSeq: Int { sequencer.lastUserTransitionSeq }
@@ -199,6 +211,8 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     private(set) var isSingleActive = false
     private(set) var listenerEndedSingleSeq = 0
     private(set) var singleEdgeSeq = 0
+    var singleReturnsHeld = false
+    var singleReturnsPaused = false
     private var setStashed: (isPlaying: Bool, positionMs: Int)?
     var setPlayback: (isPlaying: Bool, positionMs: Int) {
         if let kept = setStashed { return kept }
@@ -360,6 +374,13 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         singleEdgeSeq += 1
         if let index, queue.indices.contains(index) { currentIndex = index }
         if userMove { transition(.user) }
+        if singleReturnsHeld {
+            // The held landing: nothing loads; the set waits on the interrupted row, not playing.
+            isPlaying = false
+            isTransitioning = false
+            setPosition(kept.positionMs)
+            return
+        }
         if loading {
             pendingLoad = kept
             isTransitioning = true

@@ -608,23 +608,23 @@ final class RemoteSessionTests: XCTestCase {
         XCTAssertLessThanOrEqual(Array(b.target.log.dropFirst(before)).filter { $0 == "seek" }.count, 1)
     }
 
-    /// A load that never lands: the device still rejoins once the bounded wait has passed.
-    func testALoadThatNeverLandsStillRejoinsTheSession() async {
+    /// The return is HELD: nothing loads while the single ends, so a load that lands ten seconds later is this
+    /// device's own reconcile load. Its slow landing sends nothing and does not move the set.
+    func testALoadThatLandsAfterTenSecondsSendsNothing() async {
         let a = device("A"), b = device("B")
         attachHost(a, seed: seed(["s1", "s2"]))
         attachGuest(b)
         await RemoteTestSupport.waitUntil { b.target.isPlaying }
         b.controller.tick()
         b.target.singleStarts(atMs: 0, playing: true)
-        b.target.singleEnds(loading: true)                  // never finished
-        b.controller.tick()                                 // the wait starts on the first look
-        advance(RemoteSessionController.singleReturnSettleMs + 1_000)
-        b.controller.tick()                                 // the bounded wait is over: re-baseline and reconcile
-        a.controller.send(.skipNext)
-        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        b.target.singleEnds(loading: true)   // the held landing: nothing is loaded
+        b.controller.tick()                  // the one reconcile: this device's own row and play state
+        advance(10_000)
+        b.target.finishLoad()                // the slow landing of that load
+        b.controller.tick()
         for _ in 0..<3 { advance(500); b.controller.tick() }
-        XCTAssertEqual(b.currentId, "s2", "the device is still in the session")
-        XCTAssertEqual(commandsSent(b), 0)
+        XCTAssertEqual(commandsSent(b), 0, "a slow landing of this device's own load is not a listener seek")
+        XCTAssertEqual(b.currentId, "s1", "the device is still in the session")
     }
 
     /// The session advances during a single; the device returns on the session's NEW row.

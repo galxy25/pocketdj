@@ -102,9 +102,6 @@ final class RemoteSessionController {
     /// Encoded-state budget (the messenger's payload limit, with headroom).
     static let maxStateBytes = 60_000
     static let minWindowAhead = 10
-    /// After a single ends, the re-baseline waits this long for the returning row to finish loading (then goes
-    /// ahead regardless). See `reconcileLocal`.
-    static let singleReturnSettleMs: Double = 4_000
     /// The fuzzy title/artist matcher runs only for the current row + this many after it.
     static let fuzzyLookahead = 3
     /// The host refills its model from its own local set when the upcoming tail runs this low.
@@ -234,8 +231,6 @@ final class RemoteSessionController {
     /// The single-edge and listener-ended counters at the last look with NO single sounding (nil = never looked).
     @ObservationIgnored private var singleEdgeSeen: Int?
     @ObservationIgnored private var listenerSeqBefore: Int?
-    /// When the re-baseline after a single's end started waiting for its returning row to load.
-    @ObservationIgnored private var returnWaitSince: Double?
     /// The listener ended a single and the baseline is the pre-single one: a tap is sent as a jump, never an advance
     /// from a row the session may have left (`observeLocalChanges`).
     @ObservationIgnored private var baselineFromBeforeSingle = false
@@ -353,7 +348,8 @@ final class RemoteSessionController {
         model = RemoteQueueModel()
         ridByUid = [:]; resolutionCache = [:]; expected = nil
         heldAfterEnd = nil; locallyFailed = []; pendingSeekMs = nil; lastPlayApply = nil
-        singleEdgeSeen = nil; listenerSeqBefore = nil; returnWaitSince = nil; baselineFromBeforeSingle = false
+        singleEdgeSeen = nil; listenerSeqBefore = nil; baselineFromBeforeSingle = false
+        target?.singleReturnsHeld = false; target?.singleReturnsPaused = false
         reportedUnavailable = nil
         stateRequested = [:]
         let hub = showcaseHub
@@ -772,6 +768,7 @@ final class RemoteSessionController {
     /// One heartbeat of the session (0.5 s in production; tests call it directly).
     func tick() {
         guard isActive else { return }
+        syncSingleReturnMode()
         let t = now
         if isHost {
             if let cur = model.currentRow, model.isPlaying, let len = cur.row.lengthMs,
@@ -854,14 +851,35 @@ final class RemoteSessionController {
         return n
     }
 
+    /// While this device plays the session's audio in an active session, a single's exit lands HELD (SingleRules): the
+    /// single never loads the set's row by itself, so the return is one reconcile from a settled state.
+    private func syncSingleReturnMode() {
+        guard let target else { return }
+        target.singleReturnsHeld = isActive && localRole == .speaker
+        target.singleReturnsPaused = state?.snapshot.isPlaying == false
+    }
+
+    /// Queue edits (adds, removes, moves) are not playback: they are sent while a single plays, as usual. Only the
+    /// queue is compared; the current row, position and play state are left alone. Sent edits move the baseline's queue.
+    private func observeQueueEdits() {
+        guard let exp = expected, let obs = observe() else { return }
+        let cmds = queueEditCommands(exp: exp, obs: obs)
+        var next = exp
+        next.generation = obs.generation
+        next.upcomingUids = obs.upcomingUids
+        expected = next
+        for c in cmds { send(c) }
+    }
+
     func reconcileLocal() {
         guard !isReconciling else { return }
         isReconciling = true
         defer { isReconciling = false }
+        syncSingleReturnMode()
         guard isActive, localRole == .speaker, let target, state != nil else { return }
-        // A Now Playing single is this device's own: the set's audio and position are neither read nor moved, and
-        // nothing is sent. Incoming session state is still stored (receiveState / receiveHeartbeat).
-        if target.isSingleActive { return }
+        // A Now Playing single is this device's own: the set's audio and position are neither read nor moved.
+        // Only queue edits are sent while it plays. Incoming session state is still stored (receiveState / receiveHeartbeat).
+        if target.isSingleActive { observeQueueEdits(); return }
         // A single started and/or ended since the last look with none sounding: it was seen by the gate or came and
         // went between two ticks. The LISTENER ended it on purpose (a jump, a new set, Stop) → that change is theirs,
         // so the set's last state stays the baseline and observeLocalChanges reports it. Otherwise the single simply
@@ -870,12 +888,11 @@ final class RemoteSessionController {
         let listenerSeq = target.listenerEndedSingleSeq
         if let seen = singleEdgeSeen, seen != singleEdges {
             if listenerSeqBefore == listenerSeq {
-                // The returning row is still LOADING: its landing must not be read as a seek. Wait, but only for a bounded
-                // time — a load that never lands must not leave this device out of the session.
-                let since = returnWaitSince ?? now
-                returnWaitSince = since
-                if target.isTransitioning, now - since < Self.singleReturnSettleMs { return }
-                returnWaitSince = nil
+                // The single landed HELD on the set's row (SingleRules.outcome with singleReturnsHeld): nothing loaded
+                // while it played. Queue edits since the last look are sent first, then the baseline is the settled
+                // held state, so one reconcile below sets the row, position and play state. Its own load and seek are
+                // recorded as ours (pendingSeekMs, lastPlayApply), so their slow landing is not read as a listener seek.
+                observeQueueEdits()
                 expected = observe()
                 pendingSeekMs = nil
                 lastPlayApply = nil

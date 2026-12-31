@@ -658,7 +658,9 @@ Known gaps found on review of 6ca3cd5d (review-display; line numbers from that c
 - `currentTrackMixable` and `mixAvailable` also gate the deck panel and platter. With an Apple Music single over a hand-off-ready Apple Music row, a scratch says it needs a downloaded copy. Stays open until phase 5.
 - `State/PocketRunStore.swift:400` pairs the row's run plan with `currentEventId()`, which is the single's event. A single past 90% counts the row as done and can trim one tail row early.
 - `NowPlayingPanel` played / Up Next and `Views/TVRootView.swift:522` (`queueSection`): while a single sounds, the interrupted row appears in neither list and not in the header.
-- A queue edit made on this device during a single is swallowed by the re-baseline and then reverted by `syncTail` (review-display, not fixed).
+- A queue edit made on this device during a single is NOT a gap: adds, removes and moves are queue edits, not playback. They
+  are sent while the single plays (`observeQueueEdits`, `RemoteSessionController`), comparing the queue only (generation and
+  upcoming rows, never position, play state or current row), and they survive the return.
 - The remote wire row is misclassified: position and playing state are the single's, not only the title. See `RemoteSessionController` 928, 1071, 763, 909 (remote review, open for team-lead).
 
 ## Next during a single, and the return to the set (Remote session)
@@ -668,11 +670,18 @@ Known gaps found on review of 6ca3cd5d (review-display; line numbers from that c
   skip. Outside a session, Next behaves as designed.
 - A queue-row jump, a new set and Stop during a single are session actions: they end the single through `clearSingleIfActive`
   (which bumps `listenerEndedSingleSeq`) and send once.
-- The return lands the set on the session's row: after a single ends, the speaker re-baselines and then reconciles once.
-  Choice: the re-baseline WAITS while the returning row is loading (`isTransitioning`), for at most
-  `RemoteSessionController.singleReturnSettleMs` (4 s), then goes ahead regardless. Why not a silent held landing: that needs
-  `SetlistPlayer`'s end path to choose `.held` whenever a session is attached, plus a held resume-position hook, which can't be
-  verified here without a compile. The bounded wait is smaller and keeps a load that never lands from stranding the device.
+- The return is a HELD landing. While this device is a speaker in an active session, `SetlistPlayer.singleReturnsHeld` is
+  true (set by `RemoteSessionController.syncSingleReturnMode`, cleared on leave). Every single exit (natural end, failure,
+  Next, Previous) then goes through `SingleRules.outcome(returnsHeld:sessionPaused:)`: target is the interrupted row at its
+  position, state `.held` (or `.paused` when the session is paused). If the interrupted row is gone, the set holds on the
+  continue-from row. Nothing loads or sounds, so Next never starts a row other than the session's. An empty queue still
+  calls `stop()`; `stop()` does not send to the session from this path. `applySingleOutcome` `.held`/`.paused` sets
+  `pendingResumeMs` and the row is held.
+- The controller then takes its baseline from that settled held state, and one reconcile sets row, position and play state.
+  Its own play and seek are recorded as its own (`pendingSeekMs`, `lastPlayApply`), so a slow landing of that load is not
+  read as a listener seek. No wait, no timeout (`singleReturnSettleMs` removed).
+- A press (pause, Next, row tap) made between the single's end and the finished rejoin is sent once and not reverted: the
+  baseline is taken at the moment the single ends, so a later press shows as a change against it.
 - Becoming a controller ends a single silently (`RemoteSessionController.silenceLocalAudio`, `endSingleSilently`): no
   command, no row start. The row is then held by the controller's silence. Taking the speaker role back reconciles normally.
 - A pause on a single is the single's own: a listener end (a jump, a new set) takes the play intent, repeat and shuffle as they
@@ -691,6 +700,8 @@ Known gaps found on review of 6ca3cd5d (review-display; line numbers from that c
 
 Headless tests cover ordering, state and token rules. These need a real device:
 
+- Remote session, speaker: a single that ends naturally (and one ended by Next) returns to the session's row held, with no sound and no seek on the other devices; a slow cellular load on the return makes no seek.
+- Remote session, speaker: a queue add during a single shows on the session on the other devices, once, and survives the return.
 - Remote: a paused single on a speaker stays silent for the session until you press ▶ on it or end it (accepted).
 - Remote: a speaker that becomes a controller ends its single silently; taking the speaker role back plays the session.
 - Remote: pause the single, then jump in the queue: the session gets the jump only, no pause.

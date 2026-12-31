@@ -135,4 +135,52 @@ final class SingleRulesTests: XCTestCase {
         XCTAssertFalse(token.accepts(first), "an older single's callbacks are ignored")
         XCTAssertTrue(token.accepts(second))
     }
+
+    // MARK: - Held landing (a speaker or host in a shared session)
+
+    private func outHeld(_ exit: SingleExit, _ c: SingleCapture, _ l: SingleLocation,
+                         paused: Bool = false, repeatOne: Bool = false) -> SingleOutcome {
+        SingleRules.outcome(for: exit, captured: c, located: l, repeatAll: false, repeatOne: repeatOne,
+                            returnsHeld: true, sessionPaused: paused)
+    }
+
+    func testHeldLandingReturnsToTheInterruptedRowForEveryExitAndNeverPlaysTheNextRow() {
+        let here = SingleRules.locate(playing, in: uids)
+        for exit in [SingleExit.naturalEnd, .failedMidway, .failedBeforeSound, .next, .previous] {
+            XCTAssertEqual(outHeld(exit, playing, here),
+                           SingleOutcome(target: .interruptedRow(positionMs: 41_000), state: .held), "\(exit)")
+        }
+    }
+
+    func testHeldLandingOnAPausedSessionLandsPaused() {
+        let here = SingleRules.locate(playing, in: uids)
+        for exit in [SingleExit.naturalEnd, .failedMidway, .failedBeforeSound, .next, .previous] {
+            XCTAssertEqual(outHeld(exit, playing, here, paused: true),
+                           SingleOutcome(target: .interruptedRow(positionMs: 41_000), state: .paused), "\(exit)")
+        }
+    }
+
+    func testHeldLandingIgnoresRepeatOne() {
+        let here = SingleRules.locate(playing, in: uids)
+        XCTAssertEqual(outHeld(.naturalEnd, playing, here, repeatOne: true).state, .held)
+        XCTAssertEqual(outHeld(.naturalEnd, playing, here, repeatOne: true).target, .interruptedRow(positionMs: 41_000))
+    }
+
+    func testHeldLandingHoldsOnTheContinueFromRowWhenTheInterruptedRowIsGone() {
+        let gone = SingleRules.locate(playing, in: [other, fourth])
+        XCTAssertFalse(gone.rowStillInQueue)
+        XCTAssertEqual(outHeld(.naturalEnd, playing, gone), SingleOutcome(target: .followingRow, state: .held))
+        XCTAssertEqual(outHeld(.next, playing, gone), SingleOutcome(target: .followingRow, state: .held))
+        XCTAssertEqual(outHeld(.naturalEnd, playing, gone, paused: true), SingleOutcome(target: .followingRow, state: .paused))
+    }
+
+    func testDefaultReturnsHeldFalseLeavesTheExistingOutcomesUnchanged() {
+        let here = SingleRules.locate(playing, in: uids)
+        let explicit = SingleRules.outcome(for: .next, captured: playing, located: here, repeatAll: false,
+                                           repeatOne: false, returnsHeld: false, sessionPaused: true)
+        XCTAssertEqual(explicit, out(.next, playing, here))
+        XCTAssertEqual(explicit, SingleOutcome(target: .followingRow, state: .playing))
+        XCTAssertEqual(out(.previous, playing, here), SingleOutcome(target: .interruptedRow(positionMs: 41_000), state: .playing))
+        XCTAssertEqual(out(.naturalEnd, paused, here), SingleOutcome(target: .interruptedRow(positionMs: 41_000), state: .paused))
+    }
 }

@@ -5590,6 +5590,13 @@ final class SetlistPlayer {
     /// True while a single plays over the set.
     var isSingleActive: Bool { interruptingSingle != nil }
 
+    /// Set by RemoteSessionController while this device is a speaker or host in an active shared session. Every single
+    /// exit then lands held on the interrupted row (or the continue-from row): nothing loads or sounds, and the
+    /// controller's reconcile sets the row, position and play state. False outside a session.
+    var singleReturnsHeld: Bool = false
+    /// With `singleReturnsHeld`: the shared session is paused, so the held landing is paused.
+    var singleReturnsPaused: Bool = false
+
     /// Bumped when the LISTENER's own action (a set start, a jump, play-now, rewind, Stop) ends a single. The Remote
     /// session reads it to tell that change apart from the single simply finishing.
     private(set) var listenerEndedSingleSeq = 0
@@ -5956,7 +5963,8 @@ final class SetlistPlayer {
         if exit == .next || exit == .previous { noteUserTransport() }
         let located = SingleRules.locate(capture, in: queue.map(\.uid))
         let outcome = SingleRules.outcome(for: exit, captured: capture, located: located,
-                                          repeatAll: effectiveRepeatMode == .all, repeatOne: effectiveRepeatMode == .one)
+                                          repeatAll: effectiveRepeatMode == .all, repeatOne: effectiveRepeatMode == .one,
+                                          returnsHeld: singleReturnsHeld, sessionPaused: singleReturnsPaused)
         endSingle()
         applySingleOutcome(outcome, located: located, capture: capture)
         return true
