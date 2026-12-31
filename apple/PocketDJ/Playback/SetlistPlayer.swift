@@ -45,6 +45,13 @@ final class SetlistPlayer {
         /// stamped this row — the lazy rip's hard gate (no id ⇒ nothing is ever enqueued).
         /// Excluded from equality; a playback parameter, not row identity.
         var editionCatalogId: String? = nil
+        /// The row's edition BEFORE a clean lock was put on it (np-filters R2/§8.3): set when a Clean lock (the
+        /// collection's flag at play, or the chip) is applied, so turning the lock off restores the original cut.
+        var preLock: PreLock? = nil
+        struct PreLock: Equatable {
+            var variant: SongVariant?
+            var editionCatalogId: String?
+        }
         /// Pocket Wheel run provenance (§4.1): which run placed this row, at which slot, for which
         /// collection, with what score — and whether the listener has since MOVED it (`pinned`).
         /// nil for every row the user added by hand. Excluded from equality like `variant`.
@@ -1224,7 +1231,7 @@ final class SetlistPlayer {
         // The requested start maps THROUGH the filter (a dropped row before it shifts the cursor).
         let rawStart = max(0, min(startIndex, inCount - 1))
         let keptBeforeStart = blindAtPlay ? rawStart
-            : applyNewQueueBlack(Array(items.prefix(rawStart)), sourceSetlistId: sourceSetlistId).count
+            : blackSplitAtPlay(Array(items.prefix(rawStart)), sourceSetlistId: sourceSetlistId, blind: false).kept.count
         // Rows the Black rule refuses at a Play wait set aside, so turning the chip off can put them back (np-filters §3.3).
         let playSplit = blackSplitAtPlay(items, sourceSetlistId: sourceSetlistId, blind: blindAtPlay)
         let items = playSplit.kept
@@ -1363,6 +1370,9 @@ final class SetlistPlayer {
     /// A clean base (decide returns .unchanged) is just locked and keeps its own file.
     nonisolated static func cleanOnlyStamp(_ it: Item, clean: EditionPolicy.Decision) -> Item {
         var out = it
+        if !it.editionLocked, it.preLock == nil {
+            out.preLock = Item.PreLock(variant: it.variant, editionCatalogId: it.editionCatalogId)
+        }
         if clean.edition == .clean {
             out.variant = .clean
             out.editionCatalogId = clean.catalogId
@@ -1575,10 +1585,16 @@ final class SetlistPlayer {
     }
 
     /// The Black rule's split of a Play's rows: what plays, and what waits set aside. Blind or off: everything plays.
+    /// Both rules' split of a NEW queue's rows (np-filters R1, R2): Black (origin flag, never while blind) and Clean
+    /// (origin flag; an explicit song with no clean cut waits). Refused rows are set aside, not deleted.
     private func blackSplitAtPlay(_ items: [Item], sourceSetlistId: String?, blind: Bool)
         -> (kept: [Item], aside: [FilterSetAside]) {
-        guard !blind, let keep = newQueueBlackKeep(sourceSetlistId) else { return (items, []) }
-        return ListeningFilters.partition(previous: UUID(), tail: items, refuses: { (black: !keep($0.id), clean: false) })
+        let keep = blind ? nil : newQueueBlackKeep(sourceSetlistId)
+        let cleanDrop = (cleanOnlyOrigin?(sourceSetlistId) ?? false) ? cleanOnlyDrop : nil
+        guard keep != nil || cleanDrop != nil else { return (items, []) }
+        return ListeningFilters.partition(previous: UUID(), tail: items, refuses: { row in
+            (black: keep.map { !$0(row.id) } ?? false, clean: cleanDrop?(row.id) ?? false)
+        })
     }
 
     /// The Black keep test a NEW queue from `sourceSetlistId` starts with (np-filters R1): the collection's own flag only.
@@ -1586,12 +1602,6 @@ final class SetlistPlayer {
     func newQueueBlackKeep(_ sourceSetlistId: String?) -> ((String) -> Bool)? {
         guard blackOnlyOriginActive(sourceSetlistId) else { return nil }
         return blackOnlyKeep ?? { _ in false }
-    }
-
-    /// `items` as a new queue from `sourceSetlistId` would keep them under the Black rule (origin only).
-    func applyNewQueueBlack(_ items: [Item], sourceSetlistId: String?) -> [Item] {
-        guard let keep = newQueueBlackKeep(sourceSetlistId) else { return items }
-        return items.filter { keep($0.id) }
     }
 
     /// Drop the rows the black-only switch rules out (identity: `Item.id` = song id). Off ⇒ unchanged.
@@ -1794,11 +1804,18 @@ final class SetlistPlayer {
     private func clearSessionCleanStamps() {
         guard index + 1 < queue.count else { return }
         var rows = queue
-        for i in (index + 1)..<rows.count where rows[i].sessionClean {
+        for i in (index + 1)..<rows.count where rows[i].sessionClean || rows[i].preLock != nil {
             var r = rows[i]
-            r.variant = nil
+            if let original = r.preLock {
+                // The row's own edition comes back exactly as it was before the lock (np-filters R2).
+                r.variant = original.variant
+                r.editionCatalogId = original.editionCatalogId
+            } else {
+                r.variant = nil
+                r.editionCatalogId = nil
+            }
             r.editionLocked = false
-            r.editionCatalogId = nil
+            r.preLock = nil
             r.sessionClean = false
             rows[i] = stampEditions([r], sourceSetlistId: sourceSetlistId).first ?? r
         }
