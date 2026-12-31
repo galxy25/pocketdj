@@ -1434,7 +1434,22 @@ final class BurnStore {
     /// start — every player that opens the burned side (set, rows, Mix decks) agrees.
     func startMs(forSong songId: String) -> Int? {
         guard let item = items[songId], item.state == .ready else { return nil }
-        return item.startMs.map { SegmentOverrides.shared.startMs(SongVariant.baseId(songId)) ?? $0 }
+        return item.startMs.map {
+            SegmentOverrides.shared.startMs(SongVariant.baseId(songId)) ?? correctedStartMs(songId, item) ?? $0
+        }
+    }
+
+    /// The library's CURRENT start for a song on a saved album side. A side's boundaries can be
+    /// corrected after it was saved (the detector merges or splits songs, so a title pointed at
+    /// the wrong stretch of the record); the audio is the same file, so the saved copy follows
+    /// the correction without a new download. Only for the very rip that was saved: a newer
+    /// recording of the side has its own offsets, which don't fit this file.
+    private func correctedStartMs(_ songId: String, _ item: BurnItem) -> Int? {
+        guard let e = rips.manifest[songId], e.source == "analog", let start = e.startMs,
+              e.rippedAt == item.rippedAt else { return nil }
+        let side = ((e.key as NSString).lastPathComponent as NSString).deletingPathExtension
+        let saved = (item.audioFileName as NSString).deletingPathExtension
+        return saved == side || saved.hasSuffix("-\(side)") ? start : nil
     }
 
     // MARK: EDITION-KEYED resolution (clean + explicit side by side)

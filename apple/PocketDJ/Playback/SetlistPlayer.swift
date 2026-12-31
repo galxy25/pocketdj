@@ -2646,6 +2646,8 @@ final class SetlistPlayer {
     /// start path, right after the new source was handed over (same turn).
     private func applyLocksOnTrackStart(resumeAtMs: Int?, liveClock: Bool = false) {
         let wasEngaged = mixEngaged
+        // DJ Mode: a long silent opening is skipped, whichever lock engages the DSP first.
+        let resumeAtMs = liveClock ? resumeAtMs : (djHeadStartMs(resumeAtMs: resumeAtMs) ?? resumeAtMs)
         applyStemLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyFXLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyDJOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
@@ -3704,8 +3706,11 @@ final class SetlistPlayer {
                                               glideSeconds: t.glide, fxGlide: cfg.effectSweeps, mixGlide: mixGlide)
         }
         let level = cfg.volumeLeveling ? djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) : 0
+        let head = djSpan(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs)?.djStartSeconds ?? 0
+        if head > 0 { DJMode.log("silence song=\(next.id) opening skipped to \(String(format: "%.1f", head))s") }
         let incoming = NowPlayingDSP.DJIncoming(songId: next.id, url: src.url, startMs: src.startMs,
-                                                lengthMs: src.lengthMs, release: src.release, beat: bb, levelDb: level)
+                                                lengthMs: src.lengthMs, release: src.release, beat: bb, levelDb: level,
+                                                startSeconds: head)
         return NowPlayingDSP.DJTransition(plan: plan, outRate: g.outRate, outPitch: g.outPitch,
                                           inRate: g.inRate, inPitch: g.inPitch,
                                           texture: cfg.effectSweeps ? nextDJTexture() : nil,
@@ -3856,7 +3861,8 @@ final class SetlistPlayer {
         handleFirstAudio(source: "dj")
         djTransitionCount &+= 1
         prefetchRevision &+= 1
-        persistSession(positionMs: 0)
+        // (past a skipped silent opening, a restore comes back to the music.)
+        persistSession(positionMs: dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds ? Int(dsp.currentTime * 1000) : 0)
         prefetchUpcoming()
         // The Stem Lock (stems on the incoming) and the DJ re-plan + arm + level, as at any start.
         applyLocksOnTrackStart(resumeAtMs: nil, liveClock: true)
@@ -3886,6 +3892,49 @@ final class SetlistPlayer {
         LoudnessCache.key(songId: songId, url: url, startMs: startMs, lengthMs: startMs == nil ? nil : lengthMs)
     }
 
+    /// Where a local file's sound starts and ends (nil until measured; the analysis is kicked
+    /// once, exactly like the loudness: it is the same pass over the file).
+    private func djSpan(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> SongAudibleSpan? {
+        let cache = loudnessCache ?? .shared
+        guard let key = djLoudnessKey(songId, url: url, startMs: startMs, lengthMs: lengthMs) else { return nil }
+        if let s = cache.span(for: key) { return s }
+        if !cache.isSettledOrRunning(key) { djAnalyze(key, url: url) }
+        return nil
+    }
+
+    /// Tell the DSP where the CURRENT song's sound ends, so its mix finishes before the silence
+    /// (np-dj-mode §5b). Unknown (not measured yet, still downloading, DJ off) = the song's end.
+    private func applyDJSoundEnd() {
+        guard let dsp, mixEngaged, isRunning, index < queue.count else { return }
+        guard djActive, !dsp.isStreamingMain, let url = rips.nowPlaying?.url, url.isFileURL else {
+            dsp.djSoundEnd = nil
+            return
+        }
+        let it = queue[index]
+        let seg = djCurrentSegment(it)
+        let end = djSpan(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)?.djEndSeconds
+        guard end != dsp.djSoundEnd else { return }
+        dsp.djSoundEnd = end
+        if let end, end < dsp.duration {
+            DJMode.log("silence song=\(it.id) sound ends at \(String(format: "%.1f", end))s of \(String(format: "%.1f", dsp.duration))s")
+        }
+    }
+
+    /// Song ms a FRESH start in DJ Mode begins at when the opening is a long silence; nil =
+    /// where the start asked for. Only a start inside that silence moves (a resume mid-song
+    /// doesn't), and only when the measurement is already there.
+    private func djHeadStartMs(resumeAtMs: Int?) -> Int? {
+        guard djActive, !mixEngaged, isRunning, index < queue.count, !isHeldForResume, dsp != nil, currentTrackMixable,
+              coordinator.activeBackend != .appleMusic, !djCurrentInAlbumRun(),
+              let url = rips.nowPlaying?.url, url.isFileURL else { return nil }
+        let it = queue[index]
+        let seg = djCurrentSegment(it)
+        guard let head = djSpan(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)?.djStartSeconds, head > 0,
+              Double(resumeAtMs ?? 0) / 1000 < head else { return nil }
+        DJMode.log("silence song=\(it.id) opening skipped to \(String(format: "%.1f", head))s")
+        return Int(head * 1000)
+    }
+
     /// The leveling gain for a local file (0 dB when unknown — the analysis is kicked ONCE:
     /// never while one is running for the key, never again after it failed).
     private func djLevelDb(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> Double {
@@ -3905,6 +3954,7 @@ final class SetlistPlayer {
 
     /// Apply the CURRENT row's leveling gain (DJ + Volume on), else 0 dB.
     private func applyDJLeveling(ramp: Bool) {
+        applyDJSoundEnd()
         guard let dsp, mixEngaged, isRunning, index < queue.count else { return }
         guard djActive, djModeSettings().volumeLeveling, let url = rips.nowPlaying?.url, url.isFileURL else {
             // The readout says WHY there's no trim (never a "0 dB" that was never measured).
@@ -3960,7 +4010,7 @@ final class SetlistPlayer {
             case .failed:
                 // Remembered — the readout says "unavailable" instead of "measuring…" forever
                 // (status only: re-applying can't re-kick a failed key).
-                if self.djActive { self.dsp?.setLevelingStatus(.unavailable) }
+                if self.djActive, self.djModeSettings().volumeLeveling, cache.gainDb(for: key) == nil { self.dsp?.setLevelingStatus(.unavailable) }
             case .cached, .cancelled:
                 break
             }
@@ -3970,7 +4020,7 @@ final class SetlistPlayer {
     /// Analyse the next local rows ahead of their starts (so their gain is known at the mix).
     private func djAnalyzeUpcoming() {
         djScheduleAnalysis()
-        guard djActive, djModeSettings().volumeLeveling, index + 1 < queue.count else { return }
+        guard djActive, index + 1 < queue.count else { return }   // (leveling off still needs the silence)
         let cache = loudnessCache ?? .shared
         for it in queue[(index + 1)..<min(queue.count, index + 3)] {
             guard let src = djLocalSource(it) else { continue }

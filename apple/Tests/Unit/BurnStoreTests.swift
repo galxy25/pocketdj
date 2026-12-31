@@ -306,6 +306,37 @@ final class BurnStoreTests: XCTestCase {
         cleanBurnedFiles(["alb_1.mp3", "sng_a.txt", "sng_b.txt"])
     }
 
+    /// A corrected boundary in the library reaches a saved album side without a new download, but
+    /// only when it describes the very file that was saved.
+    func testSavedSideFollowsACorrectedStart() async {
+        cleanBurnedFiles(["alb_9.mp3", "sng_c.txt"])
+        let rips = makeRips(); let burns = makeBurns(rips)
+        func entry(_ key: String, _ start: Int?, _ rippedAt: Double?, source: String = "analog") -> RipsStore.ManifestEntry {
+            .init(key: key, source: source, startMs: start, rippedAt: rippedAt)
+        }
+        rips.setManifest(["sng_c": entry("rips/alb_9.mp3", 791_847, 1000)])
+        _ = await burns.burn([(id: "sng_c", title: "C", artist: "X")])
+        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847)
+        rips.setManifest(["sng_c": entry("rips/alb_9.mp3", 298_900, 1000)])
+        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 298_900, "same recording: the correction applies")
+        XCTAssertEqual(burns.items["sng_c"]?.startMs, 791_847, "nothing was downloaded again")
+        rips.setManifest(["sng_c": entry("rips/alb_9.mp3", 298_900, 2000)])
+        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847, "a newer recording's offsets don't fit this file")
+        rips.setManifest(["sng_c": entry("rips/alb_8.mp3", 298_900, 1000)])
+        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847, "another side")
+        rips.setManifest(["sng_c": entry("rips/alb_9.mp3", 298_900, 1000, source: "digital")])
+        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847)
+        rips.setManifest([:])
+        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847, "offline: the saved start")
+        // The listener's own boundary edit wins over both.
+        let before = SegmentOverrides.shared.snapshot
+        defer { SegmentOverrides.shared.update(before) }
+        rips.setManifest(["sng_c": entry("rips/alb_9.mp3", 298_900, 1000)])
+        SegmentOverrides.shared.update(.init(startMs: ["sng_c": 300_000]))
+        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 300_000)
+        cleanBurnedFiles(["alb_9.mp3", "sng_c.txt"])
+    }
+
     // MARK: localURL / totalBytes / remove / reconcile seams
 
     func testLocalURLAndTotalBytesAndRemove() async {

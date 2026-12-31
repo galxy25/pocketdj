@@ -259,6 +259,32 @@ volume)". `Playback/AudioAnalysis.swift`:
   re-checked every 5 s (≤ 24 times). DJ Mode off drops the queue (the Mix tab re-queues its decks
   on their next level).
 
+## 5b. Silence at a song's edges (2026-12-29)
+
+Levi: DJ mode should "skip past silences at the end or excessive (more than 3–5 seconds) at the
+beginning". `Playback/SongSilence.swift` (`SongAudibleSpan.detect`), measured on device in the SAME
+decode as the loudness and cached in the same entry (`loudness.json`; entries from older versions
+keep their loudness and are measured once more).
+
+- **What is silence**: 45 LU under the song's own loudness (or under −65 LUFS), or a STEADY noise
+  floor at the very edge (vinyl run-out, hiss) at least 30 LU under the song, 22 LU at the end of a
+  song on an album side. A slope is a fade, never a floor. Clicks don't count as sound. Only the
+  edges are looked at, so a gap mid-song stays; under 20 s of sound = no answer.
+- **End** (≥ 1 s of silence): `NowPlayingDSP.djSoundEnd` shortens `djSecondsLeft`, the one runway
+  the lead window, the arm and the ⏭ fade are planned on, so every mix finishes before the
+  silence. Already inside it: mix within 2 s.
+- **Start** (> 3 s): the song begins 0.5 s before its first sound: a fresh start, the incoming of a
+  mix or a skip (its phase is aligned there), a resume inside the silent opening. A resume later in
+  the song and album runs don't move.
+- **Unknown** (not measured yet, failed, still downloading, streaming), DJ off: exactly as before.
+- Log lines: `silence song=…`, and `sound=a–b/total` on the `level` line.
+
+**A saved album side follows corrected boundaries**: `BurnStore.startMs(forSong:)` takes the live
+manifest's start for the same recording (same file, same `rippedAt`), so a fixed library start
+needs no new download. Boundaries were wrong where the detector merged or split songs and
+`apply-audio.mjs` paired segments with titles by order; `align-segments.mjs` re-pairs by song
+length when exactly one pairing fits. `scripts/vinyl-realign-report.mjs` lists what would change.
+
 ## 6. Settings ▸ Mixing
 
 Its own pane (2026-11-09; the toggles first lived under Settings ▸ Storage): **Crossfades** (lead,
