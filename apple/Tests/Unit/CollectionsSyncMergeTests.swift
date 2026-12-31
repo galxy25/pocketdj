@@ -848,6 +848,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     if rng.next(2) == 0 {
                         nextId += 1
                         d.playlists[id]?.stickers.append("st\(nextId)")
+                        added.insert(pairKey(id, "sticker:st\(nextId)"))
                     } else {
                         d.playlists[id]?.colour = "c\(rng.next(4))"
                     }
@@ -875,6 +876,13 @@ final class CollectionsSyncMergeTests: XCTestCase {
         let settledDoc = cloud ?? .object([:])
         for key in added where !removed.contains(key) {
             let parts = key.split(separator: "|").map(String.init)
+            if parts[1].hasPrefix("sticker:") {
+                // A sticker added on a new build survives too (its playlist is not removed: removal adds it to `removed`).
+                let st = String(parts[1].dropFirst("sticker:".count))
+                XCTAssertTrue(simDecode(settledDoc).playlists[parts[0]]?.stickers.contains(st) ?? false,
+                              "seed \(seed): sticker \(st) lost from \(parts[0])")
+                continue
+            }
             guard let songs = songsNow(parts[0], in: settledDoc) else { continue }
             XCTAssertTrue(songs.contains(parts[1]), "seed \(seed): \(parts[1]) lost from \(parts[0])")
         }
