@@ -7,14 +7,15 @@ import SwiftUI
 /// Playlist. VoiceOver: the same actions as named accessibility actions, because the flank's
 /// row is a `.combine`d element whose children (and so its menu) VoiceOver can't reach.
 struct PlayedRowActions: ViewModifier {
+    @Environment(AppModel.self) private var app
     @Environment(AddToPlaylistPresenter.self) private var presenter: AddToPlaylistPresenter?
 
     let item: SetlistPlayer.Item
     let sequencer: SetlistPlayer
     let openDetail: (SetlistPlayer.Item) -> Void
 
-    func body(content: Content) -> some View {
-        content
+    @ViewBuilder func body(content: Content) -> some View {
+        let base = content
             .contextMenu {
                 // "Play now" and "Rewind to here" are DIFFERENT. Play now interrupts: that track
                 // starts immediately and the queue carries on where it was. Rewind moves the
@@ -47,9 +48,25 @@ struct PlayedRowActions: ViewModifier {
                 sequencer.appendToQueue([Self.replayCopy(item)])
             }
             .accessibilityAction(named: "Song details") { openDetail(item) }
-            .accessibilityAction(named: "Add to Playlist") {
+        // Same rule as the context menu's Add to Playlist (`AddToPlaylistMenu`): offered only when
+        // the song resolves in the catalog, so VoiceOver never offers what the menu would not.
+        if Self.accessibilityActionNames(songId: item.id, songsById: app.songsById)
+            .contains(Self.addToPlaylistName) {
+            base.accessibilityAction(named: Self.addToPlaylistName) {
                 presenter?.present(.song(item.id), searchFirst: false)
             }
+        } else {
+            base
+        }
+    }
+
+    static let addToPlaylistName = "Add to Playlist"
+
+    /// The VoiceOver action names this row offers, in order. Pure, so a test can check the rule.
+    static func accessibilityActionNames(songId: String, songsById: [String: IndexSong]) -> [String] {
+        var names = ["Play now", "Rewind to here", "Play again next", "Play again last", "Song details"]
+        if AddToPlaylistMenu.offers(songId: songId, songsById: songsById) { names.append(addToPlaylistName) }
+        return names
     }
 
     /// A fresh Item for re-queueing a played row. Never reuse the row itself: `uid` is

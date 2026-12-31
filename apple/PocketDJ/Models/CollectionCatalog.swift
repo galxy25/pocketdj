@@ -21,10 +21,10 @@ import Foundation
 //                      CSV via CollectionsStore.songIds) strip studio ids AFTER
 //                      this resolution; this type stays policy-free.
 //
-// Runtime = Σ knownLengthMs (ms): a song's own `length`, else a vinyl song's segment on its side
-// (see `knownLengthMs(of:album:)`); a song with neither counts as 0 ms
-// (so the figure is a floor — it never invents the engine's 210s fallback here,
-// which is reserved for the realize budget, not a "library duration" readout).
+// Runtime = Σ per-song length (ms): a song's own `length`, else its `pointer`, else a vinyl song's
+// segment on its side (see `knownLengthMs(of:album:)`); a song with none of those counts the same
+// 210 s that a set's total and row use (`RealizeEngine.defaultTrackMs`), so a playlist total and the
+// set built from it always agree.
 struct CollectionCatalog {
     var songsById: [String: IndexSong]
     var albumsById: [String: IndexAlbum]
@@ -51,9 +51,11 @@ struct CollectionCatalog {
         songs.reduce(0) { $0 + knownLengthMs(of: $1) }
     }
 
-    /// A song's KNOWN length in ms for totals — see `Self.knownLengthMs(of:album:)`.
+    /// A song's length for totals and rows: the known length (see `Self.knownLengthMs(of:album:)`),
+    /// else the 210 s default a set uses for playback, so the playlist and its set count it the same.
     func knownLengthMs(of song: IndexSong) -> Int {
-        Self.knownLengthMs(of: song, album: song.albumId.flatMap { albumsById[$0] }) ?? 0
+        Self.knownLengthMs(of: song, album: song.albumId.flatMap { albumsById[$0] })
+            ?? RealizeEngine.defaultTrackMs
     }
 
     private func stats(of songs: [IndexSong]) -> Stats {

@@ -44,11 +44,10 @@ final class CollectionStatsCache {
         let dir = (try? FileManager.default.url(for: .applicationSupportDirectory,
                                                 in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
-        // v3: totals now also count a song's `pointer` (startMs/endMs) before its side segment
-        // (`CollectionCatalog.knownLengthMs`). A v2 file written by a build before that rule holds
-        // short totals for pointer-only record songs, so it is abandoned, not read.
-        // v2 (side segments) and v1 (vinyl counted as 0) are abandoned for the same reason.
-        return dir.appendingPathComponent("pocketdj-collection-stats-v3.json")
+        // v4: a song with no known length now counts the 210 s set default (it used to count 0), so
+        // a playlist total matches the set built from it. v3 files hold the 0-counting totals.
+        // v3 (pointer lengths), v2 (side segments) and v1 (vinyl counted as 0) are abandoned too.
+        return dir.appendingPathComponent("pocketdj-collection-stats-v4.json")
     }
 
     /// The last-known stats for a collection, or nil if we've never resolved it.

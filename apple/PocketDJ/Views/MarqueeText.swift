@@ -66,12 +66,20 @@ struct MarqueeRun: Hashable {
     let active: Bool
 }
 
+/// What a test (or a caller that needs to know) can observe: the plan and the measured width.
+struct MarqueeMeasure: Equatable {
+    let plan: MarqueePlan
+    let container: Double
+}
+
 struct MarqueeText: View {
     let text: String
     var font: Font = .body
     var color: Color = Theme.fg
     var alignment: TextAlignment = .center
     var identifier: String? = nil
+    /// Reports the plan and the measured width whenever either changes. A test seam: nil in the app.
+    var onMeasure: ((MarqueePlan, Double) -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -79,7 +87,7 @@ struct MarqueeText: View {
     var body: some View {
         MarqueeBody(text: text, font: font, color: color, alignment: alignment,
                     identifier: identifier, reduceMotion: reduceMotion,
-                    active: scenePhase == .active)
+                    active: scenePhase == .active, onMeasure: onMeasure)
             // A new text is a new view: the offset and the measurements of the old text cannot
             // carry over, so the previous song's words are never drawn again.
             .id(text)
@@ -96,7 +104,7 @@ private struct MarqueeNaturalKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
-private struct MarqueeBody: View {
+struct MarqueeBody: View {
     let text: String
     let font: Font
     let color: Color
@@ -104,6 +112,7 @@ private struct MarqueeBody: View {
     let identifier: String?
     let reduceMotion: Bool
     let active: Bool
+    let onMeasure: ((MarqueePlan, Double) -> Void)?
 
     /// The width the text was given (`container`) and the width it wants on one line (`natural`).
     @State private var container: Double = 0
@@ -119,14 +128,30 @@ private struct MarqueeBody: View {
 
     var body: some View {
         content
+            // The container is the width this view was PROPOSED, measured on the framed content
+            // in every branch. A plan that changed the measured width would flip back and forth.
+            .background(GeometryReader { proxy in
+                Color.clear.preference(key: MarqueeContainerKey.self, value: proxy.size.width)
+            })
             .background(alignment: .leading) { measuringCopy }
             .onPreferenceChange(MarqueeContainerKey.self) { container = Double($0) }
             .onPreferenceChange(MarqueeNaturalKey.self) { natural = Double($0) }
+            .onChange(of: MarqueeMeasure(plan: plan, container: container), initial: true) { _, m in
+                onMeasure?(m.plan, m.container)
+            }
             .task(id: MarqueeRun(text: text, plan: plan, containerWidth: container, active: active)) {
-                await run(plan: plan)
+                await Self.runScrollLoop(plan: plan, active: active) { value, glide in
+                    if let glide {
+                        withAnimation(.linear(duration: glide)) { offset = value }
+                    } else {
+                        setOffset(value)
+                    }
+                }
             }
     }
 
+    /// Both branches are framed to exactly the proposed width (`minWidth: 0` matters: without it a
+    /// frame takes the width of a wider child, so the container would grow and the plan would flip).
     @ViewBuilder private var content: some View {
         switch plan {
         case .still, .wrap:
@@ -136,21 +161,26 @@ private struct MarqueeBody: View {
                 .multilineTextAlignment(alignment)
                 .lineLimit(plan == .wrap ? 2 : 1)
                 .marqueeIdentifier(identifier)
-                .background(GeometryReader { proxy in
-                    Color.clear.preference(key: MarqueeContainerKey.self, value: proxy.size.width)
-                })
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: frameAlignment)
         case .scroll:
             HStack(spacing: CGFloat(MarqueePlan.gap)) {
                 scrollCopy(primary: true)
                 scrollCopy(primary: false)
             }
             .offset(x: offset)
-            .frame(maxWidth: .infinity, alignment: rightToLeft ? .trailing : .leading)
-            .background(GeometryReader { proxy in
-                Color.clear.preference(key: MarqueeContainerKey.self, value: proxy.size.width)
-            })
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: rightToLeft ? .trailing : .leading)
             .clipped()
-            .mask(edgeFade)
+            // Only the edge the text is hidden behind fades. At rest at the start, the start edge
+            // stays solid: the text's first letters are never faded.
+            .mask(edgeFade(leading: rightToLeft || offset != 0, trailing: !rightToLeft || offset != 0))
+        }
+    }
+
+    private var frameAlignment: Alignment {
+        switch alignment {
+        case .leading: return .leading
+        case .center: return .center
+        case .trailing: return .trailing
         }
     }
 
@@ -182,37 +212,42 @@ private struct MarqueeBody: View {
             .accessibilityHidden(true)
     }
 
-    private var edgeFade: some View {
+    private func edgeFade(leading: Bool, trailing: Bool) -> some View {
         LinearGradient(stops: [
-            .init(color: .clear, location: 0),
-            .init(color: .black, location: 0.06),
-            .init(color: .black, location: 0.94),
-            .init(color: .clear, location: 1),
+            .init(color: leading ? .clear : .black, location: 0),
+            .init(color: .black, location: leading ? 0.06 : 0),
+            .init(color: .black, location: trailing ? 0.94 : 1),
+            .init(color: trailing ? .clear : .black, location: 1),
         ], startPoint: .leading, endPoint: .trailing)
     }
 
     /// The scroll loop: rest, glide one copy's worth (the second copy then sits exactly where the
-    /// first started), snap back to the start, and repeat. Cancelled when the row leaves the screen
-    /// or the scene is not active, which is what keeps an off-screen title from animating.
-    private func run(plan: MarqueePlan) async {
-        guard case let .scroll(travel, duration, rtl) = plan else {
-            offset = 0
+    /// first started), snap back to the start, and repeat. It does nothing unless the scene is
+    /// active and the plan scrolls, and it stops as soon as the task is cancelled (the row left the
+    /// screen, or the key changed because the scene left `.active`). `apply` receives the offset and
+    /// the glide duration (nil = snap without animation).
+    @MainActor
+    static func runScrollLoop(plan: MarqueePlan, active: Bool,
+                              leadPause: Double = MarqueePlan.leadPause,
+                              apply: (_ offset: CGFloat, _ glideSeconds: Double?) -> Void) async {
+        guard active, case let .scroll(travel, duration, rtl) = plan else {
+            apply(0, nil)
             return
         }
         let target = CGFloat(rtl ? travel : -travel)
         while !Task.isCancelled {
-            setOffset(0, animated: false)
-            try? await Task.sleep(for: .seconds(MarqueePlan.leadPause))
+            apply(0, nil)
+            try? await Task.sleep(for: .seconds(leadPause))
             guard !Task.isCancelled else { return }
-            withAnimation(.linear(duration: duration)) { offset = target }
+            apply(target, duration)
             try? await Task.sleep(for: .seconds(duration))
             guard !Task.isCancelled else { return }
         }
     }
 
-    private func setOffset(_ value: CGFloat, animated: Bool) {
+    private func setOffset(_ value: CGFloat) {
         var transaction = Transaction()
-        transaction.disablesAnimations = !animated
+        transaction.disablesAnimations = true
         withTransaction(transaction) { offset = value }
     }
 }

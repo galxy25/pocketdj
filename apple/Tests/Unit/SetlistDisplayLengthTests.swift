@@ -130,4 +130,17 @@ final class SetlistDisplayLengthTests: XCTestCase {
         XCTAssertEqual(back.displayLengthMs, 180_000)
         XCTAssertNil(back.lengthMs)
     }
+
+    /// Item 2 (review of 4ac0357b): the intent path's play items carry PLAYBACK length (`perPlayMs`),
+    /// never the display total (`displayLengthMs` / `shownMs`). A vinyl song has no playback length,
+    /// so its play item must carry the 210 s per-play default, not the 180 s display length.
+    func testIntentPlayItemForVinylCarriesThePerPlayLength() {
+        var track = SetlistTrack(songId: "v1", artist: "A", name: "V", bpm: nil, camelot: nil, lengthMs: nil)
+        track.displayLengthMs = 180_000
+        XCTAssertEqual(track.perPlayMs, RealizeEngine.defaultTrackMs)
+        let items = IntentServices.items([track])
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(items.first?.lengthMs, RealizeEngine.defaultTrackMs)
+        XCTAssertNotEqual(items.first?.lengthMs, 180_000)
+    }
 }

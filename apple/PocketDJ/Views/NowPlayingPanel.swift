@@ -946,8 +946,11 @@ struct NowPlayingMiniBar: View {
 
     var body: some View {
         HStack(spacing: 16) {
+            // Higher layout priority: the title takes the free width and the Spacer keeps only its
+            // minimum, instead of the two flexible views splitting the strip evenly.
             MarqueeText(text: current?.title ?? "—", font: .subheadline.weight(.medium),
                         color: Theme.fg, identifier: "np-mini-title")
+                .layoutPriority(1)
             Spacer(minLength: 8)
             // The current track's ♥ — the same reusable control, compact. Hidden while idle.
             if let current {

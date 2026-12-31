@@ -2,7 +2,7 @@ import XCTest
 @testable import PocketDJ
 
 /// Playlist totals must count a vinyl song by its side segment (its `length` is nil on a record),
-/// while a song with neither a length nor a usable segment still counts as 0 ms.
+/// while a song with neither a length nor a usable segment counts the 210 s set default.
 @MainActor
 final class CollectionKnownLengthTests: XCTestCase {
 
@@ -160,8 +160,8 @@ final class CollectionKnownLengthTests: XCTestCase {
     }
 
     func testStatsCacheFileIsVersioned() {
-        // v1 (vinyl as 0), v2 (side segments, no pointer) and v3 (pointer) are each abandoned by name.
-        XCTAssertEqual(CollectionStatsCache.defaultURL().lastPathComponent, "pocketdj-collection-stats-v3.json")
+        // v1 (vinyl as 0), v2 (side segments), v3 (pointer) and v4 (210 s default) are each abandoned by name.
+        XCTAssertEqual(CollectionStatsCache.defaultURL().lastPathComponent, "pocketdj-collection-stats-v4.json")
     }
 
     // MARK: pointer (display-only totals)

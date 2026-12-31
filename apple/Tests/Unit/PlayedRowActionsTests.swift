@@ -39,4 +39,20 @@ final class PlayedRowActionsTests: XCTestCase {
         XCTAssertTrue(store.playlist(pl.id, contains: "sng_played"))
         XCTAssertFalse(store.playlist(pl.id, contains: "sng_other"))
     }
+
+    /// Item 3 (review of 4ac0357b): VoiceOver "Add to Playlist" must follow the SAME condition the
+    /// menu uses (`AddToPlaylistMenu.offers`): the id must be in the catalog. A missing id has none.
+    func testPlayedRowHasNoAddToPlaylistForAnIdMissingFromTheCatalog() throws {
+        let names = PlayedRowActions.accessibilityActionNames(songId: "missing", songsById: [:])
+        XCTAssertFalse(names.contains(PlayedRowActions.addToPlaylistName))
+        XCTAssertFalse(AddToPlaylistMenu.offers(songId: "missing", songsById: [:]))
+    }
+
+    func testPlayedRowOffersAddToPlaylistWhenTheIdIsInTheCatalog() throws {
+        let data = try JSONSerialization.data(withJSONObject:
+            ["id": "present", "name": "S", "artist": "A", "length": 200_000])
+        let song = try JSONDecoder().decode(IndexSong.self, from: data)
+        let names = PlayedRowActions.accessibilityActionNames(songId: "present", songsById: ["present": song])
+        XCTAssertTrue(names.contains(PlayedRowActions.addToPlaylistName))
+    }
 }
