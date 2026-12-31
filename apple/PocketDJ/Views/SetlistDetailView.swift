@@ -134,6 +134,12 @@ struct SetlistDetailView: View {
         setIsCleanOnly || (track.playsLocked && track.songVariant != .explicit)
     }
 
+    /// The set's Black-only rule for its rows' ▶ (np-filters B1). The Now Playing set reads its collection through its
+    /// origin; a saved take follows its parent playlist. One definition for the row and the tests.
+    static func rowBlackOnly(setlist: Setlist?, collections: CollectionsStore) -> Bool {
+        collections.isBlackOnly(sourceSetlistId: setlist?.id)
+    }
+
     /// The ordered, playable tracks (cue/empty rows stripped), carrying title + artist so
     /// the now-playing label + coordinator.play have what they need. STUDIO rows
     /// (`smp_`/`lp_`/`ptn_` — spec §8) pass this filter on purpose: they are playable
@@ -465,7 +471,7 @@ struct SetlistDetailView: View {
                 var d = SongRowData(track: track, song: song, album: album(for: track))
                 d.cleanOnlyCollection = Self.rowCleanOnly(track, setIsCleanOnly: setIsCleanOnly)
                 // The set's Black rule: a row's ▶ from a Black-only set refuses a non-Black song (np-filters B1).
-                d.blackOnlyCollection = collections.isBlackOnly(sourceSetlistId: setlist?.id)
+                d.blackOnlyCollection = Self.rowBlackOnly(setlist: setlist, collections: collections)
                 return d
             }()
             VStack(alignment: .leading, spacing: 4) {
