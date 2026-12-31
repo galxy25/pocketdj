@@ -5,6 +5,17 @@ import XCTest
 /// permission message, rendering, exit codes, and the MCP tool schema. Pure: no app, no socket.
 final class CLICollectionsImportTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private func parse(_ argv: [String], stdinIsTTY: Bool = true, stdin: Data? = nil) throws -> CLIInvocation {
         var inv = try CLIArgumentParser.parse(argv)
         inv.stdinIsTTY = stdinIsTTY
@@ -22,9 +33,11 @@ final class CLICollectionsImportTests: XCTestCase {
     override func setUpWithError() throws {
         tmp = FileManager.default.temporaryDirectory.appendingPathComponent("cli-import-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        CollectionsStore.versionActionsEnabled = true
     }
 
     override func tearDownWithError() throws {
+        CollectionsStore.versionActionsEnabled = false
         try? FileManager.default.removeItem(at: tmp)
     }
 
@@ -272,5 +285,78 @@ final class CLICollectionsImportTests: XCTestCase {
         var inv = try CLIArgumentParser.parse(argv)
         inv.stdinIsTTY = true
         XCTAssertThrowsError(try inv.commandType!.request(inv, stdin: { [] }))
+    }
+
+    // MARK: --merge, --replace, --keep-both (docs/design/playlist-duplicates.md, CLI)
+
+    func testMergeAndKeepBothTogetherIsAUsageError() {
+        XCTAssertThrowsError(try request(["collections", "import", "--content", "AAAA", "--merge", "--keep-both"]))
+        XCTAssertThrowsError(try request(["collections", "import", "--content", "AAAA", "--replace", "--merge"]))
+    }
+
+    func testEachResolveFlagSendsItsWireValueAndNoFlagSendsNone() throws {
+        let merge = try XCTUnwrap(try request(["collections", "import", "--content", "AAAA", "--merge"]))
+        XCTAssertEqual(merge.args["resolve"]?.stringValue, "merge")
+        let replace = try XCTUnwrap(try request(["collections", "import", "--content", "AAAA", "--replace"]))
+        XCTAssertEqual(replace.args["resolve"]?.stringValue, "replace")
+        let both = try XCTUnwrap(try request(["collections", "import", "--content", "AAAA", "--keep-both"]))
+        XCTAssertEqual(both.args["resolve"]?.stringValue, "keepBoth")
+        let plain = try XCTUnwrap(try request(["collections", "import", "--content", "AAAA"]))
+        XCTAssertNil(plain.args["resolve"], "no flag: the wire carries no resolve, and the conflict still exits 8")
+    }
+
+    func testMergedRendersWhatChangedAndExitsOk() {
+        let r = response(.object([
+            "outcome": .string("merged"), "collection": .string("playlist:pls_1"), "name": .string("Family BBQ"),
+            "added": .int(9), "removed": .int(0), "sameRecording": .array([]),
+            "leftOut": .object(["count": .int(0), "songs": .array([])]),
+            "settingsKept": .array([.string("blackOnly")]),
+            "unresolved": .object(["count": .int(0), "songs": .array([])]),
+        ]))
+        let text = CollectionsImportCommand.render(r)
+        XCTAssertTrue(text.contains("merged into \"Family BBQ\" (playlist:pls_1): 9 songs added"), text)
+        XCTAssertTrue(text.contains("Black artists only stays on"), text)
+        XCTAssertEqual(CollectionsImportCommand.exitCode(r), .ok)
+    }
+
+    func testMergedWithMissingSongsExitsPartial() {
+        let r = response(.object([
+            "outcome": .string("merged"), "collection": .string("playlist:pls_1"), "name": .string("Set"),
+            "added": .int(1), "removed": .int(0), "sameRecording": .array([]),
+            "leftOut": .object(["count": .int(0), "songs": .array([])]),
+            "settingsKept": .array([]),
+            "unresolved": .object(["count": .int(1), "songs": .array([.object(["id": .string("sng_9"), "title": .string("X")])])]),
+        ]))
+        XCTAssertEqual(CollectionsImportCommand.exitCode(r), .partial)
+    }
+
+    func testReplacedNamesTheStoredVersionAndItsDate() {
+        let r = response(.object([
+            "outcome": .string("replaced"), "collection": .string("playlist:pls_1"), "name": .string("Set"),
+            "added": .int(0), "removed": .int(2), "sameRecording": .array([]),
+            "leftOut": .object(["count": .int(0), "songs": .array([])]), "settingsKept": .array([]),
+            "unresolved": .object(["count": .int(0), "songs": .array([])]),
+            "undoUntil": .string("2027-06-29"),
+        ]))
+        let text = CollectionsImportCommand.render(r)
+        XCTAssertTrue(text.contains("replaced \"Set\" (playlist:pls_1) with the file: 2 songs removed"), text)
+        XCTAssertTrue(text.contains("until 2027-06-29"), text)
+        XCTAssertEqual(CollectionsImportCommand.exitCode(r), .ok)
+    }
+
+    func testChangedAndNotReadableWriteNothingAndExitNonZero() {
+        let changed = response(.object(["outcome": .string("changed")]))
+        XCTAssertTrue(CollectionsImportCommand.render(changed).contains("nothing was written"))
+        XCTAssertNotEqual(CollectionsImportCommand.exitCode(changed), .ok)
+        let newer = response(.object(["outcome": .string("not_readable")]))
+        XCTAssertTrue(CollectionsImportCommand.render(newer).contains("newer PocketDJ"))
+        XCTAssertNotEqual(CollectionsImportCommand.exitCode(newer), .ok)
+    }
+
+    func testMCPSchemaOffersMergeAndReplaceBesideKeepBoth() throws {
+        let schema = MCPToolCatalog.inputSchema(for: CollectionsImportCommand.self)
+        let props = try XCTUnwrap(schema["properties"]?.objectValue)
+        XCTAssertEqual(props["merge"]?["type"]?.stringValue, "boolean")
+        XCTAssertEqual(props["replace"]?["type"]?.stringValue, "boolean")
     }
 }

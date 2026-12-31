@@ -8,6 +8,17 @@ import ZIPFoundation
 @MainActor
 final class CollectionImportTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     // MARK: Fixtures
 
     private var dir: URL!
@@ -292,6 +303,17 @@ final class CollectionImportTests: XCTestCase {
 
 final class CollectionImportPlannerTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private func parsed(name: String = "Set", sourceId: String = "pls_a", fingerprint: String = "fp1",
                         songs: [String]) -> ParsedCollectionImport {
         ParsedCollectionImport(kind: .playlist, name: name, sourceId: sourceId, fingerprint: fingerprint,
@@ -400,6 +422,137 @@ final class CollectionImportPlannerTests: XCTestCase {
             return XCTFail()
         }
         XCTAssertEqual(ref.id, "pls_copy")
+    }
+
+    // MARK: Switches (Clean only, Black artists only) and the closest copy
+
+    /// A parsed playlist file whose switches are set, with the same songs and chapter as `stamped(id: "file", songs:)`.
+    private func switched(songs: [String], clean: Bool? = nil, black: Bool? = nil, fingerprint: String = "fp1") -> ParsedCollectionImport {
+        var file = parsed(fingerprint: fingerprint, songs: songs)
+        var pl = stamped(id: "file", songs: songs, source: nil, fingerprint: nil)
+        pl.cleanOnly = clean
+        pl.blackOnly = black
+        file.playlist = pl
+        return file
+    }
+
+    func testCleanOnlyFileIsAConflictWhenTheMatchingCopyHasItOff() {
+        // The stored fingerprint matches (the shortcut), but the file turns Clean only on and the copy has it off.
+        let lib = library([stamped(id: "pls_copy", songs: ["s1"], source: "pls_a", fingerprint: "fp1")])
+        guard case .conflict(let c) = CollectionImportPlanner.plan(switched(songs: ["s1"], clean: true), in: lib) else {
+            return XCTFail("a stricter switch must not be reported as already imported")
+        }
+        XCTAssertEqual(c.reason, .changedSinceImport)
+        XCTAssertEqual(c.switchesOnlyInFile, ["Clean only"])
+        XCTAssertEqual(c.differences, ["Clean only"], "the switch is named, and nothing else differs")
+    }
+
+    func testBlackOnlyFileIsAConflictWhenTheMatchingCopyHasItOff() {
+        let lib = library([stamped(id: "pls_copy", songs: ["s1"], source: "pls_a", fingerprint: "fp1")])
+        guard case .conflict(let c) = CollectionImportPlanner.plan(switched(songs: ["s1"], black: true), in: lib) else {
+            return XCTFail()
+        }
+        XCTAssertEqual(c.differences, ["Black artists only"])
+    }
+
+    func testSwitchOnTheFileWhereTheCopyAlreadyHasItIsStillAlreadyImported() {
+        var copy = stamped(id: "pls_copy", songs: ["s1"], source: "pls_a", fingerprint: "fp1")
+        copy.cleanOnly = true
+        copy.blackOnly = true
+        guard case .alreadyImported(let ref) = CollectionImportPlanner.plan(switched(songs: ["s1"], clean: true, black: true),
+                                                                            in: library([copy])) else {
+            return XCTFail("the copy already has both switches")
+        }
+        XCTAssertEqual(ref.id, "pls_copy")
+    }
+
+    func testSwitchOffInTheFileWhereTheCopyHasItOnIsStillAlreadyImported() {
+        var copy = stamped(id: "pls_copy", songs: ["s1"], source: "pls_a", fingerprint: "fp1")
+        copy.cleanOnly = true
+        guard case .alreadyImported = CollectionImportPlanner.plan(switched(songs: ["s1"], clean: false), in: library([copy])) else {
+            return XCTFail("a looser file is the same import")
+        }
+    }
+
+    /// A library with one playlist copy (matching by fingerprint, no pockets of its own) and one library pocket.
+    private func libraryWithPocket(_ pocket: Pocket) -> CollectionLibrarySnapshot {
+        CollectionLibrarySnapshot(playlists: [stamped(id: "pls_copy", songs: ["s1"], source: "pls_a", fingerprint: "fp1")],
+                                  pockets: [pocket], catalogContains: { _ in true }, catalogTitle: { _ in nil })
+    }
+
+    /// The matching playlist file, with `pocket` embedded in it (its reminted copy is what the parser puts in `pockets`).
+    private func embedding(_ pocket: Pocket) -> ParsedCollectionImport {
+        var file = parsed(fingerprint: "fp1", songs: ["s1"])
+        file.pockets = [pocket]
+        return file
+    }
+
+    func testEmbeddedCleanOnlyPocketIsAConflictWhenItsLibraryTwinHasItOff() {
+        // The file's playlist matches, but an embedded pocket is Clean only and the library pocket with the same
+        // content is not. The file is stricter, so it is a conflict that names the switch.
+        let twin = Pocket(id: "pk_lib", name: "Warm", songIds: ["s1"])
+        let file = embedding(Pocket(id: "pk_file", name: "Warm", songIds: ["s1"], cleanOnly: true))
+        guard case .conflict(let c) = CollectionImportPlanner.plan(file, in: libraryWithPocket(twin)) else {
+            return XCTFail("an embedded pocket's stricter switch must not be reported as already imported")
+        }
+        XCTAssertEqual(c.switchesOnlyInFile, ["Clean only"])
+        XCTAssertEqual(c.differences, ["Clean only"], "the switch is named, and nothing else differs")
+    }
+
+    func testEmbeddedBlackOnlyPocketIsAConflictWhenItsLibraryTwinHasItOff() {
+        let twin = Pocket(id: "pk_lib", name: "Warm", songIds: ["s1"])
+        let file = embedding(Pocket(id: "pk_file", name: "Warm", songIds: ["s1"], blackOnly: true))
+        guard case .conflict(let c) = CollectionImportPlanner.plan(file, in: libraryWithPocket(twin)) else {
+            return XCTFail("an embedded pocket's stricter switch must not be reported as already imported")
+        }
+        XCTAssertEqual(c.switchesOnlyInFile, ["Black artists only"])
+        XCTAssertEqual(c.differences, ["Black artists only"])
+    }
+
+    func testEmbeddedPocketSwitchIsAlreadyImportedWhenItsLibraryTwinHasItOn() {
+        let twin = Pocket(id: "pk_lib", name: "Warm", songIds: ["s1"], cleanOnly: true)
+        let file = embedding(Pocket(id: "pk_file", name: "Warm", songIds: ["s1"], cleanOnly: true))
+        guard case .alreadyImported(let ref) = CollectionImportPlanner.plan(file, in: libraryWithPocket(twin)) else {
+            return XCTFail("the twin already has the switch")
+        }
+        XCTAssertEqual(ref.id, "pls_copy")
+    }
+
+    func testEmbeddedPocketWithNoLibraryTwinIsNotASwitchConflict() {
+        // A pocket the library does not have yet is new: there is nothing for its switch to be stricter than.
+        let twin = Pocket(id: "pk_lib", name: "Other", songIds: ["s9"])
+        let file = embedding(Pocket(id: "pk_file", name: "Warm", songIds: ["s1"], cleanOnly: true))
+        guard case .alreadyImported = CollectionImportPlanner.plan(file, in: libraryWithPocket(twin)) else {
+            return XCTFail("an embedded pocket with no twin is not a stricter switch")
+        }
+    }
+
+    func testClosestSameSourceCopyIsReportedNotTheFirst() {
+        // The first copy differs by three songs, the second by one. The conflict names the second.
+        let lib = library([
+            stamped(id: "pls_far", songs: ["s1", "x1", "x2", "x3"], source: "pls_a", fingerprint: "old1"),
+            stamped(id: "pls_near", songs: ["s1", "s2", "s3"], source: "pls_a", fingerprint: "old2"),
+        ])
+        guard case .conflict(let c) = CollectionImportPlanner.plan(parsed(fingerprint: "fp3", songs: ["s1", "s2"]), in: lib) else {
+            return XCTFail()
+        }
+        XCTAssertEqual(c.existing.id, "pls_near")
+    }
+
+    func testClosestCopyTiesGoToTheOldestThenTheSmallestId() {
+        var older = stamped(id: "pls_x", songs: ["s1", "s2", "s3"], source: "pls_a", fingerprint: "o1")
+        older.createdAt = 5
+        var newer = stamped(id: "pls_a", songs: ["s1", "s2", "s3"], source: "pls_a", fingerprint: "o2")
+        newer.createdAt = 9
+        guard case .conflict(let byAge) = CollectionImportPlanner.plan(parsed(fingerprint: "fp3", songs: ["s1", "s2"]),
+                                                                       in: library([newer, older])) else { return XCTFail() }
+        XCTAssertEqual(byAge.existing.id, "pls_x", "equal distance: the oldest copy")
+
+        var sameAgeA = older
+        sameAgeA.id = "pls_a"
+        guard case .conflict(let byId) = CollectionImportPlanner.plan(parsed(fingerprint: "fp3", songs: ["s1", "s2"]),
+                                                                      in: library([older, sameAgeA])) else { return XCTFail() }
+        XCTAssertEqual(byId.existing.id, "pls_a", "equal distance and age: the smallest id")
     }
 
     private func chapter(_ songIds: [String]) -> PlaylistNode {

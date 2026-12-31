@@ -60,6 +60,10 @@ import Foundation
 //   (the unknown key is simply ignored, members intact).
 let collectionsSchemaVersion = 7
 
+/// The applied set's format (see CollectionsSyncMerge.appliedObject). Bump it when the member keys change: how identity(),
+/// memberScopes or how a member is read. A set in another format is not trusted, so no old key is seen as a removal.
+let appliedSetFormatVersion = 1
+
 enum PocketKind: String, Codable, Hashable, Sendable { case harmonic, performance }
 
 // MARK: - Reserved "Now Playing" identifiers (the reusable, hidden setlist)
@@ -669,12 +673,15 @@ struct Setlist: Codable, Identifiable, Hashable, Sendable {
     var generatedAt: Double = 0
     var totalMs: Int = 0
     var tracks: [SetlistTrack] = []
+    /// When this setlist was last edited (ms). ADDITIVE-OPTIONAL: an older document has none. The sync merge reads it to tell a
+    /// stale copy (a device whose clock is behind the base) from a newer edit, so an edit stamps it (CollectionsStore).
+    var updatedAt: Double? = nil
 
-    enum CodingKeys: String, CodingKey { case id, playlistId, name, seed, generatedAt, totalMs, tracks }
+    enum CodingKeys: String, CodingKey { case id, playlistId, name, seed, generatedAt, totalMs, tracks, updatedAt }
     init(id: String, playlistId: String, name: String? = nil, seed: String,
-         generatedAt: Double = 0, totalMs: Int = 0, tracks: [SetlistTrack] = []) {
+         generatedAt: Double = 0, totalMs: Int = 0, tracks: [SetlistTrack] = [], updatedAt: Double? = nil) {
         self.id = id; self.playlistId = playlistId; self.name = name; self.seed = seed
-        self.generatedAt = generatedAt; self.totalMs = totalMs; self.tracks = tracks
+        self.generatedAt = generatedAt; self.totalMs = totalMs; self.tracks = tracks; self.updatedAt = updatedAt
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -685,6 +692,7 @@ struct Setlist: Codable, Identifiable, Hashable, Sendable {
         generatedAt = (try? c.decode(Double.self, forKey: .generatedAt)) ?? 0
         totalMs = (try? c.decode(Int.self, forKey: .totalMs)) ?? 0
         tracks = (try? c.decode([SetlistTrack].self, forKey: .tracks)) ?? []
+        updatedAt = try? c.decode(Double.self, forKey: .updatedAt)
     }
 }
 
@@ -712,11 +720,35 @@ struct CollectionsDocument: Codable, Sendable {
     /// `lastAddTarget` (the top-of-list entry is exactly that value), so the MRU syncs across
     /// devices. Deduped by (kind,id) IGNORING sequenceId; capped in the store.
     var recentAddTargets: [AddTarget]?
+    /// Deletions the cloud merge must honour: kind ("pockets" | "playlists" | "setlists" | "folders")
+    /// → id → deletedAt (epoch ms). ADDITIVE-OPTIONAL: an older build drops the key on its next write,
+    /// and a missing id WITHOUT a tombstone is never treated as a deletion. Pruned after 180 days.
+    var tombstones: [String: [String: Double]]?
+    /// Versions the merge could not choose between (both devices edited the same entity). The
+    /// in-place version lives in its collection; each entry here is the other version, as written
+    /// (`{kind, id, device, at, payload}`), so a later screen can let the person pick. Additive-optional.
+    var conflicts: [SyncJSON]?
+    /// Writer marker (see CollectionsSyncMerge.writerMarkerKey). Set by every encode of this build. An OLDER
+    /// build re-saves the document without it, so an unmarked copy is one whose removals are not trusted.
+    var syncFormat: Int?
+    /// Explicit member removal records (decision b, see CollectionsSyncMerge.MemberLedger): scope (for example
+    /// "playlists/<id>/songIds") → member identity → record. Written only by the merge. Additive-optional: an
+    /// older build drops it on re-save, and this build restores it from its own base and local copy.
+    var memberRecords: [String: [String: MemberRecord]]?
+    /// This device's applied set (see CollectionsSyncMerge.appliedMembersKey): the list members it last applied, per list scope,
+    /// tagged with the device id. Written only by the merge (applied, then saved with the document); never in an outgoing copy.
+    /// Additive-optional: an older build drops it on re-save, and then no removal is derived until the next merge.
+    var appliedMembers: AppliedMembers?
+    /// Additive-optional: for each playlist tombstone, the members its deleter held (see
+    /// CollectionsSyncMerge.memberKeys) and the tombstone's revision. Written only by the store (on delete) and the merge.
+    /// An older build drops it on re-save; the tombstone then deletes as it did before.
 
     init(schemaVersion: Int = collectionsSchemaVersion,
          pockets: [Pocket] = [], playlists: [Playlist] = [], setlists: [Setlist] = [],
          folders: [PlaylistFolder] = [], lastAddTarget: AddTarget? = nil,
-         recentAddTargets: [AddTarget]? = nil) {
+         recentAddTargets: [AddTarget]? = nil,
+         tombstones: [String: [String: Double]]? = nil, conflicts: [SyncJSON]? = nil,
+         memberRecords: [String: [String: MemberRecord]]? = nil, appliedMembers: AppliedMembers? = nil) {
         self.schemaVersion = schemaVersion
         self.pockets = pockets
         self.playlists = playlists
@@ -724,10 +756,15 @@ struct CollectionsDocument: Codable, Sendable {
         self.folders = folders
         self.lastAddTarget = lastAddTarget
         self.recentAddTargets = recentAddTargets
+        self.tombstones = tombstones
+        self.conflicts = conflicts
+        self.memberRecords = memberRecords
+        self.appliedMembers = appliedMembers
     }
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, pockets, playlists, setlists, folders, lastAddTarget, recentAddTargets
+        case tombstones, conflicts, syncFormat, memberRecords, appliedMembers
     }
 
     init(from decoder: Decoder) throws {
@@ -744,7 +781,58 @@ struct CollectionsDocument: Codable, Sendable {
         // Additive-optional: absent in any pre-F11 document → nil (the `try?` also absorbs a
         // malformed value), so an old blob still yields all its collections intact.
         recentAddTargets = try? c.decode([AddTarget].self, forKey: .recentAddTargets)
+        // Additive-optional sync metadata (see the property docs): absent ⇒ nil, malformed ⇒ nil.
+        tombstones = try? c.decode([String: [String: Double]].self, forKey: .tombstones)
+        conflicts = try? c.decode([SyncJSON].self, forKey: .conflicts)
+        syncFormat = try? c.decode(Int.self, forKey: .syncFormat)
+        // Lenient per record: one bad record (a rev out of range, a wrong type) is skipped, not the whole ledger.
+        memberRecords = (try? c.decode([String: [String: LossyMemberRecord]].self, forKey: .memberRecords))?
+            .mapValues { $0.compactMapValues { $0.record } }
+        appliedMembers = try? c.decode(AppliedMembers.self, forKey: .appliedMembers)
     }
+}
+
+/// The applied set (see CollectionsDocument.appliedMembers): the device that applied it and, per list scope, the member keys.
+struct AppliedMembers: Codable, Equatable, Sendable {
+    var device: String
+    var scopes: [String: [String]]
+    /// The build number (CFBundleVersion) that wrote the set. A set from a newer build is not trusted when this build loads it.
+    var build: Int? = nil
+    /// The schema version that wrote the set. A set from another schema is not trusted when this build loads it.
+    var schema: Int? = nil
+    /// The applied-set format that wrote the set (appliedSetFormatVersion). A set in another format is not trusted.
+    var format: Int? = nil
+
+    /// The set read from its JSON form (`{device, scopes, build, schema, format}`), or nil when the JSON is not one.
+    init?(json: SyncJSON) {
+        guard let o = json.objectValue, let device = o["device"]?.stringValue, let scopes = o["scopes"]?.objectValue else { return nil }
+        self.device = device
+        self.scopes = scopes.mapValues { ($0.arrayValue ?? []).compactMap(\.stringValue) }
+        self.build = o["build"]?.numberValue.map { Int($0) }
+        self.schema = o["schema"]?.numberValue.map { Int($0) }
+        self.format = o["format"]?.numberValue.map { Int($0) }
+    }
+}
+
+/// Decodes one member record, or nil when it is malformed (so the rest of the ledger still loads).
+struct LossyMemberRecord: Decodable {
+    let record: MemberRecord?
+    init(from decoder: Decoder) throws { record = try? MemberRecord(from: decoder) }
+}
+
+/// One explicit member removal or re-add (see CollectionsDocument.memberRecords). `present == false` is a removal
+/// at revision `rev`; a higher revision wins, and a tie keeps the member.
+struct MemberRecord: Codable, Equatable, Sendable {
+    var rev: Int
+    var present: Bool
+    var at: Double
+    /// Delete records only (scopes "playlists" and "pockets"): the member keys the deleter held when it deleted.
+    var seenMembers: [String]?
+    /// Delete records only: true until the deleting device's next merge has finished the delete (its removals derived).
+    var unfinished: Bool?
+    /// Kind records only: when this item was last restored (within the retention window, a delete or removal that beats
+    /// the restore goes to conflicts). Nil for an item never restored.
+    var restoredAt: Double?
 }
 
 enum CollectionsCodec {
@@ -752,7 +840,10 @@ enum CollectionsCodec {
         let doc = try JSONDecoder().decode(CollectionsDocument.self, from: data)
         return doc.schemaVersion < collectionsSchemaVersion ? CollectionsMigration.migrate(doc) : doc
     }
-    static func encode(_ doc: CollectionsDocument) throws -> Data {
+    /// `mergeRecords` false (the "Merge playlists across devices" switch OFF) leaves out the merge's own keys: no writer marker,
+    /// tombstones, conflicts, member records or applied set. Other additive keys (Setlist.updatedAt, ImportedSongs tombstones) are
+    /// written as before: old builds ignore them, so they are accepted with the switch OFF.
+    static func encode(_ doc: CollectionsDocument, mergeRecords: Bool = true) throws -> Data {
         // COMPACT, not pretty-printed. This document is re-encoded and rewritten in full on
         // every collection mutation, and on a real library it is big: measured 6.97 MB
         // pretty-printed vs 4.02 MB compact — 42% of every write was indentation whitespace,
@@ -760,7 +851,17 @@ enum CollectionsCodec {
         // cloud sync is whole-document last-writer-wins and compares serialized bytes, so a
         // stable key order is load-bearing; indentation never was.
         let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
-        return try e.encode(doc)
+        var stamped = doc
+        if mergeRecords {
+            stamped.syncFormat = CollectionsSyncMerge.writerFormat
+        } else {
+            stamped.syncFormat = nil
+            stamped.tombstones = nil
+            stamped.conflicts = nil
+            stamped.memberRecords = nil
+            stamped.appliedMembers = nil
+        }
+        return try e.encode(stamped)
     }
 }
 

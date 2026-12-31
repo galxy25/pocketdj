@@ -233,6 +233,10 @@ final class AccountDeletionService {
         // Every private-CloudKit PDJDoc record. Best-effort: no account / iCloud offline
         // throws here — we log and press on so the local wipe still completes. The delete is
         // idempotent (already-gone records are success), so a partial cloud state never fails.
+        // Sync passes stop before the cloud delete, and a pass that is running finishes first: a save that landed after the
+        // delete would bring the record back. The defer ends the pause on every exit, including a cancelled erase.
+        _ = await cloudSync.pauseForErase()
+        defer { cloudSync.resumeAfterErase() }
         if cloudDeleteEnabled() {
             do {
                 try await cloudDatabase.deleteAll(Self.cloudDocKeys)

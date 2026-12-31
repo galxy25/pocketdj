@@ -6,6 +6,17 @@ import XCTest
 /// exact name+artist key. Cases are the real twins found in Levi's collections.
 @MainActor
 final class SongDuplicateJudgeReleaseTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
     private typealias J = SongDuplicateJudge
     private func id(_ n: String, _ a: String, _ al: String?, am: String? = nil) -> J.Identity {
         .init(name: n, artist: a, album: al, appleMusicId: am)

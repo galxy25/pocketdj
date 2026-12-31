@@ -124,6 +124,9 @@ private struct OnboardingProfileStage: View {
         case cloudFound(name: String)   // welcome back → restore / start fresh
         case restoring
         case restoreFailed
+        case restoredPartly
+        case updateNeeded               // the copy is in iCloud, but this build reads none of it
+        case keptOnDevice               // this device's playlists were kept; the iCloud copy needs an update to combine
         case cloudUnreachable           // .unknown / .noAccount → explain + continue
         case onDevice                   // sync off → name + continue
     }
@@ -197,6 +200,30 @@ private struct OnboardingProfileStage: View {
                         .font(.caption).foregroundStyle(Theme.fgDim)
                 }
 
+            case .restoredPartly:
+                OnboardingCard {
+                    Label("Restored", systemImage: "checkmark.icloud")
+                        .font(.headline)
+                    Text("Some items need a newer version of PocketDJ. Update PocketDJ on this device to see everything.")
+                        .font(.callout).foregroundStyle(Theme.fgDim)
+                    Button("Continue") { onboarding.advance() }
+                }
+            case .keptOnDevice:
+                OnboardingCard {
+                    Label("Kept on this device", systemImage: "iphone")
+                        .font(.headline)
+                    Text("Your playlists on this device were kept. iCloud has a copy from a newer version of PocketDJ; update the app to combine them.")
+                        .font(.callout).foregroundStyle(Theme.fgDim)
+                    Button("Continue") { onboarding.advance() }
+                }
+            case .updateNeeded:
+                OnboardingCard {
+                    Label("Update PocketDJ", systemImage: "arrow.down.app")
+                        .font(.headline)
+                    Text("Your collections are in iCloud, but they were saved by a newer version of PocketDJ. Update the app to bring them in.")
+                        .font(.callout).foregroundStyle(Theme.fgDim)
+                    Button("Continue") { onboarding.advance() }
+                }
             case .restoreFailed:
                 OnboardingCard {
                     Label("Restore didn't finish", systemImage: "exclamationmark.icloud")
@@ -256,7 +283,15 @@ private struct OnboardingProfileStage: View {
         // store re-decoded from the pulled file, so the name shows up everywhere.
         if await cloudSync.restoreForOnboarding() != nil {
             name = profile.name
-            onboarding.advance()
+            if cloudSync.restoreFoundNothingReadable {
+                phase = .updateNeeded
+            } else if cloudSync.restoreKeptLocalCollections {
+                phase = .keptOnDevice
+            } else if cloudSync.restoreShowedPartial {
+                phase = .restoredPartly
+            } else {
+                onboarding.advance()
+            }
         } else {
             phase = .restoreFailed
         }

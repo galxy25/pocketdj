@@ -18,6 +18,17 @@ import XCTest
 /// exactly that and look like discovery while doing it.
 final class RecSoundAdmitTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     // ========================================================================
     // MARK: - Fixtures
     // ========================================================================
