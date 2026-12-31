@@ -605,6 +605,16 @@ final class IntentServicesTests: XCTestCase {
 
     /// Black-only ON with only Cobalt's songs allowed: "Red Clay" plays, and only its allowed tracks are queued.
     /// Removing the per-track filter would queue the album's songs and the test would see them.
+    func testAskDJBlackOnlyPlaysOnlyTheAllowedTracks() async throws {
+        let (services, _, _) = await makeServices()
+        services.setlistPlayer.blackOnlyKeep = { id in id == "sng_6" }
+        services.setlistPlayer.setBlackOnlySession(true)
+        let result = try await services.askDJ("play red clay by cobalt")
+        XCTAssertEqual(result, .played("Red Clay"))
+        XCTAssertEqual(services.setlistPlayer.queue.map(\.id), ["sng_6"])
+        services.setlistPlayer.setBlackOnlySession(false)
+    }
+
     /// Corrected: the Black-only partial play passed before any fix. What the voice path must NOT do is apply the
     /// clean-only drop to every request: with a clean-only cut on one track, the whole album still plays.
     func testAskDJCleanOnlyDoesNotApplyToVoiceRequests() async throws {
