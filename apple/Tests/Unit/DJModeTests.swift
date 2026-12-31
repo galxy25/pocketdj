@@ -1762,4 +1762,54 @@ extension DJModeTests {
             r.seq.stop()
         }
     }
+
+    // MARK: - Shadow DJ, stage A: the performance log through a real DJ fade (docs/design/shadow-dj.md §3)
+
+    /// Drives a real DJ fade on the rig and returns the stored plays. Uses the real clock and the real
+    /// playhead, so the spans are measured the way the app measures them.
+    private func runDJFadeAndStore(_ r: Rig, ids: [String], afterFadeSeconds: Double = 2.5)
+        async throws -> [PerformancePlay] {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-dj-perf-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        r.seq.performance = store
+        try await startDJ(r, ids)
+        r.dsp.seek(toSongSeconds: 4.8)                      // the lead window, then the fade starts
+        await waitUntil("the transition began") { r.dsp.djTransitioning }
+        await waitUntil("advanced at the fade start") { r.seq.index == 1 }
+        await waitUntil("transition done") { !r.dsp.djTransitioning }
+        await waitUntil("incoming has played on") { r.dsp.currentTime > afterFadeSeconds }
+        r.seq.stop()
+        return store.plays
+    }
+
+    /// The bug this guards: the mixed-into song was stored as automated end to end, which threw away
+    /// nearly all DJ Mode listening. Pre-roll is automated; once the fade, post-roll and ease are over,
+    /// with no listener move, the rest of the song is NOT automated.
+    func testDJFadeMarksOnlyTheMixAsAutomatedAndTheRestAsListened() async throws {
+        let r = try rig(["f1", "f2"], seconds: 10)
+        let plays = try await runDJFadeAndStore(r, ids: ["f1", "f2"])
+        let outgoing = try XCTUnwrap(plays.first { $0.songId == "f1" }, "the outgoing song's play is stored")
+        XCTAssertTrue(outgoing.heard.contains { $0.automated }, "the pre-roll under DJ automation is automated")
+        let incoming = try XCTUnwrap(plays.first { $0.songId == "f2" }, "the mixed-into song's play is stored")
+        let tail = try XCTUnwrap(incoming.heard.last, "the incoming song has heard spans")
+        XCTAssertFalse(tail.automated, "after the fade, post-roll and ease, the rest of the song is the listener's")
+        XCTAssertGreaterThan(tail.toMs, 1_000, "a real stretch of the song after the mix was heard")
+        XCTAssertTrue(incoming.heard.contains { !$0.automated }, "not everything is automated")
+    }
+
+    /// A crossfade is two plays: the outgoing play closes with a DJ mix at the fade start, and the
+    /// incoming opens there, so neither song's time is lost to the other.
+    func testCrossfadeSplitsIntoTwoPlays() async throws {
+        let r = try rig(["x1", "x2"], seconds: 10)
+        let plays = try await runDJFadeAndStore(r, ids: ["x1", "x2"])
+        let outgoing = try XCTUnwrap(plays.first { $0.songId == "x1" })
+        XCTAssertEqual(outgoing.transition?.kind, .djMix, "the outgoing play closes as a DJ mix")
+        XCTAssertEqual(outgoing.endReason, .mixed)
+        XCTAssertEqual(outgoing.transition?.toSongId, "x2", "the mix names the song it went into")
+        let incoming = try XCTUnwrap(plays.first { $0.songId == "x2" })
+        XCTAssertNotEqual(incoming.id, outgoing.id, "the incoming is its own play")
+    }
 }
