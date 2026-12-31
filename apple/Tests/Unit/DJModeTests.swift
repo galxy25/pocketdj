@@ -1817,6 +1817,32 @@ extension DJModeTests {
         XCTAssertEqual(exit.rate, 1.1, accuracy: 1e-3)
     }
 
+    /// A vinyl side (startMs > 0) that ends on the DSP stores its exit at the DSP's own song position, not
+    /// shifted by the side offset a second time when the track change reads the player clock.
+    func testDSPNaturalEndOfAVinylSideStoresTheSongPosition() async throws {
+        let r = try rig(["v1", "v2"], seconds: 10)
+        r.rips.setManifest([
+            "v1": .init(key: "rips/side.mp3", source: "analog", startMs: 200_000),
+            "v2": .init(key: "rips/side.mp3", source: "analog", startMs: 210_000),
+        ])
+        let dsDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-dsp-vinyl-end-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dsDir) }
+        let store = PerformanceStore(directory: dsDir)
+        store.loadNow()
+        r.seq.performance = store
+        try await startDJ(r, ["v1", "v2"])
+        r.dsp.seek(toSongSeconds: 9)
+        await waitUntil("near the end") { r.dsp.currentTime > 8.5 }
+        let end = try XCTUnwrap(r.dsp.onReachedEnd, "the DSP reports its end to the set")
+        end()
+        await waitUntil("advanced past v1") { r.seq.index == 1 }
+        r.seq.stop()
+        let first = try XCTUnwrap(store.plays.first { $0.songId == "v1" }, "the ended side's play is stored")
+        let at = try XCTUnwrap(first.transition).atMs
+        XCTAssertEqual(Double(at) / 1000, 9.0, accuracy: 0.6, "the exit is the song position, not the side offset")
+    }
+
     private func runDJFadeAndStore(_ r: Rig, ids: [String], afterFadeSeconds: Double = 2.5)
         async throws -> [PerformancePlay] {
         let dir = FileManager.default.temporaryDirectory

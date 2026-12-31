@@ -512,6 +512,9 @@ final class SetlistPlayer {
     /// True while the DSP is disengaging: its stem and automation callbacks must not settle the play
     /// (the playhead and settings already belong to the listener's next state).
     @ObservationIgnored private var performanceTeardown = false
+    /// True while a DSP song's natural end moves the set on. The DSP has already settled the play at its end,
+    /// and the player clock behind it is song-relative for a vinyl side, so the track change must not read it.
+    @ObservationIgnored private var performanceEndingOnDSP = false
 
     /// F4 SEAM (wired at app init): reads whether a Mix-tab session (deck / Auto-DJ) is active —
     /// `MixEngine.isRunning || autoMixing`. A Mix session and the Now Playing mix panel are mutually
@@ -1090,7 +1093,7 @@ final class SetlistPlayer {
 
     /// Settle the position at a track change (before `index` moves). Settings stay as the last settle left them.
     private func performanceSettlePosition() {
-        guard performance != nil, performanceIsCurrent() else { return }
+        guard performance != nil, !performanceEndingOnDSP, performanceIsCurrent() else { return }
         perf.settlePosition(songMs: performanceSongMs())
     }
 
@@ -2795,6 +2798,8 @@ final class SetlistPlayer {
     /// track (or the repeat) plays cleanly through the AVPlayer.
     private func handleDSPEnded() {
         guard mixEngaged, isRunning, index < queue.count else { return }
+        performanceEndingOnDSP = true        // cleared on every exit, after the track change has been recorded
+        defer { performanceEndingOnDSP = false }
         endMixEngagement()
         // Repeat-ONE: replay the current track from the top (through the AVPlayer) instead of
         // advancing. Only on a NATURAL end — an explicit ⏭ goes through `advanceToNext`.
