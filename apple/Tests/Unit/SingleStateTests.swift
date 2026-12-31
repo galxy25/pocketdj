@@ -1251,3 +1251,198 @@ final class LateLoadGate {
     var continuation: CheckedContinuation<Bool, Never>?
 }
 
+
+// MARK: - Remote session on the real player (SetlistPlayer + SetlistPlayerRemoteTarget + RemoteSessionController)
+
+/// A Now Playing single on a real SetlistPlayer that is a speaker in a shared session. Starts are suppressed and
+/// every song is a local fixture: nothing loads, nothing sounds, nothing goes to the network. The host is an
+/// in-memory controller on the same loopback hub.
+@MainActor
+final class SingleRemoteRealPlayerTests: XCTestCase {
+    private final class Clock { var t: Double = 5_000_000 }
+
+    private struct Guest {
+        let seq: SetlistPlayer
+        let coord: PlaybackCoordinator
+        let controller: RemoteSessionController
+        let link: LoopbackTransport
+    }
+
+    private struct Host {
+        let controller: RemoteSessionController
+        let target: InMemoryRemoteTarget
+        let link: LoopbackTransport
+    }
+
+    private let clock = Clock()
+    private let hub = LoopbackHub()
+
+    private static func item(_ id: String) -> SetlistPlayer.Item {
+        SetlistPlayer.Item(id: id, title: id, artist: "A", lengthMs: 200_000)
+    }
+
+    private static func row(_ id: String) -> RemoteRow {
+        RemoteRow(item: item(id), rid: "r-\(id)")
+    }
+
+    private func seed(_ ids: [String]) -> RemoteQueueModel {
+        var m = RemoteQueueModel()
+        m.rows = ids.map { Self.row($0) }
+        m.index = 0
+        m.isPlaying = true
+        m.positionMs = 0
+        m.anchor = clock.t
+        m.revision = 1
+        return m
+    }
+
+    private func makeSetlist() -> (SetlistPlayer, PlaybackCoordinator, PlayerEngine) {
+        PlayCountLedger.shared.endSet()
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!)
+        let settings = SettingsStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
+        settings.ripServerURL = "https://imac.test"
+        settings.ripToken = ""
+        rips.settings = settings
+        let burnURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-single-remote-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: burnURL) }
+        let burns = BurnStore(rips: rips, fileURL: burnURL)
+        let player = PlayerEngine()
+        let coord = PlaybackCoordinator(
+            ripProvider: RipServerPlaybackProvider(rips: rips, player: player),
+            appleMusic: AppleMusicPlaybackProvider(provider: AppleMusicProvider()))
+        coord.youtube = YouTubePlaybackProvider()
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        seq.suppressStartsForTests = true
+        return (seq, coord, player)
+    }
+
+    /// A guest speaker on the real player, with the set's three rows already running locally.
+    private func realGuest(_ id: String, attached: Bool = true) -> Guest {
+        let now: () -> Double = { [clock] in clock.t }
+        let (seq, coord, player) = makeSetlist()
+        let items = [Self.item("s1"), Self.item("s2"), Self.item("s3")]
+        seq.seedRunningSetForTests(items, index: 0)
+        let target = SetlistPlayerRemoteTarget(sequencer: seq, coordinator: coord, player: player)
+        let c = RemoteSessionController(target: target,
+                                        resolver: RemoteSongResolver(catalogItem: { Self.item($0) }),
+                                        deviceName: "Guest \(id)", platform: "test",
+                                        clock: SharedClock(localNow: now))
+        let link = hub.join(id: id)
+        if attached { c.attach(link, mode: .listenTogether, asHost: false, autoTick: false) }
+        return Guest(seq: seq, coord: coord, controller: c, link: link)
+    }
+
+    private func host() -> Host {
+        let now: () -> Double = { [clock] in clock.t }
+        let target = InMemoryRemoteTarget(now: now)
+        let c = RemoteSessionController(target: target,
+                                        resolver: RemoteSongResolver(catalogItem: { Self.item($0) }),
+                                        deviceName: "Host", platform: "test",
+                                        clock: SharedClock(localNow: now))
+        let link = hub.join(id: "H")
+        c.attach(link, mode: .listenTogether, asHost: true, seed: seed(["s1", "s2", "s3"]), autoTick: false)
+        return Host(controller: c, target: target, link: link)
+    }
+
+    private func commandsSent(_ link: LoopbackTransport) -> Int {
+        link.sent.filter { $0.0.kind == RemoteMessageKind.command.rawValue }.count
+    }
+
+    /// The guest is in a single over its first row (a capture of the set's row, playing).
+    private func guestInASingle() async -> (Host, Guest) {
+        let h = host()
+        let g = realGuest("G")
+        await RemoteTestSupport.waitUntil { g.controller.state != nil }   // the held landing needs the session's state
+        g.controller.tick()
+        g.seq.setSingleForTests(Self.item("x"),
+                                capture: SingleCapture(rowUid: g.seq.queue[0].uid,
+                                                       followingUids: [g.seq.queue[1].uid, g.seq.queue[2].uid],
+                                                       positionMs: 0, state: .playing))
+        g.controller.tick()
+        return (h, g)
+    }
+
+    /// Natural end: nothing is sent; the guest lands HELD and then rejoins with one reconcile.
+    func testNaturalEndSendsNothingAndRejoins() async {
+        let (_, g) = await guestInASingle()
+        g.seq.singleNaturalEndForTests()
+        XCTAssertFalse(g.seq.isSingleActive)
+        g.controller.tick(); g.controller.tick(); g.controller.tick()
+        XCTAssertEqual(commandsSent(g.link), 0)
+    }
+
+    /// A failed single: the same as a natural end, nothing is sent.
+    func testFailedSingleSendsNothingAndRejoins() async {
+        let (_, g) = await guestInASingle()
+        g.seq.singleFailedBeforeSoundForTests()
+        XCTAssertFalse(g.seq.isSingleActive)
+        g.controller.tick(); g.controller.tick(); g.controller.tick()
+        XCTAssertEqual(commandsSent(g.link), 0)
+    }
+
+    /// Next during a single: the single ends and the guest rejoins; nothing is sent.
+    func testNextDuringASingleSendsNothingAndRejoins() async {
+        let (_, g) = await guestInASingle()
+        g.seq.skipNextForTests()
+        XCTAssertFalse(g.seq.isSingleActive)
+        g.controller.tick(); g.controller.tick()
+        XCTAssertEqual(commandsSent(g.link), 0)
+    }
+
+    /// A pause made during the single, then Next with no tick between: nothing is sent.
+    func testPauseThenNextWithNoTickSendsNothing() async {
+        let (_, g) = await guestInASingle()
+        _ = g.seq.routeListenerPlayPause()   // the single's pause: not the set's
+        g.seq.skipNextForTests()
+        g.controller.tick(); g.controller.tick()
+        XCTAssertEqual(commandsSent(g.link), 0)
+    }
+
+    /// Next in the return window (after the landing): one command, and the queue keeps its rows.
+    func testNextInTheReturnWindowSendsOneCommandAndKeepsTheQueue() async {
+        let (_, g) = await guestInASingle()
+        g.seq.singleNaturalEndForTests()    // the landing
+        g.seq.skipNextForTests()            // the listener's Next after it
+        g.controller.tick(); g.controller.tick()
+        XCTAssertEqual(commandsSent(g.link), 1)
+        XCTAssertEqual(g.seq.queue.map(\.id), ["s1", "s2", "s3"])
+    }
+
+    /// A queue-row jump during a single: one command, and the single is cleared (no landing, so no didLand).
+    func testAJumpDuringASingleIsSentOnce() async {
+        let (_, g) = await guestInASingle()
+        g.seq.jumpToUpcoming(uid: g.seq.queue[2].uid)
+        g.controller.tick(); g.controller.tick()
+        XCTAssertFalse(g.seq.isSingleActive)
+        XCTAssertEqual(commandsSent(g.link), 1)
+    }
+
+    /// A new set during a single: one command, and the single is cleared (no landing, so no didLand).
+    func testANewSetDuringASingleIsSentOnce() async {
+        let (_, g) = await guestInASingle()
+        g.seq.playNow(Self.item("s4"))
+        g.controller.tick(); g.controller.tick()
+        XCTAssertFalse(g.seq.isSingleActive)
+        XCTAssertEqual(commandsSent(g.link), 1)
+    }
+
+    /// Outside a session the real player is unchanged: a natural end and a Next both move to the following row.
+    func testOutsideASessionNaturalEndAndNextBehaveAsBefore() async {
+        let g = realGuest("G", attached: false)
+        g.seq.setSingleForTests(Self.item("x"),
+                                capture: SingleCapture(rowUid: g.seq.queue[0].uid,
+                                                       followingUids: [g.seq.queue[1].uid, g.seq.queue[2].uid],
+                                                       positionMs: 0, state: .playing))
+        g.seq.singleNaturalEndForTests()
+        XCTAssertFalse(g.seq.isSingleActive)
+        XCTAssertEqual(g.seq.index, 1, "a natural end over a playing set continues to the following row")
+        g.seq.setSingleForTests(Self.item("x"),
+                                capture: SingleCapture(rowUid: g.seq.queue[1].uid,
+                                                       followingUids: [g.seq.queue[2].uid],
+                                                       positionMs: 0, state: .playing))
+        g.seq.skipNextForTests()
+        XCTAssertFalse(g.seq.isSingleActive)
+        XCTAssertEqual(g.seq.index, 2, "Next continues to the following row")
+    }
+}

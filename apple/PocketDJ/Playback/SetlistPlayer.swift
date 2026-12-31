@@ -6113,6 +6113,8 @@ final class SetlistPlayer {
 
     /// Test seam: clear a single as the single's exit does.
     func endSingleForTests() { endSingle() }
+    /// A single whose audio reached its natural end (the engine's end callback goes through `singleTransport(.naturalEnd)`).
+    func singleNaturalEndForTests() { _ = singleTransport(.naturalEnd) }
     func holdSingleSilentForTests() { singleHoldSilent = true }
     func noteSingleListenerPausedForTests() { singleUserPaused = true }
     #endif
