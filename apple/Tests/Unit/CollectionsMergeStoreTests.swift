@@ -170,4 +170,25 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertTrue(has("playlists/P/sequences/nodeId:c1#0/children", "songId:s2#0"), "a chapter member")
         XCTAssertTrue(has("playlists/P/notes", "id:n1#0"), "a note")
     }
+
+    /// An older build saved the file (no writer marker), so its copy may be a stale re-save. The base a current build left
+    /// behind is then not trusted: a stale base would read the older build's missing members as removals. The store drops it
+    /// at load, before any save can re-stamp the marker, so the next merge is a first-run union.
+    func testUnmarkedLocalFileDropsTheSyncBaseAtLoad() throws {
+        let store = makeStore()
+        _ = store.createPlaylist("Kept by a current build")
+        store.flushDocumentNow()
+        try Data("{\"base\":true}".utf8).write(to: store.syncBaseURL)
+        // Marked file: the base stays.
+        _ = makeStore()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.syncBaseURL.path), "a marked file keeps its base")
+
+        // The same document as an older build saves it: no marker.
+        guard case .object(var o) = try SyncJSON.parse(Data(contentsOf: store.syncFileURL)) else { return XCTFail("shape") }
+        o["syncFormat"] = nil
+        try SyncJSON.object(o).canonicalData.write(to: store.syncFileURL, options: .atomic)
+        _ = makeStore()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.syncBaseURL.path),
+                       "an unmarked local file drops the base at load")
+    }
 }
