@@ -559,7 +559,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
             case 7:
                 if let id = d.backup.keys.sorted().first, let p = d.backup.removeValue(forKey: id) {
                     // A restore never removes anything: the playlist keeps its members (other devices may have added some
-                    // after the deletion). Only this playlist's base entry changes, to the restored copy.
+                    // after the deletion). The base is kept, so a listener's removal still pending from before the restore derives.
                     // Union of the backup and what the playlist holds on this device now (a member added after the delete
                     // on this device is kept, not overwritten by the backup).
                     var merged = p.members
@@ -567,15 +567,6 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     for m in d.playlists[id]?.members ?? [] where !backupSongs.contains(m.song) { merged.append(m) }
                     d.playlists[id] = SimPlaylist(name: p.name, updatedAt: stamp, lastPlayedAt: nil, members: merged)
                     d.tombstones[id] = nil
-                    // The restored copy becomes this device's base for the playlist, so a removal the listener makes after
-                    // the restore derives a removal record, and the restore itself derives nothing.
-                    let restoredJSON = simEncode([id: d.playlists[id]!], [:], marked: !d.isOld).objectValue?["playlists"]?.arrayValue?.first
-                    if case .object(var bo)? = d.base, case .array(var pls)? = bo["playlists"], let rj = restoredJSON {
-                        pls.removeAll { $0.objectValue?["id"]?.stringValue == id }
-                        pls.append(rj)
-                        bo["playlists"] = .array(pls)
-                        d.base = .object(bo)
-                    }
                     for m in p.members { reAdded.insert(pairKey(id, m.song)) }
                 }
             default:
