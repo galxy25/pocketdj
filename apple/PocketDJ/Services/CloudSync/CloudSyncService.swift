@@ -391,7 +391,7 @@ final class CloudSyncService {
                         // The cloud copy is one this build cannot read whole, and the local copy was kept (not replaced): the update card still shows.
                         if reason == .unsupported { unreadableKeys.append(entry.key) }
                     case .pulled, .pushed: pulled.append(entry.key)
-                    case .idle: break
+                    case .idle, .waiting: break      // only a tick waits, and a restore is not one
                     }
                 } else {
                     // The erase count is taken BEFORE the fetch: an erase during the fetch makes the copy stale, so nothing is applied.
