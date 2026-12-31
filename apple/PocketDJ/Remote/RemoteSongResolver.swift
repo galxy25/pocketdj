@@ -37,8 +37,8 @@ struct RemoteSongResolver {
     var fuzzyTitleArtist: ((String, String) -> SetlistPlayer.Item?)? = nil
     /// Can this device stream Apple Music at all (the opt-in build flag + a linked account)?
     var appleMusicAvailable: () -> Bool = { false }
-    /// The Apple Music store id the local catalog knows for a songId (stamped onto OUTBOUND rows).
-    var appleMusicIdForSong: (String) -> String? = { _ in nil }
+    /// The Apple Music store id a leader stamps onto an OUTBOUND row for this item. See `outboundStoreId`.
+    var appleMusicIdForItem: (SetlistPlayer.Item) -> String? = { _ in nil }
     /// Tried after everything else misses (the showcase's catalog-less fake speaker). nil in
     /// production — a miss there is genuinely unavailable.
     var lastResort: ((RemoteRow) -> SetlistPlayer.Item?)? = nil
@@ -49,6 +49,19 @@ struct RemoteSongResolver {
     /// Every path, the fuzzy matcher included.
     func resolve(_ row: RemoteRow) -> Resolution {
         resolve(row, allowFuzzy: true) ?? .unavailable
+    }
+
+    /// The Apple Music store id a leader sends with an outbound row. A clean-only lock (`editionLocked` with no
+    /// variant, or a `.clean` variant) sends the CLEAN id the clean-only rule names for its song, or NO id: the
+    /// explicit store id never travels with that lock. A song the rule leaves alone (not explicit) and every
+    /// other row send the song's primary id, as before. A row whose song is not in the local catalog (an `am:`
+    /// row) sends nothing for a clean-only lock, as before.
+    static func outboundStoreId(for item: SetlistPlayer.Item, song: IndexSong?) -> String? {
+        let cleanLocked = item.editionLocked && (item.variant == nil || item.variant == .clean)
+        guard cleanLocked else { return song?.appleMusicId }
+        guard let song else { return nil }
+        let decision = EditionPolicy.decide(song: song, collectionCleanOnly: true, preferExplicitRaw: nil)
+        return decision.edition == nil ? song.appleMusicId : decision.catalogId
     }
 
     /// A clean-only lock with no variant travels with the row (the leader stamped it). Kept on every
@@ -132,7 +145,10 @@ extension RemoteSongResolver {
             },
             fuzzyTitleArtist: { title, artist in index.fuzzyExact(title: title, artist: artist).map(item) },
             appleMusicAvailable: { AppleMusicCredentials.isEnabled },
-            appleMusicIdForSong: { id in app.songsById[id]?.appleMusicId },
+            appleMusicIdForItem: { item in
+                let song = app.songsById[item.id]
+                return RemoteSongResolver.outboundStoreId(for: item, song: song)
+            },
             prepare: { index.prepare() })
     }
 }

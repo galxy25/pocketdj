@@ -390,7 +390,7 @@ final class RemoteSessionController {
     /// Rows for outbound commands from local catalog items (stamped with the Apple Music id so
     /// a device without this songId can still play it through its own subscription).
     func rows(for items: [SetlistPlayer.Item]) -> [RemoteRow] {
-        items.map { RemoteRow(item: $0, rid: UUID().uuidString, appleMusicId: resolver.appleMusicIdForSong($0.id)) }
+        items.map { RemoteRow(item: $0, rid: UUID().uuidString, appleMusicId: resolver.appleMusicIdForItem($0)) }
     }
 
     /// `SetlistPlayer.remoteControllerGate`: a local transport on THIS device while it is a
@@ -672,7 +672,7 @@ final class RemoteSessionController {
     private func localRow(_ item: SetlistPlayer.Item) -> RemoteRow {
         let rid = item.uid.uuidString
         ridByUid[item.uid] = rid
-        return RemoteRow(item: item, rid: rid, appleMusicId: resolver.appleMusicIdForSong(item.id))
+        return RemoteRow(item: item, rid: rid, appleMusicId: resolver.appleMusicIdForItem(item))
     }
 
     // MARK: - Host

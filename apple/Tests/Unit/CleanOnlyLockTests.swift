@@ -272,4 +272,106 @@ final class CleanOnlyLockTests: XCTestCase {
         XCTAssertTrue(hit.editionLocked == true)
         XCTAssertFalse(hit.editionDecision.allowsStoredFallback)
     }
+
+    // MARK: Follower: an Apple Music-only copy keeps a clean-only lock
+
+    /// A follower with Apple Music available and no catalog hit. `variant` and `editionLocked` are the
+    /// leader's row fields. The row's own songId is not in the local catalog.
+    private func amOnlyResolution(variant: String?, editionLocked: Bool?) -> RemoteSongResolver.Resolution? {
+        var resolver = RemoteSongResolver(catalogItem: { _ in nil })
+        resolver.appleMusicAvailable = { true }
+        let row = RemoteRow(rid: "r-am", row: PlaybackSessionStore.Row(songId: "sng_wire", title: "T", artist: "A",
+                                                                       lengthMs: nil, repeatCount: nil,
+                                                                       variant: variant,
+                                                                       editionLocked: editionLocked,
+                                                                       appleMusicId: "AM1"))
+        return resolver.resolve(row, allowFuzzy: false)
+    }
+
+    func testFollowerAppleMusicCopyOfLockedRowWithNoVariantKeepsTheLock() {
+        guard case .appleMusic(let am)? = amOnlyResolution(variant: nil, editionLocked: true) else {
+            return XCTFail("an Apple Music-only row must resolve to the Apple Music copy")
+        }
+        XCTAssertEqual(am.id, AppleMusicCatalog.namespacedSongID("AM1"))
+        XCTAssertTrue(am.editionLocked, "a clean-only lock with no variant travels to the Apple Music copy")
+        XCTAssertNil(am.variant)
+    }
+
+    /// A locked row the leader froze to `.clean`. The Apple Music copy keeps the lock; it carries no variant
+    /// because its id is already the Apple Music store id, and the play-time stamp decides the edition.
+    func testFollowerAppleMusicCopyOfLockedCleanRowKeepsTheLockWithoutAVariant() {
+        guard case .appleMusic(let am)? = amOnlyResolution(variant: "clean", editionLocked: true) else {
+            return XCTFail("an Apple Music-only row must resolve to the Apple Music copy")
+        }
+        XCTAssertTrue(am.editionLocked)
+        XCTAssertNil(am.variant)
+    }
+
+    /// A row locked to `.explicit` is not a clean-only lock, so the Apple Music copy is not locked.
+    func testFollowerAppleMusicCopyOfLockedExplicitRowIsNotLocked() {
+        guard case .appleMusic(let am)? = amOnlyResolution(variant: "explicit", editionLocked: true) else {
+            return XCTFail("an Apple Music-only row must resolve to the Apple Music copy")
+        }
+        XCTAssertNotEqual(am.editionLocked, true)
+        XCTAssertNil(am.variant)
+    }
+
+    func testFollowerAppleMusicCopyOfUnlockedRowIsNotLocked() {
+        guard case .appleMusic(let am)? = amOnlyResolution(variant: nil, editionLocked: false) else {
+            return XCTFail("an Apple Music-only row must resolve to the Apple Music copy")
+        }
+        XCTAssertNotEqual(am.editionLocked, true)
+        XCTAssertNil(am.variant)
+    }
+
+    // MARK: Leader: the store id a clean-only lock sends
+
+    private func outbound(_ json: String?, variant: SongVariant? = nil, locked: Bool, id: String = "sng_x") -> String? {
+        var item = plainItem(id)
+        item.editionLocked = locked
+        item.variant = variant
+        return RemoteSongResolver.outboundStoreId(for: item, song: json.map { song($0) })
+    }
+
+    func testLeaderSendsTheCleanIdOfAnExplicitSongWithADifferentCleanId() {
+        let json = #"{"id":"sng_x","artist":"A","name":"N","explicit":true,"appleMusicId":"E1","appleMusicIdClean":"C1"}"#
+        XCTAssertEqual(outbound(json, locked: true), "C1", "the explicit store id must not travel with the lock")
+        XCTAssertEqual(outbound(json, variant: .clean, locked: true), "C1")
+    }
+
+    func testLeaderSendsTheSharedIdWhenTheCleanIdEqualsThePrimary() {
+        let json = #"{"id":"sng_x","artist":"A","name":"N","explicit":true,"appleMusicId":"E1","appleMusicIdClean":"E1"}"#
+        XCTAssertEqual(outbound(json, locked: true), "E1", "an equal clean id is still the clean recording")
+    }
+
+    func testLeaderSendsNoIdWhenAnExplicitSongHasNoCleanId() {
+        let json = #"{"id":"sng_x","artist":"A","name":"N","explicit":true,"appleMusicId":"E2"}"#
+        XCTAssertNil(outbound(json, locked: true), "no clean id ⇒ no store id, never the explicit one")
+    }
+
+    func testLeaderSendsThePrimaryIdOfANonExplicitSong() {
+        let json = #"{"id":"sng_x","artist":"A","name":"N","explicit":false,"appleMusicId":"C3"}"#
+        XCTAssertEqual(outbound(json, locked: true), "C3")
+    }
+
+    func testLeaderSendsThePrimaryIdOfAnUnlockedExplicitSongAsBefore() {
+        let json = #"{"id":"sng_x","artist":"A","name":"N","explicit":true,"appleMusicId":"E4","appleMusicIdClean":"C4"}"#
+        XCTAssertEqual(outbound(json, locked: false), "E4", "an ordinary row is unchanged by this rule")
+    }
+
+    func testLeaderSendsNothingForALockedRowWhoseSongIsNotInTheCatalog() {
+        XCTAssertNil(outbound(nil, locked: true, id: "am:12345"), "an am: row has no catalog song: as before")
+    }
+
+    // MARK: Follower: a clean-only lock with no store id never falls to an explicit store id
+
+    func testLockedCleanRowWithNoStoreIdIsUnavailableNotExplicit() {
+        var resolver = RemoteSongResolver(catalogItem: { _ in nil })
+        resolver.appleMusicAvailable = { true }
+        let row = RemoteRow(rid: "r-none", row: PlaybackSessionStore.Row(songId: "sng_wire", title: "T", artist: "A",
+                                                                         lengthMs: nil, repeatCount: nil,
+                                                                         variant: nil, editionLocked: true,
+                                                                         appleMusicId: nil))
+        XCTAssertEqual(resolver.resolve(row, allowFuzzy: false), RemoteSongResolver.Resolution.unavailable)
+    }
 }

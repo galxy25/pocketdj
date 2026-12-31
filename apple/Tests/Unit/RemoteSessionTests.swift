@@ -324,7 +324,7 @@ final class RemoteSessionTests: XCTestCase {
 
     func testOutboundRowsCarryTheAppleMusicIdButNoRipUrls() throws {
         var r = Self.resolver()
-        r.appleMusicIdForSong = { $0 == "s1" ? "1440" : nil }
+        r.appleMusicIdForItem = { $0.id == "s1" ? "1440" : nil }
         let c = RemoteSessionController(target: nil, resolver: r, deviceName: "X", platform: "t")
         let rows = c.rows(for: [Self.item("s1")])
         XCTAssertEqual(rows.first?.row.appleMusicId, "1440")
