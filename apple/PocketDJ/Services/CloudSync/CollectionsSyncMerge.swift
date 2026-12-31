@@ -147,6 +147,11 @@ enum CollectionsSyncMerge {
             }
         }
 
+        /// Writes a record at an explicit revision (a playlist revived over its tombstone: tombstone rev + 1).
+        func put(_ scope: String, _ id: String, present: Bool, rev: Int) {
+            records[scope, default: [:]][id] = Record(rev: rev, present: present, at: nowMs)
+        }
+
         /// Writes a record for a member at the next revision (highest seen + 1). Never derived from a clock.
         func write(_ scope: String, _ id: String, present: Bool) {
             let rev = (record(scope, id)?.rev ?? 0) + 1
@@ -178,7 +183,7 @@ enum CollectionsSyncMerge {
     /// the local side, then the cloud side, for fields this build does not know.
     static let ownedTopLevelKeys: Set<String> = [
         "schemaVersion", "pockets", "playlists", "setlists", "folders",
-        "lastAddTarget", "recentAddTargets", "tombstones", "conflicts", "memberRecords"
+        "lastAddTarget", "recentAddTargets", "tombstones", "conflicts", "memberRecords", "tombstoneSeen"
     ]
 
     struct Context: Sendable {
@@ -230,6 +235,7 @@ enum CollectionsSyncMerge {
 
         // Tombstones: union of both sides, the later deletion wins, then pruned.
         var tombs = mergedTombstones(local: localObj["tombstones"], cloud: cloudObj["tombstones"])
+        let tombSeen = mergedTombstoneSeen(local: localObj["tombstoneSeen"], cloud: cloudObj["tombstoneSeen"])
         let cutoff = context.nowMs - tombstoneRetentionMs
         for kind in tombs.keys {
             tombs[kind] = (tombs[kind] ?? [:]).filter { $0.value >= cutoff }
@@ -300,7 +306,24 @@ enum CollectionsSyncMerge {
                                                        scope: "\(kind)/\(id)", ledger: ledger)
                         kept = .object(fields)
                     }
-                    if let tomb {
+                    // A playlist tombstone that recorded the members its deleter held: a copy with a member outside that
+                    // set was never seen by the deleter, so it survives (and its records keep it alive against a
+                    // re-written tombstone). A copy whose members were all seen goes through the edit check below.
+                    var survives = false
+                    if let tomb, kind == "playlists", let seen = tombSeen[kind]?[id] {
+                        let unseen = memberKeys(ofCopy: kept).subtracting(seen.members)
+                        let revRecord = ledger.record(kind, id)
+                        let revived = revRecord.map { $0.present && $0.rev > Int(seen.rev) } ?? false
+                        if !unseen.isEmpty || revived {
+                            survives = true
+                            if !revived { ledger.put(kind, id, present: true, rev: Int(seen.rev) + 1) }
+                            keep = kept
+                            mergedTombs[id] = nil
+                        }
+                    }
+                    if survives {
+                        // Decided above.
+                    } else if let tomb {
                         let edited: Bool
                         // Without a base, a copy from a current build counts as edited (kept): a re-add or
                         // restore after a deletion must survive, and setlists carry no updatedAt to tell them
@@ -384,6 +407,12 @@ enum CollectionsSyncMerge {
 
         let tombObject = tombstoneObject(tombs)
         if !tombObject.isEmpty { out["tombstones"] = .object(tombObject) } else { out["tombstones"] = nil }
+        // The seen sets stay only while their playlist tombstone does.
+        var seenOut: [String: SyncJSON] = [:]
+        for (id, seen) in tombSeen["playlists"] ?? [:] where tombs["playlists"]?[id] != nil {
+            seenOut[id] = .object(["rev": .number(seen.rev), "members": .array(seen.members.sorted().map { .string($0) })])
+        }
+        out["tombstoneSeen"] = seenOut.isEmpty ? nil : .object(["playlists": .object(seenOut)])
         if !conflicts.isEmpty {
             out["conflicts"] = .array(conflicts.map { (conflictKey($0), $0) }.sorted { $0.0 < $1.0 }.map { $0.1 })
         } else {
@@ -799,6 +828,52 @@ enum CollectionsSyncMerge {
         let lb = l?.canonicalData ?? Data(), cb = c?.canonicalData ?? Data()
         return lb.lexicographicallyPrecedes(cb) ? c : l
     }
+
+    /// The member ids a playlist holds, as the tombstone records them: each song/pocket id with its occurrence
+    /// ("s4#1", "s4#2"), walking every sequence and nested child. Used by the store when it deletes a playlist.
+    static func memberKeys(ofPlaylist playlist: SyncJSON) -> Set<String> {
+        var counts: [String: Int] = [:]
+        var out = Set<String>()
+        func walk(_ v: SyncJSON) {
+            for child in v.objectValue?["children"]?.arrayValue ?? [] {
+                guard let o = child.objectValue else { continue }
+                if let key = o["songId"]?.stringValue ?? o["childPocketId"]?.stringValue ?? o["nodeId"]?.stringValue {
+                    counts[key, default: 0] += 1
+                    out.insert("\(key)#\(counts[key]!)")
+                }
+                walk(child)
+            }
+        }
+        for seq in playlist.objectValue?["sequences"]?.arrayValue ?? [] { walk(seq) }
+        return out
+    }
+
+    /// The seen-member sets of playlist tombstones, per playlist id. Two copies of one tombstone: the higher rev
+    /// wins; at equal rev the member sets are united (a set only ever grows at one rev).
+    private static func mergedTombstoneSeen(local: SyncJSON?, cloud: SyncJSON?) -> [String: [String: SeenTombstone]] {
+        var out: [String: [String: SeenTombstone]] = [:]
+        for side in [local, cloud] {
+            guard let playlists = side?.objectValue?["playlists"]?.objectValue else { continue }
+            for (id, raw) in playlists {
+                guard let o = raw.objectValue, let rev = o["rev"]?.numberValue else { continue }
+                let members = Set((o["members"]?.arrayValue ?? []).compactMap(\.stringValue))
+                if let cur = out["playlists"]?[id] {
+                    if rev > cur.rev { out["playlists", default: [:]][id] = SeenTombstone(rev: rev, members: members) }
+                    else if rev == cur.rev { out["playlists", default: [:]][id] = SeenTombstone(rev: rev, members: cur.members.union(members)) }
+                } else {
+                    out["playlists", default: [:]][id] = SeenTombstone(rev: rev, members: members)
+                }
+            }
+        }
+        return out
+    }
+
+    struct SeenTombstone: Equatable {
+        var rev: Double
+        var members: Set<String>
+    }
+
+    private static func memberKeys(ofCopy v: SyncJSON) -> Set<String> { memberKeys(ofPlaylist: v) }
 
     private static func mergedTombstones(local: SyncJSON?, cloud: SyncJSON?) -> [String: [String: Double]] {
         var out: [String: [String: Double]] = [:]

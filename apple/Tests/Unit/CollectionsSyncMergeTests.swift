@@ -394,6 +394,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
         let clockOffset: Double
         var playlists: [String: SimPlaylist] = [:]
         var tombstones: [String: Double] = [:]
+        // tombstoneSeen: per deleted playlist, its rev (delete time) and the member keys the deleter held.
+        var seen: [String: (rev: Double, members: [String])] = [:]
         var backup: [String: SimPlaylist] = [:]
         var base: SyncJSON?
         init(name: String, isOld: Bool, clockOffset: Double) {
@@ -401,7 +403,14 @@ final class CollectionsSyncMergeTests: XCTestCase {
         }
     }
 
-    private func simEncode(_ playlists: [String: SimPlaylist], _ tombstones: [String: Double], marked: Bool) -> SyncJSON {
+    /// The member keys a playlist's members form in the merge: each song id with its occurrence ("s4#1").
+    private func seenKeys(_ members: [(node: String, song: String)]) -> [String] {
+        var counts: [String: Int] = [:]
+        return members.map { m in counts[m.song, default: 0] += 1; return "\(m.song)#\(counts[m.song]!)" }
+    }
+
+    private func simEncode(_ playlists: [String: SimPlaylist], _ tombstones: [String: Double], marked: Bool,
+                           seen: [String: (rev: Double, members: [String])] = [:]) -> SyncJSON {
         var list: [SyncJSON] = []
         for id in playlists.keys.sorted() {
             guard let p = playlists[id] else { continue }
@@ -415,11 +424,17 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var doc: [String: SyncJSON] = ["schemaVersion": .number(7), "pockets": .array([]), "playlists": .array(list),
                                        "setlists": .array([]), "folders": .array([])]
         if !tombstones.isEmpty { doc["tombstones"] = .object(["playlists": .object(tombstones.mapValues { .number($0) })]) }
+        let seenLive = seen.filter { tombstones[$0.key] != nil }
+        if !seenLive.isEmpty {
+            doc["tombstoneSeen"] = .object(["playlists": .object(seenLive.mapValues { v in
+                .object(["rev": .number(v.rev), "members": .array(v.members.map { .string($0) })])
+            })])
+        }
         if marked { doc["syncFormat"] = .number(2) }
         return .object(doc)
     }
 
-    private func simDecode(_ d: SyncJSON) -> (playlists: [String: SimPlaylist], tombstones: [String: Double]) {
+    private func simDecode(_ d: SyncJSON) -> (playlists: [String: SimPlaylist], tombstones: [String: Double], seen: [String: (rev: Double, members: [String])]) {
         var pls: [String: SimPlaylist] = [:]
         for item in d.objectValue?["playlists"]?.arrayValue ?? [] {
             guard let o = item.objectValue, let id = o["id"]?.stringValue else { continue }
@@ -433,7 +448,12 @@ final class CollectionsSyncMergeTests: XCTestCase {
                                   lastPlayedAt: o["lastPlayedAt"]?.numberValue, members: members)
         }
         let tombs = (d.objectValue?["tombstones"]?.objectValue?["playlists"]?.objectValue ?? [:]).compactMapValues { $0.numberValue }
-        return (pls, tombs)
+        var seen: [String: (rev: Double, members: [String])] = [:]
+        for (id, v) in d.objectValue?["tombstoneSeen"]?.objectValue?["playlists"]?.objectValue ?? [:] {
+            guard let rev = v.objectValue?["rev"]?.numberValue else { continue }
+            seen[id] = (rev: rev, members: (v.objectValue?["members"]?.arrayValue ?? []).compactMap(\.stringValue))
+        }
+        return (pls, tombs, seen)
     }
 
     /// The content an old build would compare: everything but the marker and the tombstones it drops.
@@ -442,13 +462,14 @@ final class CollectionsSyncMergeTests: XCTestCase {
         o["syncFormat"] = nil
         o["tombstones"] = nil
         o["memberRecords"] = nil     // an older build's typed model does not know the records
+        o["tombstoneSeen"] = nil     // nor the seen sets of its tombstones
         return .object(o)
     }
 
     /// One sync pass for one device. New builds merge; old builds overwrite the shared copy when they changed
     /// and otherwise adopt it (dropping the marker and the tombstones they do not know).
     private func simSync(_ d: SimDevice, cloud: inout SyncJSON?, now: Double, check: (Set<String>, Set<String>) -> Void) {
-        let local = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld)
+        let local = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld, seen: d.isOld ? [:] : d.seen)
         if d.isOld {
             let changed = d.base.map { simOldContent(local) != simOldContent($0) } ?? true
             if changed || cloud == nil {
@@ -466,7 +487,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
         cloud = merged
         d.base = merged
         let decoded = simDecode(merged)
-        d.playlists = decoded.playlists; d.tombstones = decoded.tombstones
+        d.playlists = decoded.playlists; d.tombstones = decoded.tombstones; d.seen = decoded.seen
     }
 
     func testRandomizedDevicesNeverLoseAMemberAndSettle() {
@@ -551,6 +572,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     if let p = d.playlists.removeValue(forKey: id) {
                         d.backup[id] = p
                         d.tombstones[id] = stamp
+                        // The deleter records the members in its local copy (what the store does; the base is a gap, see the doc).
+                        if !d.isOld { d.seen[id] = (rev: stamp, members: seenKeys(p.members).sorted()) }
                         // A deleted playlist is a whole-playlist decision (the tombstone rule): if the other side edited it
                         // meanwhile, the playlist and its members survive by design. So its members are not a member removal.
                         for m in p.members {
@@ -561,17 +584,15 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     }
                 }
             case 7:
-                if let id = d.backup.keys.sorted().first, let p = d.backup.removeValue(forKey: id) {
-                    // A restore never removes anything: the playlist keeps its members (other devices may have added some
-                    // after the deletion). The base is kept, so a listener's removal still pending from before the restore derives.
-                    // Union of the backup and what the playlist holds on this device now (a member added after the delete
-                    // on this device is kept, not overwritten by the backup).
-                    var merged = p.members
-                    let backupSongs = Set(p.members.map { $0.song })
-                    for m in d.playlists[id]?.members ?? [] where !backupSongs.contains(m.song) { merged.append(m) }
-                    d.playlists[id] = SimPlaylist(name: p.name, updatedAt: stamp, lastPlayedAt: nil, members: merged)
-                    d.tombstones[id] = nil
-                    for m in p.members { reAdded.insert(pairKey(id, m.song)) }
+                // Backup import: the backup's playlist comes back under a FRESH id (the app's import never reuses an id).
+                // It is a new playlist: nothing about the deleted one is restored or derived.
+                if let id = d.backup.keys.sorted().first, let p = d.backup[id] {
+                    nextId += 1
+                    let fresh = "pi\(nextId)"
+                    d.playlists[fresh] = SimPlaylist(name: p.name, updatedAt: stamp, lastPlayedAt: nil,
+                                                     members: p.members.map { (node: "\($0.node)i\(nextId)", song: $0.song) })
+                    for m in p.members { added.insert(pairKey(fresh, m.song)) }
+                    d.backup.removeValue(forKey: id)
                 }
             default:
                 let before = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld)
