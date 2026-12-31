@@ -336,6 +336,11 @@ final class LoudnessCache {
     private var table: [Key: Double?] = [:]
     private var spans: [Key: SongAudibleSpan?] = [:]
     private var inFlight: [Key: Task<Outcome, Never>] = [:]
+    /// The newest analysis asked for: the next one waits for it.
+    private var lastAnalysis: Task<Outcome, Never>?
+    private var decoding = 0
+    /// The most decodes ever running together (for tests).
+    private(set) var peakDecoding = 0
     private var failed: Set<Key> = []
 
     init(fileURL: URL) {
@@ -405,8 +410,17 @@ final class LoudnessCache {
             return r
         }
         let seg = key.segment.map { " seg=\($0.startMs)+\($0.lengthMs.map(String.init) ?? "end")" } ?? ""
+        // ONE decode at a time, in the order asked (the current song first, then the next rows):
+        // entries from before the silence measurement are all measured once more, and three whole
+        // songs decoding together would compete with playback.
+        let before = lastAnalysis
         let task = Task { @MainActor [weak self] () -> Outcome in
+            _ = await before?.value
             do {
+                try Task.checkCancellation()
+                self?.decoding += 1
+                self.map { $0.peakDecoding = max($0.peakDecoding, $0.decoding) }
+                defer { self?.decoding -= 1 }
                 let m = try await LoudnessAnalyzer.measure(url: url, segment: key.segment)
                 let measured = m.lufs
                 guard let self else { return .cancelled }
@@ -427,6 +441,7 @@ final class LoudnessCache {
             }
         }
         inFlight[key] = task
+        lastAnalysis = task
         return await task.value
     }
 

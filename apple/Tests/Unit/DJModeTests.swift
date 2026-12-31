@@ -1498,7 +1498,79 @@ extension DJModeTests {
         XCTAssertLessThan(tail + 0.6 * 1.1, 25.3, "the 0.6 s fade lands on sound, not on silence")
         await waitUntil("done") { !r.dsp.djTransitioning }
         XCTAssertEqual(r.seq.djTransitionCount, 1)
+        XCTAssertEqual(r.seq.djOpeningsSkipped, ["q2"], "logged once, when it happened")
         XCTAssertNil(r.dsp.djSoundEnd, "q2 has no silence at its end")
+    }
+
+    /// The same with the song on its STEMS: the blend still ends before the silence.
+    func testBlendFinishesBeforeTheSilenceWithStemsOn() async throws {
+        let song = "st1"
+        let r = try rig([song, "q2"], seconds: 40)
+        // Saved stems as long as the song: the bundled 12 s part four times over.
+        let part = try StemAudioProbe.bundled("stem-noise-12s", in: Self.self)
+        let dir = try XCTUnwrap(r.burns.localURL(forSong: song)).deletingLastPathComponent()
+        for n in MixEngine.stemNames {
+            try (part + part + part + part).write(to: dir.appendingPathComponent("stem-\(song)-\(n).mp3"))
+        }
+        XCTAssertTrue(r.burns.stemsBurned(forSong: song))
+        try storeSpan(r, song, 0, 25, of: 40)
+        try storeSpan(r, "q2", 0, 40, of: 40)
+        try await startDJ(r, [song, "q2"])
+        XCTAssertTrue(r.dsp.setStemMode(true))
+        await waitUntil("stems on air") { r.dsp.stemsOnAir && r.dsp.stemHandover == nil && r.dsp.stemNodesPlayingForTesting() }
+        XCTAssertEqual(r.dsp.djSoundEnd, 25, "the stems keep the song's end")
+        XCTAssertEqual(r.dsp.djSecondsLeft, 25 - r.dsp.currentTime, accuracy: 0.2)
+        r.dsp.seek(toSongSeconds: 21.5)
+        await waitUntil("the transition began") { r.dsp.djTransitioning }
+        XCTAssertLessThan(r.dsp.currentTime, 24)
+        await waitUntil("advanced") { r.seq.index == 1 && r.dsp.loadedSongId == "q2" }
+        let tail = try XCTUnwrap(r.dsp.tailPlayheadForTesting())
+        XCTAssertLessThan(tail + 0.6 * 1.1, 25.3, "the 0.6 s fade lands on sound, not on silence")
+        await waitUntil("done") { !r.dsp.djTransitioning }
+        XCTAssertEqual(r.seq.djTransitionCount, 1)
+    }
+
+    /// A record playing on into its next song has no end to trim, even on the DSP; when the run
+    /// is broken the end comes back.
+    func testAlbumRunHasNoSoundEnd() async throws {
+        let r = try albumRig(side: ["v1", "v2"], songSeconds: 30, singles: ["s9"])
+        func span(_ id: String, _ startMs: Int?, _ lengthMs: Int?) throws {
+            let url = try XCTUnwrap(r.burns.localURL(forSong: id))
+            let key = try XCTUnwrap(LoudnessCache.key(songId: id, url: url, startMs: startMs, lengthMs: lengthMs))
+            r.seq.loudnessCache?.store(-14, span: .init(startSeconds: 0, endSeconds: 25, measuredSeconds: 30), for: key)
+        }
+        try span("v1", 0, 30_000)
+        r.seq.play(["v1", "v2", "s9"].map(item))
+        await waitUntil("v1 playing on the side") { r.rips.nowPlaying?.songId == "v1" }
+        r.seq.setMixMode(true)
+        r.seq.engageMix()
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        await waitUntil("v1 on the DSP") { r.seq.mixEngaged }
+        r.seq.setDJMode(true)
+        XCTAssertEqual(r.seq.djIndicator, .noMix("album plays through"))
+        r.seq.applyDJSoundEnd()
+        XCTAssertNil(r.dsp.djSoundEnd, "the record plays on")
+        r.seq.removeUpcoming(uids: [r.seq.queue[1].uid])
+        r.seq.djReplan(reason: "test")
+        XCTAssertEqual(r.dsp.djSoundEnd, 25, "no longer a run: v1 mixes out before its silence")
+    }
+
+    /// Several songs asked for together are decoded one at a time, all of them.
+    func testLoudnessDecodesOneSongAtATime() async throws {
+        let cacheURL = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-one-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: cacheURL) }
+        let cache = LoudnessCache(fileURL: cacheURL)
+        var tasks: [Task<LoudnessCache.Outcome, Never>] = []
+        for k in 0..<3 {
+            let url = try wav(20)
+            let key = try XCTUnwrap(LoudnessCache.key(songId: "one\(k)", url: url))
+            tasks.append(Task { await cache.analyze(key, url: url) })
+        }
+        for t in tasks {
+            guard case .measured(let v) = await t.value else { XCTFail("not measured"); continue }
+            XCTAssertNotNil(v)
+        }
+        XCTAssertEqual(cache.peakDecoding, 1)
     }
 
     func testSkipEntersAtTheMusic() async throws {

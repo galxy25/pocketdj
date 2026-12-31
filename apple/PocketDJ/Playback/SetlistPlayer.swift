@@ -2647,10 +2647,12 @@ final class SetlistPlayer {
     private func applyLocksOnTrackStart(resumeAtMs: Int?, liveClock: Bool = false) {
         let wasEngaged = mixEngaged
         // DJ Mode: a long silent opening is skipped, whichever lock engages the DSP first.
-        let resumeAtMs = liveClock ? resumeAtMs : (djHeadStartMs(resumeAtMs: resumeAtMs) ?? resumeAtMs)
+        let head = liveClock ? nil : djHeadStartMs(resumeAtMs: resumeAtMs)
+        let resumeAtMs = head ?? resumeAtMs
         applyStemLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyFXLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyDJOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
+        if let head, !wasEngaged, mixEngaged, index < queue.count { djLogOpeningSkipped(queue[index].id, to: Double(head) / 1000) }
         // The listener's next-up pick is PLAYING now — DJ Mode re-anchored on it above (if on);
         // its hold is spent at EVERY start, DJ Mode or not (a repeat-all lap, or DJ Mode turned
         // on later, must never find a played row still held).
@@ -2904,6 +2906,14 @@ final class SetlistPlayer {
     var pinnedStreamIds: Set<String> {
         guard isRunning, index < queue.count else { return [] }
         return Set(queue[index..<min(queue.count, index + 2)].map(\.resolveId))
+    }
+
+    /// The rows whose file and start may already be in someone's hands: the one before (a tail
+    /// still fading), the current and the next few (a mix being planned). None for a session held
+    /// since launch: it has opened no file yet.
+    var idsAroundPlayhead: Set<String> {
+        guard isRunning, !isHeldForResume || mixEngaged, index < queue.count else { return [] }
+        return Set(queue[max(0, index - 1)..<min(queue.count, index + 4)].flatMap { [$0.id, $0.resolveId] })
     }
 
     private func prefetchTrack(_ it: Item, isCurrent: Bool) -> NowPlayingPrefetcher.Track {
@@ -3709,7 +3719,6 @@ final class SetlistPlayer {
         }
         let level = cfg.volumeLeveling ? djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) : 0
         let head = djSpan(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs)?.djStartSeconds ?? 0
-        if head > 0 { DJMode.log("silence song=\(next.id) opening skipped to \(String(format: "%.1f", head))s") }
         let incoming = NowPlayingDSP.DJIncoming(songId: next.id, url: src.url, startMs: src.startMs,
                                                 lengthMs: src.lengthMs, release: src.release, beat: bb, levelDb: level,
                                                 startSeconds: head)
@@ -3862,6 +3871,7 @@ final class SetlistPlayer {
         logTrackStart(it, backend: "dj", resumeAtMs: nil)
         handleFirstAudio(source: "dj")
         djTransitionCount &+= 1
+        if dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds { djLogOpeningSkipped(songId, to: dsp.currentTime) }
         prefetchRevision &+= 1
         // (past a skipped silent opening, a restore comes back to the music.)
         persistSession(positionMs: dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds ? Int(dsp.currentTime * 1000) : 0)
@@ -3904,11 +3914,15 @@ final class SetlistPlayer {
         return nil
     }
 
+    /// Songs whose silent opening was skipped, newest last (for tests; the log says the same).
+    @ObservationIgnored private(set) var djOpeningsSkipped: [String] = []
+
     /// Tell the DSP where the CURRENT song's sound ends, so its mix finishes before the silence
     /// (np-dj-mode §5b). Unknown (not measured yet, still downloading, DJ off) = the song's end.
-    private func applyDJSoundEnd() {
+    func applyDJSoundEnd() {
         guard let dsp, mixEngaged, isRunning, index < queue.count else { return }
-        guard djActive, !dsp.isStreamingMain, let url = rips.nowPlaying?.url, url.isFileURL else {
+        // (a record playing on into its next song has no end to mix out of)
+        guard djActive, !dsp.isStreamingMain, !djCurrentInAlbumRun(), let url = rips.nowPlaying?.url, url.isFileURL else {
             dsp.djSoundEnd = nil
             return
         }
@@ -3933,8 +3947,14 @@ final class SetlistPlayer {
         let seg = djCurrentSegment(it)
         guard let head = djSpan(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)?.djStartSeconds, head > 0,
               Double(resumeAtMs ?? 0) / 1000 < head else { return nil }
-        DJMode.log("silence song=\(it.id) opening skipped to \(String(format: "%.1f", head))s")
         return Int(head * 1000)
+    }
+
+    /// Logged once the song really plays from there, never while a mix is only planned.
+    private func djLogOpeningSkipped(_ songId: String, to seconds: Double) {
+        djOpeningsSkipped.append(songId)
+        if djOpeningsSkipped.count > 20 { djOpeningsSkipped.removeFirst() }
+        DJMode.log("silence song=\(songId) opening skipped to \(String(format: "%.1f", seconds))s")
     }
 
     /// The leveling gain for a local file (0 dB when unknown — the analysis is kicked ONCE:
@@ -4193,6 +4213,7 @@ final class SetlistPlayer {
         djReplanPendingReason = nil
         if reason == DJReplanReason.analysis.rawValue { djAnalysisReplanCount &+= 1 }
         guard djActive, isRunning, !isHeldForResume, index < queue.count else { return }
+        defer { applyDJSoundEnd() }   // the next row changed: the current song may have joined or left an album run
         let lo = index + 1
         let hi = min(queue.count, lo + Self.djPlanWindow)
         let state = djMode.planner ?? DJSetPlanner.State(seed: AutoTransition.fxSeed(firstSongId: queue.first?.id, count: queue.count))

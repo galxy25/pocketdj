@@ -277,11 +277,26 @@ keep their loudness and are measured once more).
   mix or a skip (its phase is aligned there), a resume inside the silent opening. A resume later in
   the song and album runs don't move.
 - **Unknown** (not measured yet, failed, still downloading, streaming), DJ off: exactly as before.
-- Log lines: `silence song=…`, and `sound=a–b/total` on the `level` line.
+- Loudness and silence are measured one song at a time, current first, then the next two rows.
+- Log lines: `silence song=…` (an opening only once it really was skipped), and `sound=a–b/total` on the `level` line.
 
-**A saved album side follows corrected boundaries**: `BurnStore.startMs(forSong:)` takes the live
-manifest's start for the same recording (same file, same `rippedAt`), so a fixed library start
-needs no new download. Boundaries were wrong where the detector merged or split songs and
+**A saved album side follows corrected boundaries** (`BurnStore.Realignment`), without a new
+download of the side. The per-song cut, stems, beat grid and lyrics are all made from the start, so
+the start never moves alone:
+
+- The library must say so: `realignedAt` on the manifest entry. A changed `startMs` without it does
+  not move a saved copy.
+- **Contract for whoever publishes a correction**: first redo the cut, stems, beat grid and lyrics
+  from the new start, each uploaded under a NEW key; then write `startMs`, those keys and
+  `realignedAt` (epoch ms) in ONE manifest write. Nothing writes the marker yet. App versions from
+  before this rule ignore it: they keep a saved side's old start but take the new stems.
+- The device changes over once per marker, at a manifest load, for the same recording only (same
+  file, same known `rippedAt`), and remembers it. From then on a cut, stem or grid file saved
+  earlier counts as absent; it is overwritten when its replacement has arrived, never deleted first.
+- A song playing, coming up or on a deck, and a saved side that is another recording, keep their
+  old start and old files; the library's new stems, cut and grid are withheld until they change over.
+
+Boundaries were wrong where the detector merged or split songs and
 `apply-audio.mjs` paired segments with titles by order; `align-segments.mjs` re-pairs by song
 length when exactly one pairing fits. `scripts/vinyl-realign-report.mjs` lists what would change.
 

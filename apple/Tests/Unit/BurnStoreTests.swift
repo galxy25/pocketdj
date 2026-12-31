@@ -306,35 +306,112 @@ final class BurnStoreTests: XCTestCase {
         cleanBurnedFiles(["alb_1.mp3", "sng_a.txt", "sng_b.txt"])
     }
 
-    /// A corrected boundary in the library reaches a saved album side without a new download, but
-    /// only when it describes the very file that was saved.
-    func testSavedSideFollowsACorrectedStart() async {
-        cleanBurnedFiles(["alb_9.mp3", "sng_c.txt"])
-        let rips = makeRips(); let burns = makeBurns(rips)
-        func entry(_ key: String, _ start: Int?, _ rippedAt: Double?, source: String = "analog") -> RipsStore.ManifestEntry {
-            .init(key: key, source: source, startMs: start, rippedAt: rippedAt)
+    private func side(_ start: Int?, _ rippedAt: Double?, marker: Double? = nil, key: String = "rips/alb_9.mp3",
+                      source: String = "analog", stems: String? = nil) -> RipsStore.ManifestEntry {
+        var e = RipsStore.ManifestEntry(key: key, source: source, startMs: start, rippedAt: rippedAt)
+        e.realignedAt = marker
+        if let v = stems {
+            e.stems = .init(vocals: "rips/\(v)/v.mp3", drums: "rips/\(v)/d.mp3", bass: "rips/\(v)/b.mp3", other: "rips/\(v)/o.mp3")
+            e.stemVersion = 1
         }
-        rips.setManifest(["sng_c": entry("rips/alb_9.mp3", 791_847, 1000)])
+        return e
+    }
+
+    /// A burned side ("sng_c" at 791 847 ms) in its own folder and ledger, then the stores.
+    private func savedSide(rippedAt: Double? = 1000) async throws -> (RipsStore, BurnStore, URL, URL) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-realign-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let ledger = dir.appendingPathComponent("ledger.json")
+        let rips = makeRips(); let burns = BurnStore(rips: rips, fileURL: ledger)
+        burns.appBurnsDirOverride = dir
+        rips.setManifest(["sng_c": side(791_847, rippedAt, stems: "old")])
         _ = await burns.burn([(id: "sng_c", title: "C", artist: "X")])
         XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847)
-        rips.setManifest(["sng_c": entry("rips/alb_9.mp3", 298_900, 1000)])
-        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 298_900, "same recording: the correction applies")
-        XCTAssertEqual(burns.items["sng_c"]?.startMs, 791_847, "nothing was downloaded again")
-        rips.setManifest(["sng_c": entry("rips/alb_9.mp3", 298_900, 2000)])
-        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847, "a newer recording's offsets don't fit this file")
-        rips.setManifest(["sng_c": entry("rips/alb_8.mp3", 298_900, 1000)])
-        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847, "another side")
-        rips.setManifest(["sng_c": entry("rips/alb_9.mp3", 298_900, 1000, source: "digital")])
-        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847)
+        return (rips, burns, dir, ledger)
+    }
+
+    /// A corrected boundary in the library reaches a saved album side without a new download, but
+    /// only when the library marks it and it describes the very file that was saved.
+    func testSavedSideFollowsAMarkedCorrection() async throws {
+        let (rips, burns, _, ledger) = try await savedSide()
+        func start() -> Int? { burns.startMs(forSong: "sng_c") }
+        rips.setManifest(["sng_c": side(298_900, 1000)])
+        XCTAssertEqual(start(), 791_847, "no marker: the cut and stems may still be the old ones")
+        rips.setManifest(["sng_c": side(298_900, 2000, marker: 5)])
+        XCTAssertEqual(start(), 791_847, "a newer recording's offsets don't fit this file")
+        rips.setManifest(["sng_c": side(298_900, nil, marker: 5)])
+        XCTAssertEqual(start(), 791_847, "an unknown recording")
+        rips.setManifest(["sng_c": side(298_900, 1000, marker: 5, key: "rips/alb_8.mp3")])
+        XCTAssertEqual(start(), 791_847, "another side")
+        rips.setManifest(["sng_c": side(298_900, 1000, marker: 5, source: "digital")])
+        XCTAssertEqual(start(), 791_847)
+        rips.setManifest(["sng_c": side(298_900, 1000, marker: 5)])
+        XCTAssertEqual(start(), 298_900, "same recording, marked: the correction applies")
         rips.setManifest([:])
-        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847, "offline: the saved start")
-        // The listener's own boundary edit wins over both.
+        XCTAssertEqual(start(), 298_900, "offline it stays")
+        XCTAssertEqual(BurnStore(rips: makeRips(), fileURL: ledger).items["sng_c"]?.startMs, 298_900, "…and after a relaunch")
+        // The listener's own boundary edit wins.
         let before = SegmentOverrides.shared.snapshot
         defer { SegmentOverrides.shared.update(before) }
-        rips.setManifest(["sng_c": entry("rips/alb_9.mp3", 298_900, 1000)])
         SegmentOverrides.shared.update(.init(startMs: ["sng_c": 300_000]))
-        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 300_000)
-        cleanBurnedFiles(["alb_9.mp3", "sng_c.txt"])
+        XCTAssertEqual(start(), 300_000)
+    }
+
+    /// Two unknown rip dates are not the same recording.
+    func testUnknownRipDatesNeverFollowACorrection() async throws {
+        let (rips, burns, _, _) = try await savedSide(rippedAt: nil)
+        rips.setManifest(["sng_c": side(298_900, nil, marker: 5, stems: "new")])
+        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847)
+        XCTAssertFalse(burns.stemsRemote(forSong: "sng_c"), "the new stems don't fit the old start")
+    }
+
+    /// The start and the files made from it change over together: a saved cut and stems from the
+    /// old boundaries are never used with the new start, and stay on disk until replaced.
+    func testACorrectionNeverMixesOldCutOrStemsWithTheNewStart() async throws {
+        let (rips, burns, dir, ledger) = try await savedSide()
+        let cut = dir.appendingPathComponent("X-C-sng_c.mp3")
+        let names = ["vocals", "drums", "bass", "other"]
+        let stems = names.map { dir.appendingPathComponent("stem-sng_c-\($0).mp3") }
+        for u in [cut] + stems {
+            try Data("old".utf8).write(to: u)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -60)], ofItemAtPath: u.path)
+        }
+        XCTAssertEqual(burns.localURLForPlaybackPreferringCut(forSong: "sng_c")?.isCut, true)
+        XCTAssertTrue(burns.stemsBurned(forSong: "sng_c"))
+
+        // While the song is in use nothing changes over, and the new stems aren't offered.
+        burns.songsInUse = { ["sng_c"] }
+        rips.setManifest(["sng_c": side(298_900, 1000, marker: 5, stems: "new")])
+        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 791_847)
+        XCTAssertEqual(burns.localURLForPlaybackPreferringCut(forSong: "sng_c")?.isCut, true)
+        XCTAssertTrue(burns.stemsBurned(forSong: "sng_c"))
+        XCTAssertNil(rips.stemURLs(forSong: "sng_c"))
+
+        // Free again: start, cut and stems change over in one step.
+        burns.songsInUse = { [] }
+        rips.setManifest(["sng_c": side(298_900, 1000, marker: 5, stems: "new")])
+        XCTAssertEqual(burns.startMs(forSong: "sng_c"), 298_900)
+        XCTAssertEqual(burns.localURLForPlaybackPreferringCut(forSong: "sng_c")?.isCut, false, "the side at the new start")
+        XCTAssertFalse(burns.stemsBurned(forSong: "sng_c"))
+        XCTAssertTrue(burns.stemPartsBurned(forSong: "sng_c").isEmpty)
+        XCTAssertNotNil(rips.stemURLs(forSong: "sng_c"), "the new ones can stream")
+        for u in [cut] + stems { XCTAssertEqual(try Data(contentsOf: u), Data("old".utf8), "nothing deleted") }
+        let relaunched = BurnStore(rips: makeRips(), fileURL: ledger)
+        relaunched.appBurnsDirOverride = dir
+        XCTAssertFalse(relaunched.stemsBurned(forSong: "sng_c"), "still the old ones after a relaunch, offline")
+
+        // The new stems arrive: they replace the old files and are used.
+        var fresh: [String: URL] = [:]
+        for n in names {
+            let u = dir.appendingPathComponent("new-\(n).tmp"); try Data("new".utf8).write(to: u); fresh[n] = u
+        }
+        XCTAssertNotNil(burns.adoptStreamedStems(songId: "sng_c", files: fresh))
+        XCTAssertTrue(burns.stemsBurned(forSong: "sng_c"))
+        for u in stems { XCTAssertEqual(try Data(contentsOf: u), Data("new".utf8)) }
+        // A later load of the same marker changes nothing again.
+        rips.setManifest(["sng_c": side(298_900, 1000, marker: 5, stems: "new")])
+        XCTAssertTrue(burns.stemsBurned(forSong: "sng_c"))
     }
 
     // MARK: localURL / totalBytes / remove / reconcile seams
