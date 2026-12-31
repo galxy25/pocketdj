@@ -170,6 +170,33 @@ final class NowPlayingFilterSessionTests: XCTestCase {
         XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000f2"])
     }
 
+    // MARK: item 4: one predicate decides whether a row may start
+
+    /// The Clean rule alone (Black off) must stop a row with no clean cut from starting. Fails if mayStartRow returns
+    /// true whenever the Black rule is off.
+    func testCleanRuleAloneStopsARowWithNoCleanCutFromStarting() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000e1"), item("sng_0000000000b1")])
+        XCTAssertTrue(seq.mayStartRow(0), "with no filter in force every row may start")
+        seq.setCleanOnlySession(true)
+        XCTAssertFalse(seq.mayStartRow(0), "the sounding-or-held row with no clean cut may not start while Clean is on")
+        XCTAssertTrue(seq.mayStartRow(1))
+    }
+
+    /// A listener add (Add to queue) under Clean on: the explicit row with no clean cut waits set aside, not queued.
+    /// Fails if the add funnel checks only the Black rule.
+    func testAddingAnExplicitRowWithNoCleanCutWhileCleanIsOnWaitsSetAside() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000f2")])
+        seq.setCleanOnlySession(true)
+        seq.appendToQueue([item("sng_0000000000e1"), item("sng_0000000000f3")])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000f3"])
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000e1"])
+        seq.setCleanOnlySession(false)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000f3", "sng_0000000000e1"],
+                       "turning Clean off brings the added row back")
+    }
+
     // MARK: item 2: a NEW queue reads only its own collection's flag
 
     /// prepareStamped runs before a new Play. The chip of the queue being replaced must not lock the new queue's rows.

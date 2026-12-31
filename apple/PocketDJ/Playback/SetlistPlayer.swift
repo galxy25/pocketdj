@@ -1498,9 +1498,17 @@ final class SetlistPlayer {
     /// this first. Switch OFF (session and origin both off) ⇒ true, zero change. Switch ON ⇒ the list
     /// must be loaded AND the row must pass `rowPlayable`. Fail closed.
     func mayStartRow(_ i: Int) -> Bool {
-        guard blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil else { return true }
-        if isBlind { return false }
+        // Neither rule in force ⇒ every row may start. Otherwise the one predicate (`rowPlayable`) decides, and the
+        // blind hold applies to the Black rule only.
+        guard sessionRulesInForce else { return true }
+        if isBlind, blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil { return false }
         return rowPlayable(i)
+    }
+
+    /// Is either listening filter in force for the running queue? The gate every navigation path checks first.
+    var sessionRulesInForce: Bool {
+        blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil
+            || cleanOnlyActive(sourceSetlistId: sourceSetlistId)
     }
 
     /// READINESS (one definition for every gate): BLIND = the credit list is not loaded OR the catalog
@@ -1525,8 +1533,10 @@ final class SetlistPlayer {
     /// Switch ON ⇒ refuses while blind, or when the target row fails `rowPlayable`; posts the notice.
     /// A refused move leaves the cursor and any hold untouched.
     private func navRefuses(target i: Int) -> Bool {
-        guard blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil else { return false }
-        if isBlind { postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return true }
+        guard sessionRulesInForce else { return false }
+        if isBlind, blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
+            postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return true
+        }
         guard rowPlayable(i) else { postBlackOnlyNotice(Self.blackOnlyRefusedNotice); return true }
         return false
     }
@@ -1602,6 +1612,20 @@ final class SetlistPlayer {
     func newQueueBlackKeep(_ sourceSetlistId: String?) -> ((String) -> Bool)? {
         guard blackOnlyOriginActive(sourceSetlistId) else { return nil }
         return blackOnlyKeep ?? { _ in false }
+    }
+
+    /// Listener adds to the RUNNING queue (Add, Play Next, insert, Jukebox): the queue's own chips decide (R1, same
+    /// session). A refused row waits set aside, anchored after the last row, so turning the chip off brings it back.
+    func keepSessionPlayable(_ rows: [Item]) -> [Item] {
+        guard isRunning else { return rows }
+        let keep = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId)
+        let cleanDrop = cleanOnlyActive(sourceSetlistId: sourceSetlistId) ? cleanOnlyDrop : nil
+        guard keep != nil || cleanDrop != nil else { return rows }
+        let split = ListeningFilters.partition(previous: queue.last?.uid ?? UUID(), tail: rows, refuses: { row in
+            (black: keep.map { !$0(row.id) } ?? false, clean: cleanDrop?(row.id) ?? false)
+        })
+        setAside += split.aside
+        return split.kept
     }
 
     /// Drop the rows the black-only switch rules out (identity: `Item.id` = song id). Off ⇒ unchanged.
@@ -2109,8 +2133,10 @@ final class SetlistPlayer {
         // Refuse BEFORE the hold is touched (a refused ⏮ keeps the hold and the resume position). Switch ON:
         // blind ⇒ refuse; no playable row behind (or a restart of the current row) ⇒ refuse. Otherwise the
         // walk-back below lands on the nearest playable row.
-        if blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
-            if isBlind { postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return }
+        if sessionRulesInForce {
+            if isBlind, blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
+                postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return
+            }
             let wrap = effectiveRepeatMode == .all && queue.count > 1
             let behind = (0..<index).contains(where: { rowPlayable($0) })
             let canGoBack = behind || (wrap && queue.indices.contains(where: { rowPlayable($0) }))
@@ -2473,7 +2499,7 @@ final class SetlistPlayer {
     }
 
     private func appendToQueue(_ items: [Item], listenerPlaced: Bool) {
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(items)
         guard isRunning, !items.isEmpty else { return }
         // Added at the END: planner material (DJ Mode may re-order it) — only the next-up slot is
         // held. (`listenerPlaced` stays for the call sites' intent.)
@@ -2485,7 +2511,7 @@ final class SetlistPlayer {
     /// Insert tracks right AFTER the current one ("Add next"). The current slot
     /// (`queue[index]`) is untouched — the insert only shifts the tail.
     func insertNextInQueue(_ items: [Item]) {
-        let items = applyBlackOnly(stampListenerRows(items), sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(stampListenerRows(items))
         guard isRunning, !items.isEmpty else { return }
         queue.insert(contentsOf: items, at: min(index + 1, queue.count))
         setUserNext(index + 1)                       // Play Next: the first of them is the pick
@@ -2497,7 +2523,7 @@ final class SetlistPlayer {
     /// a specific Up Next slot. An unknown/played anchor (the tail shifted underneath a
     /// slow drag) falls back to appending at the end, same as any other stale-uid Up Next op.
     func insertInQueue(_ items: [Item], before uid: UUID) {
-        let items = applyBlackOnly(stampListenerRows(items), sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(stampListenerRows(items))
         guard isRunning, !items.isEmpty else { return }
         guard index + 1 < queue.count,
               let pos = queue[(index + 1)...].firstIndex(where: { $0.uid == uid }) else {
@@ -2516,7 +2542,7 @@ final class SetlistPlayer {
     /// The slot is injectable so tests pin it; production uses the full-range default.
     func insertRandomInQueue(_ items: [Item],
                              slot: (ClosedRange<Int>) -> Int = { Int.random(in: $0) }) {
-        let items = applyBlackOnly(stampListenerRows(items), sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(stampListenerRows(items))
         guard isRunning, !items.isEmpty else { return }
         // DJ Mode holds the listener's next-up pick: a random request never lands ahead of it.
         // (DJ off: no hold — the Surprise Slot keeps its full right-after-current range.)
@@ -8234,7 +8260,7 @@ extension SetlistPlayer {
     /// rest of a long local set.
     func replaceUpcomingSegment(count: Int, with items: [Item]) {
         guard isRunning else { return }
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(items)
         let lo = min(index + 1, queue.count)
         let hi = min(queue.count, lo + max(0, count))
         queue.replaceSubrange(lo..<hi, with: items)
