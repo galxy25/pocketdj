@@ -100,7 +100,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         // The old build's document has no `tombstones` key. The updated device's tombstone must survive, and a
         // copy the old build still holds must not come back.
         let cloud = doc([], tombstones: ["p1": now - 1_000])
-        let oldLocal = doc([playlist("p1", name: "Mix", newBuild: false)])
+        let oldLocal = doc([playlist("p1", name: "Mix", newBuild: false)], marked: false)
         let merged = M.merge(base: nil, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
         XCTAssertNil(entry(merged.document, "p1"), "the tombstoned playlist stays deleted")
         XCTAssertNotNil(merged.document.objectValue?["tombstones"], "the tombstone is not erased")
@@ -153,7 +153,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
     func testCanonicalBytesKeepsFieldsAndNodeKindsThisBuildDoesNotKnow() {
         // A newer build's copy: an unknown top-level field, an unknown playlist field, and a node kind this build
         // has never heard of. The merge must carry all of them through, not strip them on normalize.
-        let raw = Data(#"{"schemaVersion":99,"newTop":1,"playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"newField":"keep","sequences":[{"nodeId":"n","kind":"hologram"}]}]}"#.utf8)
+        let raw = Data(#"{"schemaVersion":7,"newTop":1,"playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"newField":"keep","sequences":[{"nodeId":"n","kind":"hologram"}]}]}"#.utf8)
         let out = M.canonicalBytes(raw).flatMap { try? SyncJSON.parse($0) }
         XCTAssertEqual(out?.objectValue?["newTop"]?.numberValue, 1)
         let p = out?.objectValue?["playlists"]?.arrayValue?.first?.objectValue
@@ -211,5 +211,25 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         XCTAssertEqual(entry(merged.document, "p1")?["name"]?.stringValue, "Mix 2")
         XCTAssertEqual(songIds(merged.document, "p1"), ["s1", "s2"])
         XCTAssertEqual(conflictCount(merged.document), 0, "different fields changed on each side is not a clash")
+    }
+
+    func testNewerSchemaIsNotMerged() {
+        // A document from a newer schema is deferred, not merged: this build must not write a shape it does not know.
+        let raw = Data(#"{"schemaVersion":99,"playlists":[]}"#.utf8)
+        XCTAssertNil(M.canonicalBytes(raw))
+    }
+
+    func testRestoredSetlistWithoutBaseSurvivesItsOwnTombstone() {
+        // A setlist has no updatedAt, so without a base it cannot be told from a stale copy: it is kept, and its
+        // tombstone is cleared by the revival.
+        let set = SyncJSON.object(["id": .string("S1"), "playlistId": .string("P"), "name": .string("Friday"), "tracks": .array([])])
+        let local = doc([playlist("P", name: "P", newBuild: true)])
+        var withSet = local.objectValue ?? [:]
+        withSet["setlists"] = .array([set])
+        var tombed = doc([playlist("P", name: "P", newBuild: true)]).objectValue ?? [:]
+        tombed["tombstones"] = .object(["setlists": .object(["S1": .number(now - 1_000)])])
+        let merged = M.merge(base: nil, local: .object(withSet), cloud: .object(tombed), context: ctx("NewMac", "NewTV"))
+        XCTAssertEqual(merged.document.objectValue?["setlists"]?.arrayValue?.count, 1)
+        XCTAssertNil(merged.document.objectValue?["tombstones"]?.objectValue?["setlists"]?.objectValue?["S1"])
     }
 }

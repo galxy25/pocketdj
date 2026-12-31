@@ -212,8 +212,11 @@ enum CollectionsSyncMerge {
                     // deletion). Otherwise the edited/added copy survives and the tombstone goes.
                     if let tomb {
                         let edited: Bool
+                        // Without a base, a copy from a current build counts as edited (kept): a re-add or
+                        // restore after a deletion must survive, and setlists carry no updatedAt to tell them
+                        // apart. An unmarked (older build) copy cannot be told from a stale one: not an edit.
                         if let b { edited = contentKey(x) != contentKey(b) }
-                        else { edited = (updatedAt(x) > tomb) }
+                        else { edited = (l != nil ? trust.local : trust.cloud) }
                         if edited {
                             keep = x
                             mergedTombs[id] = nil
@@ -303,13 +306,23 @@ enum CollectionsSyncMerge {
     /// Canonical bytes of one cloud or local copy for the merge. Parsed and re-serialized (key order and
     /// formatting never count as edits), but nothing is dropped: fields and node kinds this build does not
     /// recognize survive the merge. A typed decode/encode here would strip them.
+    /// A document written by a NEWER schema returns nil: this build does not merge or push a shape it does not
+    /// know, so the sync pass defers it.
     static func canonicalBytes(_ data: Data) -> Data? {
-        (try? SyncJSON.parse(data))?.canonicalData
+        guard let json = try? SyncJSON.parse(data) else { return nil }
+        if let v = json.objectValue?["schemaVersion"]?.numberValue, v > Double(collectionsSchemaVersion) { return nil }
+        return json.canonicalData
     }
 
     /// The document with the Now Playing playlist and its setlist removed.
     private static func withoutNowPlaying(_ obj: [String: SyncJSON]) -> [String: SyncJSON] {
         var out = obj
+        if let conflicts = obj["conflicts"]?.arrayValue {
+            out["conflicts"] = .array(conflicts.filter { entry in
+                let id = entry.objectValue?["id"]?.stringValue
+                return id != nowPlayingPlaylistId && id != nowPlayingSetlistId
+            })
+        }
         if let playlists = obj["playlists"]?.arrayValue {
             out["playlists"] = .array(playlists.filter { $0.objectValue?["id"]?.stringValue != nowPlayingPlaylistId })
         }
