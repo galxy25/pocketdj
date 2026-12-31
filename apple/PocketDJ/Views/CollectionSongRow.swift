@@ -794,7 +794,6 @@ struct RowTransport: View {
         // loading waits (bounded) and then decides. Same single-song gate as Browse ▶.
         guard sequencer.singleSongMayPlay(song.id, collectionBlack: blackOnlyCollection,
                                           proceed: { doPlay() }) else { return }
-        PlayCountLedger.shared.foreignPlay()   // a collection row is its own play, not the set's (burned or cloud)
         // The EDITION this tap should play — the SAME `EditionPolicy` decision the Play-All
         // sequencer stamps, so a single tap and Play-All can never play different cuts of the
         // same song. `cleanOnlyCollection` is rule 1's input (set by the collection detail
@@ -808,27 +807,15 @@ struct RowTransport: View {
         // ladder: the wanted edition, then (preference only) the legacy burn, then the other
         // edition. Only when there's NO local file does cloud stream / device fall back to
         // cloud for this single tap.
-        if let res = burns.localURLForPlayback(forSong: song.id, decision: decision) {
-            if !res.isWanted { lazyRipWantedEdition(decision) }
-            playLocalFile(res.url, songId: song.id, title: song.title, artist: song.artist,
-                          startMs: burns.startMs(forSong: res.id), rips: rips, player: player,
-                          release: res.release)
-            return
+        if let res = burns.localURLForPlayback(forSong: song.id, decision: decision), !res.isWanted {
+            lazyRipWantedEdition(decision)
         }
-        busy = .play
-        Task {
-            // Hand the song to the matching engine: it tries Apple Music streaming FIRST for
-            // an Apple Music (Local) song (when ready), else falls back to the rip server —
-            // which rips/streams on demand and loads the SAME `PlayerEngine` the inline
-            // waveform/scrubber binds to, EXACTLY as before. `variant` carries the edition
-            // decision, so the stream resolves that edition's catalog id and any rip is keyed
-            // under the variant id. A surfaced failure (no rip server / rip error) comes back
-            // on `coordinator.lastErrorMessage`.
-            await coordinator.play(id: song.id, title: song.title, artist: song.artist,
-                                   variant: decision.edition)
-            if let msg = coordinator.lastErrorMessage { alertMessage = msg }
-            busy = nil
-        }
+        // The tap is a single (its own play in the ledger). The single loader picks the burned file, else the cloud
+        // chain, and carries the edition decision on the row (variant, lock, catalog id).
+        sequencer.startFromCaller(SetlistPlayer.Item(
+            id: song.id, title: song.title, artist: song.artist,
+            variant: decision.edition, editionLocked: decision.reason == .collectionCleanOnly,
+            editionCatalogId: decision.catalogId))
     }
 
     /// SAVE, don't prompt. This used to resolve the bytes and then present `.fileExporter`, so

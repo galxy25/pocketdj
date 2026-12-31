@@ -464,14 +464,8 @@ private struct DiscoverRow: View {
         }
         // Black artists only: the single-song gate (notice on refusal; a loading list waits, bounded).
         guard sequencer.singleSongMayPlay(hit.songId, proceed: { play() }) else { return }
-        PlayCountLedger.shared.foreignPlay()   // a Discover play is its own play, not the set's
-        let song = (id: hit.songId, title: hit.title, artist: hit.artist)
-        Task {
-            if let now = try? await rips.play(song) {
-                player.load(url: now.url, live: now.live, startMs: now.startMs,
-                            title: now.title, artist: now.artist, songId: now.songId)
-            }
-        }
+        // A Discover hit is a single (its own play in the ledger); the single loader plays it.
+        sequencer.startFromCaller(SetlistPlayer.Item(id: hit.songId, title: hit.title, artist: hit.artist))
     }
 
     private static func phaseLabel(_ p: RipsStore.Phase) -> String {
