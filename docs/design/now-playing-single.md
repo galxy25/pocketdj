@@ -459,7 +459,15 @@ finding to show the lead before any change.
 
 ## Phase 5 (separate, last): DSP engage for singles
 
-Only after phases 1–4 are READY. Conditions (lead and review-display):
+Status: **not started, shelved.** Read at commit `0af3ca79`. Why: the audit found that engaging the DSP for a single
+touches about seven coordinated areas (engage/disengage, `mixEngaged` guards, `onReachedEnd` routing, `levelingWanted`,
+`applyDJLeveling`, `djAnalysisLanded`, and the clear paths), so the lead stopped it and ships phases 1–4 alone. Phase 5
+is not on the branch.
+
+Cheaper idea to look at later: lower the single only through the player's own volume, with no DSP. Note: `stemKey`
+exists on `fix/clean-only-stream` but not on this branch. It is required there on engage, so it matters at merge time.
+
+Conditions (lead and review-display), for when it is picked up:
 
 - A single may engage the DSP for stem lock, FX lock or leveling only when the single's row is a local file (streamed
   singles cannot be leveled or locked, as today).
