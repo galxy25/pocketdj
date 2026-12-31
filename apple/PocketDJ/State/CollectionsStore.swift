@@ -3676,9 +3676,12 @@ final class CollectionsStore {
         if !setlistIds.isEmpty { fields["setlists"] = .array(setlistIds.map { .string($0) }) }
         let entry: SyncJSON = .object(fields)
         let key = CollectionsSyncMerge.conflictKey(entry)
-        // The same key is the same version (the same payload and the same pockets). A stamp or resolution that differs
-        // is not a different version, so the store keeps the one it has.
-        if !syncConflicts.contains(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
+        // The same key is the same version (the same payload and the same pockets).
+        // A re-save of the same version replaces the entry, so its stamp is the latest save (the 180-day window and the
+        // resolvedAt that other devices compare against a later delete both follow the last save, not the first).
+        if let i = syncConflicts.firstIndex(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
+            syncConflicts[i] = entry
+        } else {
             syncConflicts.append(entry)
         }
         return key
