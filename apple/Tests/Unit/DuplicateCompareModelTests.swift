@@ -232,6 +232,38 @@ final class DuplicateCompareModelTests: XCTestCase {
         XCTAssertNil(model.undoKey, "keep-library with no switch change has nothing to undo, so Undo is hidden")
     }
 
+    /// A group whose other version is a sync clash (`isStored` false) or a stored version (`isStored` true).
+    private func switchGroup(stored: Bool, otherClean: Bool) -> DuplicateGroup {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let other = playlist("pl_other", "Mix", chapters: [("Main", [1, 2])], clean: otherClean)
+        let version = CollectionVersion(id: "stored", origin: .conflict(key: "k"), collectionId: "pl_lib",
+                                        content: VersionContent(playlist: other), isStored: stored)
+        return DuplicateGroup(id: "g", kind: .playlist, reason: .syncClash, survivorId: "pl_lib",
+                              versions: [CollectionVersion(id: "library", origin: .library, collectionId: "pl_lib",
+                                                           content: VersionContent(playlist: lib)), version],
+                              importedFile: nil)
+    }
+
+    func testAStoredVersionShowsTheStricterSwitchStaysOnInThePreviewAndTheKeepLine() async {
+        let model = model(switchGroup(stored: true, otherClean: true), store: FakeDuplicateStore())
+
+        model.showTab(.merged)
+        await model.loadPreview()
+
+        XCTAssertEqual(model.preview?.settingLines, ["Clean only stays on. It is on in Stored version."])
+        XCTAssertTrue(model.keepLine.contains("Clean only stays on. It is on in Stored version."), "got: \(model.keepLine)")
+    }
+
+    func testASyncClashForcesNoSwitchSoNoStaysOnLineInThePreviewOrTheKeepLine() async {
+        let model = model(switchGroup(stored: false, otherClean: true), store: FakeDuplicateStore())
+
+        model.showTab(.merged)
+        await model.loadPreview()
+
+        XCTAssertEqual(model.preview?.settingLines, [])
+        XCTAssertFalse(model.keepLine.contains("stays on"), "got: \(model.keepLine)")
+    }
+
     func testKeepLineOnACopySaysTheMainPlaylistTakesItsSongsAndTheCopyIsRemoved() {
         let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
         let copy = playlist("pl_copy", "Mix", chapters: [("Main", [2])])

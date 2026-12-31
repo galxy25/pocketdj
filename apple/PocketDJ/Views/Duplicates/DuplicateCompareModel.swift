@@ -356,7 +356,8 @@ final class DuplicateCompareModel {
         let removed = store.removedMemberKeys(kind: group.kind, id: survivor)
         let facts = names.facts
         let nameTable = names
-        let options = VersionMerge.Options(putBackRemoved: putBackRemoved)
+        // Same flag as the engine: a sync clash never forces the stricter switch; stored versions and imports do.
+        let options = VersionMerge.Options(putBackRemoved: putBackRemoved, strictestSettings: !group.hasSyncClash)
         let otherLabel = label(otherIndex)
         isPreviewLoading = true
         let built = await Task.detached(priority: .userInitiated) { () -> DuplicateMergePreview in
@@ -518,7 +519,8 @@ final class DuplicateCompareModel {
         // A switch on in the other version stays on, whichever version is kept (spec §5.8). Say so.
         let other = group.versions[compared].content
         let here = group.versions[selected].content
-        for (name, switchKey) in [("Black artists only", "blackOnly"), ("Clean only", "cleanOnly")] {
+        // A sync clash never forces a switch on, so nothing stays on there.
+        for (name, switchKey) in [("Black artists only", "blackOnly"), ("Clean only", "cleanOnly")] where !group.hasSyncClash {
             if Self.switchOn(other, switchKey) && !Self.switchOn(here, switchKey) {
                 lines.append("\(name) stays on. It is on in \(label(compared)).")
             }

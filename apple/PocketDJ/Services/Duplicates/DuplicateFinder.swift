@@ -36,7 +36,8 @@ enum DuplicateFinder {
             guard let content = versionContent(kind: kind, payload: payload) else { continue }
             let changed = o["resolvedAt"]?.numberValue ?? o["at"]?.numberValue
             out.append(CollectionVersion(id: "stored|" + key, origin: .conflict(key: key), collectionId: id,
-                                         content: content, changedAt: changed, readable: readable(payload)))
+                                         content: content, changedAt: changed, readable: readable(payload),
+                                         isStored: reason == "version"))
         }
         return out.sorted { $0.id < $1.id }
     }
