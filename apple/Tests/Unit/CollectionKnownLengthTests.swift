@@ -116,7 +116,7 @@ final class CollectionKnownLengthTests: XCTestCase {
     }
 
     func testMixedPlaylistTotal() throws {
-        // digital (length), vinyl (segment), unknown (0), and a bad-segment vinyl (0).
+        // digital (length), vinyl (segment), then an unknown and a bad-segment vinyl, which each count the 210 s set default.
         let songs = [
             try song("d1", albumId: nil, length: 200_000),
             try song("v1", albumId: "side", length: nil),
@@ -127,7 +127,7 @@ final class CollectionKnownLengthTests: XCTestCase {
         let cat = catalog(songs: songs, albums: [side])
         let s = cat.stats(forPlaylist: playlist(["d1", "v1", "x1", "v2"]))
         XCTAssertEqual(s.count, 4)
-        XCTAssertEqual(s.runtimeMs, 200_000 + 120_000)
+        XCTAssertEqual(s.runtimeMs, 200_000 + 120_000 + 2 * RealizeEngine.defaultTrackMs)
     }
 
     func testFoldAndArrayRuntimeAgree() throws {

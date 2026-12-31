@@ -94,16 +94,6 @@ struct MarqueeText: View {
     }
 }
 
-private struct MarqueeContainerKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
-}
-
-private struct MarqueeNaturalKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
-}
-
 struct MarqueeBody: View {
     let text: String
     let font: Font
@@ -130,12 +120,10 @@ struct MarqueeBody: View {
         content
             // The container is the width this view was PROPOSED (or its text's width, if that is less), measured on the
             // framed content in every branch. A plan that changed the measured width would flip back and forth.
-            .background(GeometryReader { proxy in
-                Color.clear.preference(key: MarqueeContainerKey.self, value: proxy.size.width)
-            })
+            // Read directly, not through a preference: once the scrolling branch showed, the preference came back as its
+            // default, 0, and the title stopped.
+            .onGeometryChange(for: Double.self) { Double($0.size.width) } action: { container = $0 }
             .background(alignment: .leading) { measuringCopy }
-            .onPreferenceChange(MarqueeContainerKey.self) { container = Double($0) }
-            .onPreferenceChange(MarqueeNaturalKey.self) { natural = Double($0) }
             .onChange(of: MarqueeMeasure(plan: plan, container: container), initial: true) { _, m in
                 onMeasure?(m.plan, m.container)
             }
@@ -209,9 +197,7 @@ struct MarqueeBody: View {
             .font(font)
             .lineLimit(1)
             .fixedSize()
-            .background(GeometryReader { proxy in
-                Color.clear.preference(key: MarqueeNaturalKey.self, value: proxy.size.width)
-            })
+            .onGeometryChange(for: Double.self) { Double($0.size.width) } action: { natural = $0 }
             .hidden()
             .accessibilityHidden(true)
     }
