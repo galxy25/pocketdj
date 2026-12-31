@@ -270,7 +270,7 @@ enum CollectionImportPlanner {
         // 2. Un-stamped collections (older imports, or native ones): same id, or same name.
         let wantedName = normalizedName(parsed.name)
         let legacy = existing.filter {
-            $0.importSourceId == nil && ($0.id == parsed.sourceId || normalizedName($0.name) == wantedName)
+            $0.importSourceId == nil && ($0.ref.id == parsed.sourceId || normalizedName($0.ref.name) == wantedName)
         }
         if let same = legacy.first(where: { matches($0, parsed) }) { return .alreadyImported(same.ref) }
         if let other = legacy.first { return .conflict(conflict(.differentContent, existing: other, parsed: parsed, snapshot: lib)) }
