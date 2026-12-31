@@ -1,0 +1,251 @@
+import XCTest
+@testable import PocketDJ
+
+/// The Compare screen's model: rows, marks, flipping, the filter, the gate, the actions and their messages.
+/// The store is a fake, so nothing is written.
+@MainActor
+final class DuplicateCompareModelTests: XCTestCase {
+
+    // MARK: Fixtures
+
+    private func sid(_ n: Int) -> String { String(format: "sng_%012x", n) }
+
+    /// A playlist with one chapter per entry, each chapter a list of song numbers.
+    private func playlist(_ id: String, _ name: String, chapters: [(String, [Int])], clean: Bool? = nil) -> Playlist {
+        let sequences = chapters.enumerated().map { index, chapter in
+            PlaylistNode(nodeId: "\(id)-seq\(index)", kind: .sequence, name: chapter.0,
+                         children: chapter.1.enumerated().map { position, n in
+                             PlaylistNode(nodeId: "\(id)-\(index)-\(position)", kind: .song, songId: sid(n))
+                         })
+        }
+        var p = Playlist(id: id, name: name, sequences: sequences)
+        p.cleanOnly = clean
+        return p
+    }
+
+    private func songs(_ numbers: [Int], names: [Int: String] = [:]) -> PortableItems.Payload {
+        PortableItems.Payload(songs: numbers.map {
+            PortableItems.Song(id: sid($0), name: names[$0] ?? "Song \($0)", artist: "Artist", albumId: nil,
+                               trackNumber: nil, year: nil, lengthMs: nil, bpm: nil, key: nil, camelot: nil,
+                               appleMusicId: nil)
+        }, albums: [])
+    }
+
+    private func group(library: Playlist, file: Playlist, fileItems: PortableItems.Payload = PortableItems.Payload()) -> DuplicateGroup {
+        let lib = CollectionVersion(id: "library", origin: .library, collectionId: library.id,
+                                    content: VersionContent(playlist: library), changedAt: 1_765_500_000_000)
+        let imported = CollectionVersion(id: "file", origin: .importedFile, collectionId: nil,
+                                         content: VersionContent(playlist: file, items: fileItems))
+        return DuplicateGroup(id: "group", kind: .playlist, reason: .importConflict, survivorId: library.id,
+                              versions: [lib, imported], importedFile: nil)
+    }
+
+    private func doneOutcome(added: Int = 0, undo: String? = nil, settingsKept: [String] = []) -> DuplicateOutcome {
+        .done(CollectionRef(id: "pl_lib", kind: .playlist, name: "Mix"), added: added, removed: 0, leftOut: [],
+              sameRecording: [], settingsKept: settingsKept, undo: undo)
+    }
+
+    private func model(_ group: DuplicateGroup, store: FakeDuplicateStore, enabled: Bool = true) -> DuplicateCompareModel {
+        DuplicateCompareModel(group: group, store: store, actionsEnabled: enabled)
+    }
+
+    private func row(_ model: DuplicateCompareModel, _ n: Int) -> DuplicateCompareRow? {
+        model.rows.first { $0.title == sid(n) }
+    }
+
+    // MARK: Rows and marks
+
+    func testMarksSayWhatIsOnlyHereAndWhatIsMissing() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1, 2, 3])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [1, 3, 4])])
+        let model = model(group(library: lib, file: file), store: FakeDuplicateStore())
+
+        XCTAssertEqual(row(model, 1)?.words, "")
+        XCTAssertEqual(row(model, 2)?.words, "Only here")
+        XCTAssertEqual(row(model, 4)?.words, "Missing here")
+        XCTAssertEqual(model.onlyHereCount, 1)
+        XCTAssertEqual(model.missingHereCount, 1)
+    }
+
+    func testFlippingSwapsTheWordsAndKeepsEveryRowId() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1, 2, 3])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [1, 3, 4])])
+        let model = model(group(library: lib, file: file), store: FakeDuplicateStore())
+        let idsBefore = model.rows.map(\.id)
+
+        model.select(1)
+
+        XCTAssertEqual(model.selected, 1)
+        XCTAssertEqual(row(model, 2)?.words, "Missing here", "flipped: song 2 is now the one the other version lacks")
+        XCTAssertEqual(row(model, 4)?.words, "Only here")
+        XCTAssertEqual(Set(model.rows.map(\.id)), Set(idsBefore), "a flip must not move or rename any row")
+    }
+
+    func testStepWrapsBetweenTwoVersions() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [2])])
+        let model = model(group(library: lib, file: file), store: FakeDuplicateStore())
+
+        model.step(by: 1)
+        XCTAssertEqual(model.selected, 1)
+        model.step(by: 1)
+        XCTAssertEqual(model.selected, 0)
+    }
+
+    func testDifferencesFilterKeepsAHeaderForEachChapterThatStillShows() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Arrivals", [1, 2]), ("Closing", [3])])
+        let file = playlist("pl_file", "Mix", chapters: [("Arrivals", [1]), ("Closing", [3, 4])])
+        let model = model(group(library: lib, file: file), store: FakeDuplicateStore())
+
+        XCTAssertEqual(model.visibleRows.map(\.startsChapter), [true, false, true, false], "all songs: 4 rows")
+
+        model.setFilter(.differences)
+
+        XCTAssertEqual(model.visibleRows.map(\.title), [sid(2), sid(4)])
+        XCTAssertEqual(model.visibleRows.map(\.startsChapter), [true, true], "each chapter that still shows gets its header")
+    }
+
+    func testNextDifferenceWrapsAtBothEnds() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1, 2, 3, 4])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [1, 3])])
+        let model = model(group(library: lib, file: file), store: FakeDuplicateStore())
+        guard let first = row(model, 2)?.id, let second = row(model, 4)?.id else {
+            return XCTFail("expected rows for songs 2 and 4")
+        }
+
+        XCTAssertEqual(model.nextDifference(after: nil, forward: true), first)
+        XCTAssertEqual(model.nextDifference(after: first, forward: true), second)
+        XCTAssertEqual(model.nextDifference(after: second, forward: true), first, "wraps to the start")
+        XCTAssertEqual(model.nextDifference(after: first, forward: false), second, "wraps to the end")
+    }
+
+    func testTitlesUseTheLiveLibraryFirstAndTheFileForSongsOnlyInTheFile() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [1, 4])])
+        let store = FakeDuplicateStore()
+        store.songs[sid(1)] = DuplicateLiveSong(name: "Live Name", artist: "Live Artist", appleMusicId: nil, explicit: false)
+        let model = model(group(library: lib, file: file, fileItems: songs([1, 4], names: [1: "File Name", 4: "File Only"])),
+                          store: store)
+
+        XCTAssertEqual(row(model, 1)?.title, "Live Name")
+        XCTAssertEqual(row(model, 1)?.detail, "Live Artist")
+        XCTAssertEqual(row(model, 4)?.title, "File Only")
+    }
+
+    // MARK: The gate and the actions
+
+    func testWithTheGateOffTheModelRefusesToAct() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [2])])
+        let store = FakeDuplicateStore()
+        store.outcome = doneOutcome(added: 1, undo: "k1")
+        let model = model(group(library: lib, file: file), store: store, enabled: false)
+
+        XCTAssertFalse(model.canAct)
+        model.mergeUnique()
+        model.keepBoth()
+        XCTAssertTrue(store.actions.isEmpty, "no store write while the gate is off")
+    }
+
+    func testMergeUniqueSendsTheLibraryAsBaseAndSaysWhatWasAdded() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [1, 2])])
+        let store = FakeDuplicateStore()
+        store.library = CollectionVersion(id: "library", origin: .library, collectionId: "pl_lib",
+                                          content: VersionContent(playlist: lib))
+        store.outcome = doneOutcome(added: 1, undo: "k1")
+        let model = model(group(library: lib, file: file), store: store)
+
+        XCTAssertTrue(model.canAct)
+        model.mergeUnique()
+
+        XCTAssertEqual(store.actions, [.merge(baseVersion: "library", putBackRemoved: false)])
+        XCTAssertEqual(model.message, "Merged. 1 song added.")
+        XCTAssertEqual(model.undoKey, "k1")
+
+        model.undo()
+        XCTAssertEqual(store.undone, ["k1"])
+        XCTAssertEqual(model.message, "Undone.")
+        XCTAssertNil(model.undoKey)
+    }
+
+    func testAChangedVersionWritesNothingAndRefreshesTheCopyOnScreen() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [2])])
+        let store = FakeDuplicateStore()
+        store.outcome = .changed
+        let renamed = playlist("pl_lib", "Renamed while open", chapters: [("Main", [1, 9])])
+        store.library = CollectionVersion(id: "library", origin: .library, collectionId: "pl_lib",
+                                          content: VersionContent(playlist: renamed))
+        let model = model(group(library: lib, file: file), store: store)
+
+        model.keepBoth()
+
+        XCTAssertEqual(model.message, "This playlist changed while you were comparing. Have another look.")
+        XCTAssertEqual(model.group.versions[0].content.playlist?.name, "Renamed while open")
+    }
+
+    func testKeepThisIsNotOfferedOnTheMergedTab() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [2])])
+        let store = FakeDuplicateStore()
+        store.outcome = doneOutcome()
+        let model = model(group(library: lib, file: file), store: store)
+
+        model.showTab(.merged)
+        model.keepSelected()
+
+        XCTAssertTrue(store.actions.isEmpty)
+    }
+
+    // MARK: Merged preview and the lines under the buttons
+
+    func testMergePreviewSaysWhenASwitchStaysOnAndWhichVersionHasIt() async {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [1, 2])], clean: true)
+        let model = model(group(library: lib, file: file), store: FakeDuplicateStore())
+
+        model.showTab(.merged)
+        await model.loadPreview()
+
+        XCTAssertEqual(model.preview?.settingLines, ["Clean only stays on. It is on in Imported file."])
+        XCTAssertEqual(model.preview?.result.added, 1)
+    }
+
+    func testKeepLineSaysWhenKeepingThisOneWouldTurnASwitchOff() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let file = playlist("pl_file", "Mix", chapters: [("Main", [1])], clean: true)
+        let model = model(group(library: lib, file: file), store: FakeDuplicateStore())
+
+        XCTAssertTrue(model.keepLine.contains("Clean only is on in Imported file. Keeping this one turns it off."),
+                      "got: \(model.keepLine)")
+    }
+}
+
+// MARK: - Fake store
+
+@MainActor
+final class FakeDuplicateStore: DuplicateCompareStore {
+    var outcome: DuplicateOutcome = .disabled
+    var library: CollectionVersion?
+    var songs: [String: DuplicateLiveSong] = [:]
+    var removed: Set<String> = []
+    private(set) var actions: [DuplicateAction] = []
+    private(set) var undone: [String] = []
+
+    func resolve(_ group: DuplicateGroup, _ action: DuplicateAction) -> DuplicateOutcome {
+        actions.append(action)
+        return outcome
+    }
+
+    func undoVersion(_ key: String) -> Bool {
+        undone.append(key)
+        return true
+    }
+
+    func removedMemberKeys(kind: CollectionImportKind, id: String) -> Set<String> { removed }
+
+    func libraryVersion(kind: CollectionImportKind, id: String) -> CollectionVersion? { library }
+
+    func liveSong(_ id: String) -> DuplicateLiveSong? { songs[id] }
+}

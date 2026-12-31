@@ -177,6 +177,9 @@ private struct CollectionImportNoticeModifier: ViewModifier {
     /// What "Keep both" produced. The alert clears `notice` when it is dismissed, which happens AFTER the
     /// button's action, so the follow-up waits for that dismissal (see `onChange`) instead of being cleared.
     @State private var followUp: CollectionImportNotices.Result?
+    /// The file chosen for "Compare". The sheet opens once the alert has gone, as `followUp` does.
+    @State private var compareData: Data?
+    @State private var compareGroup: DuplicateGroup?
 
     func body(content: Content) -> some View {
         content
@@ -192,6 +195,10 @@ private struct CollectionImportNoticeModifier: ViewModifier {
                     Button("Open") { onOpen(ref) }
                     Button("OK", role: .cancel) {}
                 case .conflict(_, let data):
+                    // Hidden in this build: the duplicate actions ship off (CollectionsStore.versionActionsEnabled).
+                    if CollectionsStore.versionActionsEnabled {
+                        Button("Compare") { compareData = data }
+                    }
                     Button("Keep both") {
                         followUp = CollectionImportNotices.run(data: data, store: store, keepBoth: true)
                     }
@@ -201,11 +208,22 @@ private struct CollectionImportNoticeModifier: ViewModifier {
                 Text(CollectionImportNotices.message(for: n))
             }
             .onChange(of: notice?.id) { _, newValue in
-                // The alert has been dismissed (notice is nil): show or open what "Keep both" produced.
-                guard newValue == nil, let next = followUp else { return }
+                guard newValue == nil else { return }
+                // The alert has been dismissed: open Compare for the chosen file, if any.
+                if let data = compareData {
+                    compareData = nil
+                    compareGroup = try? store.importGroup(data: data)
+                }
+                // Show or open what "Keep both" produced.
+                guard let next = followUp else { return }
                 followUp = nil
                 notice = next.notice
                 if let ref = next.open { onOpen(ref) }
             }
+            #if !os(tvOS)
+            .sheet(item: $compareGroup) { group in
+                DuplicateCompareView(group: group, store: store, actionsEnabled: CollectionsStore.versionActionsEnabled)
+            }
+            #endif
     }
 }
