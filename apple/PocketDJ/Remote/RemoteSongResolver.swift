@@ -211,7 +211,9 @@ final class RemoteCatalogIndex {
         var t = Tables()
         for s in songs {
             if let am = s.appleMusicId, !am.isEmpty, t.byAppleMusicId[am] == nil { t.byAppleMusicId[am] = s.id }
-            if let clean = s.appleMusicIdClean, !clean.isEmpty, t.byAppleMusicCleanId[clean] == nil {
+            // Explicit songs only: the clean-only rule leaves every other song on its primary id, so a match by
+            // clean id would play a different cut from the one the leader named.
+            if s.explicit == true, let clean = s.appleMusicIdClean, !clean.isEmpty, t.byAppleMusicCleanId[clean] == nil {
                 t.byAppleMusicCleanId[clean] = s.id
             }
             let k = key(s.name, s.artist)

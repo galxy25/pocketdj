@@ -440,6 +440,18 @@ final class CleanOnlyLockTests: XCTestCase {
         XCTAssertEqual(hit.id, "sng_primary")
     }
 
+    /// A song not marked explicit plays its PRIMARY id under a clean-only lock, so it is never found by its clean id.
+    func testCleanIndexHoldsOnlyExplicitSongs() {
+        let songs = [
+            song(#"{"id":"sng_plain","artist":"A","name":"N","appleMusicId":"P1","appleMusicIdClean":"C1"}"#),
+            song(#"{"id":"sng_not","artist":"A","name":"M","explicit":false,"appleMusicId":"P2","appleMusicIdClean":"C2"}"#),
+            song(#"{"id":"sng_exp","artist":"A","name":"O","explicit":true,"appleMusicId":"P3","appleMusicIdClean":"C3"}"#),
+        ]
+        let tables = RemoteCatalogIndex.build(songs)
+        XCTAssertEqual(tables.byAppleMusicCleanId, ["C3": "sng_exp"])
+        XCTAssertEqual(tables.byAppleMusicId["P1"], "sng_plain", "the primary index is unchanged")
+    }
+
     /// (d) The live wiring: a locked explicit song sends its CLEAN id, and the live resolver finds the song by it.
     /// `RemoteCatalogIndex` holds its app weakly, so the local `app` is kept alive to the end of the test.
     func testLiveResolverSendsAndFindsTheCleanIdOfALockedExplicitSong() async {
