@@ -333,19 +333,20 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
 
     // MARK: A delete publishes the deleter's unsynced removals, and no survivor brings them back
 
-    /// C removed s4 from p and never synced, then deleted p. The delete publishes C's removal of s4 in the same save.
+    /// C removed s4 from p and never synced, then deleted p. The delete record holds only the keys C's copy holds, and is
+    /// unfinished. C's next merge (it has the base) derives the removal of s4 and writes it, before anything is pushed.
     /// B (its unsynced add s10 keeps p alive) must not bring s4 back.
     func testDeleterPublishesItsUnsyncedRemovalAndTheSurvivorKeepsItGone() {
         let base = songs("p", ["s1", "s4"])
         var cloud: SyncJSON? = doc([base])
         var baseC: SyncJSON? = cloud, baseB: SyncJSON? = cloud
-        let removals = M.pendingRemovals(id: "p", base: base, local: songs("p", ["s1"]))
-        XCTAssertEqual(removals.map { "\($0.scope)|\($0.key)" },
-                       ["playlists/p/sequences/nodeId:seq-p#0/children|songId:s4#0"],
-                       "the deleter's unsynced removal is found at the ledger scope the merge uses")
-        var localC = doc([], seen: ["p": (rev: 1, members: Array(M.memberKeys(ofPlaylist: base)))])
-        for r in removals { localC = withRecord(localC, r.scope, r.key, rev: 1) }
+        let seenByC = Array(M.memberKeys(ofPlaylist: songs("p", ["s1"])))
+        var localC = withDeleteRecord(doc([]), kind: "playlists", id: "p", rev: 1, seen: seenByC, unfinished: true)
         sync("C", local: &localC, base: &baseC, cloud: &cloud)
+        let removal = cloud?.objectValue?["memberRecords"]?.objectValue?["playlists/p/sequences/nodeId:seq-p#0/children"]?
+            .objectValue?["songId:s4#0"]?.objectValue
+        XCTAssertEqual(removal?["present"], .bool(false), "C's merge publishes its unsynced removal of s4")
+        XCTAssertNil(removal?["unfinished"], "the record is finished in the same merge")
         XCTAssertEqual(playlistIds(cloud!), [], "C's delete holds: every member C had was seen")
         var localB = doc([songs("p", ["s1", "s4", "s10"], updatedAt: 200)])   // B's unsynced add; it still has s4
         sync("B", local: &localB, base: &baseB, cloud: &cloud)
@@ -377,6 +378,191 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         XCTAssertEqual(songIds(merged, "q"), ["s3"])
         XCTAssertNotNil(merged.objectValue?["memberRecords"], "the new build keeps its own ledger")
     }
+
+    // MARK: Delete finishing (the deleter's next merge derives its unsynced removals; no base read on the delete)
+
+    /// The delete record holds the keys the deleter's copy held, unfinished. It survives a relaunch (the typed round trip
+    /// keeps it, and the file parses back the same), and the next merge finishes it.
+    func testUnfinishedDeleteSurvivesARelaunchAndIsFinishedByTheNextMerge() {
+        let base = songs("p", ["s1", "s4"])
+        var cloud: SyncJSON? = doc([base])
+        var baseC: SyncJSON? = cloud
+        let written = withDeleteRecord(doc([]), kind: "playlists", id: "p", rev: 1,
+                                       seen: Array(M.memberKeys(ofPlaylist: songs("p", ["s1"]))), unfinished: true)
+        XCTAssertFalse(M.typedRoundTripLoses(written), "the typed model keeps an unfinished delete")
+        let relaunched = try! SyncJSON.parse(written.canonicalData)   // what a relaunch reads back
+        var localC = relaunched
+        sync("C", local: &localC, base: &baseC, cloud: &cloud)
+        XCTAssertNil(cloud?.objectValue?["memberRecords"]?.objectValue?["playlists"]?.objectValue?["p"]?.objectValue?["unfinished"],
+                     "the merge finishes the delete")
+        XCTAssertEqual(cloud?.objectValue?["memberRecords"]?.objectValue?["playlists/p/sequences/nodeId:seq-p#0/children"]?
+                        .objectValue?["songId:s4#0"]?.objectValue?["present"], .bool(false), "its unsynced removal is published")
+    }
+
+    /// Two deletes on one device before its next merge: both are finished by that merge, and each publishes its removals.
+    func testTwoDeletesBeforeOneMergeFinishBoth() {
+        var cloud: SyncJSON? = doc([songs("p", ["s1", "s4"]), songs("q", ["s5", "s6"])])
+        var baseC: SyncJSON? = cloud
+        var localC = withDeleteRecord(doc([]), kind: "playlists", id: "p", rev: 1,
+                                      seen: Array(M.memberKeys(ofPlaylist: songs("p", ["s1"]))), unfinished: true)
+        localC = withDeleteRecord(localC, kind: "playlists", id: "q", rev: 1,
+                                  seen: Array(M.memberKeys(ofPlaylist: songs("q", ["s5"]))), unfinished: true)
+        sync("C", local: &localC, base: &baseC, cloud: &cloud)
+        let records = cloud?.objectValue?["memberRecords"]?.objectValue ?? [:]
+        XCTAssertEqual(records["playlists/p/sequences/nodeId:seq-p#0/children"]?.objectValue?["songId:s4#0"]?.objectValue?["present"],
+                       .bool(false), "p's removal of s4 is published")
+        XCTAssertEqual(records["playlists/q/sequences/nodeId:seq-q#0/children"]?.objectValue?["songId:s6#0"]?.objectValue?["present"],
+                       .bool(false), "q's removal of s6 is published")
+        XCTAssertEqual(playlistIds(cloud!), [], "both deletes hold")
+    }
+
+    /// Deleted, then the same playlist is back on this device before the merge: the copy is the playlist again, so the
+    /// members it still holds are kept and no removal is derived from the delete.
+    func testReviveBeforeTheMergeKeepsTheCopyWithoutDerivingRemovals() {
+        var cloud: SyncJSON? = doc([songs("p", ["s1", "s4"])])
+        var baseC: SyncJSON? = cloud
+        var localC = withDeleteRecord(doc([songs("p", ["s1", "s4"])]), kind: "playlists", id: "p", rev: 1,
+                                      seen: Array(M.memberKeys(ofPlaylist: songs("p", ["s1"]))), unfinished: true)
+        localC = localC.objectValue.map { o in .object(o.merging(["playlists": .array([songs("p", ["s1", "s4"])])]) { _, new in new }) } ?? localC
+        sync("C", local: &localC, base: &baseC, cloud: &cloud)
+        XCTAssertEqual(songIds(cloud!, "p"), ["s1", "s4"], "the revived copy keeps its members")
+        XCTAssertNil(cloud?.objectValue?["memberRecords"]?.objectValue?["playlists/p/sequences/nodeId:seq-p#0/children"],
+                     "no removal is derived for a revived copy")
+    }
+
+    /// No base on the deleting device: the record keeps the keys it holds, and nothing is derived. The cloud copy's
+    /// member that this device never saw keeps the playlist alive.
+    func testWithoutABaseTheFinishUsesTheRecordedKeysOnly() {
+        var cloud: SyncJSON? = doc([songs("p", ["s1", "s4"])])
+        var localC = withDeleteRecord(doc([]), kind: "playlists", id: "p", rev: 1,
+                                      seen: Array(M.memberKeys(ofPlaylist: songs("p", ["s1"]))), unfinished: true)
+        var noBase: SyncJSON? = nil
+        sync("C", local: &localC, base: &noBase, cloud: &cloud)
+        XCTAssertEqual(songIds(cloud!, "p"), ["s1", "s4"], "s4 was never seen by this device: it stays")
+        XCTAssertNil(cloud?.objectValue?["memberRecords"]?.objectValue?["playlists/p/sequences/nodeId:seq-p#0/children"],
+                     "no base, so no removal is derived")
+    }
+
+    /// A device that only received an unfinished delete from the cloud never finishes it: the flag stays for the device
+    /// that deleted. Its own removal is its own (merge3 derives it from its base), and nothing else is written.
+    func testAReceivedUnfinishedDeleteIsNotFinishedHere() {
+        var cloud: SyncJSON? = withDeleteRecord(doc([]), kind: "playlists", id: "p", rev: 1,
+                                                seen: ["songId:s1#0"], unfinished: true)
+        var localB = doc([])
+        var baseB: SyncJSON? = doc([songs("p", ["s1", "s4"])])
+        sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        XCTAssertEqual(cloud?.objectValue?["memberRecords"]?.objectValue?["playlists"]?.objectValue?["p"]?.objectValue?["unfinished"],
+                       .bool(true), "B does not finish a delete it did not make")
+        XCTAssertNil(cloud?.objectValue?["memberRecords"]?.objectValue?["playlists/p/sequences/nodeId:seq-p#0/children"],
+                     "B writes no removal for a delete it did not make")
+    }
+
+    // MARK: Pockets follow the playlist rule
+
+    private func pocket(_ id: String, songIds: [String], updatedAt: Double = 100) -> SyncJSON {
+        .object(["id": .string(id), "name": .string("Pocket \(id)"), "kind": .string("harmonic"),
+                 "songIds": .array(songIds.map { .string($0) }), "albumIds": .array([]), "childPocketIds": .array([]),
+                 "notes": .array([]), "songRepeats": .object([:]), "updatedAt": .number(updatedAt), "createdAt": .number(10)])
+    }
+
+    /// A document with pockets (the `doc` helper writes playlists): tombstones and delete records go under "pockets".
+    private func pdoc(_ pockets: [SyncJSON], tombstones: [String: Double] = [:],
+                      seen: [String: (rev: Int, members: [String])] = [:], marked: Bool = true) -> SyncJSON {
+        var o = doc([]).objectValue ?? [:]
+        o["pockets"] = .array(pockets)
+        if !marked { o["syncFormat"] = nil }
+        if !tombstones.isEmpty { o["tombstones"] = .object(["pockets": .object(tombstones.mapValues { .number($0) })]) }
+        var ledger: [String: SyncJSON] = [:]
+        for (id, v) in seen {
+            ledger[id] = .object(["rev": .number(Double(v.rev)), "present": .bool(false), "at": .number(now),
+                                  "seenMembers": .array(v.members.map { .string($0) })])
+        }
+        if !ledger.isEmpty { o["memberRecords"] = .object(["pockets": .object(ledger)]) }
+        return .object(o)
+    }
+
+    private func pocketIds(_ d: SyncJSON) -> [String] {
+        (d.objectValue?["pockets"]?.arrayValue ?? []).compactMap { $0.objectValue?["id"]?.stringValue }
+    }
+
+    private func pocketSongs(_ d: SyncJSON, _ id: String) -> [String] {
+        let pk = (d.objectValue?["pockets"]?.arrayValue ?? []).first { $0.objectValue?["id"]?.stringValue == id }
+        return (pk?.objectValue?["songIds"]?.arrayValue ?? []).compactMap(\.stringValue)
+    }
+
+    /// Port of 326 to pockets: B adds s4 to k2 and has not synced. A deletes k2 without seeing s4. B's add survives the
+    /// delete, and a re-written tombstone does not win.
+    func testPocket326SongAddedBeforeTheDeleteSurvivesTheDeleteAndAReWrittenTombstone() {
+        var cloud: SyncJSON? = pdoc([pocket("k2", songIds: [])])
+        var baseA: SyncJSON? = cloud, baseB: SyncJSON? = cloud
+        var localA = pdoc([pocket("k2", songIds: [])])
+        var localB = pdoc([pocket("k2", songIds: ["s4"], updatedAt: 200)])
+        localA = pdoc([], tombstones: ["k2": now - 1_000_000 + 300], seen: ["k2": (rev: 3, members: [])])
+        sync("A", local: &localA, base: &baseA, cloud: &cloud)
+        XCTAssertEqual(pocketIds(cloud!), [], "A's delete of an empty pocket removes it")
+        sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        XCTAssertEqual(pocketSongs(cloud!, "k2"), ["s4"], "B's unseen song keeps k2 alive")
+        cloud = pdoc([], marked: false)
+        localA = pdoc([], tombstones: ["k2": now - 1_000_000 + 300], seen: ["k2": (rev: 3, members: [])])
+        sync("A", local: &localA, base: &baseA, cloud: &cloud)
+        sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        XCTAssertEqual(pocketSongs(cloud!, "k2"), ["s4"], "the re-written tombstone does not delete B's unseen song")
+        sync("A", local: &localA, base: &baseA, cloud: &cloud)
+        sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        XCTAssertEqual(localA, localB, "both devices converge to the same document")
+    }
+
+    /// Port of 242 to pockets: B adds s8 to k7 and syncs. An old build drops k7. A never saw s8, deletes k7 and records
+    /// only what it saw. s8 keeps k7 alive on every device.
+    func testPocket242DeleteDoesNotTakeAMemberTheDeleterNeverSaw() {
+        var cloud: SyncJSON? = pdoc([])
+        var baseA: SyncJSON? = cloud, baseB: SyncJSON? = cloud
+        var localB = pdoc([pocket("k7", songIds: ["s8"], updatedAt: 200)])
+        sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        XCTAssertEqual(pocketSongs(cloud!, "k7"), ["s8"])
+        cloud = pdoc([], marked: false)
+        var localA = pdoc([], tombstones: ["k7": now - 1_000_000 + 400],
+                          seen: ["k7": (rev: 4, members: Array(M.memberKeys(ofPocket: pocket("k7", songIds: ["s9"]))))])
+        sync("A", local: &localA, base: &baseA, cloud: &cloud)
+        sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        XCTAssertEqual(pocketSongs(cloud!, "k7"), ["s8"], "the delete takes only what A saw; s8 keeps k7 alive")
+        sync("A", local: &localA, base: &baseA, cloud: &cloud)
+        sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        XCTAssertEqual(pocketSongs(localB, "k7"), ["s8"])
+        XCTAssertEqual(localA, localB, "both devices converge")
+    }
+
+    /// Port of the three-sync test to pockets: a pocket deleted by a device that saw every member stays deleted.
+    func testPocketDeleteOfAFullySeenPocketStaysDeletedAcrossThreeSyncs() {
+        var cloud: SyncJSON? = pdoc([pocket("k3", songIds: ["s1", "s2"])])
+        var baseA: SyncJSON? = cloud, baseB: SyncJSON? = cloud
+        var localA = pdoc([], tombstones: ["k3": now - 1_000_000 + 500],
+                          seen: ["k3": (rev: 5, members: Array(M.memberKeys(ofPocket: pocket("k3", songIds: ["s1", "s2"]))))])
+        var localB = pdoc([pocket("k3", songIds: ["s1", "s2"])])
+        for _ in 0..<3 {
+            sync("A", local: &localA, base: &baseA, cloud: &cloud)
+            sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        }
+        XCTAssertEqual(pocketIds(cloud!), [], "the pocket stays deleted")
+        XCTAssertEqual(pocketIds(localB), [], "B's unchanged copy is deleted too")
+    }
+
+    /// The pocket delete finishes like a playlist's: the removal the deleter did not sync is published, and a survivor's
+    /// unseen add keeps the pocket without the removed song.
+    func testPocketDeleteFinishesWithItsUnsyncedRemovalAndTheSurvivorKeepsItGone() {
+        var cloud: SyncJSON? = pdoc([pocket("k5", songIds: ["s1", "s4"])])
+        var baseC: SyncJSON? = cloud, baseB: SyncJSON? = cloud
+        var localC = withDeleteRecord(pdoc([]), kind: "pockets", id: "k5", rev: 1,
+                                      seen: Array(M.memberKeys(ofPocket: pocket("k5", songIds: ["s1"]))), unfinished: true)
+        sync("C", local: &localC, base: &baseC, cloud: &cloud)
+        XCTAssertEqual(cloud?.objectValue?["memberRecords"]?.objectValue?["pockets/k5/songIds"]?.objectValue?["s:s4#0"]?
+                        .objectValue?["present"], .bool(false), "C's unsynced removal of s4 is published at the pocket's scope")
+        XCTAssertEqual(pocketIds(cloud!), [], "C's delete holds")
+        var localB = pdoc([pocket("k5", songIds: ["s1", "s4", "s10"], updatedAt: 200)])
+        sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        XCTAssertEqual(pocketSongs(cloud!, "k5"), ["s1", "s10"], "the survivor keeps its unseen add, not the removed s4")
+        XCTAssertEqual(pocketSongs(localB, "k5"), ["s1", "s10"], "B converges without s4")
+    }
 }
 
 /// Replaces the tombstones of the given kinds (the `doc` helper writes playlist tombstones only).
@@ -404,3 +590,19 @@ private func withRecord(_ d: SyncJSON, _ scope: String, _ key: String, rev: Int)
     o["memberRecords"] = .object(records)
     return .object(o)
 }
+
+/// Writes a delete record for one entity kind ("playlists" or "pockets") at the given revision. `unfinished` is the flag
+/// a delete leaves until its device's next merge finishes it.
+private func withDeleteRecord(_ d: SyncJSON, kind: String, id: String, rev: Int, seen: [String], unfinished: Bool) -> SyncJSON {
+    var o = d.objectValue ?? [:]
+    var records = o["memberRecords"]?.objectValue ?? [:]
+    var members = records[kind]?.objectValue ?? [:]
+    var rec: [String: SyncJSON] = ["rev": .number(Double(rev)), "present": .bool(false),
+                                   "at": .number(1_800_000_000_000), "seenMembers": .array(seen.map { .string($0) })]
+    if unfinished { rec["unfinished"] = .bool(true) }
+    members[id] = .object(rec)
+    records[kind] = .object(members)
+    o["memberRecords"] = .object(records)
+    return .object(o)
+}
+

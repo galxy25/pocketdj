@@ -123,8 +123,10 @@ enum CollectionsSyncMerge {
             var rev: Int
             var present: Bool
             var at: Double
-            /// Playlist delete records only: the member keys the deleter held (see memberKeys).
+            /// Delete records only: the member keys the deleter held (see memberKeys).
             var seen: [String]? = nil
+            /// A delete this device made that its next merge has not finished yet (see finishUnfinishedDeletes).
+            var unfinished: Bool = false
         }
 
         private(set) var records: [String: [String: Record]] = [:]
@@ -145,7 +147,10 @@ enum CollectionsSyncMerge {
                           revN == revN.rounded(), abs(revN) <= 1e15, let at = o["at"]?.numberValue, at.isFinite,
                           case .bool(let present)? = o["present"] else { continue }
                     let seen = (o["seenMembers"]?.arrayValue ?? []).compactMap(\.stringValue)
-                    let rec = Record(rev: Int(revN), present: present, at: at, seen: o["seenMembers"] == nil ? nil : seen)
+                    var unfinished = false
+                    if case .bool(let u)? = o["unfinished"] { unfinished = u }
+                    let rec = Record(rev: Int(revN), present: present, at: at, seen: o["seenMembers"] == nil ? nil : seen,
+                                     unfinished: unfinished)
                     guard let cur = record(scope, id) else { records[scope, default: [:]][id] = rec; continue }
                     if rec.rev > cur.rev || (rec.rev == cur.rev && rec.present && !cur.present) {
                         records[scope, default: [:]][id] = rec
@@ -155,8 +160,10 @@ enum CollectionsSyncMerge {
         }
 
         /// Writes a record at an explicit revision (a playlist revived over its tombstone: tombstone rev + 1).
-        func put(_ scope: String, _ id: String, present: Bool, rev: Int, seen: [String]? = nil, at: Double? = nil) {
-            records[scope, default: [:]][id] = Record(rev: rev, present: present, at: at ?? nowMs, seen: seen)
+        func put(_ scope: String, _ id: String, present: Bool, rev: Int, seen: [String]? = nil, at: Double? = nil,
+                 unfinished: Bool = false) {
+            records[scope, default: [:]][id] = Record(rev: rev, present: present, at: at ?? nowMs, seen: seen,
+                                                      unfinished: unfinished)
         }
 
         /// Writes a record for a member at the next revision (highest seen + 1). Never derived from a clock.
@@ -180,6 +187,7 @@ enum CollectionsSyncMerge {
                 for (id, r) in members {
                     var o: [String: SyncJSON] = ["rev": .number(Double(r.rev)), "present": .bool(r.present), "at": .number(r.at)]
                     if let seen = r.seen { o["seenMembers"] = .array(seen.sorted().map { .string($0) }) }
+                    if r.unfinished { o["unfinished"] = .bool(true) }
                     m[id] = .object(o)
                 }
                 scopes[scope] = .object(m)
@@ -254,6 +262,10 @@ enum CollectionsSyncMerge {
         ledger.absorb(localObj[memberRecordsKey])
         ledger.absorb(cloudObj[memberRecordsKey])
         ledger.prune(before: context.nowMs - memberRecordRetentionMs)
+        // This device's own unfinished deletes are finished here, from its base, before anything is pushed.
+        let localRecords = MemberLedger(nowMs: context.nowMs)
+        localRecords.absorb(localObj[memberRecordsKey])
+        finishUnfinishedDeletes(local: localObj, base: baseObj, ledger: ledger, localRecords: localRecords)
 
         var out: [String: SyncJSON] = [:]
 
@@ -327,12 +339,12 @@ enum CollectionsSyncMerge {
                         // Tombstoned by the same delete that kept its playlist (the time matches the playlist's delete record).
                         keep = kept
                         mergedTombs[id] = nil
-                    } else if kind == "playlists", let rec = ledger.record(kind, id) {
+                    } else if deleteRecordKinds.contains(kind), let rec = ledger.record(kind, id) {
                         if rec.present {
                             // A present record is the device's own revive (or a later re-add): the playlist is live.
                             keep = kept
                             mergedTombs[id] = nil
-                        } else if !memberKeys(ofPlaylist: kept).subtracting(Set(rec.seen ?? [])).isEmpty {
+                        } else if !memberKeys(kind: kind, kept).subtracting(Set(rec.seen ?? [])).isEmpty {
                             // An unseen member keeps the playlist; the keep is written as a present record at rev + 1.
                             ledger.put(kind, id, present: true, rev: rec.rev + 1, at: rec.at)
                             keep = kept
@@ -364,8 +376,8 @@ enum CollectionsSyncMerge {
                     // A playlist delete record still decides when both sides hold the copy (an old build re-saved it):
                     // a copy whose members were all seen by the deleter stays deleted; an unseen member revives it.
                     var deleted = false
-                    if kind == "playlists", let rec = ledger.record(kind, id), !rec.present {
-                        if memberKeys(ofPlaylist: merged).subtracting(Set(rec.seen ?? [])).isEmpty {
+                    if deleteRecordKinds.contains(kind), let rec = ledger.record(kind, id), !rec.present {
+                        if memberKeys(kind: kind, merged).subtracting(Set(rec.seen ?? [])).isEmpty {
                             deleted = true
                         } else {
                             ledger.put(kind, id, present: true, rev: rec.rev + 1, at: rec.at)
@@ -391,7 +403,7 @@ enum CollectionsSyncMerge {
                     }
                 }
 
-                if kind == "playlists", let k = keep {
+                if deleteRecordKinds.contains(kind), let k = keep {
                     keep = applyRemovals(k, scope: "\(kind)/\(id)", ledger: ledger)
                 }
                 if let keep {
@@ -876,29 +888,84 @@ enum CollectionsSyncMerge {
         return out
     }
 
-    /// The member removals a playlist delete must publish: every member of the last-synced base that the deleting
-    /// device's local copy no longer has, as (scope, key) pairs in the member ledger's own scopes. Written in the same
-    /// save as the delete, so a survivor of the delete cannot bring the removed member back.
-    static func pendingRemovals(id: String, base: SyncJSON?, local: SyncJSON) -> [(scope: String, key: String)] {
-        guard let base else { return [] }
+    /// Kinds whose delete record is a member ledger record (scope = the kind, id = the entity id): a playlist or a pocket.
+    static let deleteRecordKinds = ["pockets", "playlists"]
+    /// The member lists of a pocket (its songs, albums and child pockets). Keys are "field/<identity>#n".
+    static let pocketMemberFields = ["songIds", "albumIds", "childPocketIds"]
+
+    /// The member keys of one entity (a playlist or a pocket), as its delete record stores them in `seenMembers`.
+    static func memberKeys(kind: String, _ entity: SyncJSON) -> Set<String> {
+        kind == "pockets" ? memberKeys(ofPocket: entity) : memberKeys(ofPlaylist: entity)
+    }
+
+    static func memberKeys(ofPocket pocket: SyncJSON) -> Set<String> {
+        var out = Set<String>()
+        for field in pocketMemberFields {
+            for (key, _) in keyedItems(pocket.objectValue?[field]?.arrayValue ?? []) { out.insert(field + "/" + key) }
+        }
+        return out
+    }
+
+    /// The removals a delete did not sync: every member of the base copy that the deleter's recorded keys do not hold,
+    /// at its ledger scope. Derived from the base only, by the device that deleted (finishUnfinishedDeletes).
+    static func unsyncedRemovals(kind: String, id: String, base: SyncJSON, recorded: Set<String>)
+        -> [(scope: String, key: String)] {
         var out: [(scope: String, key: String)] = []
-        func walk(_ b: SyncJSON, _ l: SyncJSON?, scope: String) {
-            for (field, bv) in b.objectValue ?? [:] {
-                guard let bItems = bv.arrayValue else { continue }
-                let lItems = l?.objectValue?[field]?.arrayValue ?? []
-                let fieldScope = scope + "/" + field
-                let lKeyed = Dictionary(keyedItems(lItems), uniquingKeysWith: { a, _ in a })
-                for (key, item) in keyedItems(bItems) {
-                    if let li = lKeyed[key] {
-                        walk(item, li, scope: fieldScope + "/" + key)
-                    } else {
-                        out.append((scope: fieldScope, key: key))
+        if kind == "pockets" {
+            for field in pocketMemberFields {
+                for (key, _) in keyedItems(base.objectValue?[field]?.arrayValue ?? []) where !recorded.contains(field + "/" + key) {
+                    out.append((scope: "pockets/\(id)/\(field)", key: key))
+                }
+            }
+        } else {
+            func walk(_ v: SyncJSON, scope: String) {
+                for (field, value) in v.objectValue ?? [:] {
+                    guard let items = value.arrayValue else { continue }
+                    let fieldScope = scope + "/" + field
+                    for (key, item) in keyedItems(items) {
+                        if field == "children", !recorded.contains(key) { out.append((scope: fieldScope, key: key)) }
+                        walk(item, scope: fieldScope + "/" + key)
                     }
                 }
             }
+            walk(base, scope: "\(kind)/\(id)")
         }
-        walk(base, local, scope: "\(memberScopeKind)/\(id)")
         return out.sorted { ($0.scope, $0.key) < ($1.scope, $1.key) }
+    }
+
+    /// Finishes this device's own unfinished deletes (written by deletePlaylist / deletePocket, which record only the
+    /// member keys the local copy held: no base read on the delete). Runs in the merge, where the base is already loaded,
+    /// before anything is pushed. Only records in this device's local copy are finished: a record that arrived from the
+    /// cloud is never finished by another device. Once per delete: a finished record is written without the flag.
+    private static func finishUnfinishedDeletes(local: [String: SyncJSON], base: [String: SyncJSON]?,
+                                                ledger: MemberLedger, localRecords: MemberLedger) {
+        for kind in deleteRecordKinds {
+            let localIds = Set(indexById(local[kind]).keys)
+            let baseById = base.flatMap { indexById($0[kind]) } ?? [:]
+            for (id, rec) in (localRecords.records[kind] ?? [:]).sorted(by: { $0.key < $1.key })
+            where rec.unfinished && !rec.present {
+                // Deleted, then revived on this device before the merge: the local copy is the entity again. The delete is
+                // superseded (a present record at rev + 1). Removals are not derived: the copy as it is decides against base.
+                if localIds.contains(id) {
+                    ledger.put(kind, id, present: true, rev: (ledger.record(kind, id)?.rev ?? rec.rev) + 1, at: rec.at)
+                    continue
+                }
+                // A delete record with no seen keys (not written by this build) derives nothing: it is only cleared.
+                guard let recorded = rec.seen.map(Set.init) else { continue }
+                var seen = recorded
+                if let b = baseById[id] {
+                    seen.formUnion(memberKeys(kind: kind, b))
+                    for removal in unsyncedRemovals(kind: kind, id: id, base: b, recorded: recorded) {
+                        let r = (ledger.record(removal.scope, removal.key)?.rev ?? 0) + 1
+                        ledger.put(removal.scope, removal.key, present: false, rev: r, at: localRecords.nowMs)
+                    }
+                }
+                // Only the record this device wrote is finished. A higher record from another device stays as it arrived.
+                if let cur = ledger.record(kind, id), cur.rev == rec.rev, !cur.present {
+                    ledger.put(kind, id, present: false, rev: rec.rev, seen: seen.sorted(), at: cur.at, unfinished: false)
+                }
+            }
+        }
     }
 
     /// Applies every member removal record to a playlist copy, at any depth: an item whose ledger record says it was

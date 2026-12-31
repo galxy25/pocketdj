@@ -349,7 +349,12 @@ final class CollectionsStore {
     }
     func renamePocket(_ id: String, _ name: String) { mutatePocket(id) { $0.name = name } }
     func deletePocket(_ id: String) {
-        recordTombstones("pockets", [id])
+        let t = Date().timeIntervalSince1970 * 1000
+        if let pocket = pockets.first(where: { $0.id == id }),
+           let data = try? JSONEncoder().encode(pocket), let local = try? SyncJSON.parse(data) {
+            recordUnfinishedDelete("pockets", id, local: local, at: t)
+        }
+        recordTombstones("pockets", [id], at: t)
         pockets.removeAll { $0.id == id }
         for i in pockets.indices { pockets[i].childPocketIds.removeAll { $0 == id } }
         noteBlackFlags()     // a deleted flagged collection releases its gate
@@ -460,23 +465,13 @@ final class CollectionsStore {
     }
     func renamePlaylist(_ id: String, _ name: String) { mutatePlaylist(id) { $0.name = name } }
     func deletePlaylist(_ id: String) {
-        // One delete, one time: the playlist's ledger record, the member removals this device has not yet synced, and its
-        // setlists' tombstones carry the same save. The seen set is the local copy plus the last-synced base.
+        // One delete, one time: the playlist's delete record (unfinished: the next merge on this device derives the
+        // removals it did not sync, with the base loaded), and its setlists' tombstones, all in the same save.
+        // No file read here: the delete only records the member keys this copy holds.
         let t = Date().timeIntervalSince1970 * 1000
         if let pl = playlists.first(where: { $0.id == id }),
            let data = try? JSONEncoder().encode(pl), let local = try? SyncJSON.parse(data) {
-            let base = lastSyncedPlaylist(id)
-            var seen = CollectionsSyncMerge.memberKeys(ofPlaylist: local)
-            if let base { seen.formUnion(CollectionsSyncMerge.memberKeys(ofPlaylist: base)) }
-            let rev = (syncMemberRecords["playlists"]?[id]?.rev ?? 0) + 1
-            syncMemberRecords["playlists", default: [:]][id] = MemberRecord(
-                rev: rev, present: false, at: t, seenMembers: seen.sorted())
-            // A member the base had and this copy lost is a removal, published now (the delete discards this copy).
-            for removal in CollectionsSyncMerge.pendingRemovals(id: id, base: base, local: local) {
-                let r = (syncMemberRecords[removal.scope]?[removal.key]?.rev ?? 0) + 1
-                syncMemberRecords[removal.scope, default: [:]][removal.key] = MemberRecord(
-                    rev: r, present: false, at: t, seenMembers: nil)
-            }
+            recordUnfinishedDelete("playlists", id, local: local, at: t)
         }
         recordTombstones("playlists", [id], at: t)
         recordTombstones("setlists", setlists.filter { $0.playlistId == id }.map(\.id), at: t)
@@ -484,6 +479,15 @@ final class CollectionsStore {
         setlists.removeAll { $0.playlistId == id }   // cascade: drop its frozen takes
         noteBlackFlags()     // a deleted flagged collection releases its gate
         save()
+    }
+
+    /// A delete writes its ledger record unfinished: the member keys this copy holds (CollectionsSyncMerge.memberKeys).
+    /// The merge on this device finishes it (derives the removals this device did not sync) before anything is pushed.
+    private func recordUnfinishedDelete(_ kind: String, _ id: String, local: SyncJSON, at t: Double) {
+        let seen = CollectionsSyncMerge.memberKeys(kind: kind, local)
+        let rev = (syncMemberRecords[kind]?[id]?.rev ?? 0) + 1
+        syncMemberRecords[kind, default: [:]][id] = MemberRecord(rev: rev, present: false, at: t,
+                                                                  seenMembers: seen.sorted(), unfinished: true)
     }
 
     /// Append a leaf node to a sequence (the default sequence when `sequenceId` is nil).
@@ -3458,11 +3462,6 @@ final class CollectionsStore {
 
     /// Playlist `id` as the last-synced base document holds it (nil when there is none). Read on delete only; the
     /// base is the merged document this device last wrote.
-    private func lastSyncedPlaylist(_ id: String) -> SyncJSON? {
-        guard let data = try? Data(contentsOf: syncBaseURL), let doc = try? SyncJSON.parse(data) else { return nil }
-        return doc.objectValue?["playlists"]?.arrayValue?.first(where: { $0.objectValue?["id"]?.stringValue == id })
-    }
-
     /// The merge base snapshot for this document (a sibling file, so it never syncs).
     var syncBaseURL: URL { fileURL.appendingPathExtension("sync-base") }
 

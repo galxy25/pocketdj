@@ -41,14 +41,21 @@ path records one: `deletePocket`, `deletePlaylist` (and its cascaded setlists), 
 `deleteSetlist`. The hidden Now Playing entities are never recorded. Tombstones are unioned across
 both sides and pruned after 180 days.
 
-A playlist delete also writes a delete record: `memberRecords["playlists"][<playlist id>]` with `present: false`
-and a counter `rev`, plus `seenMembers`, the member keys the deleter had seen (its local copy and its base). The
-deleter publishes, in the same save, a removal record for every member it had removed but never synced. Without
-that, a song removed on one device and then deleted with the playlist could come back from another device's
-unseen add. A surviving playlist (one that another device edited with a member the deleter never saw) has every
-known removal record applied to its members. A folder delete never removes a playlist. Setlists of a surviving
-playlist survive the same delete. Pockets do not follow this rule yet: `deletePocket` writes only the millisecond
-tombstone (a gap, see Known limits).
+A playlist or pocket delete also writes a delete record: `memberRecords["playlists"][id]` (or `"pockets"`) with
+`present: false`, a counter `rev`, and `seenMembers`, the member keys the local copy held at the delete. The record is
+written `unfinished: true`. The delete does not read the base file: the next merge on the deleting device has the base
+loaded, and it finishes the record before anything is pushed. Finishing derives the removals the deleter did not sync
+(base members that its recorded keys do not hold), writes each as a member removal record at the highest known rev + 1,
+adds the base members to `seenMembers`, and clears `unfinished`. Only the device that deleted finishes its record, and only
+its local copy's record: a record received from the cloud is never finished by another device. A revive on this device
+before the merge (the id is in the local copy again) supersedes the delete (a present record at rev + 1) and derives no
+removals. With no base, the record keeps its recorded keys and derives nothing. A surviving playlist or pocket (one with
+a member the deleter never saw) has every known removal record applied to its members. A folder delete never removes a
+playlist. Setlists of a surviving playlist survive the same delete. Pockets follow the same rule through the same code.
+
+Why not read the base in the delete: `SyncJSON.parse` of a 1.77 MB base takes about 320 ms (the file read is 0.2–0.4 ms).
+The delete would stall the main thread. The merge pass already parses the base on the main thread at every sync, so the
+finish step adds no new parse.
 
 A missing id WITHOUT a tombstone is never a deletion. Old builds drop unknown fields and write
 whole documents, so an absent id may just be one they never knew about. Deleted on one side and
@@ -179,17 +186,16 @@ which covers the common case.
   build's own removals are ignored (the song comes back); that is the accepted release note. Removals made
   on a new build stay removed, except when the removed playlist is deleted and the other side edits it
   (the tombstone rule keeps the playlist and its members).
+- **Pocket deletes are covered by the same rule.** `deletePocket` writes its delete record unfinished, like a playlist.
 - **Accepted limits (playlist delete).** No undo-delete today: a playlist delete cannot be undone on this
   build. An old build's delete can still take a song it never saw until every device has updated. A deleted
   playlist can come back when an old build strips the delete record from the shared file.
-- **Pockets are not covered by the delete rule.** `deletePocket` writes only the millisecond tombstone, so
-  a pocket delete can still lose a member that another device added unseen. This is a gap, not an accepted
-  limit: it needs the same delete record and seen members as playlists.
 - **Simulation.** The randomized simulation (`CollectionsSyncMergeTests.swift`) asserts member survival and
-  the other direction for every seed in 1…3000 with old builds mixed in. There is no exception for a
-  removal recorded before a delete. All seeds pass in both ranges (1…500 and 501…3000). A narrow exception
-  existed while the delete discarded unsynced removals (eight seeds in 1…500: 2, 96, 163, 189, 263, 320, 375,
-  395); it went away when the delete published those removals.
+  the other direction for every seed in 1…3000 with old builds mixed in. The one exception is a removal recorded
+  before a new-build delete where an old build's write has since stripped the delete record (the survivor cannot
+  know the removal). The sim asserts that an old build wrote after the delete for every such hit, and any other hit
+  fails. Both ranges (1…500 and 501…3000) pass with 0 exception hits. The eight seeds that needed the exception before
+  the finish step (2, 96, 163, 189, 263, 320, 375, 395) pass with it off.
 - **Occurrence identity is positional.** Two copies of one song are matched by their position among the
   copies of that song in each list. A reorder on one device and a removal on the other can therefore pick
   a different copy than the one removed. The test with three copies, one removed and one reordered, leaves

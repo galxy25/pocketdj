@@ -385,6 +385,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var rev: Int
         var present: Bool
         var seen: [String]?
+        var unfinished: Bool = false
     }
 
     private struct SimPlaylist {
@@ -446,6 +447,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                 .object(members.mapValues { r in
                     var o: [String: SyncJSON] = ["rev": .number(Double(r.rev)), "present": .bool(r.present), "at": .number(now)]
                     if let seen = r.seen { o["seenMembers"] = .array(seen.map { .string($0) }) }
+                    if r.unfinished { o["unfinished"] = .bool(true) }
                     return .object(o)
                 })
             })
@@ -473,7 +475,9 @@ final class CollectionsSyncMergeTests: XCTestCase {
             for (id, v) in members.objectValue ?? [:] {
                 guard let o = v.objectValue, let rev = o["rev"]?.numberValue, case .bool(let present)? = o["present"] else { continue }
                 let seen = o["seenMembers"]?.arrayValue.map { $0.compactMap(\.stringValue) }
-                ledger[scope, default: [:]][id] = PlaylistRecord(rev: Int(rev), present: present, seen: seen)
+                var unfinished = false
+                if case .bool(let u)? = o["unfinished"] { unfinished = u }
+                ledger[scope, default: [:]][id] = PlaylistRecord(rev: Int(rev), present: present, seen: seen, unfinished: unfinished)
             }
         }
         return (pls, tombs, ledger)
@@ -496,6 +500,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
             let changed = d.base.map { simOldContent(local) != simOldContent($0) } ?? true
             if changed || cloud == nil {
                 cloud = local
+                // An old build's write strips every delete record: a delete made before this write has lost its record.
+                for id in deletedPlaylistIds { oldWroteAfterDelete.insert(id) }
             } else if let c = cloud {
                 let adopted = simDecode(c)
                 d.playlists = adopted.playlists; d.tombstones = [:]
@@ -506,6 +512,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
         let ctx = CollectionsSyncMerge.Context(localDevice: d.name, cloudDevice: "shared", localModifiedAtMs: now,
                                                cloudModifiedAtMs: now, nowMs: now)
         let merged = CollectionsSyncMerge.merge(base: d.base, local: local, cloud: cloud, context: ctx).document
+        XCTAssertFalse(merged.objectValue?["memberRecords"]?.objectValue?["playlists"]?.objectValue?.values.contains { $0.objectValue?["unfinished"] != nil } ?? false,
+                       "a merged copy never carries an unfinished delete")
         cloud = merged
         d.base = merged
         let decoded = simDecode(merged)
@@ -518,7 +526,13 @@ final class CollectionsSyncMergeTests: XCTestCase {
         }
     }
 
+    /// Per seed: the playlists deleted by a new build, and those whose delete record an old build's write has since stripped.
+    private var deletedPlaylistIds = Set<String>()
+    private var oldWroteAfterDelete = Set<String>()
+
     private func runSimulation(seed: UInt64) {
+        deletedPlaylistIds = []
+        oldWroteAfterDelete = []
         var rng = SimRng(state: seed &* 2654435761 &+ 1)
         var cloud: SyncJSON?
         let oldIndex = seed % 2 == 0 ? 2 : -1
@@ -597,18 +611,12 @@ final class CollectionsSyncMergeTests: XCTestCase {
                         // The deleter writes a delete record at its highest known revision + 1, with the members in its local
                         // copy (what the store does; the base is a gap, see the doc).
                         if !d.isOld {
-                            // The store's delete: the seen set is local plus base; the removals this device has not
-                            // synced (base members its copy lost) are published in the same save.
-                            let local = simEncode([id: p], [:], marked: false).objectValue?["playlists"]?.arrayValue?.first
-                            let base = simBasePlaylist(d, id)
-                            let seen = CollectionsSyncMerge.memberKeys(ofPlaylist: local ?? .null)
-                                .union(base.map { CollectionsSyncMerge.memberKeys(ofPlaylist: $0) } ?? [])
+                            // The store's delete: the record holds the member keys this copy held, and is unfinished. The
+                            // device's next merge (it has the base) derives the removals it did not sync, before any push.
                             let prior = d.ledger["playlists"]?[id]?.rev ?? 0
-                            d.ledger["playlists", default: [:]][id] = PlaylistRecord(rev: prior + 1, present: false, seen: seen.sorted())
-                            for r in CollectionsSyncMerge.pendingRemovals(id: id, base: base, local: local ?? .null) {
-                                let rr = d.ledger[r.scope]?[r.key]?.rev ?? 0
-                                d.ledger[r.scope, default: [:]][r.key] = PlaylistRecord(rev: rr + 1, present: false, seen: nil)
-                            }
+                            d.ledger["playlists", default: [:]][id] = PlaylistRecord(rev: prior + 1, present: false,
+                                                                                    seen: seenKeys(p.members).sorted(),
+                                                                                    unfinished: true)
                         }
                         // A deleted playlist is a whole-playlist decision (the tombstone rule): if the other side edited it
                         // meanwhile, the playlist and its members survive by design. So its members are not a member removal.
@@ -616,7 +624,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                             removed.insert(pairKey(id, m.song))
                             if !d.isOld { deletedByNewBuild.insert(pairKey(id, m.song)) }
                         }
-                        if !d.isOld { deletedPlaylistAt[id] = opNo }
+                        if !d.isOld { deletedPlaylistAt[id] = opNo; deletedPlaylistIds.insert(id) }
                     }
                 }
             case 7:
@@ -659,6 +667,16 @@ final class CollectionsSyncMergeTests: XCTestCase {
         for key in removedByNewBuild where !reAdded.contains(key) && !deletedByNewBuild.contains(key) {
             let parts = key.split(separator: "|").map(String.init)
             guard let pl = finalPairs[parts[0]] else { continue }
+            // The one exception: a removal recorded before a NEW build deleted the playlist, where an OLD build's write
+            // since then stripped the delete record, so the survivor cannot know the removal. Only with an old build in the
+            // sequence; anywhere else a member coming back is a loss.
+            if let dAt = deletedPlaylistAt[parts[0]], let rAt = removedAt[key], rAt < dAt,
+               pl.members.contains(where: { $0.song == parts[1] }) {
+                XCTAssertTrue(oldWroteAfterDelete.contains(parts[0]),
+                              "seed \(seed): \(parts[1]) came back to \(parts[0]) with no old build in the sequence")
+                print("EXEMPT \(seed)")
+                continue
+            }
             XCTAssertFalse(pl.members.contains { $0.song == parts[1] }, "seed \(seed): \(parts[1]) came back to \(parts[0]) after a new-build removal")
         }
     }

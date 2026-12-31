@@ -765,8 +765,10 @@ struct MemberRecord: Codable, Equatable, Sendable {
     var rev: Int
     var present: Bool
     var at: Double
-    /// Playlist delete records only (scope "playlists"): the member keys the deleter held when it deleted.
+    /// Delete records only (scopes "playlists" and "pockets"): the member keys the deleter held when it deleted.
     var seenMembers: [String]?
+    /// Delete records only: true until the deleting device's next merge has finished the delete (its removals derived).
+    var unfinished: Bool?
 }
 
 enum CollectionsCodec {
