@@ -129,6 +129,33 @@ No `/rip/async`, no `RIP_PROTOCOL` bump, no `/health` capability flag. For a sin
 
 ---
 
+## Rip farm app contract (lanes, ahead playlists, retries)
+
+The iMac and the Air capture in parallel; `/status` reports the queue and each host. Each request is one of two lanes:
+a **now** request (someone is waiting, `POST /rip`) or an **ahead** request (a playlist, `POST /rip-collection` with `ahead:true`).
+Now jobs always run before ahead jobs.
+
+- **`POST /rip`** `{songId, title, artist, appleMusicId, lengthMs}` → `{jobId, ...}`, now lane. Re-posting a song that is
+  already queued or running joins that job (`status: inflight`). A now request for a queued ahead job promotes it to the now lane
+  with the same `jobId`.
+- **`POST /rip-collection`** `{songIds:[...], ahead:true}` → `{results:[{songId,status,jobId,url,willRetry?,retryAt?}],counts}`.
+  `status`: `queued` (new job), `inflight` (already queued or running, joined), `ready`, `unknown`. Re-POST the whole list in its
+  new order when a playlist changes: queued ahead jobs re-plan to the new order, running jobs are untouched. Re-POST after a
+  user retry to clear a song's library misses.
+- **`POST /rip-cancel`** `{songIds:[...]}` (plain): an ahead job a playlist wants → `demoted` (keeps running); a now job
+  nobody else wants → `canceled`.
+- **`POST /rip-cancel`** `{songIds:[...], ahead:true}`: the playlist's own cancel. An ahead-lane job → `canceled`; a now-lane
+  job → `kept` (a listener is waiting for it).
+- **`GET /jobs/<jobId>`**: `phase` is `queued`, `ripping`, `ready` or `error`. The id survives a restart. An `error` is final
+  only when `willRetry` is `false`. While `willRetry` is `true` the job keeps its id, is in its backoff, and `retryAt` (epoch ms)
+  says when the next try starts. After a good retry the job reads `ready` with no `error` or `willRetry` fields.
+  `willRetry` and `retryAt` survive a restart.
+- **`GET /status`**: `queueLanes {now, ahead}`; `captureHosts[]` (`ready`, `pausedUntil`); `retrying: [{jobId, songId, attempt,
+  retryAt}]` (jobs in their backoff); `lastNowAt` (the last now Apple Music request, epoch ms, seeded from a resumed now job on restart).
+
+A song that no host has in its library is retried until the try cap (`attempt` persists across restarts and host syncs);
+then it is `error` with `willRetry: false`. A successful host library sync clears that host's miss, since the song may have arrived.
+
 ## Feature 1 — Stream-through-rip
 
 When Apple Music streaming *actually wins* a play, fire one unawaited `POST /rip` so the track is captured to S3 for later. Zero added playback latency; exact-once is server-guaranteed; the client guard is best-effort spam reduction.

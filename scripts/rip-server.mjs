@@ -772,9 +772,13 @@ function setPhase(job, phase, extra = {}) {
   recordOutcome(job, phase);
   try { writeFileSync(join(CFG.tmp, 'jobs', `${job.jobId}.json`), JSON.stringify(job)); } catch { /* ignore */ }
 }
+// The id a client was given: a retry is its own internal job (its own id), but the client keeps the origin's id.
+const viewId = (job) => job.originId || job.jobId;
+// origin job id -> the retry job now carrying it. GET /jobs/<origin> follows it; persisted via originId in the queue file.
+const retryAlias = new Map();
 function jobView(job) {
   if (!job) return null;
-  const v = { jobId: job.jobId, songId: job.songId, phase: job.phase, message: job.message || null, url: job.url || null, error: job.error || null };
+  const v = { jobId: viewId(job), songId: job.songId, phase: job.phase, message: job.message || null, url: job.url || null, error: job.error || null };
   // Custom (uploaded-audio) stem jobs have no manifest entry — the S3 stem keys ride the job.
   if (job.stems) v.stems = job.stems;
   if (job.stemFormat) v.stemFormat = job.stemFormat;
@@ -787,6 +791,9 @@ function jobView(job) {
   }
   // a live HLS playlist is available once the capture has produced its first segment
   if (job.streamReady && job.songId) v.streamUrl = `/hls/${encodeURIComponent(job.songId)}/index.m3u8`;
+  // An error is final only when willRetry is false. During the retry backoff the job keeps its id and reads
+  // error + willRetry true + retryAt (epoch ms); a good retry then reads queued/ready with no error fields.
+  if (job.phase === 'error') { v.willRetry = !!job.willRetry; if (job.willRetry) v.retryAt = job.retryAt || null; }
   return v;
 }
 function fail(job, error) { job.error = error; setPhase(job, 'error'); if (job.resourceKey) inflight.delete(job.resourceKey); }
@@ -1015,9 +1022,9 @@ function cancelOne(songId, canceledAlbums, opts = {}) {
 // On startup any leftover files are re-enqueued (idempotent — skipped if already ripped).
 const queueFile = (songId) => join(QUEUE_DIR, `${songId}.json`);
 function persistQueue(job) {
-  try { writeFileSync(queueFile(job.songId), JSON.stringify({ songId: job.songId, jobId: job.jobId, resourceKey: job.resourceKey, preferCloud: !!job.preferCloud, createdAt: job.createdAt, attempt: job.attempt || 1, adhoc: job.adhoc || null, noAutoStem: !!job.noAutoStem, hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried,
+  try { writeFileSync(queueFile(job.songId), JSON.stringify({ songId: job.songId, jobId: job.jobId, originId: job.originId || null, resourceKey: job.resourceKey, preferCloud: !!job.preferCloud, createdAt: job.createdAt, attempt: job.attempt || 1, adhoc: job.adhoc || null, noAutoStem: !!job.noAutoStem, hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried,
     lane: job.lane === 'ahead' ? 'ahead' : 'now', aheadWanted: !!job.aheadWanted, seq: job.seq || 0,
-    missingOn: job.missingOn || [] })); } catch { /* ignore */ }
+    missingOn: job.missingOn || [], willRetry: !!job.willRetry, retryAt: job.willRetry ? (job.retryAt || null) : null, error: job.willRetry ? (job.error || null) : null })); } catch { /* ignore */ }
 }
 function clearQueue(songId) { try { rmSync(queueFile(songId)); } catch { /* not present */ } }
 
@@ -1063,29 +1070,47 @@ function killActiveChild() { killSlot(slotLocal); }
 // is re-enqueued by a timer after the backoff so the next queued song runs meanwhile. The
 // durable queue record carries the bumped attempt so a restart preserves the retry budget.
 // A canceled job is never rescheduled (the caller already excludes it).
+// The job file (GET /jobs/<id> reads it). Not setPhase: a backoff is not a new outcome to record.
+function writeJobFile(job) {
+  try { writeFileSync(join(CFG.tmp, 'jobs', `${job.jobId}.json`), JSON.stringify(job)); } catch { /* ignore */ }
+}
+// The backoff timer: when it fires, the job re-queues under the SAME id (willRetry false, no error fields).
+function armRetry(retry, delay) {
+  setTimeout(() => {
+    const stale = retry.canceled || !inflight.has(retry.resourceKey) || inflight.get(retry.resourceKey) !== retry.jobId;
+    if (stale) { // canceled or superseded during the backoff: no longer a retry
+      if (retry.canceled || !inflight.has(retry.resourceKey)) { retry.willRetry = false; retry.retryAt = undefined; writeJobFile(retry); }
+      return;
+    }
+    retry.willRetry = false; retry.retryAt = undefined; retry.error = null;
+    setPhase(retry, 'queued', { message: `retry ${retry.attempt}/${SELFHEAL.maxAttempts}` });
+    enqueue(retry);
+  }, delay).unref?.();
+}
 function scheduleRetry(job, prevMsg) {
   const next = (job.attempt || 1) + 1;
   const delay = SELFHEAL.backoffMs[Math.min(job.attempt - 1, SELFHEAL.backoffMs.length - 1)];
   console.error(`  retry-scheduled ${job.songId} attempt ${next}/${SELFHEAL.maxAttempts} in ${Math.round(delay / 1000)}s (was: ${prevMsg})`);
   const retry = {
-    jobId: randomUUID(), songId: job.songId, resourceKey: job.resourceKey,
+    jobId: randomUUID(), originId: job.originId || job.jobId, songId: job.songId, resourceKey: job.resourceKey,
     preferCloud: !!job.preferCloud, phase: 'queued', createdAt: job.createdAt || Date.now(), attempt: next,
     adhoc: job.adhoc || null,  // carry the ad-hoc descriptor so a restart mid-retry can resume it
     noAutoStem: !!job.noAutoStem,  // audio-only bulk rip stays audio-only across retries
     hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried, // host-failover budget survives retries
     lane: job.lane || 'now', aheadWanted: !!job.aheadWanted, seq: job.seq || 0, // the lane and order survive retries
     missingOn: [...(job.missingOn || [])], // library misses survive retries
+    willRetry: true, retryAt: Date.now() + delay, error: prevMsg || null,
   };
+  // A new internal job; the client keeps the origin id (viewId), which GET /jobs follows to this retry through retryAlias.
+  // The try count is `attempt`, persisted in the queue file, so repeated syncs and restarts cannot reset it.
   jobs.set(retry.jobId, retry);
+  retryAlias.set(retry.originId, retry.jobId);
   // keep single-flight: this resource stays inflight (pointing at the retry job) across the gap.
   inflight.set(retry.resourceKey, retry.jobId);
-  persistQueue(retry); // durable: survives a restart with the bumped attempt
-  setPhase(retry, 'queued', { message: `retry ${next}/${SELFHEAL.maxAttempts} after ${prevMsg}` });
-  setTimeout(() => {
-    if (retry.canceled) return; // canceled during the backoff window
-    if (!inflight.has(retry.resourceKey) || inflight.get(retry.resourceKey) !== retry.jobId) return; // superseded/canceled
-    enqueue(retry);
-  }, delay).unref?.();
+  persistQueue(retry); // durable: survives a restart with the bumped attempt and the retryAt
+  Object.assign(retry, { phase: 'error', message: `retry ${next}/${SELFHEAL.maxAttempts} in ${Math.round(delay / 1000)}s`, updatedAt: Date.now() });
+  writeJobFile(retry);
+  armRetry(retry, delay);
 }
 
 // ---- dispatch: which slot may take which job ----
@@ -1438,11 +1463,23 @@ function resumePending() {
     const perSong = preferCloud || song.sourceType !== 'analog';
     const resourceKey = perSong ? songId : song.albumId;
     if (inflight.has(resourceKey)) continue;
-    const job = { jobId: resumeJobId(rec), songId, resourceKey, preferCloud, phase: 'queued', createdAt: rec.createdAt || Date.now(), attempt: rec.attempt || 1, adhoc: rec.adhoc || null, noAutoStem: !!rec.noAutoStem, hostRequeues: rec.hostRequeues || 0, crossTried: !!rec.crossTried,
+    const job = { jobId: resumeJobId(rec), originId: typeof rec.originId === 'string' ? rec.originId : null, songId, resourceKey, preferCloud, phase: 'queued', createdAt: rec.createdAt || Date.now(), attempt: rec.attempt || 1, adhoc: rec.adhoc || null, noAutoStem: !!rec.noAutoStem, hostRequeues: rec.hostRequeues || 0, crossTried: !!rec.crossTried,
       lane: rec.lane === 'ahead' ? 'ahead' : 'now', aheadWanted: !!rec.aheadWanted, seq: Number(rec.seq) || 0,
       missingOn: Array.isArray(rec.missingOn) ? rec.missingOn.filter((s) => typeof s === 'string') : [] };
+    if (job.originId) retryAlias.set(job.originId, job.jobId); // the client's id (the origin) follows the retry after a restart
     if (job.lane !== 'ahead' && isAmCapture(job)) lastNowAmAcceptAt = Math.max(lastNowAmAcceptAt, job.createdAt); // a resumed now job is a recent now request
     queueSeq = Math.max(queueSeq, job.seq);
+    // A job that was in its retry backoff when the server stopped keeps waiting out the backoff (same id, same try count).
+    const left = Number(rec.retryAt) - Date.now();
+    if (rec.willRetry && left > 0) {
+      Object.assign(job, { phase: 'error', error: rec.error || null, willRetry: true, retryAt: Number(rec.retryAt), message: `retry ${job.attempt}/${SELFHEAL.maxAttempts}` });
+      jobs.set(job.jobId, job);
+      inflight.set(resourceKey, job.jobId);
+      writeJobFile(job);
+      armRetry(job, left);
+      resumed++;
+      continue;
+    }
     jobs.set(job.jobId, job);
     inflight.set(resourceKey, job.jobId);
     setPhase(job, 'queued');
@@ -3369,7 +3406,10 @@ const server = http.createServer(async (req, res) => {
     if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
     // queueLanes: jobs waiting in the run queue, by lane (now = someone is waiting; ahead = a playlist in advance).
     const queueLanes = { now: queue.filter((j) => j.lane !== "ahead").length, ahead: queue.filter((j) => j.lane === "ahead").length };
-    return send(res, 200, { ...buildStatus(statusFacts()), host: hostname(), version: RIP_PROTOCOL, uptimeSec: Math.round(process.uptime()), captureHosts: captureHostsStatus(), queueLanes });
+    // retrying: jobs in their backoff (error + willRetry). lastNowAt: the last now AM request (seeded on restart).
+    const retrying = [...jobs.values()].filter((j) => j.phase === 'error' && j.willRetry)
+      .map((j) => ({ jobId: j.jobId, songId: j.songId, attempt: j.attempt || 1, retryAt: j.retryAt || null }));
+    return send(res, 200, { ...buildStatus(statusFacts()), host: hostname(), version: RIP_PROTOCOL, uptimeSec: Math.round(process.uptime()), captureHosts: captureHostsStatus(), queueLanes, retrying, lastNowAt: lastNowAmAcceptAt || null });
   }
   // POST /repair {action} — the SAFE, idempotent self-heal actions /status offers (no deletes):
   //   reconcile-manifest  adopt rips present in S3 but missing from the manifest (length-checked)
@@ -3442,7 +3482,8 @@ const server = http.createServer(async (req, res) => {
   if (m && req.method === 'GET') {
     const songId = decodeURIComponent(m[1]);
     if (manifest[songId]) return send(res, 200, { ready: true, url: publicUrl(manifest[songId].key), entry: manifest[songId] });
-    const active = [...jobs.values()].find((j) => j.songId === songId && j.phase !== 'ready' && j.phase !== 'error');
+    // a job in its retry backoff is still active (error with willRetry); its view says so, with retryAt
+    const active = [...jobs.values()].find((j) => j.songId === songId && j.phase !== 'ready' && (j.phase !== 'error' || j.willRetry));
     return send(res, 200, { ready: false, job: jobView(active) });
   }
   // GET /jobs/:id — prefer the on-disk status file (a digital worker writes its live
@@ -3450,10 +3491,11 @@ const server = http.createServer(async (req, res) => {
   m = path.match(/^\/jobs\/(.+)$/);
   if (m && req.method === 'GET') {
     const id = decodeURIComponent(m[1]);
-    const job = jobs.get(id);
+    const realId = retryAlias.get(id) || id;  // a retried job: the client's id follows the job to its current try
+    const job = jobs.get(realId);
     if (!job) return send(res, 404, { error: 'no such job' });
     let st = job;
-    try { st = { ...job, ...JSON.parse(readFileSync(jobFile(id), 'utf8')) }; } catch { /* in-memory only */ }
+    try { st = { ...job, ...JSON.parse(readFileSync(jobFile(realId), 'utf8')) }; } catch { /* in-memory only */ }
     return send(res, 200, jobView(st));
   }
   // GET /search?q=&limit= — Apple-Music catalog search (iTunes Search API proxy) for the
@@ -3626,7 +3668,8 @@ const server = http.createServer(async (req, res) => {
     const planBase = ahead ? planBaseFor(ids) : undefined;
     const results = ids.map((id) => {
       const r = acceptRip(id, ripFromCloud, null, { noAutoStem: !!noAutoStem, userRip: !noAutoStem, ahead: !!ahead, planBase, explicit: true });
-      return { songId: id, status: r.status, jobId: r.job ? r.job.jobId : null, url: r.url || (r.job && r.job.url) || null };
+      const retry = r.job && r.job.phase === 'error' ? { willRetry: !!r.job.willRetry, retryAt: r.job.willRetry ? (r.job.retryAt || null) : null } : {};
+      return { songId: id, status: r.status, jobId: r.job ? viewId(r.job) : null, url: r.url || (r.job && r.job.url) || null, ...retry };
     });
     const counts = results.reduce((c, r) => { c[r.status] = (c[r.status] || 0) + 1; c.total++; return c; },
       { ready: 0, queued: 0, inflight: 0, unknown: 0, total: 0 });
@@ -3751,7 +3794,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { needsConfirm: true, count: ids.length, cap: CFG.stemCollectionCap,
         message: `${ids.length} songs — this is a long job; re-send with confirmLarge:true` });
     const results = ids.map((id) => { const r = acceptStem(id, ripFromCloud);
-      return { songId: id, status: r.status, jobId: r.job ? r.job.jobId : null }; });
+      return { songId: id, status: r.status, jobId: r.job ? viewId(r.job) : null }; });
     const counts = results.reduce((c, r) => { c[r.status] = (c[r.status] || 0) + 1; c.total++; return c; },
       { ready: 0, queued: 0, inflight: 0, ripping: 0, needsCut: 0, ineligible: 0, unknown: 0, total: 0 });
     return send(res, 200, { results, counts });
