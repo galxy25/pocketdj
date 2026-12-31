@@ -763,12 +763,15 @@ struct CollectionsDocument: Codable, Sendable {
 struct AppliedMembers: Codable, Equatable, Sendable {
     var device: String
     var scopes: [String: [String]]
+    /// The build number (CFBundleVersion) that wrote the set. A set from a newer build is not trusted when this build loads it.
+    var build: Int? = nil
 
-    /// The set read from its JSON form (`{device, scopes}`), or nil when the JSON is not one.
+    /// The set read from its JSON form (`{device, scopes, build}`), or nil when the JSON is not one.
     init?(json: SyncJSON) {
         guard let o = json.objectValue, let device = o["device"]?.stringValue, let scopes = o["scopes"]?.objectValue else { return nil }
         self.device = device
         self.scopes = scopes.mapValues { ($0.arrayValue ?? []).compactMap(\.stringValue) }
+        self.build = o["build"]?.numberValue.map { Int($0) }
     }
 }
 

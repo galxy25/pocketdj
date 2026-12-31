@@ -196,8 +196,7 @@ final class CollectionsStore {
         // an older build's unmarked re-save, all drop the base here, before any save can re-stamp the marker. A stale base would
         // read a member the older copy lacks as a removal; with no base the next merge is a first-run union.
         // The marker is read from the decode that happens anyway (CollectionsDocument.syncFormat, a top-level key only).
-        let fileData = try? Data(contentsOf: fileURL)
-        let loaded = fileData.flatMap { try? CollectionsCodec.decode($0) }
+        let loaded = (try? Data(contentsOf: fileURL)).flatMap { try? CollectionsCodec.decode($0) }
         if loaded?.syncFormat == nil {
             try? FileManager.default.removeItem(at: syncBaseURL)
         }
@@ -212,7 +211,7 @@ final class CollectionsStore {
             syncTombstones = doc.tombstones ?? [:]
             syncMemberRecords = doc.memberRecords ?? [:]
             syncConflicts = doc.conflicts ?? []
-            syncApplied = fileData.flatMap { CollectionsStore.appliedSetOnLoad(doc, fileData: $0) }
+            syncApplied = CollectionsStore.appliedSetOnLoad(doc)
         }
         // LIFECYCLE: drop any stale reserved "Now Playing" setlist persisted last session
         // so it never shows on launch (it's a per-session, reusable scratch set).
@@ -3539,11 +3538,11 @@ final class CollectionsStore {
         CollectionsSyncMerge.canonicalBytes(data)
     }
 
-    /// The applied set a file on this device still describes. Nil when this build cannot read the file whole (a newer build
-    /// wrote a node this build drops): no removal is derived from a set that no longer matches the content.
-    static func appliedSetOnLoad(_ doc: CollectionsDocument, fileData: Data) -> AppliedMembers? {
+    /// The applied set a file on this device still describes. A set a NEWER build wrote is not trusted (that build may hold
+    /// content this one drops), so no removal is derived from it. Checked by the build number alone: no parse on load.
+    static func appliedSetOnLoad(_ doc: CollectionsDocument) -> AppliedMembers? {
         guard let set = doc.appliedMembers else { return nil }
-        guard let raw = try? SyncJSON.parse(fileData), !CollectionsSyncMerge.typedRoundTripLoses(raw) else { return nil }
+        if let written = set.build, let current = CollectionsSyncMerge.writerBuild, written > current { return nil }
         return set
     }
 
@@ -3636,7 +3635,7 @@ final class CollectionsStore {
         syncTombstones = doc.tombstones ?? [:]
         syncMemberRecords = doc.memberRecords ?? [:]
         syncConflicts = doc.conflicts ?? []
-        syncApplied = CollectionsStore.appliedSetOnLoad(doc, fileData: data)
+        syncApplied = CollectionsStore.appliedSetOnLoad(doc)
         setlists.removeAll { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
         membershipRevision &+= 1
         // The file now holds cloud-pulled content newer than anything the async writer may still

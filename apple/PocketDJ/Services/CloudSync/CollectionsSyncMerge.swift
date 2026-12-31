@@ -1012,6 +1012,9 @@ enum CollectionsSyncMerge {
     }
 
     /// The applied set for a document: every list member of every entity, per list scope, tagged with `device`.
+    /// This build's number (CFBundleVersion), stamped into the applied set. Nil when the bundle's version is not a whole number.
+    static let writerBuild: Int? = Int((Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "")
+
     static func appliedObject(of document: SyncJSON, device: String) -> SyncJSON {
         var scopes: [String: [String]] = [:]
         for kind in entityKinds {
@@ -1021,7 +1024,9 @@ enum CollectionsSyncMerge {
             }
         }
         let encoded = scopes.mapValues { SyncJSON.array($0.sorted().map { SyncJSON.string($0) }) }
-        return .object(["device": .string(device), "scopes": .object(encoded)])
+        var fields: [String: SyncJSON] = ["device": .string(device), "scopes": .object(encoded)]
+        if let writerBuild { fields["build"] = .number(Double(writerBuild)) }
+        return .object(fields)
     }
 
     /// The copy that leaves this device (cloud, export): the document without the applied set.
