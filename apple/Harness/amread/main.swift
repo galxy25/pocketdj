@@ -302,14 +302,5 @@ check(newFailures.isEmpty, "simulation: the new model holds every invariant")
 check(!legacyFailures.isEmpty, "simulation: the legacy model fails (the sim can see the bugs)")
 
 
-// Write-back nil tracks: fill only a playlist this device created and never pushed to, from a read that did not throw.
-check(WriteBackNilTracks.decide(readThrew: false, createdHere: true, everPushed: false) == .treatAsEmpty,
-      "nil tracks on a playlist we created and never pushed to is treated as empty")
-check(WriteBackNilTracks.decide(readThrew: true, createdHere: true, everPushed: false) == .abort,
-      "a throwing read always aborts")
-check(WriteBackNilTracks.decide(readThrew: false, createdHere: false, everPushed: false) == .abort,
-      "nil tracks without our creation record aborts")
-check(WriteBackNilTracks.decide(readThrew: false, createdHere: true, everPushed: true) == .abort,
-      "nil tracks after we pushed songs aborts")
 print("passes=\(passes) failures=\(failures)")
 exit(failures == 0 ? 0 : 1)

@@ -1323,6 +1323,10 @@ final class MusicKitPlaylistWriteBackTransport: PlaylistWriteBackTransport {
         case .success(let all):
             tracks = all
         case .failure(let failure):
+            // Aborting on nil tracks cannot leave a new playlist empty: the push step (PlaylistAppleMusicSync,
+            // step 2) fills a newly created playlist and adds missing songs on later passes, and step 3 skips
+            // just-created playlists. Reconcile only removes and reorders, so a nil read here must never
+            // be treated as empty.
             let reason = trackCollection == nil ? "tracks-nil" : failure.logReason
             let line = "playlist-read-incomplete reason=\(reason) id=\(playlistId)"
             await MainActor.run { DiagLog.shared.log("am-sync", line) }

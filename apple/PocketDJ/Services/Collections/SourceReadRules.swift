@@ -296,17 +296,3 @@ enum SourceReadRule {
         }
     }
 }
-
-/// Write-back, before an edit: what to do when MusicKit's first track batch is nil.
-/// A nil batch on a truly empty playlist would look the same as a failed read. It may be treated as
-/// empty ONLY when the read did not throw AND this device's own record says PocketDJ created the
-/// playlist and has never pushed songs to it. Every other case aborts before the edit.
-/// No such record is stored yet (see the write-back notes), so `createdHere` is always false today.
-enum WriteBackNilTracks {
-    enum Decision: Equatable { case treatAsEmpty, abort }
-
-    static func decide(readThrew: Bool, createdHere: Bool, everPushed: Bool) -> Decision {
-        guard !readThrew, createdHere, !everPushed else { return .abort }
-        return .treatAsEmpty
-    }
-}
