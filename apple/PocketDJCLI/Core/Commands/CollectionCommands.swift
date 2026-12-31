@@ -155,8 +155,13 @@ enum CollectionsImportCommand: CLICommand {
         case "already_imported"?:
             return "already in your library: \"\(ControlArgs.text(d["name"]))\" (\(ControlArgs.text(d["collection"]))); nothing changed"
         case "conflict"?:
-            var lines = ["conflict: \"\(ControlArgs.text(d["name"]))\" is in your library with different songs; nothing was written"]
-            lines.append("  file \(ControlArgs.text(d["fileSongCount"])) songs, yours \(ControlArgs.text(d["librarySongCount"]))")
+            let diffs = (d["differences"]?.arrayValue ?? []).compactMap(\.stringValue)
+            let what = diffs.isEmpty ? "different contents" : "different " + joinedWithAnd(diffs)
+            var lines = ["conflict: \"\(ControlArgs.text(d["name"]))\" is in your library with \(what); nothing was written"]
+            let fileSongs = d["fileSongCount"]?.intValue ?? 0, librarySongs = d["librarySongCount"]?.intValue ?? 0
+            if fileSongs > 0 || librarySongs > 0 {
+                lines.append("  file \(fileSongs) songs, yours \(librarySongs)")
+            }
             if let only = d["onlyInFile"] { lines.append("  only in the file: \(songList(only))") }
             if let only = d["onlyInLibrary"] { lines.append("  only in yours: \(songList(only))") }
             let other = (d["albumsOrPocketsOnlyInFile"]?.intValue ?? 0) + (d["albumsOrPocketsOnlyInLibrary"]?.intValue ?? 0)
@@ -167,11 +172,21 @@ enum CollectionsImportCommand: CLICommand {
             return lines.joined(separator: "\n")
         case "merged_collections"?:
             let added = (d["playlists"]?.intValue ?? 0) + (d["pockets"]?.intValue ?? 0)
+            let updated = d["updated"]?.intValue ?? 0
             if let ref = d["collection"] { return "merged the collections file; new: \(ControlArgs.text(ref))" }
-            return added == 0 ? "nothing new in the collections file" : "merged the collections file (\(added) new)"
+            if added > 0 { return "merged the collections file (\(added) new)" }
+            if updated > 0 {
+                return "updated \(updated) \(updated == 1 ? "collection" : "collections") from the collections file; nothing new was added"
+            }
+            return "nothing new in the collections file"
         default:
             return renderError(r)
         }
+    }
+
+    private static func joinedWithAnd(_ parts: [String]) -> String {
+        guard parts.count > 1 else { return parts.joined() }
+        return parts.dropLast().joined(separator: ", ") + " and " + parts.last!
     }
 
     private static func songList(_ v: CLIJSONValue) -> String {

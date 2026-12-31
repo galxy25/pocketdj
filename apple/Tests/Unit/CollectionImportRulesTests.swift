@@ -158,7 +158,7 @@ final class CollectionImportRulesTests: XCTestCase {
         let native = try Data(contentsOf: dir.appendingPathComponent("source.json"))
 
         let target = makeStore("target")
-        guard case .mergedCollectionsFile(let added, let pockets, let opened) = try target.importCollectionFile(data: native) else {
+        guard case .mergedCollectionsFile(let added, let pockets, _, let opened) = try target.importCollectionFile(data: native) else {
             return XCTFail()
         }
         XCTAssertEqual(added, 1)
@@ -167,11 +167,26 @@ final class CollectionImportRulesTests: XCTestCase {
 
         let revision = target.membershipRevision
         let updatedAt = target.playlists.first?.updatedAt
-        guard case .mergedCollectionsFile(0, 0, nil) = try target.importCollectionFile(data: native) else {
+        guard case .mergedCollectionsFile(0, 0, 0, nil) = try target.importCollectionFile(data: native) else {
             return XCTFail("a second import adds nothing and opens nothing")
         }
         XCTAssertEqual(target.membershipRevision, revision, "a merge that changes nothing does not save")
         XCTAssertEqual(target.playlists.first?.updatedAt, updatedAt, "and does not bump updatedAt")
+    }
+
+    func testNativeFileThatOnlyAddsSongsToAnItemHereSaysItUpdatedIt() throws {
+        let source = makeStore("source")
+        source.insertImported(playlist: playlist(id: "pls_grow", name: "Grow", songs: ["s1", "s2"]), pockets: [])
+        source.flushDocumentNow()
+        let native = try Data(contentsOf: dir.appendingPathComponent("source.json"))
+
+        let target = makeStore("target")
+        target.insertImported(playlist: playlist(id: "pls_grow", name: "Grow", songs: ["s1"]), pockets: [])
+        guard case .mergedCollectionsFile(0, 0, 1, nil) = try target.importCollectionFile(data: native) else {
+            return XCTFail("the same playlist gaining a song is an update, not a new item")
+        }
+        XCTAssertEqual(target.playlists.count, 1)
+        XCTAssertEqual(target.playlists.first?.orderedSongIds, ["s1", "s2"])
     }
 
     func testAJSONObjectWithNoCollectionsIsNotAPocketDJFile() {

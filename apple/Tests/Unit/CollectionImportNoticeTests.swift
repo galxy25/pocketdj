@@ -10,13 +10,14 @@ final class CollectionImportNoticeTests: XCTestCase {
 
     private func conflict(songsOnlyInFile: [String] = [], songsOnlyInLibrary: [String] = [],
                           albumsOrPocketsOnlyInFile: Int = 0, albumsOrPocketsOnlyInLibrary: Int = 0,
-                          orderDiffers: Bool = false, reason: CollectionConflictReason = .differentContent) -> CollectionImportConflict {
+                          orderDiffers: Bool = false, detailsDiffer: Bool = false,
+                          reason: CollectionConflictReason = .differentContent) -> CollectionImportConflict {
         CollectionImportConflict(
             reason: reason, existing: ref, fileSongCount: 3, librarySongCount: 3,
             onlyInFile: songsOnlyInFile.map { CollectionSongRef(id: $0, title: $0) }, onlyInFileCount: songsOnlyInFile.count,
             onlyInLibrary: songsOnlyInLibrary.map { CollectionSongRef(id: $0, title: $0) }, onlyInLibraryCount: songsOnlyInLibrary.count,
             albumsOrPocketsOnlyInFile: albumsOrPocketsOnlyInFile, albumsOrPocketsOnlyInLibrary: albumsOrPocketsOnlyInLibrary,
-            orderDiffers: orderDiffers)
+            orderDiffers: orderDiffers, detailsDiffer: detailsDiffer)
     }
 
     private func message(_ kind: CollectionImportNotice.Kind) -> String {
@@ -51,6 +52,31 @@ final class CollectionImportNoticeTests: XCTestCase {
         XCTAssertTrue(text.contains("and its contents differ."))
         XCTAssertFalse(text.contains("different songs"))
         XCTAssertFalse(text.contains("different order"))
+    }
+
+    func testAnAlbumOnlyDifferenceNamesWhatDiffersAndNeverSaysDifferentSongs() {
+        let text = message(.conflict(conflict(albumsOrPocketsOnlyInFile: 1), data: Data()))
+        XCTAssertTrue(text.contains("with different albums or pockets."))
+        XCTAssertFalse(text.contains("different songs"))
+        XCTAssertFalse(text.contains("file 0 songs"), "a zero song count is not worth a line")
+    }
+
+    func testANameOrNoteDifferenceIsNamed() {
+        let text = message(.conflict(conflict(detailsDiffer: true), data: Data()))
+        XCTAssertTrue(text.contains("with different name, description or notes."))
+        XCTAssertFalse(text.contains("different songs"))
+    }
+
+    func testSongsAndOrderAreBothNamedInTheHeadline() {
+        let c = conflict(songsOnlyInFile: ["Song A"], orderDiffers: true)
+        XCTAssertEqual(c.differences, ["songs", "order"])
+        XCTAssertTrue(message(.conflict(c, data: Data())).contains("with different songs and order."))
+    }
+
+    func testAMergeThatOnlyUpdatedItemsSaysSo() {
+        XCTAssertEqual(message(.updated(count: 1)), "Updated 1 collection from this file. Nothing new was added.")
+        XCTAssertEqual(message(.updated(count: 2)), "Updated 2 collections from this file. Nothing new was added.")
+        XCTAssertEqual(CollectionImportNotices.title(for: CollectionImportNotice(kind: .updated(count: 1))), "Collections updated")
     }
 
     func testAlbumsAndPocketsAreCountedInTheConflict() {

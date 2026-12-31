@@ -3199,9 +3199,8 @@ final class CollectionsStore {
         if CollectionFileKind.of(data) == .backup {
             // Collections-only merge of a full backup (the caller restores settings + edits itself).
             let (payload, _) = try BackupZip.import(data: data)
-            let n = mergeBackupCollections(pockets: payload.pockets, playlists: payload.playlists,
-                                           setlists: payload.setlists, folders: payload.folders)
-            return .mergedCollectionsFile(playlists: n.playlists, pockets: n.pockets, opened: nil)
+            return mergeBackupCollectionsOutcome(pockets: payload.pockets, playlists: payload.playlists,
+                                                 setlists: payload.setlists, folders: payload.folders)
         }
         return try importCollectionFile(data: data)
     }

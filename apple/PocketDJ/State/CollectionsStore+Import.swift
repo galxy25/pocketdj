@@ -63,12 +63,40 @@ extension CollectionsStore {
         }
         let beforePlaylists = Set(playlists.map(\.id))
         let beforePockets = Set(pockets.map(\.id))
+        let beforeSignatures = itemSignatures()
         try importCollection(data: data)
         let newPlaylists = playlists.filter { !beforePlaylists.contains($0.id) }
         let newPockets = pockets.filter { !beforePockets.contains($0.id) }
         let opened = newPlaylists.first.map { CollectionRef(id: $0.id, kind: .playlist, name: $0.name) }
             ?? newPockets.first.map { CollectionRef(id: $0.id, kind: .pocket, name: $0.name) }
-        return .mergedCollectionsFile(playlists: newPlaylists.count, pockets: newPockets.count, opened: opened)
+        return .mergedCollectionsFile(playlists: newPlaylists.count, pockets: newPockets.count,
+                                      updated: updatedCount(since: beforeSignatures), opened: opened)
+    }
+
+    /// The outcome of a collections-only merge of a full backup, counted the same way as a native file.
+    func mergeBackupCollectionsOutcome(pockets incPockets: [Pocket], playlists incPlaylists: [Playlist],
+                                       setlists: [Setlist], folders incFolders: [PlaylistFolder]) -> CollectionImportOutcome {
+        let before = itemSignatures()
+        let n = mergeBackupCollections(pockets: incPockets, playlists: incPlaylists, setlists: setlists, folders: incFolders)
+        return .mergedCollectionsFile(playlists: n.playlists, pockets: n.pockets,
+                                      updated: updatedCount(since: before), opened: nil)
+    }
+
+    /// Each playlist and pocket's content as bytes, keyed by kind and id. `updatedAt` is left out, as in
+    /// `collectionsContentSignature`, because a merge stamps it.
+    func itemSignatures() -> [String: Data] {
+        let e = JSONEncoder()
+        e.outputFormatting = [.sortedKeys]
+        var out: [String: Data] = [:]
+        for var p in pockets { p.updatedAt = 0; out["pocket:\(p.id)"] = (try? e.encode(p)) ?? Data() }
+        for var pl in playlists { pl.updatedAt = 0; out["playlist:\(pl.id)"] = (try? e.encode(pl)) ?? Data() }
+        return out
+    }
+
+    /// How many items that were already here before (`before`) have different content now.
+    func updatedCount(since before: [String: Data]) -> Int {
+        let after = itemSignatures()
+        return before.filter { key, value in after[key] != nil && after[key] != value }.count
     }
 
     /// The collections' content as bytes, for "did this merge change anything". `updatedAt` is left out:

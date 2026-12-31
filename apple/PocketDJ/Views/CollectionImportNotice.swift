@@ -18,6 +18,8 @@ struct CollectionImportNotice: Identifiable {
         case alreadyIn(CollectionRef)
         /// A collections file whose items were already here: nothing new was added.
         case nothingNew
+        /// A collections file that added songs or pockets to `count` items already here. Nothing new was added.
+        case updated(count: Int)
         /// The file and the library disagree. `data` is kept so "Keep both" can import it.
         case conflict(CollectionImportConflict, data: Data)
     }
@@ -40,9 +42,9 @@ enum CollectionImportNotices {
         if CollectionFileKind.of(data) == .backup {
             do {
                 let (payload, _) = try BackupZip.import(data: data)
-                store.mergeBackupCollections(pockets: payload.pockets, playlists: payload.playlists,
-                                             setlists: payload.setlists, folders: payload.folders)
-                return Result(open: nil, notice: nil)
+                let outcome = store.mergeBackupCollectionsOutcome(pockets: payload.pockets, playlists: payload.playlists,
+                                                                  setlists: payload.setlists, folders: payload.folders)
+                return mergedResult(outcome)
             } catch {
                 return failed("This backup couldn't be read.")
             }
@@ -59,16 +61,25 @@ enum CollectionImportNotices {
                 return Result(open: nil, notice: CollectionImportNotice(kind: .alreadyIn(ref)))
             case .conflict(let c):
                 return Result(open: nil, notice: CollectionImportNotice(kind: .conflict(c, data: data)))
-            case .mergedCollectionsFile(let playlists, let pockets, let opened):
-                if let ref = opened { return Result(open: ref, notice: nil) }
-                // Nothing new (or only members added to items already here): say so rather than go silent.
-                return Result(open: nil, notice: playlists + pockets == 0 ? CollectionImportNotice(kind: .nothingNew) : nil)
+            case .mergedCollectionsFile:
+                return mergedResult(try store.importCollectionFile(data: data, keepBoth: keepBoth))
             }
         } catch let e as CollectionImportError {
             return failed(e.errorDescription ?? "Couldn't import this file.")
         } catch {
             return failed("Couldn't import this file.")
         }
+    }
+
+    /// A collections-file merge: open what it added, or say what it did (never go silent).
+    private static func mergedResult(_ outcome: CollectionImportOutcome) -> Result {
+        guard case .mergedCollectionsFile(let playlists, let pockets, let updated, let opened) = outcome else {
+            return Result(open: nil, notice: nil)
+        }
+        if let ref = opened { return Result(open: ref, notice: nil) }
+        if playlists + pockets > 0 { return Result(open: nil, notice: nil) }
+        if updated > 0 { return Result(open: nil, notice: CollectionImportNotice(kind: .updated(count: updated))) }
+        return Result(open: nil, notice: CollectionImportNotice(kind: .nothingNew))
     }
 
     /// Where "open" goes for an imported or already-present item.
@@ -88,6 +99,7 @@ enum CollectionImportNotices {
         case .importedWithMissing: return "Imported with songs missing"
         case .alreadyIn: return "Already in your library"
         case .nothingNew: return "Nothing new"
+        case .updated: return "Collections updated"
         case .conflict: return "Different from your copy"
         }
     }
@@ -102,18 +114,20 @@ enum CollectionImportNotices {
             return "\"\(ref.name)\" is already in your library. Nothing was changed."
         case .nothingNew:
             return "Nothing new was added from this collections file."
+        case .updated(let count):
+            return "Updated \(count) \(count == 1 ? "collection" : "collections") from this file. Nothing new was added."
         case .conflict(let c, _):
             var lines = [reasonLine(c)]
-            lines.append("The file has \(c.fileSongCount) \(c.fileSongCount == 1 ? "song" : "songs"); yours has \(c.librarySongCount).")
+            if c.fileSongCount > 0 || c.librarySongCount > 0 {
+                lines.append("The file has \(c.fileSongCount) \(c.fileSongCount == 1 ? "song" : "songs"); yours has \(c.librarySongCount).")
+            }
             if c.onlyInFileCount > 0 { lines.append("Only in the file: \(names(c.onlyInFile, more: c.onlyInFileCount)).") }
             if c.onlyInLibraryCount > 0 { lines.append("Only in yours: \(names(c.onlyInLibrary, more: c.onlyInLibraryCount)).") }
             if c.albumsOrPocketsOnlyInFile > 0 || c.albumsOrPocketsOnlyInLibrary > 0 {
                 lines.append("Albums or pockets: \(c.albumsOrPocketsOnlyInFile) only in the file, \(c.albumsOrPocketsOnlyInLibrary) only in yours.")
             }
-            if c.onlyInFileCount == 0, c.onlyInLibraryCount == 0, c.albumsOrPocketsOnlyInFile == 0,
-               c.albumsOrPocketsOnlyInLibrary == 0, c.orderDiffers {
-                lines.append("The songs are in a different order.")
-            }
+            if c.orderDiffers { lines.append("The songs are in a different order.") }
+            if c.detailsDiffer { lines.append("The name, description or notes differ.") }
             lines.append("Keep both adds the file as a separate copy. Nothing else changes.")
             return lines.joined(separator: "\n")
         }
@@ -124,11 +138,17 @@ enum CollectionImportNotices {
         case .changedSinceImport:
             return "\"\(c.existing.name)\" came from this file before, and the file has changed since."
         case .differentContent:
-            let songsDiffer = c.onlyInFileCount + c.onlyInLibraryCount > 0
-            return songsDiffer
-                ? "\"\(c.existing.name)\" is already in your library with different songs."
-                : "\"\(c.existing.name)\" is already in your library, and its contents differ."
+            let parts = c.differences
+            guard !parts.isEmpty else {
+                return "\"\(c.existing.name)\" is already in your library, and its contents differ."
+            }
+            return "\"\(c.existing.name)\" is already in your library with different \(joinedWithAnd(parts))."
         }
+    }
+
+    private static func joinedWithAnd(_ parts: [String]) -> String {
+        guard parts.count > 1 else { return parts.joined() }
+        return parts.dropLast().joined(separator: ", ") + " and " + parts.last!
     }
 
     private static func names(_ songs: [CollectionSongRef], more: Int) -> String {
@@ -164,7 +184,7 @@ private struct CollectionImportNoticeModifier: ViewModifier {
                 presenting: notice
             ) { n in
                 switch n.kind {
-                case .failed, .nothingNew:
+                case .failed, .nothingNew, .updated:
                     Button("OK", role: .cancel) {}
                 case .importedWithMissing(let ref, _), .alreadyIn(let ref):
                     Button("Open") { onOpen(ref) }

@@ -229,6 +229,19 @@ struct CollectionImportConflict: Equatable {
     var albumsOrPocketsOnlyInLibrary: Int
     /// Same songs and same albums and pockets, but in a different order.
     var orderDiffers: Bool
+    /// Same songs, albums, pockets and order, so the difference is in the name, description or notes.
+    var detailsDiffer: Bool
+
+    /// What differs, in a fixed order, for the person to read. Empty only when nothing the planner can see
+    /// differs (the fingerprints still disagree, which is reported as "contents").
+    var differences: [String] {
+        var out: [String] = []
+        if onlyInFileCount + onlyInLibraryCount > 0 { out.append("songs") }
+        if albumsOrPocketsOnlyInFile + albumsOrPocketsOnlyInLibrary > 0 { out.append("albums or pockets") }
+        if orderDiffers { out.append("order") }
+        if detailsDiffer { out.append("name, description or notes") }
+        return out
+    }
 }
 
 /// The result of an import, after the commit (or the decision not to write).
@@ -237,7 +250,9 @@ enum CollectionImportOutcome: Equatable {
     case alreadyImported(CollectionRef)
     case conflict(CollectionImportConflict)
     /// A native collections `.json`, merged by id. `opened` is the first new playlist or pocket, if any.
-    case mergedCollectionsFile(playlists: Int, pockets: Int, opened: CollectionRef?)
+    /// A collections file merged by id. `playlists`/`pockets` are NEW items; `updated` counts items that
+    /// were already here and gained content (songs, albums, pockets) from the file.
+    case mergedCollectionsFile(playlists: Int, pockets: Int, updated: Int, opened: CollectionRef?)
 }
 
 struct CollectionImported: Equatable {
@@ -365,7 +380,8 @@ enum CollectionImportPlanner {
             onlyInLibraryCount: onlyLib.count,
             albumsOrPocketsOnlyInFile: fileOther.subtracting(libOther).count,
             albumsOrPocketsOnlyInLibrary: libOther.subtracting(fileOther).count,
-            orderDiffers: sameSets && parsed.memberKeys != current.keys)
+            orderDiffers: sameSets && parsed.memberKeys != current.keys,
+            detailsDiffer: parsed.memberKeys == current.keys)
     }
 
     private static func uniqueSongIds(_ ids: [String]) -> [String] {
