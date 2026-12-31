@@ -86,10 +86,29 @@ Closed by the design (each needs the test named in the list below):
    `.appleMusic` (`:5430`). `playSingle` stops the AM backend and sets `activeBackend` before load.
 2. Restored held deck plus single: `isHeldForResume` (`:246`, set at `:707`, `:1200`, `:6506`) survives
    a single. `playSingle` calls `exitHoldIfNeeded` first.
-3. Jump on a cloud row: the jump path re-enters `adoptNowPlayingIfJumped`. With `playSingle` the single
-   is recorded before the jump, so the adopt is a no-op. Needs a real-app repro before it is claimed closed.
-4. AM single's lock-screen card: an AM single does not take the lock-screen card on the current tree.
-   `playSingle` hands the card off before loading. Needs a device or sim check.
+3. Jump on a cloud row. Jump paths: `jumpToUpcoming` (`SetlistPlayer.swift:2200`), `playNow` (`:2231`),
+   `jumpToPlayed` (`:2265`). Each sets `index` and then plays through `playCurrent` (`:6047`) →
+   `startPlayCurrent` (`:6020`). What the code will do after this change:
+   - `startPlayCurrent` clears `interruptingSingle` and stops the single's backend first, so the single
+     is silenced before the cloud row resolves.
+   - The outgoing track is silenced before the async resolve (the existing comment at `:6258`).
+   - A cloud resolve that runs long hops to an on-device row (`:5750`). The claim ticket for `playCurrent`
+     (`:312`) makes a newer jump supersede an older resolve, so a late resolve cannot start its audio over
+     the newer row.
+   - Any `singleToken` callback from the cleared single is ignored.
+   Verified by reading only. A real-app repro (jump onto a cloud row while a single plays, check audio,
+   card and the single's end) still has to confirm this.
+4. AM single's lock-screen card. Card writers on the current tree (`NowPlayingCardPublisher.publish(writer:)`):
+   `engine` / `engine-ext` / `engine-announce` (`PlayerEngine.swift:1452`, `:1541`, `:1563` clears `engine`) and
+   `mix` (`MixEngine.swift:6768`). There is no Apple Music writer, so an AM track's card comes from the system
+   player and not from this publisher. What the code will do:
+   - `playSingle` calls `NowPlayingCardPublisher.clear(writer:)` for the interrupted row's writer before load,
+     so the row's card does not stay up over the single.
+   - The single then publishes its card with its own writer. For an AM single this means the AM path must
+     publish through the publisher, or the single's card is the system player's. Which one the AM backend
+     uses is not confirmed by reading; that is the first thing the device check decides.
+   Verified by reading only. A device check (AM single over a set row, lock screen shows the single's title,
+   artwork and elapsed time; the set row's card is gone) is still required.
 5. Position saved against the row: `positionTick` (`:6817`, sample at `:6823`) saves `queue[index].id`
    while a single sounds. Fix: when `interruptingSingle != nil`, save against the single's id or skip.
 6. `currentSongId` and `currentRecTarget` readers, all moved to `nowShowing` (or to "the interrupted row
@@ -108,7 +127,8 @@ Closed by the design (each needs the test named in the list below):
    Test: media services reset during a single → the row is not loaded and the single's sound continues
    or is re-attached.
 
-Not closed yet: item 3 (needs the repro) and item 4 (needs the device check).
+Not closed yet: item 3 (what the code will do is written above; the real-app repro confirms it) and item 4
+(what the code will do is written above; the device check confirms it).
 
 ## Next during a single
 
@@ -152,7 +172,14 @@ Each test must fail without the change and pass with it.
 - `feat/display-telemetry` (`1b93f284`) logs `adopt-exit notInQueue` (`:5430`) so the single path can be
   checked in the field.
 
-## Open questions
+## Decided, not open
 
-- Lock-screen card for AM singles (item 4): needs a device check.
-- Item 3 (cloud-row jump): needs a real-app repro.
+- Studio cue preview: not a single; it pauses the set and keeps its row and position (see "Studio cue preview").
+- Remote Next during a single: works on any row (see "Next during a single").
+- Relaunch: the single is dropped (see "Relaunch").
+- Single fails before sound: resume the interrupted row (see "Single fails").
+
+## Checks still needed (after the code)
+
+- Item 3: real-app repro, jump onto a cloud row while a single plays.
+- Item 4: device check on the lock screen for an AM single.
