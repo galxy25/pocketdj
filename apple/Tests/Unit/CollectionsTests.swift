@@ -1546,8 +1546,8 @@ final class WriteBackSourceSyncTests: XCTestCase {
     func testOwnAddToLinkedPocketWritesBackAndStaysOutOfSnapshot() async {
         let (s, cap) = await wired()
         let p = s.convertToPocket(source: amSource("ipl_am", "AM Mix", ["sng_am1"]))
-        s.addSong("sng_own", to: AddTarget(kind: .pocket, id: p.id))
-        XCTAssertEqual(cap.calls.map(\.sid), ["sng_own"])
+        s.addSong("sng_am2", to: AddTarget(kind: .pocket, id: p.id))
+        XCTAssertEqual(cap.calls.map(\.sid), ["sng_am2"])
         XCTAssertEqual(s.pocket(p.id)?.sourceSongIds, ["sng_am1"])
     }
 

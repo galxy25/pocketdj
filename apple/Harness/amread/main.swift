@@ -375,6 +375,13 @@ let ratio = reconcileNew(ratioMembers, ["a1", "b1", "c1", "d1"], [],
                          SourceLocalRecord(seen: ["a1", "b1", "c1", "d1"], pending: nil), identity: { $0.hasPrefix("x") ? "x" : firstCharIdentity($0) })
 check(ratio.removed.isEmpty && ratio.heldRemovals.count == 4, "listener adds do not dilute the guard: 4 of 4 source songs held")
 check(ratio.members == ratioMembers, "listener-only songs stay")
+// Denominator is the source songs that are still members. Eight source songs, the listener deleted four, the source reads
+// empty: the other four are the whole denominator, so all four are held.
+let eight = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"]
+let deletedByListener = reconcileNew(["s1", "s2", "s3", "s4"], eight, [],
+                                     SourceLocalRecord(seen: eight, pending: nil), identity: firstCharIdentity)
+check(deletedByListener.removed.isEmpty && deletedByListener.heldRemovals.count == 4,
+      "ratio counts current source members: 4 of 4 remaining held after the listener deleted 4 of 8")
 
 // Backstop: a non-empty read never empties a non-empty collection.
 let backstop = reconcileNew(["a1"], ["a1", "x1"], ["x1"], SourceLocalRecord(seen: ["a1", "x1"], pending: nil))

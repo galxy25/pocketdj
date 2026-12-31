@@ -122,7 +122,8 @@ enum SourceReconciler {
         var held = Set<String>()
         var heldRecord: SourceRemovalPending? = nil
         if !memberCandidates.isEmpty {
-            switch SourceRemovalGuard.decide(removals: Set(memberCandidates), snapshot: Sset.subtracting(addedBefore),
+            // Denominator: source songs that are current members. Listener deletes and listener adds are not counted.
+            switch SourceRemovalGuard.decide(removals: Set(memberCandidates), snapshot: Sset.intersection(Mset),
                                              pending: pending, day: day) {
             case .apply:
                 applied = Set(memberCandidates)
