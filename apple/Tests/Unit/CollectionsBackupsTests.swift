@@ -65,7 +65,8 @@ final class CollectionsBackupsTests: XCTestCase {
                                           now: t0.addingTimeInterval(Double(i)), reason: "manual")
         }
         let all = backups.entries(account: account)
-        XCTAssertEqual(all.filter { CollectionsBackups.kind(of: $0) == "merge" }.count, 15, "first plus 14 daily merge backups")
+        XCTAssertEqual(all.filter { CollectionsBackups.kind(of: $0) == "merge" }.count, 14, "14 daily merge backups")
+        XCTAssertEqual(all.filter { CollectionsBackups.kind(of: $0) == "first" }.count, 1, "and the first one, counted on its own")
         XCTAssertEqual(all.filter { CollectionsBackups.kind(of: $0) == "manual" }.count, 10, "ten manual backups")
     }
 
