@@ -47,6 +47,9 @@ final class DisplayTelemetry {
         return looks.observe(raw, at: now)
     }
 
+    /// Adds a line to the timeline. The timeline itself stays private to the store.
+    func note(_ text: String, at now: Date) { timeline.append(text, at: now) }
+
     /// Forget pending looks, for example when the song changes.
     func resetLooks() { looks.reset() }
 }
@@ -103,7 +106,7 @@ final class DisplayStallProbe: @unchecked Sendable {
     var phase: () -> String = { "unknown" }
     var lastEvent: () -> String = { "none" }
     /// Receives the finished line. Default writes to the diagnostic log.
-    var sink: (String) -> Void = { line in DiagLog.shared.log("display", line) }
+    var sink: @MainActor (String) -> Void = { line in DiagLog.shared.log("display", line) }
 
     func start() {
         lock.lock(); defer { lock.unlock() }
@@ -116,7 +119,7 @@ final class DisplayStallProbe: @unchecked Sendable {
                     guard let probe else { return }
                     let delay = Date().timeIntervalSince(sent)
                     if delay > Self.threshold {
-                        probe.sink("[hang] ms=\(Int(delay * 1000)) phase=\(probe.phase()) last=\(probe.lastEvent())")
+                        MainActor.assumeIsolated { probe.sink("[hang] ms=\(Int(delay * 1000)) phase=\(probe.phase()) last=\(probe.lastEvent())") }
                     }
                 }
                 Thread.sleep(forTimeInterval: Self.period)
@@ -186,7 +189,7 @@ final class DisplayWatch {
 
     /// Foreground, CarPlay connect or disconnect: compare after a short settle.
     func noteEvent(_ what: String, settle: TimeInterval = DisplayWatch.foregroundSettle) {
-        DisplayTelemetry.shared.timeline.append("event \(what)", at: Date())
+        DisplayTelemetry.shared.note("event \(what)", at: Date())
         nextLook = Date().addingTimeInterval(settle)
     }
 
@@ -195,7 +198,7 @@ final class DisplayWatch {
         if model.songId != lastSong {
             lastSong = model.songId
             songSince = now
-            DisplayTelemetry.shared.timeline.append("song now \(model.songId ?? "none") \(model.title ?? "")", at: now)
+            DisplayTelemetry.shared.note("song now \(model.songId ?? "none") \(model.title ?? "")", at: now)
             DisplayTelemetry.shared.resetLooks()
             nextLook = now.addingTimeInterval(DisplayWatch.songSettle)
         }
@@ -243,7 +246,7 @@ extension DisplayWatch {
         let tel = DisplayTelemetry.shared
         let raw = DisplayComparer.compare(model: m, audio: s.audio(), card: s.card(), widget: widgetLayer(),
                                           shown: Array(tel.shownBy.values), visible: tel.visible,
-                                          expect: s.expect(), at: now)
+                                          expect: s.expect())
         let findings = raw.map { "\($0.kind.rawValue):\($0.place).\($0.field?.rawValue ?? "-")" }
         let shown = tel.shownBy.values.map { "\($0.surface.rawValue)=\($0.songId ?? "none")" }.sorted()
         let text = "model=\(model.songId ?? "none") shown=[\(shown.joined(separator: ","))] "
