@@ -2209,7 +2209,7 @@ struct PocketDJApp: App {
             applyMerged: { [weak collections] data in collections?.applyCloudDocument(data) ?? false },
             version: { [weak collections] in collections?.saveVersion ?? 0 },
             eraseCount: { [weak collections] in collections?.eraseCount ?? 0 },
-            normalize: { CollectionsStore.canonicalCloudBytes($0) },
+            normalize: { CollectionsSyncMerge.normalized($0) },
             losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) },
             outgoing: { CollectionsSyncMerge.outgoing($0) },
             comparable: { CollectionsSyncMerge.comparable($0, nowMs: $1) }))
@@ -2258,7 +2258,6 @@ struct PocketDJApp: App {
                 guard let songs = importedSongs else { return false }
                 return songs.applyMergedDocument(data)
             },
-            normalize: { $0 },
             merge: { _, local, cloud, context in
                 ImportedSongsSyncMerge.merge(local: local, cloud: cloud, nowMs: context.nowMs)
             }))

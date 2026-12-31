@@ -96,11 +96,11 @@ final class CloudSyncService {
         /// The store's erase counter. Erase (clear) bumps it; a merge pass that started before an erase writes nothing after
         /// it: no apply, no upload, no base. nil ⇒ the store has no erase.
         var eraseCount: (() -> Int)? = nil
-        /// Bring any copy (local, base or cloud) to the store's canonical form before it is merged:
-        /// decode and re-encode through the store's own codec. Without it an older build's bytes
-        /// (no default-filled fields) would look like edits to every entity on a first merge.
-        /// nil ⇒ the copy is unreadable and the pass defers. Default: identity.
-        var normalize: (Data) -> Data? = { $0 }
+        /// Bring any copy (local, base or cloud) to the store's canonical form before it is merged: its canonical bytes and the
+        /// value they parse to, so the copy is parsed once. The collections seam decodes and re-encodes through the store's own
+        /// codec; without that an older build's bytes (no default-filled fields) would look like edits to every entity on a first
+        /// merge. nil ⇒ the copy is unreadable and the pass defers. Default: parse and canonical bytes, no other change.
+        var normalize: (Data) -> CollectionsSyncMerge.NormalizedCopy? = { CollectionsSyncMerge.parsedCopy($0) }
         /// The document merge: (base, local, cloud, context) → merged document. Default: the
         /// collections merge. Other merge-synced documents bring their own (imported songs: a union).
         var merge: (SyncJSON?, SyncJSON, SyncJSON?, CollectionsSyncMerge.Context) -> SyncJSON = { base, local, cloud, context in
@@ -673,6 +673,7 @@ final class CloudSyncService {
             let version = seam.version?()
             guard let localData = try? Data(contentsOf: entry.fileURL) else { return .deferred(.busy) }
             // Only onto a store with nothing in it and no base: a partial apply replaces the whole local copy.
+            // Only onto a store with nothing in it and no base: a partial apply replaces the whole local copy.
             if let cloud, !baseExists, !Self.pullReadable(seam, cloud.payload), seam.holdsNothing?(localData) == true {
                 return await showReadablePart(key, seam: seam, payload: cloud.payload, stillValid: { !erasedSinceStart() })
             }
@@ -779,8 +780,8 @@ final class CloudSyncService {
     /// True when this build reads a copy whole: it normalizes and parses, and the typed model keeps every value.
     /// A copy that fails this is a newer build's (or unreadable) and is never pulled as a clean restore or a base.
     nonisolated static func pullReadable(_ seam: MergeSeam, _ payload: Data) -> Bool {
-        guard let normalized = seam.normalize(payload), let json = try? SyncJSON.parse(normalized) else { return false }
-        return !seam.losesData(json)
+        guard let copy = seam.normalize(payload) else { return false }
+        return !seam.losesData(copy.json)
     }
 
     /// The pure half of a merge pass: parse and normalize the copies, merge them, and run the typed-model check.
@@ -789,16 +790,15 @@ final class CloudSyncService {
     /// Touches no state, so it can run off the main actor.
     nonisolated static func computeMerge(seam: MergeSeam, base: Data?, local: Data, cloud: Data?,
                                          context: CollectionsSyncMerge.Context) -> MergeAttempt {
-        let baseJSON = base.flatMap { seam.normalize($0) }.flatMap { try? SyncJSON.parse($0) }
+        let baseJSON = base.flatMap { seam.normalize($0) }?.json
         var cloudJSON: SyncJSON?
         if let cloud {
             // Never overwrite a cloud copy we cannot read.
-            guard let normalized = seam.normalize(cloud), let parsed = try? SyncJSON.parse(normalized) else { return .deferred(.unsupported) }
-            cloudJSON = parsed
+            guard let copy = seam.normalize(cloud) else { return .deferred(.unsupported) }
+            cloudJSON = copy.json
         }
-        guard let localNormalized = seam.normalize(local), let localJSON = try? SyncJSON.parse(localNormalized) else {
-            return .deferred(.busy)
-        }
+        guard let localCopy = seam.normalize(local) else { return .deferred(.busy) }
+        let localJSON = localCopy.json
         let mergedDocument = seam.merge(baseJSON, localJSON, cloudJSON, context)
         if seam.losesData(mergedDocument) { return .deferred(.unsupported) }
         let mergedBytes = mergedDocument.canonicalData
@@ -810,7 +810,7 @@ final class CloudSyncService {
         let mergedComparableBytes = comparableMerged == outgoingMerged ? pushBytes : comparableMerged.canonicalData
         let cloudBytes = cloudJSON.map { seam.comparable(seam.outgoing($0), context.nowMs).canonicalData } ?? Data()
         return .merged(MergeOutcome(mergedBytes: mergedBytes, pushBytes: pushBytes,
-                                    localChanged: mergedBytes != localJSON.canonicalData,
+                                    localChanged: mergedBytes != localCopy.bytes,
                                     differsFromCloud: mergedComparableBytes != cloudBytes))
     }
 

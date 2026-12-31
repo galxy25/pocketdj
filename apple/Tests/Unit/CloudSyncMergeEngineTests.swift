@@ -138,7 +138,6 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             svc.register("imported-songs", fileURL: songs, merge: CloudSyncService.MergeSeam(
                 baseURL: songs.appendingPathExtension("sync-base"), prepareLocal: nil,
                 applyMerged: { data in (try? data.write(to: songs, options: .atomic)) != nil },
-                normalize: { $0 },
                 merge: { _, local, cloudDoc, context in
                     ImportedSongsSyncMerge.merge(local: local, cloud: cloudDoc, nowMs: context.nowMs)
                 }))

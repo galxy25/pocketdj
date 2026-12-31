@@ -705,7 +705,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let seam = CloudSyncService.MergeSeam(
             baseURL: FileManager.default.temporaryDirectory.appendingPathComponent("timing-unused.sync-base"),
             applyMerged: { _ in true },
-            normalize: { CollectionsStore.canonicalCloudBytes($0) },
+            normalize: { CollectionsSyncMerge.normalized($0) },
             losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) },
             outgoing: { CollectionsSyncMerge.outgoing($0) },
             comparable: { CollectionsSyncMerge.comparable($0, nowMs: $1) })
@@ -715,9 +715,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
         // Each part of the pass, timed on its own (the same calls computeMerge makes), so a slow part shows by name.
         var mark = Date()
         func lap() -> Double { let ms = Date().timeIntervalSince(mark) * 1000; mark = Date(); return ms }
-        let baseJSON = seam.normalize(baseBytes).flatMap { try? SyncJSON.parse($0) }
-        let cloudJSON = seam.normalize(cloudBytes).flatMap { try? SyncJSON.parse($0) }
-        let localJSON = seam.normalize(localBytes).flatMap { try? SyncJSON.parse($0) }
+        let baseJSON = seam.normalize(baseBytes)?.json
+        let cloudJSON = seam.normalize(cloudBytes)?.json
+        let localJSON = seam.normalize(localBytes)?.json
         let parseMs = lap()
         let merged = CollectionsSyncMerge.merge(base: baseJSON, local: localJSON ?? .null, cloud: cloudJSON, context: context).document
         let mergeMs = lap()
@@ -866,7 +866,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
             prepareLocal: { store.flushDocumentNow() },
             applyMerged: { store.applyCloudDocument($0) },
             version: { store.saveVersion },
-            normalize: { CollectionsStore.canonicalCloudBytes($0) },
+            normalize: { CollectionsSyncMerge.normalized($0) },
             losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) },
             outgoing: { CollectionsSyncMerge.outgoing($0) },
             comparable: { CollectionsSyncMerge.comparable($0, nowMs: $1) })
@@ -1159,6 +1159,26 @@ final class CollectionsMergeStoreTests: XCTestCase {
                                                    context: context("B")).document
         XCTAssertEqual(stamp(fromLocal), late, "the later deletion wins when the earlier one is local")
         XCTAssertEqual(stamp(fromCloud), late, "the later deletion wins when the later one is local")
+    }
+
+    /// The normalized value is the value its canonical bytes parse to, and the canonical bytes are a fixed point: normalizing them again
+    /// gives the same bytes and the same value. The copy covers unicode (escaped and literal), integers small and beyond 2^53, a
+    /// fraction, an exponent, negative zero, nulls, empty arrays and objects, and keys this build does not know. If a number form
+    /// broke this equality, the merge would work on a different value than the bytes it writes (the merge uses the parsed value).
+    func testNormalizedValueIsWhatItsCanonicalBytesParseTo() throws {
+        let raw = Data(#"""
+        {"schemaVersion": 7, "name": "Caf\u00e9 \u2713 🎧 literal é", "int": 42, "neg": -3, "big": 9007199254740993,
+         "huge": 12345678901234567890, "frac": 0.1, "exp": 1e-7, "zero": 0, "negZero": -0.0, "nothing": null,
+         "emptyArr": [], "emptyObj": {}, "unknownKey": {"future": [1, "two", null, true, 2.5e10]}, "playlists": []}
+        """#.utf8)
+        let copy = try XCTUnwrap(CollectionsSyncMerge.normalized(raw))
+        let reparsed = try SyncJSON.parse(copy.bytes)
+        XCTAssertEqual(reparsed, copy.json, "the value parsed from the canonical bytes is the value the copy was normalized to")
+        let again = try XCTUnwrap(CollectionsSyncMerge.normalized(copy.bytes))
+        XCTAssertEqual(again.bytes, copy.bytes, "the canonical bytes are a fixed point")
+        XCTAssertEqual(again.json, copy.json, "normalizing the canonical bytes gives the same value")
+        XCTAssertEqual(copy.json.objectValue?["unknownKey"], .object(["future": .array([.number(1), .string("two"), .null, .bool(true), .number(2.5e10)])]),
+                       "unknown keys survive normalization")
     }
 
     /// The Now Playing setlist is scratch: a store holding only it counts as empty, a real setlist does not.

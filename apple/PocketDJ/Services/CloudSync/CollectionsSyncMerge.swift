@@ -696,11 +696,28 @@ enum CollectionsSyncMerge {
         }
     }
 
-    static func canonicalBytes(_ data: Data) -> Data? {
-        guard let json = try? SyncJSON.parse(data) else { return nil }
-        if let v = json.objectValue?["schemaVersion"]?.numberValue, v > Double(collectionsSchemaVersion) { return nil }
-        return json.canonicalData
+    /// A copy in the merge's canonical form: the bytes it is written as, and the value it was parsed to. The merge uses the value
+    /// directly, so a copy is parsed once; `bytes` is what `localChanged` compares against.
+    struct NormalizedCopy: Sendable {
+        let bytes: Data
+        let json: SyncJSON
     }
+
+    /// Parses a copy and gives its canonical bytes with the value they were made from. No schema check (the seam's default).
+    static func parsedCopy(_ data: Data) -> NormalizedCopy? {
+        guard let json = try? SyncJSON.parse(data) else { return nil }
+        return NormalizedCopy(bytes: json.canonicalData, json: json)
+    }
+
+    /// The collections form of a copy: `parsedCopy`, refused when the copy is written by a newer schema or its canonical bytes are
+    /// empty (a value that does not encode). nil means the copy is unreadable.
+    static func normalized(_ data: Data) -> NormalizedCopy? {
+        guard let copy = parsedCopy(data), !copy.bytes.isEmpty else { return nil }
+        if let v = copy.json.objectValue?["schemaVersion"]?.numberValue, v > Double(collectionsSchemaVersion) { return nil }
+        return copy
+    }
+
+    static func canonicalBytes(_ data: Data) -> Data? { normalized(data)?.bytes }
 
     /// The document with the Now Playing playlist and its setlist removed.
     private static func withoutNowPlaying(_ obj: [String: SyncJSON]) -> [String: SyncJSON] {
