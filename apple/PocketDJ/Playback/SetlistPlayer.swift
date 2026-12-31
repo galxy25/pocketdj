@@ -3917,6 +3917,7 @@ final class SetlistPlayer {
     private func djIncomingEngaged(_ songId: String, url: URL, startMs: Int?) {
         guard isRunning, index < queue.count, queue[index].matches(songId), let dsp else { return }
         let it = queue[index]
+        PlayCountLedger.shared.moveRowPlay(rowUid: it.uid, songId: it.id)   // the arrival is a new play (PlayCountLedger)
         stampGrowingNowPlaying(it, url: url, startMs: startMs)
         publishDSPCard(it, dsp)
         player.refreshExternalNowPlaying()
@@ -5303,6 +5304,8 @@ final class SetlistPlayer {
         // The CURRENT catalog title (a rename made in the waveform editor shows at once), else
         // the row's snapshot.
         let names = catalogNames?(it.id) ?? (it.title, it.artist)
+        // The row is a new play (PlayCountLedger): its count and log are claimed by the stamp below.
+        PlayCountLedger.shared.moveRowPlay(rowUid: it.uid, songId: it.id)
         var moved = np
         moved.songId = it.id
         moved.title = names.title
@@ -5486,6 +5489,7 @@ final class SetlistPlayer {
         // arm the end hooks + position sampler exactly as a resume would.
         exitHoldIfNeeded()
         index = pos
+        PlayCountLedger.shared.moveRowPlay(rowUid: queue[pos].uid, songId: queue[pos].id)   // a manual member play is a new play
         noteTransition(.user)
         waitingForLive = false
         persistSession(positionMs: 0)

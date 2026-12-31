@@ -774,6 +774,25 @@ final class SingleStateTests: XCTestCase {
         XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s1"), "a second row of the same song is a second play")
     }
 
+    func testARowThatMovedInPlaceIsCountedOnceAndAReturnToIt() {
+        // A vinyl advance / DJ arrival / adopted member play moves the row without a row start.
+        let rig = makeRig()
+        let a = UUID(), b = UUID()
+        PlayCountLedger.shared.beginRowPlay(rowUid: a, songId: "s1")
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s1"), "precondition: row A counted")
+        PlayCountLedger.shared.moveRowPlay(rowUid: b, songId: "s2")
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s2"), "the moved-to row counts")
+        PlayCountLedger.shared.beginSinglePlay(songId: "s9")
+        PlayCountLedger.shared.resumeRowPlay(rowUid: b, songId: "s2")
+        XCTAssertFalse(PlayCountLedger.shared.shouldCount(songId: "s2"), "the return to the moved row is the same play")
+        // A same-row, same-song move (a scrub) keeps the counted state: no second count on return.
+        PlayCountLedger.shared.moveRowPlay(rowUid: b, songId: "s2")
+        PlayCountLedger.shared.beginSinglePlay(songId: "s9")
+        PlayCountLedger.shared.resumeRowPlay(rowUid: b, songId: "s2")
+        XCTAssertFalse(PlayCountLedger.shared.shouldCount(songId: "s2"), "a scrub within the same song is not a second play")
+        _ = rig
+    }
+
     func testAPlayTheLedgerDoesNotKnowCountsAsBefore() {
         let rig = makeRig()
         XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "elsewhere"))

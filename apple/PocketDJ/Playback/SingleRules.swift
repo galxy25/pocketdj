@@ -198,6 +198,14 @@ final class PlayCountLedger {
         current = Play(rowUid: rowUid, songId: SongVariant.baseId(songId))
     }
 
+    /// The row moved in place (vinyl side advance, glide, scrub, DJ arrival, adopted member play). A different row or
+    /// song is a new play; the same row on the same song is the play already on, with its counted state kept.
+    func moveRowPlay(rowUid: UUID, songId: String) {
+        let base = SongVariant.baseId(songId)
+        if let row = current, row.rowUid == rowUid, row.songId == base { return }
+        beginRowPlay(rowUid: rowUid, songId: songId)
+    }
+
     /// A start that continues the same play (a single's return, a held row's ▶): the row's play comes back with its state.
     func resumeRowPlay(rowUid: UUID, songId: String) {
         if current?.rowUid == rowUid { return }
