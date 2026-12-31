@@ -108,6 +108,8 @@ enum CollectionsSyncMerge {
 
     /// Key of the explicit member removal records in the document (see MemberLedger).
     static let memberRecordsKey = "memberRecords"
+    /// The ledger scope of a playlist's own record (the playlist delete record is at scope "playlists", id = playlist).
+    static let memberScopeKind = "playlists"
     /// A removal record older than this is pruned; a pruned record means the member is kept.
     static let memberRecordRetentionMs: Double = 180 * 24 * 60 * 60 * 1000
 
@@ -389,6 +391,9 @@ enum CollectionsSyncMerge {
                     }
                 }
 
+                if kind == "playlists", let k = keep {
+                    keep = applyRemovals(k, scope: "\(kind)/\(id)", ledger: ledger)
+                }
                 if let keep {
                     merged.append(keep)
                     mergedTombs[id] = nil
@@ -854,22 +859,63 @@ enum CollectionsSyncMerge {
         return lb.lexicographicallyPrecedes(cb) ? c : l
     }
 
-    /// The member ids a playlist holds, as the tombstone records them: each song/pocket id with its occurrence
-    /// ("s4#1", "s4#2"), walking every sequence and nested child. Used by the store when it deletes a playlist.
+    /// The member keys a playlist holds, in the merge's own keys (the identity and occurrence of each item in its
+    /// list, as mergeArrays keys them). A delete record stores these as `seenMembers`.
     static func memberKeys(ofPlaylist playlist: SyncJSON) -> Set<String> {
-        var counts: [String: Int] = [:]
         var out = Set<String>()
         func walk(_ v: SyncJSON) {
-            for child in v.objectValue?["children"]?.arrayValue ?? [] {
-                guard child.objectValue != nil else { continue }
-                let key = identity(child)
-                counts[key, default: 0] += 1
-                out.insert("\(key)#\(counts[key]!)")
-                walk(child)
+            for (field, value) in v.objectValue ?? [:] {
+                guard let items = value.arrayValue else { continue }
+                for (key, item) in keyedItems(items) {
+                    if field == "children" { out.insert(key) }   // the members: songs, albums, pockets, nodes
+                    walk(item)
+                }
             }
         }
-        for seq in playlist.objectValue?["sequences"]?.arrayValue ?? [] { walk(seq) }
+        walk(playlist)
         return out
+    }
+
+    /// The member removals a playlist delete must publish: every member of the last-synced base that the deleting
+    /// device's local copy no longer has, as (scope, key) pairs in the member ledger's own scopes. Written in the same
+    /// save as the delete, so a survivor of the delete cannot bring the removed member back.
+    static func pendingRemovals(id: String, base: SyncJSON?, local: SyncJSON) -> [(scope: String, key: String)] {
+        guard let base else { return [] }
+        var out: [(scope: String, key: String)] = []
+        func walk(_ b: SyncJSON, _ l: SyncJSON?, scope: String) {
+            for (field, bv) in b.objectValue ?? [:] {
+                guard let bItems = bv.arrayValue else { continue }
+                let lItems = l?.objectValue?[field]?.arrayValue ?? []
+                let fieldScope = scope + "/" + field
+                let lKeyed = Dictionary(keyedItems(lItems), uniquingKeysWith: { a, _ in a })
+                for (key, item) in keyedItems(bItems) {
+                    if let li = lKeyed[key] {
+                        walk(item, li, scope: fieldScope + "/" + key)
+                    } else {
+                        out.append((scope: fieldScope, key: key))
+                    }
+                }
+            }
+        }
+        walk(base, local, scope: "\(memberScopeKind)/\(id)")
+        return out.sorted { ($0.scope, $0.key) < ($1.scope, $1.key) }
+    }
+
+    /// Applies every member removal record to a playlist copy, at any depth: an item whose ledger record says it was
+    /// removed (present == false) is dropped. A surviving copy uses this so no known removal comes back.
+    static func applyRemovals(_ playlist: SyncJSON, scope: String, ledger: MemberLedger) -> SyncJSON {
+        guard case .object(var o) = playlist else { return playlist }
+        for (field, value) in o {
+            guard let items = value.arrayValue else { continue }
+            let fieldScope = scope + "/" + field
+            var kept: [SyncJSON] = []
+            for (key, item) in keyedItems(items) {
+                if ledger.record(fieldScope, key)?.present == false { continue }
+                kept.append(applyRemovals(item, scope: fieldScope + "/" + key, ledger: ledger))
+            }
+            o[field] = .array(kept)
+        }
+        return .object(o)
     }
 
     private static func mergedTombstones(local: SyncJSON?, cloud: SyncJSON?) -> [String: [String: Double]] {

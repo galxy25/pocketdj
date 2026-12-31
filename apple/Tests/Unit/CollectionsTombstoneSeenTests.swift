@@ -109,7 +109,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         // The old build's save leaves p7 out of the shared copy (no tombstone, no records).
         cloud = doc([], marked: false)
         var localA = doc([], tombstones: ["p7": (now - 1_000_000 + 400)],
-                         seen: ["p7": (rev: 4, members: ["songId:s9#1"])])
+                         seen: ["p7": (rev: 4, members: ["songId:s9#0"])])
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         sync("B", local: &localB, base: &baseB, cloud: &cloud)
         XCTAssertEqual(songIds(cloud!, "p7"), ["s8"], "the delete takes only what A saw; s8 keeps p7 alive")
@@ -125,7 +125,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
     func testDeleteOfAFullySeenPlaylistStaysDeletedAcrossThreeSyncs() {
         var cloud: SyncJSON? = doc([songs("p3", ["s1", "s2"])])
         var baseA: SyncJSON? = cloud, baseB: SyncJSON? = cloud
-        var localA = doc([], tombstones: ["p3": (now - 1_000_000 + 500)], seen: ["p3": (rev: 5, members: ["songId:s1#1", "songId:s2#1"])])
+        var localA = doc([], tombstones: ["p3": (now - 1_000_000 + 500)], seen: ["p3": (rev: 5, members: ["songId:s1#0", "songId:s2#0"])])
         var localB = doc([songs("p3", ["s1", "s2"])])
         for _ in 0..<3 {
             sync("A", local: &localA, base: &baseA, cloud: &cloud)
@@ -139,7 +139,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
     func testOlderSubsetCopyIsStillDeleted() {
         var cloud: SyncJSON? = doc([songs("p4", ["s1"])])
         var baseA: SyncJSON? = cloud
-        var localA = doc([], tombstones: ["p4": (now - 1_000_000 + 600)], seen: ["p4": (rev: 6, members: ["songId:s1#1", "songId:s2#1"])])
+        var localA = doc([], tombstones: ["p4": (now - 1_000_000 + 600)], seen: ["p4": (rev: 6, members: ["songId:s1#0", "songId:s2#0"])])
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         XCTAssertEqual(playlistIds(cloud!), [], "every member of the copy was seen, so the delete applies")
     }
@@ -170,7 +170,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
     func testDeleteReviveDeleteAgainStaysDeleted() {
         var cloud: SyncJSON? = doc([songs("p8", ["s1"])])
         var baseA: SyncJSON? = cloud, baseB: SyncJSON? = cloud
-        var localA = doc([], tombstones: ["p8": now - 500], seen: ["p8": (rev: 1, members: ["songId:s1#1"])])
+        var localA = doc([], tombstones: ["p8": now - 500], seen: ["p8": (rev: 1, members: ["songId:s1#0"])])
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         XCTAssertEqual(playlistIds(cloud!), [], "the first delete holds")
         // B, which never saw the delete, adds s9 and syncs: the playlist is revived with a present record at rev 2.
@@ -182,7 +182,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         XCTAssertEqual(songIds(localA, "p8"), ["s1", "s9"])
         // A deletes it again: it holds both songs, so its delete is at rev 3 and sees both.
-        localA = doc([], tombstones: ["p8": now - 100], seen: ["p8": (rev: 3, members: ["songId:s1#1", "songId:s9#1"])])
+        localA = doc([], tombstones: ["p8": now - 100], seen: ["p8": (rev: 3, members: ["songId:s1#0", "songId:s9#0"])])
         for _ in 0..<3 {
             sync("A", local: &localA, base: &baseA, cloud: &cloud)
             sync("B", local: &localB, base: &baseB, cloud: &cloud)
@@ -219,14 +219,14 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         var localX = doc([])
         var localY = doc([songs("p1", ["s1", "s9"], updatedAt: 200)])   // Y's unsynced add
         var localZ = doc([songs("p1", ["s1"])])
-        localX = doc([], seen: ["p1": (rev: 1, members: ["songId:s1#1"])])
+        localX = doc([], seen: ["p1": (rev: 1, members: ["songId:s1#0"])])
         sync("X", local: &localX, base: &baseX, cloud: &cloud)
         sync("Y", local: &localY, base: &baseY, cloud: &cloud)
         XCTAssertEqual(songIds(cloud!, "p1"), ["s1", "s9"], "Y's unseen song revives p1")
         XCTAssertEqual(cloud?.objectValue?["memberRecords"]?.objectValue?["playlists"]?.objectValue?["p1"]?.objectValue?["rev"]?.numberValue, 2)
         sync("Z", local: &localZ, base: &baseZ, cloud: &cloud)
         XCTAssertEqual(songIds(localZ, "p1"), ["s1", "s9"])
-        localZ = doc([], seen: ["p1": (rev: 3, members: ["songId:s1#1", "songId:s9#1"])])
+        localZ = doc([], seen: ["p1": (rev: 3, members: ["songId:s1#0", "songId:s9#0"])])
         for name in ["Z", "X", "Y", "Z"] {
             switch name {
             case "X": sync("X", local: &localX, base: &baseX, cloud: &cloud)
@@ -246,8 +246,8 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
     func testCorruptLedgerRecordIsSkippedNotFatal() {
         var o = doc([songs("p1", ["s1"]), songs("p2", ["s2"])]).objectValue!
         o["memberRecords"] = .object(["playlists": .object([
-            "p1": .object(["rev": .number(1e300), "present": .bool(false), "at": .number(now), "seenMembers": .array([.string("songId:s1#1")])]),
-            "p2": .object(["rev": .number(1), "present": .bool(false), "at": .number(now), "seenMembers": .array([.string("songId:s2#1")])]),
+            "p1": .object(["rev": .number(1e300), "present": .bool(false), "at": .number(now), "seenMembers": .array([.string("songId:s1#0")])]),
+            "p2": .object(["rev": .number(1), "present": .bool(false), "at": .number(now), "seenMembers": .array([.string("songId:s2#0")])]),
             "p3": .object(["rev": .number(2.5), "present": .bool(false), "at": .number(now)]),
         ])])
         let merged = M.merge(base: nil, local: .object(o), cloud: nil, context: ctx("A", "B")).document
@@ -261,7 +261,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
     /// An old build re-uploaded p3 with the delete's tombstone still present. Both sides hold p3 with only seen members:
     /// the delete record still decides, so p3 stays deleted. With an unseen member it revives (present at rev + 1).
     func testBothSidesHoldingTheCopyAreDecidedByTheDeleteRecord() {
-        let seen: [String: (rev: Int, members: [String])] = ["p3": (rev: 1, members: ["songId:s1#1"])]
+        let seen: [String: (rev: Int, members: [String])] = ["p3": (rev: 1, members: ["songId:s1#0"])]
         var cloud: SyncJSON? = doc([songs("p3", ["s1"])], tombstones: ["p3": now], seen: seen)
         var baseA: SyncJSON? = cloud
         var localA = doc([songs("p3", ["s1"])], tombstones: ["p3": now], seen: seen)
@@ -271,9 +271,9 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
                        "the tombstone stays while the delete holds")
 
         var cloud2: SyncJSON? = doc([songs("p4", ["s1", "s9"])], tombstones: ["p4": now],
-                                    seen: ["p4": (rev: 1, members: ["songId:s1#1"])])
+                                    seen: ["p4": (rev: 1, members: ["songId:s1#0"])])
         var baseB: SyncJSON? = cloud2
-        var localB = doc([songs("p4", ["s1", "s9"])], tombstones: ["p4": now], seen: ["p4": (rev: 1, members: ["songId:s1#1"])])
+        var localB = doc([songs("p4", ["s1", "s9"])], tombstones: ["p4": now], seen: ["p4": (rev: 1, members: ["songId:s1#0"])])
         sync("B", local: &localB, base: &baseB, cloud: &cloud2)
         XCTAssertEqual(songIds(cloud2!, "p4"), ["s1", "s9"], "s9 was never seen: p4 survives on both sides")
         XCTAssertEqual(cloud2?.objectValue?["memberRecords"]?.objectValue?["playlists"]?.objectValue?["p4"]?.objectValue?["present"], .bool(true))
@@ -290,7 +290,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         var baseA: SyncJSON? = cloud, baseB: SyncJSON? = cloud
         var localB = withSetlists(doc([songs("p5", ["s1", "s9"], updatedAt: 200)]), [setlist("sl1"), setlist("sl2")])
         var localA = withSetlists(doc([], tombstones: ["p5": now],
-                         seen: ["p5": (rev: 1, members: ["songId:s1#1"])]), [])
+                         seen: ["p5": (rev: 1, members: ["songId:s1#0"])]), [])
         localA = withTombstones(localA, ["setlists": ["sl1": now, "sl2": now + 5]])
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         sync("B", local: &localB, base: &baseB, cloud: &cloud)
@@ -311,13 +311,13 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         XCTAssertEqual(playlistIds(merged), ["p6"], "the playlist survives a folder delete")
     }
 
-    /// The seen key of an album row is the merge's identity ("albumId:a1#1"), so the deleter's copy and the shared copy
+    /// The seen key of an album row is the merge's identity ("albumId:a1#0"), so the deleter's copy and the shared copy
     /// agree on it, and a seen album row never counts as an unseen member.
     func testMemberKeysUseTheMergesIdentityForAlbumRows() {
         let album: SyncJSON = .object(["nodeId": .string("n1"), "kind": .string("album"), "albumId": .string("a1")])
         let pl: SyncJSON = .object(["id": .string("p7"), "sequences": .array([.object(["nodeId": .string("q"),
             "children": .array([album])])])])
-        XCTAssertEqual(M.memberKeys(ofPlaylist: pl), ["albumId:a1#1"])
+        XCTAssertEqual(M.memberKeys(ofPlaylist: pl), ["albumId:a1#0"])
     }
 
     /// Size of a delete record for a 500-song playlist, measured from the real encoder (the ledger json).
@@ -328,6 +328,54 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         let data = try! JSONEncoder().encode(ledger.json()!)
         print("BYTES delete record, 500 members: \(data.count)")
         XCTAssertTrue(data.count < 32_000, "delete record is \(data.count) bytes")
+    }
+
+
+    // MARK: A delete publishes the deleter's unsynced removals, and no survivor brings them back
+
+    /// C removed s4 from p and never synced, then deleted p. The delete publishes C's removal of s4 in the same save.
+    /// B (its unsynced add s10 keeps p alive) must not bring s4 back.
+    func testDeleterPublishesItsUnsyncedRemovalAndTheSurvivorKeepsItGone() {
+        let base = songs("p", ["s1", "s4"])
+        var cloud: SyncJSON? = doc([base])
+        var baseC: SyncJSON? = cloud, baseB: SyncJSON? = cloud
+        let removals = M.pendingRemovals(id: "p", base: base, local: songs("p", ["s1"]))
+        XCTAssertEqual(removals.map { "\($0.scope)|\($0.key)" },
+                       ["playlists/p/sequences/nodeId:seq-p#0/children|songId:s4#0"],
+                       "the deleter's unsynced removal is found at the ledger scope the merge uses")
+        var localC = doc([], seen: ["p": (rev: 1, members: Array(M.memberKeys(ofPlaylist: base)))])
+        for r in removals { localC = withRecord(localC, r.scope, r.key, rev: 1) }
+        sync("C", local: &localC, base: &baseC, cloud: &cloud)
+        XCTAssertEqual(playlistIds(cloud!), [], "C's delete holds: every member C had was seen")
+        var localB = doc([songs("p", ["s1", "s4", "s10"], updatedAt: 200)])   // B's unsynced add; it still has s4
+        sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        XCTAssertEqual(songIds(cloud!, "p"), ["s1", "s10"], "the survivor keeps the unseen add and not the removed s4")
+        XCTAssertEqual(songIds(localB, "p"), ["s1", "s10"], "B converges without s4")
+    }
+
+    /// A surviving copy that only the cloud holds still has every known removal applied.
+    func testACloudOnlySurvivorHasEveryKnownRemovalApplied() {
+        var o = doc([songs("p", ["s1", "s4"])]).objectValue!
+        o = withRecord(.object(o), "playlists/p/sequences/nodeId:seq-p#0/children", "songId:s4#0", rev: 1).objectValue!
+        let merged = M.merge(base: nil, local: .object(o), cloud: nil, context: ctx("A", "B")).document
+        XCTAssertEqual(songIds(merged, "p"), ["s1"], "a known removal is applied even when only one side holds the copy")
+    }
+
+    /// A shipped build (no tombstones, memberRecords or conflicts keys) re-saves the shared file. A new build with its own
+    /// base (ledger included) and a local edit must lose no playlist, and must keep the local edit.
+    func testFileRewrittenByAShippedBuildLosesNoPlaylist() {
+        let base = withRecord(withTombstones(doc([songs("p", ["s1", "s2"]), songs("q", ["s3"])]),
+                                             ["playlists": ["gone": 1_800_000_000_000]]),
+                              "playlists", "gone", rev: 1)
+        var stripped = base.objectValue ?? [:]
+        for key in ["tombstones", "memberRecords", "conflicts"] { stripped[key] = nil }
+        var edited = base.objectValue ?? [:]
+        edited["playlists"] = .array([songs("p", ["s1", "s2", "s9"]), songs("q", ["s3"])])
+        let merged = M.merge(base: base, local: .object(edited), cloud: .object(stripped), context: ctx("A", "B")).document
+        XCTAssertEqual(playlistIds(merged), ["p", "q"], "no playlist is lost when a shipped build rewrites the file")
+        XCTAssertEqual(songIds(merged, "p"), ["s1", "s2", "s9"], "the local edit survives the shipped rewrite")
+        XCTAssertEqual(songIds(merged, "q"), ["s3"])
+        XCTAssertNotNil(merged.objectValue?["memberRecords"], "the new build keeps its own ledger")
     }
 }
 
@@ -343,5 +391,16 @@ private func withTombstones(_ d: SyncJSON, _ kinds: [String: [String: Double]]) 
 private func withSetlists(_ d: SyncJSON, _ setlists: [SyncJSON]) -> SyncJSON {
     var o = d.objectValue ?? [:]
     o["setlists"] = .array(setlists)
+    return .object(o)
+}
+
+/// Adds one removal record (present == false) to a document's memberRecords at a scope.
+private func withRecord(_ d: SyncJSON, _ scope: String, _ key: String, rev: Int) -> SyncJSON {
+    var o = d.objectValue ?? [:]
+    var records = o["memberRecords"]?.objectValue ?? [:]
+    var members = records[scope]?.objectValue ?? [:]
+    members[key] = .object(["rev": .number(Double(rev)), "present": .bool(false), "at": .number(1_800_000_000_000)])
+    records[scope] = .object(members)
+    o["memberRecords"] = .object(records)
     return .object(o)
 }
