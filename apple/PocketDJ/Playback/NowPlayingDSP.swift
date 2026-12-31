@@ -229,7 +229,12 @@ final class NowPlayingDSP {
     private var _volume = 1.0
     private var _effectOn: [String: Bool] = [:]
     private var _effectStrength: [String: Double] = [:]
-    private var _stemMode = false
+    /// The voice of record changed (stems on air, or the full song back on air). Fired after the flip, so
+    /// a performance span settles on what was actually heard from that moment.
+    @ObservationIgnored var onStemsOnAirChanged: (() -> Void)?
+    private var _stemMode = false {
+        didSet { if _stemMode != oldValue { onStemsOnAirChanged?() } }
+    }
     private var _stemMuted: Set<String> = []
     private var _stemVol: [String: Double] = [:]
 

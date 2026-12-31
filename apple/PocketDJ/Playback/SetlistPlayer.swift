@@ -906,6 +906,7 @@ final class SetlistPlayer {
         dsp?.onListenerMove = { [weak self] m in self?.performanceListenerMove(m) }
         dsp?.onWillSeek = { [weak self] from, to in self?.performanceSeek(engineFromMs: from, engineToMs: to) }
         dsp?.onAutomationChanged = { [weak self] _ in self?.performanceSettle() }
+        dsp?.onStemsOnAirChanged = { [weak self] in self?.performanceSettle() }
         player.onWillSeek = { [weak self] from, to in self?.performanceSeek(engineFromMs: from, engineToMs: to) }
     }
 
