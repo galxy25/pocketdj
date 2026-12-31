@@ -13,6 +13,19 @@ struct CloudDoc: Sendable, Equatable {
     var modifiedAtMs: Double
     /// The pushing device's name (surfaced in Settings ▸ Profile for "last sync" context).
     var deviceName: String
+    /// Opaque server change tag of the record AS FETCHED (CloudKit `recordChangeTag`). Set by
+    /// `fetch`; passed back to `saveIfUnchanged` so the save only lands if nobody wrote since.
+    /// nil for a document not yet read from the cloud (a create).
+    var changeTag: String? = nil
+}
+
+/// Outcome of a conditional save.
+enum CloudSaveOutcome: Equatable, Sendable {
+    /// Saved. `changeTag` is the record's NEW tag (pass it to the next conditional save).
+    case saved(changeTag: String?)
+    /// The record changed on the server since the tag we sent. Nothing was written: refetch,
+    /// merge, and try again.
+    case conflict
 }
 
 /// The CloudKit seam `CloudSyncService` talks through — a protocol so unit tests drive the
@@ -29,6 +42,10 @@ protocol CloudDocDatabase: Sendable {
     func fetch(_ key: String) async throws -> CloudDoc?
     /// Upsert one document (blind overwrite — the caller already did the LWW comparison).
     func save(_ doc: CloudDoc) async throws
+    /// Upsert ONLY IF the record is unchanged since `doc.changeTag` (nil ⇒ only if it does not
+    /// exist yet). Returns `.conflict` instead of overwriting a newer write. The merge path uses
+    /// this for every push, so a document can never be silently replaced by a stale device.
+    func saveIfUnchanged(_ doc: CloudDoc) async throws -> CloudSaveOutcome
     /// Delete one document. IDEMPOTENT: a missing record is success, not an error (it means
     /// "already gone"), so an account-deletion sweep never fails on a partial cloud state.
     func delete(_ key: String) async throws
@@ -88,7 +105,8 @@ struct CKCloudDocDatabase: CloudDocDatabase {
               let payload = try? Data(contentsOf: fileURL),
               let ms = record["modifiedAtMs"] as? Double else { return nil }
         return CloudDoc(key: key, payload: payload, modifiedAtMs: ms,
-                        deviceName: record["deviceName"] as? String ?? "")
+                        deviceName: record["deviceName"] as? String ?? "",
+                        changeTag: Self.changeTag(of: record))
     }
 
     func save(_ doc: CloudDoc) async throws {
@@ -104,6 +122,30 @@ struct CKCloudDocDatabase: CloudDocDatabase {
         // .allKeys = blind overwrite: the caller compared timestamps; a concurrent writer
         // losing this race is exactly the LWW semantic the sync doc promises.
         _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    func saveIfUnchanged(_ doc: CloudDoc) async throws -> CloudSaveOutcome {
+        let staging = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-cloudsync-\(doc.key)-\(UUID().uuidString).json")
+        try doc.payload.write(to: staging, options: .atomic)
+        defer { try? FileManager.default.removeItem(at: staging) }
+        // Rebuild the record from the change tag the caller fetched, so CloudKit compares it with
+        // the server copy. No tag ⇒ a create: `.ifServerRecordUnchanged` then fails if one exists.
+        let record = Self.record(changeTag: doc.changeTag, recordID: recordID(doc.key))
+        record["payload"] = CKAsset(fileURL: staging)
+        record["modifiedAtMs"] = doc.modifiedAtMs
+        record["deviceName"] = doc.deviceName
+        do {
+            let results = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+            let saved = try results.saveResults[record.recordID]?.get()
+            return .saved(changeTag: saved?.recordChangeTag)
+        } catch let error as CKError where error.code == .serverRecordChanged {
+            return .conflict
+        } catch let error as CKError where error.code == .partialFailure {
+            let item = (error.partialErrorsByItemID ?? [:])[record.recordID] as? CKError
+            if item?.code == .serverRecordChanged { return .conflict }
+            throw error
+        }
     }
 
     func delete(_ key: String) async throws {
@@ -122,6 +164,28 @@ struct CKCloudDocDatabase: CloudDocDatabase {
         } catch let error as CKError where Self.isAlreadyGone(error) {
             // Every failure in the batch was an already-gone record — idempotent success.
         }
+    }
+
+    /// The change tag is CloudKit's system-fields archive (the record's metadata, including its
+    /// change tag), base64-encoded so it can ride in `CloudDoc` as an opaque string.
+    static func changeTag(of record: CKRecord) -> String? {
+        let archiver = NSKeyedArchiver(requiringSecureCoding: true)
+        record.encodeSystemFields(with: archiver)
+        archiver.finishEncoding()
+        return archiver.encodedData.base64EncodedString()
+    }
+
+    /// Rebuild a record from a tag produced by `changeTag(of:)`; a missing or unreadable tag
+    /// yields a fresh record (a create).
+    static func record(changeTag: String?, recordID: CKRecord.ID) -> CKRecord {
+        if let changeTag, let data = Data(base64Encoded: changeTag),
+           let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: data) {
+            unarchiver.requiresSecureCoding = true
+            if let record = CKRecord(coder: unarchiver) {
+                return record
+            }
+        }
+        return CKRecord(recordType: recordType, recordID: recordID)
     }
 
     /// True when a delete error means "already gone" rather than a real failure: a top-level

@@ -81,27 +81,40 @@ enum CollectionImportLimits {
 }
 
 /// `pocketdj collections import FILE` — import a playlist or pocket file. The same file twice adds nothing;
-/// a file that differs from your copy is a conflict and nothing is written unless you pass --keep-both.
+/// a file that differs from your copy is a conflict and nothing is written unless you pass --merge, --replace or --keep-both.
 enum CollectionsImportCommand: CLICommand {
     static let path = ["collections", "import"]
     static let summary = "import a playlist or pocket file (the same file twice adds nothing)"
-    static let usage = "pocketdj collections import [FILE|-] [--keep-both] [--content BASE64]"
+    static let usage = "pocketdj collections import [FILE|-] [--merge | --replace | --keep-both] [--content BASE64]"
     static let needsFullApp = true
     static let positionals: CLIPositionals = .optionalOne("file")
     static let options: [CLIOptionSpec] = [
+        .init("merge", .flag, "when the file differs from your copy, merge it into your copy (songs you removed stay out)"),
+        .init("replace", .flag, "when the file differs from your copy, make your copy the file's contents (the old version is kept 180 days)"),
         .init("keep-both", .flag, "when the file differs from your copy, add it as a separate copy"),
         .init("content", .value, "the file's bytes, base64 (for MCP; from a shell, pass FILE or - instead)"),
     ]
 
     static func request(_ inv: CLIInvocation, stdin: () -> [String]) throws -> CLIRequest? {
+        let chosen = ["merge", "replace", "keep-both"].filter { inv.flag($0) }
+        if chosen.count > 1 {
+            throw CLIUsageError("choose one of --merge, --replace or --keep-both")
+        }
         let bytes = try fileBytes(inv)
         guard bytes.count <= CollectionImportLimits.maxBytes else {
             throw CLIUsageError(CollectionImportLimits.tooLargeMessage, hint: CollectionImportLimits.tooLargeHint)
         }
-        return CLIRequest(command: wireCommand, args: [
+        var args: [String: CLIJSONValue] = [
             "bytes": .string(bytes.base64EncodedString()),
             "keepBoth": .bool(inv.flag("keep-both")),
-        ])
+        ]
+        switch chosen.first {
+        case "merge"?: args["resolve"] = .string("merge")
+        case "replace"?: args["resolve"] = .string("replace")
+        case "keep-both"?: args["resolve"] = .string("keepBoth")
+        default: break
+        }
+        return CLIRequest(command: wireCommand, args: args)
     }
 
     /// The file's bytes: `--content` (base64), `-` (binary stdin), or a path. A sandboxed tool that cannot
@@ -172,8 +185,16 @@ enum CollectionsImportCommand: CLICommand {
             if other > 0 {
                 lines.append("  albums or pockets: \(d["albumsOrPocketsOnlyInFile"]?.intValue ?? 0) only in the file, \(d["albumsOrPocketsOnlyInLibrary"]?.intValue ?? 0) only in yours")
             }
-            lines.append("  add it as a separate copy with --keep-both")
+            lines.append("  --merge puts the file's songs into your copy; --replace makes your copy the file's; --keep-both adds it as a separate copy")
             return lines.joined(separator: "\n")
+        case "merged"?:
+            return renderResolved(d, verb: "merged into")
+        case "replaced"?:
+            return renderResolved(d, verb: "replaced")
+        case "changed"?:
+            return "nothing was written: the copy changed while the file was being merged; run the command again"
+        case "not_readable"?:
+            return "nothing was written: your copy was saved by a newer PocketDJ; update PocketDJ to use it"
         case "merged_collections"?:
             let added = (d["playlists"]?.intValue ?? 0) + (d["pockets"]?.intValue ?? 0)
             let updated = d["updated"]?.intValue ?? 0
@@ -186,6 +207,34 @@ enum CollectionsImportCommand: CLICommand {
         default:
             return renderError(r)
         }
+    }
+
+    private static func renderResolved(_ d: CLIJSONValue, verb: String) -> String {
+        let name = ControlArgs.text(d["name"]), ref = ControlArgs.text(d["collection"])
+        let added = d["added"]?.intValue ?? 0, removed = d["removed"]?.intValue ?? 0
+        var lines: [String]
+        if verb == "replaced" {
+            lines = ["replaced \"\(name)\" (\(ref)) with the file: \(removed) \(removed == 1 ? "song" : "songs") removed"]
+        } else {
+            lines = ["\(verb) \"\(name)\" (\(ref)): \(added) \(added == 1 ? "song" : "songs") added"]
+        }
+        for kept in (d["settingsKept"]?.arrayValue ?? []).compactMap(\.stringValue) {
+            lines.append("  \(kept == "cleanOnly" ? "Clean only" : "Black artists only") stays on: it is on in the file")
+        }
+        let same = d["sameRecording"]?.arrayValue?.count ?? 0
+        if same > 0 { lines.append("  \(same) \(same == 1 ? "song is" : "songs are") the same recording as one of yours; yours is kept") }
+        if let left = d["leftOut"], (left["count"]?.intValue ?? 0) > 0 {
+            lines.append("  left out because you removed them: \(songList(left))")
+        }
+        if let u = d["unresolved"], (u["count"]?.intValue ?? 0) > 0 {
+            let n = u["count"]?.intValue ?? 0
+            lines.append("\(n) \(n == 1 ? "song is" : "songs are") in the playlist but not available in your library yet:")
+            lines += ControlArgs.rows(u, "songs").map { "  \(ControlArgs.text($0["id"]))  \(ControlArgs.text($0["title"]))" }
+        }
+        if let until = d["undoUntil"]?.stringValue {
+            lines.append("the version it replaced is in PocketDJ under Duplicates until \(until)")
+        }
+        return lines.joined(separator: "\n")
     }
 
     private static func joinedWithAnd(_ parts: [String]) -> String {
@@ -203,6 +252,9 @@ enum CollectionsImportCommand: CLICommand {
         if let e = baseExitCode(r) { return e }
         switch r.data?["outcome"]?.stringValue {
         case "conflict"?: return .conflict
+        case "merged"?, "replaced"?:
+            return (r.data?["unresolved"]?["count"]?.intValue ?? 0) > 0 ? .partial : .ok
+        case "changed"?, "not_readable"?: return .partial
         case "imported"? where (r.data?["unresolved"]?["count"]?.intValue ?? 0) > 0: return .partial
         default: return .ok
         }
