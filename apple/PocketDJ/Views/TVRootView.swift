@@ -1219,15 +1219,15 @@ struct TVBrowseView: View {
                 Section("Collections") {
                     ForEach(Array(playlistHits)) { p in
                         row(value: p, icon: "music.note.list", name: p.name,
-                            ids: { collections.playableIds(forPlaylist: p.id) })
+                            play: { mode in Task { _ = try? await intents.playPlaylist(id: p.id, shuffle: mode) } })
                     }
                     ForEach(Array(pocketHits)) { p in
                         row(value: p, icon: "rectangle.stack", name: p.name,
-                            ids: { collections.playableIds(forPocket: p.id) })
+                            play: { mode in Task { _ = try? await intents.playPocket(id: p.id, shuffle: mode) } })
                     }
                     ForEach(Array(setlistHits)) { s in
                         row(value: s, icon: "list.number", name: s.name ?? "Set list",
-                            ids: { collections.playableIds(forSetlist: s.id) })
+                            play: { mode in Task { _ = try? await intents.playSetlist(id: s.id, shuffle: mode) } })
                     }
                 }
             }
@@ -1293,7 +1293,7 @@ struct TVBrowseView: View {
                 Section("Playlists") {
                     ForEach(collections.playlistsAZ) { p in
                         row(value: p, icon: "music.note.list", name: p.name,
-                            ids: { collections.playableIds(forPlaylist: p.id) })
+                            play: { mode in Task { _ = try? await intents.playPlaylist(id: p.id, shuffle: mode) } })
                             .accessibilityIdentifier("tv-browse-playlist-\(p.id)")
                     }
                 }
@@ -1302,7 +1302,7 @@ struct TVBrowseView: View {
                 Section("Pockets") {
                     ForEach(collections.pocketsAZ) { p in
                         row(value: p, icon: "rectangle.stack", name: p.name,
-                            ids: { collections.playableIds(forPocket: p.id) })
+                            play: { mode in Task { _ = try? await intents.playPocket(id: p.id, shuffle: mode) } })
                             .accessibilityIdentifier("tv-browse-pocket-\(p.id)")
                     }
                 }
@@ -1311,7 +1311,7 @@ struct TVBrowseView: View {
                 Section("Set lists") {
                     ForEach(collections.visibleSetlistsAZ) { s in
                         row(value: s, icon: "list.number", name: s.name ?? "Set list",
-                            ids: { collections.playableIds(forSetlist: s.id) })
+                            play: { mode in Task { _ = try? await intents.playSetlist(id: s.id, shuffle: mode) } })
                             .accessibilityIdentifier("tv-browse-setlist-\(s.id)")
                     }
                 }
@@ -1320,11 +1320,11 @@ struct TVBrowseView: View {
         .listStyle(.grouped)
     }
 
-    /// One focusable collection row: push the shared detail on press; Play/Shuffle on
-    /// long-press. `ids` is a closure so a pocket's DAG resolve only runs when the menu
-    /// actually plays it, not per render.
+    /// One focusable collection row: push the shared detail on press; Play/Shuffle/Smart on
+    /// long-press. `play` runs the collection's own entry (playlist, pocket, or set list), so the
+    /// clean-only and Black-only rules and recently-played apply, and a pocket resolves only when played.
     private func row(value: some Hashable, icon: String, name: String,
-                     ids: @escaping () -> [String]) -> some View {
+                     play: @escaping (ShuffleMode) -> Void) -> some View {
         NavigationLink(value: value) {
             HStack(spacing: 16) {
                 Image(systemName: icon).foregroundStyle(Theme.accent)
@@ -1333,13 +1333,13 @@ struct TVBrowseView: View {
             }
         }
         .contextMenu {
-            Button { CollectionPlayback.start(ids(), title: name, shuffle: false, intents: intents) } label: {
+            Button { play(.off) } label: {
                 Label("Play", systemImage: "play.fill")
             }
-            Button { CollectionPlayback.start(ids(), title: name, shuffle: true, intents: intents) } label: {
+            Button { play(.shuffle) } label: {
                 Label("Shuffle", systemImage: "shuffle")
             }
-            Button { CollectionPlayback.start(ids(), title: name, shuffle: .smart, intents: intents) } label: {
+            Button { play(.smart) } label: {
                 Label("Smart Shuffle", systemImage: "sparkles")
             }
         }

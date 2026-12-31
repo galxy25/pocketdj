@@ -256,6 +256,27 @@ final class IntentServices {
         return pocket.name
     }
 
+    /// ▶/🔀 a SAVED set list (a take). Its rows keep their edition (variant and lock), its collection's clean-only
+    /// and Black-only rules apply, and the take is the run's origin, so the rules follow songs added later.
+    @discardableResult
+    func playSetlist(id: String, shuffle: ShuffleMode) async throws -> String {
+        try vetoDuringOnboarding()
+        await ensureReady()
+        guard let take = collections.setlist(id) else { throw PocketDJIntentError.emptyCollection("that set list") }
+        let name = take.name ?? "Set list"
+        // The take's rows, through the same ride every other take hand-off uses (clean-only and Black-only).
+        let (ids, variants) = Self.takeRideIds(id, collections: collections, app: app)
+        // A clean-only take locks every row; otherwise only rows the take stored as locked.
+        let locked: Set<String> = collections.isTakeCleanOnly(take)
+            ? Set(ids.map { SongVariant.baseId($0) })
+            : Set(take.tracks.filter { $0.editionLocked == true }.map { SongVariant.baseId($0.songId) })
+        guard let set = collections.playNow(songIds: ids, name: name, shuffle: shuffle, source: .setlist,
+                                            originId: id, variants: variants, lockedSongIds: locked),
+              !set.tracks.isEmpty else { throw PocketDJIntentError.emptyCollection(name) }
+        startNowPlaying(set)
+        return name
+    }
+
     /// ▶ a single catalog song (the iOS 27 playAudio schema's song case): a
     /// one-track Now Playing setlist, so the transport/lock-screen behave exactly
     /// as for any other Now Playing set. Returns the title for dialogs.
