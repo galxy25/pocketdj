@@ -22,6 +22,8 @@ struct CollectionImportNotice: Identifiable {
         case updated(count: Int)
         /// The file and the library disagree. `data` is kept so "Keep both" can import it.
         case conflict(CollectionImportConflict, data: Data)
+        /// Compare was chosen, but the file and the copy match now, so there is no difference to show.
+        case nothingToCompare
     }
     let id = UUID()
     let kind: Kind
@@ -103,6 +105,7 @@ enum CollectionImportNotices {
         case .nothingNew: return "Nothing new"
         case .updated: return "Collections updated"
         case .conflict: return "Different from your copy"
+        case .nothingToCompare: return "Nothing to compare"
         }
     }
 
@@ -116,6 +119,8 @@ enum CollectionImportNotices {
             return "\"\(ref.name)\" is already in your library. Nothing was changed."
         case .nothingNew:
             return "Nothing new was added from this collections file."
+        case .nothingToCompare:
+            return "This file and your copy match now, so there is nothing to compare."
         case .updated(let count):
             return "Updated \(count) \(count == 1 ? "collection" : "collections") from this file. Nothing new was added."
         case .conflict(let c, _):
@@ -177,6 +182,9 @@ private struct CollectionImportNoticeModifier: ViewModifier {
     /// What "Keep both" produced. The alert clears `notice` when it is dismissed, which happens AFTER the
     /// button's action, so the follow-up waits for that dismissal (see `onChange`) instead of being cleared.
     @State private var followUp: CollectionImportNotices.Result?
+    /// The file chosen for "Compare". The sheet opens once the alert has gone, as `followUp` does.
+    @State private var compareData: Data?
+    @State private var compareGroup: DuplicateGroup?
 
     func body(content: Content) -> some View {
         content
@@ -186,12 +194,16 @@ private struct CollectionImportNoticeModifier: ViewModifier {
                 presenting: notice
             ) { n in
                 switch n.kind {
-                case .failed, .nothingNew, .updated:
+                case .failed, .nothingNew, .updated, .nothingToCompare:
                     Button("OK", role: .cancel) {}
                 case .importedWithMissing(let ref, _), .alreadyIn(let ref):
                     Button("Open") { onOpen(ref) }
                     Button("OK", role: .cancel) {}
                 case .conflict(_, let data):
+                    // Hidden in this build: the duplicate actions ship off (CollectionsStore.versionActionsEnabled).
+                    if CollectionsStore.versionActionsEnabled {
+                        Button("Compare") { compareData = data }
+                    }
                     Button("Keep both") {
                         followUp = CollectionImportNotices.run(data: data, store: store, keepBoth: true)
                     }
@@ -201,11 +213,30 @@ private struct CollectionImportNoticeModifier: ViewModifier {
                 Text(CollectionImportNotices.message(for: n))
             }
             .onChange(of: notice?.id) { _, newValue in
-                // The alert has been dismissed (notice is nil): show or open what "Keep both" produced.
-                guard newValue == nil, let next = followUp else { return }
+                guard newValue == nil else { return }
+                // The alert has been dismissed: open Compare for the chosen file, if any.
+                if let data = compareData {
+                    compareData = nil
+                    do {
+                        if let group = try store.importGroup(data: data) {
+                            compareGroup = group
+                        } else {
+                            notice = CollectionImportNotice(kind: .nothingToCompare)
+                        }
+                    } catch {
+                        notice = CollectionImportNotice(kind: .failed("Couldn't compare this file."))
+                    }
+                }
+                // Show or open what "Keep both" produced.
+                guard let next = followUp else { return }
                 followUp = nil
                 notice = next.notice
                 if let ref = next.open { onOpen(ref) }
             }
+            #if !os(tvOS)
+            .sheet(item: $compareGroup) { group in
+                DuplicateCompareView(group: group, store: store, actionsEnabled: CollectionsStore.versionActionsEnabled)
+            }
+            #endif
     }
 }

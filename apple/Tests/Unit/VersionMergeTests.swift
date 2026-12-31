@@ -35,7 +35,8 @@ final class VersionMergeTests: XCTestCase {
     private func facts(_ names: [Int: String], explicit: Set<Int> = []) -> (String) -> SongFacts? {
         return { id in
             guard let n = Int(id.dropFirst(4), radix: 16), let name = names[n] else { return nil }
-            return SongFacts(identity: SongDuplicateJudge.Identity(name: name, artist: "Artist"),
+            // One album for every song: the exact tier needs the same album (or the same Apple Music id).
+            return SongFacts(identity: SongDuplicateJudge.Identity(name: name, artist: "Artist", album: "Album"),
                              explicit: explicit.contains(n))
         }
     }
@@ -222,5 +223,77 @@ final class VersionMergeTests: XCTestCase {
         XCTAssertEqual(result.added, 1)
         XCTAssertEqual(result.sameRecording, [])
         XCTAssertEqual(songNodeIds(result.content).count, 5_001)
+    }
+
+    // MARK: - Review item 5: the exact tier needs the same album or Apple Music id; explicit is Bool?
+
+    private func table(_ rows: [(n: Int, name: String, artist: String, album: String?, apple: String?, explicit: Bool?)])
+        -> (String) -> SongFacts? {
+        var byId: [String: SongFacts] = [:]
+        for r in rows {
+            byId[songId(r.n)] = SongFacts(identity: SongDuplicateJudge.Identity(name: r.name, artist: r.artist,
+                                                                                album: r.album, appleMusicId: r.apple),
+                                          explicit: r.explicit)
+        }
+        return { byId[$0] }
+    }
+
+    func testSameNameAndArtistInAnotherAlbumWithNoAppleIdIsNotTheSameRecording() {
+        let base = content([chapter("Open", [song(1)])])
+        let other = content([chapter("Open", [song(2)])])
+        let facts = table([(1, "Same Song", "Artist", "Album A", nil, false),
+                           (2, "Same Song", "Artist", "Album B", nil, false)])
+        let result = VersionMerge.merge(base: base, others: [other], removedKeys: [], facts: facts,
+                                        options: VersionMerge.Options())
+        XCTAssertEqual(result.sameRecording, [])
+        XCTAssertEqual(songNodeIds(result.content), [songId(1), songId(2)])
+    }
+
+    func testSameNameAndAlbumWithTheSameAppleIdIsTheSameRecording() {
+        let base = content([chapter("Open", [song(1)])])
+        let other = content([chapter("Open", [song(2)])])
+        let facts = table([(1, "Same Song", "Artist", "Album A", "am.1", false),
+                           (2, "Same Song", "Artist", "Album B", "am.1", false)])
+        let result = VersionMerge.merge(base: base, others: [other], removedKeys: [], facts: facts,
+                                        options: VersionMerge.Options())
+        XCTAssertEqual(result.sameRecording.count, 1)
+        XCTAssertEqual(result.added, 0)
+    }
+
+    func testAnUnknownExplicitFlagMatchesOnlyAnUnknownOne() {
+        let base = content([chapter("Open", [song(1)])])
+        let other = content([chapter("Open", [song(2)])])
+        let unknownBoth = table([(1, "Same Song", "Artist", "Album", nil, nil), (2, "Same Song", "Artist", "Album", nil, nil)])
+        let unknownVsClean = table([(1, "Same Song", "Artist", "Album", nil, nil), (2, "Same Song", "Artist", "Album", nil, false)])
+        let same = VersionMerge.merge(base: base, others: [other], removedKeys: [], facts: unknownBoth,
+                                      options: VersionMerge.Options())
+        XCTAssertEqual(same.sameRecording.count, 1, "two unknowns are the same recording")
+        let apart = VersionMerge.merge(base: base, others: [other], removedKeys: [], facts: unknownVsClean,
+                                       options: VersionMerge.Options())
+        XCTAssertEqual(apart.sameRecording, [], "an unknown never matches a known flag")
+        XCTAssertEqual(apart.added, 1)
+    }
+
+    /// Review item 9 scale check: 5,000 songs with real-looking names through the matcher. 2,500 of the other side's
+    /// songs are the same recordings as base songs under new ids: they are matched, not added, and nothing is lost.
+    func testFiveThousandRealNamesThroughTheMatcherMatchTheSameRecordingsAndAddNothing() {
+        var rows: [(n: Int, name: String, artist: String, album: String?, apple: String?, explicit: Bool?)] = []
+        for n in 1...5_000 {
+            rows.append((n, "Song \(n) (Radio Edit)", "Artist \(n % 40)", "Album \((n - 1) / 10)", nil, false))
+        }
+        for n in 1...2_500 {
+            // A copy of song n under a new id.
+            let src = rows[n - 1]
+            rows.append((5_000 + n, src.name, src.artist, src.album, nil, false))
+        }
+        let base = content([chapter("Big", (1...5_000).map { song($0) })])
+        let other = content([chapter("Big", (5_001...7_500).map { song($0) })])
+        let started = Date()
+        let result = VersionMerge.merge(base: base, others: [other], removedKeys: [], facts: table(rows),
+                                        options: VersionMerge.Options())
+        XCTAssertLessThan(Date().timeIntervalSince(started), 5.0)
+        XCTAssertEqual(result.sameRecording.count, 2_500)
+        XCTAssertEqual(result.added, 0)
+        XCTAssertEqual(songNodeIds(result.content).count, 5_000)
     }
 }

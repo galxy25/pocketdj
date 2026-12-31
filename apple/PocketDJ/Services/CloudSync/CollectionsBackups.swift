@@ -33,6 +33,26 @@ struct CollectionsBackups: Sendable {
         let createdAt: Double
         let playlists: Int
         let pockets: Int
+        /// Why it was taken: "first merge", "daily merge", "before restore" or "manual". Nil for backups taken before this field.
+        var reason: String? = nil
+        /// Setlists in the local copy. Nil for backups taken before this field.
+        var setlists: Int? = nil
+    }
+
+    /// The reasons a merge gives. Only these count toward the one-per-day merge backup (a manual or restore backup does not).
+    static let mergeReasons: Set<String> = ["first merge", "daily merge"]
+    /// How many backups of each kind are kept per account and format, newest first. Each kind is pruned on its own, so manual
+    /// and restore backups never push out the merge backups. The first backup is never pruned (see `prune`).
+    static let keepByKind: [String: Int] = ["merge": dailyKeep, "manual": 10, "restore": 10]
+
+    /// The kind of a backup: "first", "manual", "restore" or "merge" (a merge reason, or a backup from before reasons were kept).
+    static func kind(of entry: Entry) -> String {
+        if entry.first { return "first" }
+        switch entry.reason ?? "" {
+        case "manual": return "manual"
+        case "before restore": return "restore"
+        default: return "merge"
+        }
     }
 
     struct Index: Codable, Equatable, Sendable {
@@ -76,8 +96,9 @@ struct CollectionsBackups: Sendable {
             let mine = index.entries.filter { $0.account == account && $0.format == Self.mergeFormat }
             let hasFirst = mine.contains { $0.first }
             if !hasFirst && playing { return .wait }
-            if mine.contains(where: { $0.day == Self.day(now) }) { return .proceed }
-            try take(local: local, cloud: cloud, account: account, now: now, first: !hasFirst)
+            if mine.contains(where: { $0.day == Self.day(now) && Self.mergeReasons.contains($0.reason ?? "") }) { return .proceed }
+            try take(local: local, cloud: cloud, account: account, now: now, first: !hasFirst,
+                     reason: hasFirst ? "daily merge" : "first merge")
             try? prune(account: account)
             return .proceed
         } catch let failure as Failure {
@@ -92,7 +113,7 @@ struct CollectionsBackups: Sendable {
     /// Writes a new dated folder with both copies, reads both back, and records it in the index. On any failure the folder is
     /// removed again and the error is thrown: the caller must not merge.
     @discardableResult
-    func take(local: Data, cloud: Data?, account: String, now: Date, first: Bool) throws -> Entry {
+    func take(local: Data, cloud: Data?, account: String, now: Date, first: Bool, reason: String = "manual") throws -> Entry {
         let fm = FileManager.default
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         excludeFromBackup()
@@ -108,7 +129,8 @@ struct CollectionsBackups: Sendable {
             }
             let entry = Entry(folder: folder.lastPathComponent, account: account, format: Self.mergeFormat, first: first,
                               day: Self.day(now), createdAt: now.timeIntervalSince1970 * 1000,
-                              playlists: Self.count("playlists", in: local), pockets: Self.count("pockets", in: local))
+                              playlists: Self.count("playlists", in: local), pockets: Self.count("pockets", in: local),
+                              reason: reason, setlists: Self.count("setlists", in: local))
             var index = try readIndex()
             index.entries.append(entry)
             try writeIndex(index)
@@ -120,13 +142,24 @@ struct CollectionsBackups: Sendable {
         }
     }
 
-    /// Removes the oldest daily backups past `dailyKeep` for one account and format. The first backup is never removed.
+    /// Backs up the current local copy now: Settings ▸ "Back up now", and the first step of a restore (reason "before restore").
+    @discardableResult
+    func backUpCurrent(local: Data, account: String, now: Date, reason: String) throws -> Entry {
+        let entry = try take(local: local, cloud: nil, account: account, now: now, first: false, reason: reason)
+        try? prune(account: account)
+        return entry
+    }
+
+    /// Removes the oldest backups past each kind's keep count (`keepByKind`), for one account and format. Kinds are counted
+    /// separately, and the first backup is never removed.
     func prune(account: String) throws {
         var index = try readIndex()
-        let daily = index.entries
-            .filter { $0.account == account && $0.format == Self.mergeFormat && !$0.first }
-            .sorted { $0.createdAt > $1.createdAt }
-        let drop = Set(daily.dropFirst(Self.dailyKeep).map(\.folder))
+        let mine = index.entries.filter { $0.account == account && $0.format == Self.mergeFormat && !$0.first }
+        var drop = Set<String>()
+        for (kind, keep) in Self.keepByKind {
+            let ofKind = mine.filter { Self.kind(of: $0) == kind }.sorted { $0.createdAt > $1.createdAt }
+            drop.formUnion(ofKind.dropFirst(keep).map(\.folder))
+        }
         guard !drop.isEmpty else { return }
         for folder in drop {
             try? FileManager.default.removeItem(at: root.appendingPathComponent(folder, isDirectory: true))

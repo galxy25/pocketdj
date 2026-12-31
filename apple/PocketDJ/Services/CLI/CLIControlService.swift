@@ -98,6 +98,8 @@ protocol CLIControlBackend: AnyObject {
     /// Import with a resolution (merge, replace, keep both, or plain). A backend that only knows `keepBoth` gets the
     /// default below: plain and merge/replace both mean "no keep both".
     func importCollection(data: Data, resolve: CollectionImportResolve) async throws -> CLIJSONValue
+    /// Undo of a stored version or a merge (the `undo` key a resolved import reports). Nothing is written when it is not found.
+    func undoCollection(key: String) throws -> CLIJSONValue
     func settingGet(key: String) -> CLIJSONValue
     func settingSet(key: String, value: CLIJSONValue) -> (old: CLIJSONValue, new: CLIJSONValue)
     func openTab(_ tab: String) -> CLIJSONValue
@@ -108,6 +110,11 @@ protocol CLIControlBackend: AnyObject {
 extension CLIControlBackend {
     func importCollection(data: Data, resolve: CollectionImportResolve) async throws -> CLIJSONValue {
         try await importCollection(data: data, keepBoth: resolve == .keepBoth)
+    }
+
+    /// A backend without undo (a test double) answers that it is not in this build.
+    func undoCollection(key: String) throws -> CLIJSONValue {
+        .object(["outcome": .string("not_in_this_build")])
     }
 }
 
@@ -165,6 +172,7 @@ final class CLIControlService {
             "collections.list": { [self] in self.collectionsList($0) },
             "collections.add": { [self] in await self.collectionsAdd($0) },
             "collections.import": { [self] in await self.collectionsImport($0) },
+            "collections.undo": { [self] in await self.collectionsUndo($0) },
             "settings.get": { [self] in self.settingsGet($0) },
             "settings.set": { [self] in self.settingsSet($0) },
             "app.open": { [self] in self.appOpen($0) },
@@ -373,6 +381,16 @@ final class CLIControlService {
             return Self.bad(req.id, "--replace does not apply to a collections file: it merges by id, so use --merge or no flag")
         }
         do { return Self.ok(req.id, try await backend.importCollection(data: data, resolve: resolve)) }
+        catch { return Self.fail(req.id, .from(error)) }
+    }
+
+    private func collectionsUndo(_ req: CLIRequest) async -> CLIResponse {
+        guard let backend else { return Self.needsApp(req.id) }
+        guard let key = req.string("undo"), !key.isEmpty else { return Self.bad(req.id, "undo must be the undo key a resolved import reported") }
+        guard CollectionsStore.versionActionsEnabled else {
+            return Self.bad(req.id, "undo is not in this build yet; nothing was written.")
+        }
+        do { return Self.ok(req.id, try backend.undoCollection(key: key)) }
         catch { return Self.fail(req.id, .from(error)) }
     }
 

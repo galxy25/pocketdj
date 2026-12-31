@@ -34,16 +34,22 @@ extension CollectionsStore {
         let parsed = try CollectionImportParser.parse(data: data)
         let lib = importSnapshot()
         let keptBoth: Bool
+        var keptBesideId: String?
         switch CollectionImportPlanner.plan(parsed, in: lib) {
         case .alreadyImported(let ref):
             return .alreadyImported(ref)                // nothing written
         case .conflict(let c):
             guard keepBoth else { return .conflict(c) }  // nothing written
             keptBoth = true
+            keptBesideId = c.existing.id
         case .create:
             keptBoth = false
         }
 
+        // Keep both records the two as distinct on purpose (before the commit, which saves once).
+        if let survivor = keptBesideId, Self.versionActionsEnabled, let newId = parsed.playlist?.id ?? parsed.pocket?.id {
+            addDistinct(kind: parsed.kind, a: survivor, b: newId, at: Date().timeIntervalSince1970 * 1000)
+        }
         commitImport(parsed)
         let unresolved = CollectionImportPlanner.unresolved(parsed, in: lib)
         return .imported(CollectionImported(

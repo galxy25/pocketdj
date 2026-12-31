@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import ZIPFoundation
+import CryptoKit
 
 /// On-device store for pockets + playlists, persisted as the versioned
 /// `CollectionsDocument`. Operations mirror the PWA's `useCollectionsStore`.
@@ -380,7 +381,13 @@ final class CollectionsStore {
     }
     func renamePocket(_ id: String, _ name: String) { mutatePocket(id) { $0.name = name } }
     func deletePocket(_ id: String) {
-        let t = Date().timeIntervalSince1970 * 1000
+        deletePocketRecords(id, at: Date().timeIntervalSince1970 * 1000)
+        noteBlackFlags()     // a deleted flagged collection releases its gate
+        save()
+    }
+
+    /// The writes of a pocket delete, without the save (a fold writes several things in one save).
+    func deletePocketRecords(_ id: String, at t: Double) {
         if let pocket = pockets.first(where: { $0.id == id }),
            let data = try? JSONEncoder().encode(pocket), let local = try? SyncJSON.parse(data) {
             recordUnfinishedDelete("pockets", id, local: local, at: t)
@@ -388,8 +395,6 @@ final class CollectionsStore {
         recordTombstones("pockets", [id], at: t)
         pockets.removeAll { $0.id == id }
         for i in pockets.indices { pockets[i].childPocketIds.removeAll { $0 == id } }
-        noteBlackFlags()     // a deleted flagged collection releases its gate
-        save()
     }
     /// Membership add. `songId` is a PLAIN STRING id — STUDIO ids (`smp_`/`lp_`/`ptn_`,
     /// spec §8's namespaced-id mechanism) ride this exact path verbatim: a pocket stores
@@ -506,7 +511,13 @@ final class CollectionsStore {
         // One delete, one time: the playlist's delete record (unfinished: the next merge on this device derives the
         // removals it did not sync, with the base loaded), and its setlists' tombstones, all in the same save.
         // No file read here: the delete only records the member keys this copy holds.
-        let t = Date().timeIntervalSince1970 * 1000
+        deletePlaylistRecords(id, at: Date().timeIntervalSince1970 * 1000)
+        noteBlackFlags()     // a deleted flagged collection releases its gate
+        save()
+    }
+
+    /// The writes of a playlist delete, without the save (a fold writes several things in one save).
+    func deletePlaylistRecords(_ id: String, at t: Double) {
         if let pl = playlists.first(where: { $0.id == id }),
            let data = try? JSONEncoder().encode(pl), let local = try? SyncJSON.parse(data) {
             recordUnfinishedDelete("playlists", id, local: local, at: t)
@@ -515,8 +526,6 @@ final class CollectionsStore {
         recordTombstones("setlists", setlists.filter { $0.playlistId == id }.map(\.id), at: t)
         playlists.removeAll { $0.id == id }
         setlists.removeAll { $0.playlistId == id }   // cascade: drop its frozen takes
-        noteBlackFlags()     // a deleted flagged collection releases its gate
-        save()
     }
 
     /// A restore or import of an id the ledger knows (existing or deleted) writes:
@@ -3682,12 +3691,15 @@ final class CollectionsStore {
     /// Replaces the contents of one playlist or pocket with `content` (ids kept: the merge keeps the survivor's). Each member
     /// slot that went away gets a removal record at rev + 1; each slot that is in the new contents and has a removal record
     /// gets a present record at rev + 1 over it. A device without the applied set still sees the removals, because they are
-    /// written, not inferred. Returns the number of removal records written.
+    /// written, not inferred. Returns the number of songs the collection no longer has (the songs that really went away,
+    /// not the removal records, which a re-minted chapter id would inflate).
     @discardableResult
     func replaceContents(kind: CollectionImportKind, id: String, with content: VersionContent, at t: Double) -> Int {
         guard Self.versionActionsEnabled else { return 0 }
         let ledgerKind = kind == .pocket ? "pockets" : "playlists"
         guard let before = entityJSON(kind: kind, id: id) else { return 0 }
+        let songsBefore = VersionMerge.songIds(in: libraryVersion(kind: kind, id: id)?.content ?? VersionContent())
+        let chaptersBefore = playlist(id)?.sequences ?? []   // read before the playlist is overwritten below
         let after: SyncJSON
         switch kind {
         case .playlist:
@@ -3705,28 +3717,67 @@ final class CollectionsStore {
             after = json
             if let i = pockets.firstIndex(where: { $0.id == id }) { pockets[i] = root }
         }
+        // A child pocket written here is a change: it is stamped now, and its member records say so (so a sync does not
+        // undo it). A child that is no longer live is revived over its delete record (its tombstone would delete it again).
         for child in content.pockets {
-            if let j = pockets.firstIndex(where: { $0.id == child.id }) { pockets[j] = child } else { pockets.append(child) }
+            if let j = pockets.firstIndex(where: { $0.id == child.id }) {
+                let childBefore = entityJSON(kind: .pocket, id: child.id)
+                var stamped = child
+                stamped.updatedAt = t
+                pockets[j] = stamped
+                if let childBefore, let childAfter = entityJSON(kind: .pocket, id: child.id) {
+                    recordMemberChanges(ledgerKind: "pockets", id: child.id, before: childBefore, after: childAfter,
+                                        chapterSeen: [:], at: t)
+                }
+            } else {
+                pockets.append(child)
+                reviveInSyncLedger("pockets", child.id, child)
+            }
         }
 
+        func slot(_ scope: String, _ key: String) -> String { scope + "\u{1}" + key }
+        // A chapter that went away carries the member keys this write saw in it, as recordChapterRemoval does, so a
+        // stale device's added member is moved rather than removed (CollectionsSyncMerge.reseatUnseenChapterMembers).
+        var chapterSeen: [String: [String]] = [:]
+        if kind == .playlist {
+            let keptChapters = Set(content.playlist?.sequences.map(\.nodeId) ?? [])
+            let chapterScope = "playlists/\(id)/sequences"
+            for chapter in chaptersBefore where !keptChapters.contains(chapter.nodeId) {
+                guard let data = try? JSONEncoder().encode(chapter), let json = try? SyncJSON.parse(data) else { continue }
+                let holder = SyncJSON.object(["sequences": .array([json])])
+                let seen = CollectionsSyncMerge.memberKeys(ofPlaylist: holder).sorted()
+                for (scope, key) in CollectionsSyncMerge.memberScopes(kind: "playlists", id: id, holder) where scope == chapterScope {
+                    chapterSeen[slot(scope, key)] = seen
+                }
+            }
+        }
+        recordMemberChanges(ledgerKind: ledgerKind, id: id, before: before, after: after, chapterSeen: chapterSeen, at: t)
+        noteBlackFlags()
+        let songsAfter = VersionMerge.songIds(in: VersionContent(playlist: content.playlist, pocket: content.pocket,
+                                                                 pockets: content.pockets))
+        return songsBefore.subtracting(songsAfter).count
+    }
+
+    /// Writes the member records for one collection's change from `before` to `after`: a member that left gets a removal
+    /// record (with the chapter's seen members when it was a chapter), and a member that is back gets a present record
+    /// over any removal. Nothing is saved.
+    private func recordMemberChanges(ledgerKind: String, id: String, before: SyncJSON, after: SyncJSON,
+                                     chapterSeen: [String: [String]], at t: Double) {
         func slot(_ scope: String, _ key: String) -> String { scope + "\u{1}" + key }
         let beforeSlots = CollectionsSyncMerge.memberScopes(kind: ledgerKind, id: id, before)
         let afterSlots = CollectionsSyncMerge.memberScopes(kind: ledgerKind, id: id, after)
         let stillThere = Set(afterSlots.map { slot($0.scope, $0.key) })
-        var removals = 0
         var written = Set<String>()
         for (scope, key) in beforeSlots where !stillThere.contains(slot(scope, key)) && written.insert(slot(scope, key)).inserted {
             let rev = (syncMemberRecords[scope]?[key]?.rev ?? 0) + 1
             syncMemberRecords[scope, default: [:]][key] = MemberRecord(rev: rev, present: false, at: t,
-                                                                       seenMembers: nil, unfinished: nil)
-            removals += 1
+                                                                       seenMembers: chapterSeen[slot(scope, key)], unfinished: nil)
         }
         for (scope, key) in afterSlots {
             guard let rec = syncMemberRecords[scope]?[key], !rec.present else { continue }
             syncMemberRecords[scope]?[key] = MemberRecord(rev: rec.rev + 1, present: true, at: t,
                                                           seenMembers: nil, unfinished: nil)
         }
-        return removals
     }
 
     /// The member keys (`song:ID`, `album:ID`, `pocket:ID`) that this collection's removal records say are gone.
@@ -3759,7 +3810,8 @@ final class CollectionsStore {
     /// settled at `t` with `resolution` (`merged`, `replaced` or `kept`), the same stamp as the removals the decision makes.
     @discardableResult
     func storeVersion(kind: CollectionImportKind, id: String, content: VersionContent,
-                      resolution: String, at t: Double) -> String? {
+                      resolution: String, at t: Double, from folded: String? = nil,
+                      setlistIds: [String] = []) -> String? {
         guard Self.versionActionsEnabled else { return nil }
         let entity: SyncJSON?
         switch kind {
@@ -3769,19 +3821,126 @@ final class CollectionsStore {
         guard let payload = entity else { return nil }
         var fields: [String: SyncJSON] = [
             "kind": .string(kind == .pocket ? "pockets" : "playlists"),
-            "id": .string(id), "from": .string(id), "reason": .string("version"),
+            "id": .string(id), "reason": .string("version"),
             "at": .number(t), "payload": payload,
             "resolvedAt": .number(t), "resolution": .string(resolution),
         ]
         if !content.pockets.isEmpty {
-            fields["pockets"] = .array(content.pockets.compactMap { encodedJSON($0) })
+            // Sorted by id bytes, so every device writes the same pockets for the same version.
+            let sorted = content.pockets.sorted { $0.id.utf8.lexicographicallyPrecedes($1.id.utf8) }
+            let pocketsJSON: SyncJSON = .array(sorted.compactMap { encodedJSON($0) })
+            fields["pockets"] = pocketsJSON
+            // conflictKey hashes the payload but not the pockets, so two versions with one payload and other pockets would
+            // share a key, and the merge would keep one of them. The key carries a digest of the pockets: the same pockets
+            // give the same key on every device, and no pockets means no key (conflictKey is unchanged).
+            fields["key"] = .string("pockets|" + Self.digestHex(pocketsJSON.canonicalData))
         }
+        if let folded { fields["from"] = .string(folded) }
+        if !setlistIds.isEmpty { fields["setlists"] = .array(setlistIds.map { .string($0) }) }
         let entry: SyncJSON = .object(fields)
         let key = CollectionsSyncMerge.conflictKey(entry)
+        // The same key is the same version (the same payload and the same pockets). A stamp or resolution that differs
+        // is not a different version, so the store keeps the one it has.
         if !syncConflicts.contains(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
             syncConflicts.append(entry)
         }
         return key
+    }
+
+    /// The first 16 bytes of SHA-256 over `data`, as 32 lowercase hex characters.
+    private static func digestHex(_ data: Data) -> String {
+        SHA256.hash(data: data).prefix(16).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Folds the live copy `foldedId` into `survivor`. The caller writes the survivor's own contents and stores its own
+    /// version (the same stamp `t`). Here: the folded copy is stored whole as a version with `from` (undo brings it back);
+    /// a playlist's setlists move to the survivor; a pocket's references move to the survivor (each playlist that points
+    /// at it, and each pocket that lists it as a child), each stored first so undo can put it back; then the folded copy
+    /// is deleted with its delete record. Nothing is saved here. Returns the stored fold entry's key, or nil (nothing
+    /// written) when version actions are off.
+    func foldCopyRecords(kind: CollectionImportKind, folded: VersionContent, foldedId: String, into survivor: String,
+                         resolution: String, at t: Double) -> String? {
+        let moved = kind == .playlist ? setlists.filter { $0.playlistId == foldedId }.map(\.id) : []
+        guard let key = storeVersion(kind: kind, id: survivor, content: folded, resolution: resolution, at: t,
+                                     from: foldedId, setlistIds: moved) else { return nil }
+        switch kind {
+        case .playlist:
+            for i in setlists.indices where setlists[i].playlistId == foldedId {
+                setlists[i].playlistId = survivor
+                setlists[i].updatedAt = t
+            }
+            deletePlaylistRecords(foldedId, at: t)
+        case .pocket:
+            for pl in playlists where CollectionsStore.pocketIds(in: pl.sequences).contains(foldedId) {
+                storeVersion(kind: .playlist, id: pl.id, content: VersionContent(playlist: pl), resolution: "merged", at: t)
+                var moved = pl
+                moved.sequences = CollectionsStore.repointPocketNodes(pl.sequences, from: foldedId, to: survivor)
+                _ = replaceContents(kind: .playlist, id: pl.id, with: VersionContent(playlist: moved), at: t)
+            }
+            for k in pockets where k.id != survivor && k.childPocketIds.contains(foldedId) {
+                storeVersion(kind: .pocket, id: k.id, content: VersionContent(pocket: k), resolution: "merged", at: t)
+                var moved = k
+                var seen = Set<String>()
+                moved.childPocketIds = k.childPocketIds.map { $0 == foldedId ? survivor : $0 }.filter { seen.insert($0).inserted }
+                _ = replaceContents(kind: .pocket, id: k.id, with: VersionContent(pocket: moved), at: t)
+            }
+            deletePocketRecords(foldedId, at: t)
+        }
+        noteBlackFlags()
+        return key
+    }
+
+    /// A node tree with every pocket reference to `from` pointed at `to`, at any depth.
+    static func repointPocketNodes(_ nodes: [PlaylistNode], from: String, to: String) -> [PlaylistNode] {
+        nodes.map { node in
+            var out = node
+            if out.pocketId == from { out.pocketId = to }
+            if let children = out.children { out.children = repointPocketNodes(children, from: from, to: to) }
+            return out
+        }
+    }
+
+    /// Undo of a fold: the folded copy comes back under its own id (its content, its setlists moved back), with a present
+    /// record over its delete. Returns false when it is live already, or its content does not decode. Nothing is saved.
+    func restoreFoldedCopyRecords(kind: CollectionImportKind, content: VersionContent, setlistIds: [String]) -> Bool {
+        switch kind {
+        case .playlist:
+            guard let p = content.playlist, playlist(p.id) == nil else { return false }
+            playlists.append(p)
+            reviveInSyncLedger("playlists", p.id, p)
+            for sid in setlistIds {
+                if let i = setlists.firstIndex(where: { $0.id == sid }) { setlists[i].playlistId = p.id }
+            }
+        case .pocket:
+            guard let k = content.pocket, pocket(k.id) == nil else { return false }
+            pockets.append(k)
+            reviveInSyncLedger("pockets", k.id, k)
+        }
+        for child in content.pockets where pocket(child.id) == nil { pockets.append(child) }
+        noteBlackFlags()
+        return true
+    }
+
+    /// A copy of `content` under a fresh id, named `name` (keep both of a clash or a stored version), with the pockets it
+    /// references added where they are missing. Nothing is saved. Returns the new id.
+    func insertCopyRecords(kind: CollectionImportKind, content: VersionContent, name: String, at t: Double) -> String? {
+        switch kind {
+        case .playlist:
+            guard var p = content.playlist else { return nil }
+            let fresh = CollectionsFactory.makePlaylist(name, now: t)
+            p.id = fresh.id; p.name = name; p.createdAt = t; p.updatedAt = t
+            p.amPlaylistId = nil; p.folderId = nil
+            playlists.append(p)
+            for child in content.pockets where pocket(child.id) == nil { pockets.append(child) }
+            return p.id
+        case .pocket:
+            guard var k = content.pocket else { return nil }
+            let fresh = CollectionsFactory.makePocket(name, now: t)
+            k.id = fresh.id; k.name = name; k.updatedAt = t; k.folderId = nil
+            pockets.append(k)
+            for child in content.pockets where pocket(child.id) == nil { pockets.append(child) }
+            return k.id
+        }
     }
 
     /// Records that two live collections are kept apart on purpose (keep both). Kept while both ids are live (spec §7.1).

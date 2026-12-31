@@ -42,6 +42,81 @@ final class CollectionsMergeStoreTests: XCTestCase {
         CollectionsStore(fileURL: dir.appendingPathComponent("collections.json"))
     }
 
+    /// Restoring a playlist this device deleted (switch ON): the tombstone is cleared and the playlist has a present record, so the
+    /// next merge keeps it. Breakage: drop the reviveInSyncLedger call from mergeBackupCollections → the tombstone survives and
+    /// the present record is missing, so both asserts fail.
+    func testRestoreWithSwitchOnRevivesADeletedPlaylistWithPresentRecords() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Keep")
+        store.flushDocumentNow()
+        let backup = try CollectionsCodec.decode(Data(contentsOf: store.syncFileURL))
+        store.deletePlaylist(pl.id)
+        store.flushDocumentNow()
+        XCTAssertNotNil(store.syncTombstones["playlists"]?[pl.id], "precondition: the delete left a tombstone")
+        _ = store.mergeBackupCollections(pockets: backup.pockets, playlists: backup.playlists,
+                                         setlists: backup.setlists, folders: backup.folders)
+        XCTAssertTrue(store.playlists.contains { $0.id == pl.id }, "the restored playlist is back")
+        XCTAssertNil(store.syncTombstones["playlists"]?[pl.id], "the restore clears the delete")
+        XCTAssertEqual(store.syncMemberRecords["playlists"]?[pl.id]?.present, true, "the restore writes a present record")
+    }
+
+    /// X restores a playlist that X and Y both deleted, with the switch ON. Both devices then sync (X, Y, X, Y), and both keep the
+    /// playlist: the restore's present record is above both removal records, so the merge does not remove it again.
+    /// Breakage: restore without reviving the ledger (drop reviveInSyncLedger from mergeBackupCollections) → the removal wins
+    /// on X and the playlist is missing after the syncs, so the asserts fail.
+    func testRestoreOnOneDeviceKeepsAPlaylistBothDevicesDeleted() throws {
+        let x = makeStore(named: "restore-x.json"), y = makeStore(named: "restore-y.json")
+        let pl = x.createPlaylist("Shared", songIds: ["s1", "s2"])
+        x.flushDocumentNow()
+        let seed = try SyncJSON.parse(Data(contentsOf: x.syncFileURL))
+        XCTAssertTrue(y.applyCloudDocument(seed.canonicalData))
+        let copy = try CollectionsCodec.decode(Data(contentsOf: x.syncFileURL))
+        x.deletePlaylist(pl.id)
+        y.deletePlaylist(pl.id)
+        var baseX: SyncJSON? = seed, baseY: SyncJSON? = seed
+        var cloud: SyncJSON? = seed
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        XCTAssertFalse(playlistIds(try XCTUnwrap(cloud)).contains(pl.id), "precondition: both deletes reached the cloud")
+
+        _ = x.mergeBackupCollections(pockets: copy.pockets, playlists: copy.playlists, setlists: copy.setlists, folders: copy.folders)
+        x.flushDocumentNow()
+        XCTAssertTrue(x.playlists.contains { $0.id == pl.id }, "X has the restored playlist")
+
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        XCTAssertTrue(x.playlists.contains { $0.id == pl.id }, "X keeps it after the syncs")
+        XCTAssertTrue(y.playlists.contains { $0.id == pl.id }, "Y gets it back and keeps it")
+        XCTAssertTrue(playlistIds(try XCTUnwrap(cloud)).contains(pl.id), "the cloud holds it")
+    }
+
+    /// Restoring with the switch OFF: the playlist is back on this device and the file carries no merge keys, so the push is the
+    /// last-writer-wins bytes. Breakage: make the store always write merge keys (ignore writesMergeRecords) → the file has the keys
+    /// and the last assert fails.
+    func testRestoreWithSwitchOffBringsThePlaylistBackWithoutMergeKeys() throws {
+        let store = makeStore()
+        store.writesMergeRecords = { false }
+        let pl = store.createPlaylist("Keep")
+        store.flushDocumentNow()
+        let backup = try CollectionsCodec.decode(Data(contentsOf: store.syncFileURL))
+        store.deletePlaylist(pl.id)
+        store.flushDocumentNow()
+        _ = store.mergeBackupCollections(pockets: backup.pockets, playlists: backup.playlists,
+                                         setlists: backup.setlists, folders: backup.folders)
+        XCTAssertTrue(store.playlists.contains { $0.id == pl.id }, "the restored playlist is back")
+        store.flushDocumentNow()
+        let object = try SyncJSON.parse(Data(contentsOf: store.syncFileURL)).objectValue ?? [:]
+        XCTAssertTrue((object["playlists"]?.arrayValue ?? []).contains { $0.objectValue?["id"]?.stringValue == pl.id },
+                      "the file holds the restored playlist")
+        for key in ["syncFormat", "tombstones", "memberRecords", "appliedMembers", "conflicts"] {
+            XCTAssertNil(object[key], "OFF writes no \(key) for the restore")
+        }
+    }
+
     func testDeletePlaylistRecordsTombstoneAndWritesIt() throws {
         let store = makeStore()
         let pl = store.createPlaylist("Gone")
@@ -1900,4 +1975,163 @@ extension CollectionsSyncMerge {
         o[appliedMembersKey] = appliedObject(of: base, device: context.deviceId ?? context.localDevice)
         return merge(base: base, local: .object(o), cloud: cloud, context: context)
     }
+
+    /// Review item 1 and required tests: device X resolves a duplicate (keep the file) with the real resolve, then syncs
+    /// with base = cloud = the document from before the resolve. Device Y, holding that same pre-resolve document, pulls
+    /// what X pushed. Both must end with the file's songs: the replace is not undone by the next sync.
+    func testResolvedKeepFileSurvivesTheNextSyncOnBothDevices() async throws {
+        let x = makeStore(named: "dupres-x.json")
+        let lib = x.createPlaylist("Shared", songIds: [dupSong1, dupSong2])
+        x.flushDocumentNow()
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = nil
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        let pre = try XCTUnwrap(base, "the first pass pushes the pre-resolve document")
+        let chapterId = x.playlist(lib.id)!.sequences[0].nodeId
+
+        let file = Playlist(id: "pl_file", name: "Shared",
+                            sequences: [PlaylistNode(nodeId: "fc", kind: .sequence, name: "Main", children: [
+                                PlaylistNode(nodeId: "f1", kind: .song, songId: dupSong1),
+                                PlaylistNode(nodeId: "f3", kind: .song, songId: dupSong3)])])
+        var fileP = file
+        fileP.importSourceId = "pls_x"
+        fileP.importFingerprint = "fp"
+        let libraryVersion = x.libraryVersion(kind: .playlist, id: lib.id)!
+        let fileVersion = CollectionVersion(id: "file", origin: .importedFile, collectionId: nil,
+                                            content: VersionContent(playlist: fileP, items: PortableItems.Payload()))
+        let parsed = ParsedCollectionImport(kind: .playlist, name: "Shared", sourceId: "pls_x", fingerprint: "fp",
+                                            songIds: [dupSong1, dupSong3], memberKeys: [], playlist: fileP, pocket: nil,
+                                            pockets: [], items: PortableItems.Payload())
+        let group = DuplicateGroup(id: "g", kind: .playlist, reason: .importConflict, survivorId: lib.id,
+                                   versions: [libraryVersion, fileVersion], importedFile: parsed)
+        let outcome = await x.resolve(group, .keep(version: "file"))
+        guard case .done(_, _, let gone, _, _, _, _) = outcome else { return XCTFail("expected done, got \(outcome)") }
+        XCTAssertEqual(gone, 1, "song 2 went away and nothing else")
+        XCTAssertEqual(x.playlist(lib.id)?.sequences[0].nodeId, chapterId, "the survivor's chapter id is kept")
+
+        // X syncs with the pre-resolve document as base and cloud, as the next pass would see it.
+        base = pre
+        cloud = pre
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        XCTAssertEqual(resolvedSongs(x.playlist(lib.id)), [dupSong1, dupSong3], "the next sync does not undo the replace")
+
+        // Y holds the pre-resolve document and pulls the cloud copy X pushed.
+        let yPre = makeStore(named: "dupres-y.json")
+        try pre.canonicalData.write(to: yPre.syncFileURL, options: .atomic)
+        let y = makeStore(named: "dupres-y.json")
+        var yBase: SyncJSON? = pre
+        var yCloud: SyncJSON? = cloud
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
+        XCTAssertEqual(resolvedSongs(y.playlist(lib.id)), [dupSong1, dupSong3], "device Y takes the replace")
+    }
+
+    /// A same-name fold reaches the other device, and the undo of it brings the second copy back on both devices.
+    /// Fails without the fold's delete record (Y would keep the second copy) or without the undo's revive (X and Y
+    /// would delete it again at the next pass).
+    /// Two devices that store the same version (same playlist, same pockets, same stamp) keep one entry in the synced
+    /// document after the merge: the entry's key and its pockets are derived the same way on both.
+    func testTwoDevicesStoringTheSameVersionKeepOneEntry() throws {
+        let x = makeStore(named: "ver-x.json")
+        let y = makeStore(named: "ver-y.json")
+        let lib = x.createPlaylist("Mix", songIds: [dupSong1])
+        x.flushDocumentNow()
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = nil
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &base, cloud: &cloud)
+        let p = try XCTUnwrap(x.playlist(lib.id))
+        let child = Pocket(id: "pk_child", name: "Kid", songIds: [])
+        let content = VersionContent(playlist: p, pockets: [child])
+        let key = x.storeVersion(kind: .playlist, id: lib.id, content: content, resolution: "kept", at: 5000)
+        _ = y.storeVersion(kind: .playlist, id: lib.id, content: content, resolution: "kept", at: 5000)
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &base, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        let doc = try CollectionsCodec.decode(try XCTUnwrap(cloud).canonicalData)
+        let matching = (doc.conflicts ?? []).filter { CollectionsSyncMerge.conflictKey($0) == key }
+        XCTAssertEqual(matching.count, 1, "one entry for the one version")
+    }
+
+    /// Item 0 (digest key): two devices store the same payload with other pockets. Neither collides locally, but the
+    /// pockets digest keeps the two keys apart, so both versions survive the merge on both devices. Fails if the key
+    /// ignores the pockets (the merge would keep one).
+    func testSamePayloadWithOtherPocketsSurvivesTheMergeOnBothDevices() throws {
+        let x = makeStore(named: "pk-x.json")
+        let y = makeStore(named: "pk-y.json")
+        let lib = x.createPlaylist("Mix", songIds: [dupSong1])
+        x.flushDocumentNow()
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = nil
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &base, cloud: &cloud)
+        let p = try XCTUnwrap(x.playlist(lib.id))
+        let kx = x.storeVersion(kind: .playlist, id: lib.id, content: VersionContent(playlist: p, pockets: [Pocket(id: "pk_a", name: "Kid", songIds: [])]),
+                                resolution: "kept", at: 5000)
+        let ky = y.storeVersion(kind: .playlist, id: lib.id, content: VersionContent(playlist: p, pockets: [Pocket(id: "pk_b", name: "Kid", songIds: [])]),
+                                resolution: "kept", at: 5000)
+        let keyX = try XCTUnwrap(kx)
+        let keyY = try XCTUnwrap(ky)
+        XCTAssertNotEqual(keyX, keyY, "other pockets give other keys")
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &base, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        let doc = try CollectionsCodec.decode(try XCTUnwrap(cloud).canonicalData)
+        let keys = Set((doc.conflicts ?? []).map { CollectionsSyncMerge.conflictKey($0) })
+        XCTAssertTrue(keys.contains(keyX), "device x's version is in the cloud")
+        XCTAssertTrue(keys.contains(keyY), "device y's version is in the cloud")
+        for store in [x, y] {
+            let local = Set(store.syncConflicts.map { CollectionsSyncMerge.conflictKey($0) })
+            XCTAssertTrue(local.contains(keyX) && local.contains(keyY), "both versions survive on every device")
+        }
+    }
+
+    func testAFoldReachesTheOtherDeviceAndItsUndoBringsTheCopyBack() async throws {
+        let x = makeStore(named: "fold-x.json")
+        let a = x.createPlaylist("Shared", songIds: [dupSong1])
+        let b = x.createPlaylist("Shared", songIds: [dupSong2])
+        x.flushDocumentNow()
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = nil
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        let pre = try XCTUnwrap(base, "the first pass pushes the pre-fold document")
+
+        let group = DuplicateGroup(id: "same", kind: .playlist, reason: .sameName, survivorId: a.id,
+                                   versions: [x.libraryVersion(kind: .playlist, id: a.id)!,
+                                              x.libraryCopyVersion(kind: .playlist, id: b.id)!],
+                                   importedFile: nil)
+        let outcome = await x.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done(_, _, _, _, _, _, let undo) = outcome, let undoKey = undo else {
+            return XCTFail("expected done with an undo, got \(outcome)")
+        }
+        base = pre
+        cloud = pre
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        XCTAssertNil(x.playlist(b.id), "X keeps the fold after its own pass")
+
+        let yPre = makeStore(named: "fold-y.json")
+        try pre.canonicalData.write(to: yPre.syncFileURL, options: .atomic)
+        let y = makeStore(named: "fold-y.json")
+        var yBase: SyncJSON? = pre
+        var yCloud: SyncJSON? = cloud
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
+        XCTAssertNil(y.playlist(b.id), "device Y follows the fold")
+        XCTAssertEqual(resolvedSongs(y.playlist(a.id)), [dupSong1, dupSong2])
+
+        // Undo on X, then both devices pass.
+        XCTAssertEqual(x.undoVersion(undoKey), [])
+        x.flushDocumentNow()
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        XCTAssertNotNil(x.playlist(b.id), "X keeps the restored copy after its pass")
+        yCloud = cloud
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
+        XCTAssertNotNil(y.playlist(b.id), "device Y takes the undo: the second copy is back")
+        XCTAssertEqual(resolvedSongs(y.playlist(b.id)), [dupSong2])
+        XCTAssertEqual(resolvedSongs(y.playlist(a.id)), [dupSong1], "the survivor is back as it was on Y")
+    }
+
+    /// The songs a playlist holds, direct song nodes only (the fixture has no pockets).
+    private func resolvedSongs(_ pl: Playlist?) -> Set<String> {
+        Set((pl?.sequences ?? []).flatMap { $0.children ?? [] }.compactMap(\.songId))
+    }
 }
+

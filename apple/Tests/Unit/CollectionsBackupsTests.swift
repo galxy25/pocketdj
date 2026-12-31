@@ -37,6 +37,48 @@ final class CollectionsBackupsTests: XCTestCase {
         return SyncJSON.object(["schemaVersion": .number(7), "playlists": .array(playlists), "pockets": .array([])]).canonicalData
     }
 
+    /// Restore takes its backup of the current copy first: backUpCurrent writes exactly the bytes it is given, with the reason
+    /// and the counts, and the copy reads back the same. Breakage: make backUpCurrent skip the write (return an entry without
+    /// calling take) → the entry count, the reason, or the read-back assertion fails.
+    func testRestoreBacksUpTheCurrentCopyFirstWithItsReason() throws {
+        let backups = CollectionsBackups(root: root)
+        let current = document(["Keep", "Also"])
+        let entry = try backups.backUpCurrent(local: current, account: account, now: t0, reason: "before restore")
+        XCTAssertEqual(backups.entries(account: account).count, 1, "the current copy is backed up")
+        XCTAssertEqual(entry.reason, "before restore")
+        XCTAssertEqual(entry.playlists, 2)
+        XCTAssertEqual(try backups.contents(of: entry).local, current, "the backup holds the copy as it was")
+        XCTAssertFalse(entry.first, "a restore backup is not the first merge backup")
+    }
+
+    /// Manual backups are pruned on their own (10): twelve manual backups leave ten, and the merge backups are untouched (first
+    /// plus 14 daily). Breakage: prune all kinds from one pool (dailyKeep for everything) → the merge count drops below 15 or
+    /// the manual count is not 10, and the assert fails.
+    func testManualBackupsDoNotPushOutMergeBackups() throws {
+        let backups = CollectionsBackups(root: root)
+        for day in 0..<16 {
+            _ = backups.gate(local: document(["A"]), cloud: nil, account: account, playing: false,
+                             now: t0.addingTimeInterval(Double(day) * 86_400))
+        }
+        for i in 0..<12 {
+            _ = try backups.backUpCurrent(local: document(["M"]), account: account,
+                                          now: t0.addingTimeInterval(Double(i)), reason: "manual")
+        }
+        let all = backups.entries(account: account)
+        XCTAssertEqual(all.filter { CollectionsBackups.kind(of: $0) == "merge" }.count, 15, "first plus 14 daily merge backups")
+        XCTAssertEqual(all.filter { CollectionsBackups.kind(of: $0) == "manual" }.count, 10, "ten manual backups")
+    }
+
+    /// A restore's backup never satisfies the one-per-day merge backup: a merge the same day still takes its own.
+    /// Breakage: count every entry in the daily check (drop the mergeReasons filter in gate) → no daily backup is taken and the count fails.
+    func testARestoreBackupDoesNotStopTheDaysMergeBackup() throws {
+        let backups = CollectionsBackups(root: root)
+        _ = try backups.backUpCurrent(local: document(["A"]), account: account, now: t0, reason: "before restore")
+        let gate = backups.gate(local: document(["A"]), cloud: nil, account: account, playing: false, now: t0)
+        XCTAssertEqual(gate, .proceed)
+        XCTAssertEqual(backups.entries(account: account).map(\.reason).sorted(), ["before restore", "first merge"])
+    }
+
     /// Stores one backup, then a daily one for each of `days` following days, then prunes. The first backup is at t0.
     private func storeFirstThenDaily(_ days: Int) throws -> CollectionsBackups {
         let backups = CollectionsBackups(root: root)
