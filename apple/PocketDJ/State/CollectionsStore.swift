@@ -2244,12 +2244,26 @@ final class CollectionsStore {
     /// but each track's frozen `variant` stamp (a cleanOnly realize/playNow substitution)
     /// yields its variant id — the freeze decided the edition, so rips follow it.
     func ripIds(forSetlist id: String) -> [String] {
+        let rows = setlistAudioRows(id)
+        // The Now Playing set under a clean-only origin: every explicit row becomes its clean cut or drops (never
+        // the explicit file), exactly as the player plays it. A frozen take keeps the variants it was saved with.
+        if id == nowPlayingSetlistId, isCleanOnly(sourceSetlistId: id) {
+            guard let app else { return [] }
+            return CleanOnly.ripIds(ids: rows.map(\.songId), songsById: app.songsById)
+        }
+        return rows.map { t in t.songVariant.map { SongVariant.variantId(t.songId, $0) } ?? t.songId }
+    }
+
+    /// The audio rows of a set that its Black-only rule lets through, in order (text, studio and profile rows
+    /// are never audio here). The live Now Playing set reads the rule from the collection that filled it
+    /// (`isBlackOnly(sourceSetlistId:)`); a saved take follows its own parent playlist.
+    private func setlistAudioRows(_ id: String) -> [SetlistTrack] {
         guard let sl = setlist(id) else { return [] }
-        let kept = Set(blackOnlyFiltered(sl.tracks.map(\.songId), on: isCollectionBlack(id)))
-        return sl.tracks
-            .filter { $0.isText != true && !$0.songId.isEmpty && !StudioFactory.isStudioId($0.songId)
-                      && !ProfileSourceStore.isProfileSongId($0.songId) && kept.contains($0.songId) }
-            .map { t in t.songVariant.map { SongVariant.variantId(t.songId, $0) } ?? t.songId }
+        let rows = sl.tracks.filter { $0.isText != true && !$0.songId.isEmpty && !StudioFactory.isStudioId($0.songId)
+                                      && !ProfileSourceStore.isProfileSongId($0.songId) }
+        let black = id == nowPlayingSetlistId ? isBlackOnly(sourceSetlistId: id) : isCollectionBlack(id)
+        let kept = Set(blackOnlyFiltered(rows.map(\.songId), on: black))
+        return rows.filter { kept.contains($0.songId) }
     }
 
     // MARK: Collection → playableIds (playback companions — studio rows KEPT)
@@ -2368,7 +2382,12 @@ final class CollectionsStore {
     /// Setlist → tracklist CSV (audio tracks in order; text cues excluded).
     func exportSetlistCSV(_ id: String) -> Data? {
         guard setlist(id) != nil, let app else { return nil }
-        return TracklistCSV.data(rows: app.tracklistCSVRows(forSongIds: songIds(forSetlist: id)))
+        var ids = setlistAudioRows(id).map(\.songId)
+        // The live set exports what it would play: under clean-only, explicit rows with no clean cut are left out.
+        if id == nowPlayingSetlistId, isCleanOnly(sourceSetlistId: id) {
+            ids = CleanOnly.resolve(ids: ids, songsById: app.songsById).ids
+        }
+        return TracklistCSV.data(rows: app.tracklistCSVRows(forSongIds: ids))
     }
 
     /// Resolve a list of song ids to the `(id,title,artist)` tuples the BURN queue +
@@ -2822,7 +2841,7 @@ final class CollectionsStore {
         -> (ids: [String], variants: [String: SongVariant], repeats: [String: Int])? {
         guard var pl = playlist(playlistId) else { return nil }
         pl.sequences = Array(pl.sequences.filter { $0.name == section }.prefix(1))
-        var ids = blackOnlyFiltered(catalog().songs(inPlaylist: pl).map(\.id), on: pl.blackOnly == true)
+        var ids = blackOnlyFiltered(catalog().songs(inPlaylist: pl).map(\.id), on: pl.blackOnly == true, session: false)
         var variants: [String: SongVariant] = [:]
         if pl.cleanOnly == true, let app {
             let r = CleanOnly.resolve(ids: ids, songsById: app.songsById)
@@ -2952,8 +2971,9 @@ final class CollectionsStore {
 
     /// THE one black-only predicate for every consumer (Mix, intents, views): applies when the collection
     /// flag (`on`) OR the session switch is in force. Blind ⇒ fail closed (nothing kept). Off ⇒ untouched.
-    func blackOnlyFiltered(_ ids: [String], on: Bool) -> [String] {
-        guard on || (blackSessionOn?() ?? false) else { return ids }
+    /// `session: false` ignores the session switch: a NEW queue's rows are filtered by its collection's flag only (R1).
+    func blackOnlyFiltered(_ ids: [String], on: Bool, session: Bool = true) -> [String] {
+        guard on || (session && (blackSessionOn?() ?? false)) else { return ids }
         guard !blackBlind, let app else { return [] }
         return BlackOnly.filter(ids: ids, songsById: app.songsById, credits: blackCreditsSnapshot)
     }
