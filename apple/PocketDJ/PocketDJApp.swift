@@ -2204,7 +2204,7 @@ struct PocketDJApp: App {
             baseURL: collections.syncBaseURL,
             prepareLocal: { [weak collections] in collections?.flushDocumentNow() ?? true },
             readablePart: { CollectionsSyncMerge.readablePartBytes($0) },
-            isEmptyLocally: { [weak collections] in collections.map { $0.playlists.isEmpty && $0.pockets.isEmpty } ?? true },
+            isEmptyLocally: { [weak collections] in collections?.holdsNoCollections ?? false },
             applyMerged: { [weak collections] data in collections?.applyCloudDocument(data) ?? false },
             version: { [weak collections] in collections?.saveVersion ?? 0 },
             eraseCount: { [weak collections] in collections?.eraseCount ?? 0 },

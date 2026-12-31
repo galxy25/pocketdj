@@ -50,6 +50,11 @@ final class CollectionsStore {
     /// deletedAt (epoch ms). Every delete path records here; the cloud merge reads it (see
     /// `CollectionsDocument.tombstones`). Cleared by `clear()` ("Erase everything").
     private(set) var syncTombstones: [String: [String: Double]] = [:]
+    /// True when nothing in this store would be replaced by a cloud copy: no pocket, playlist, setlist, folder or tombstone.
+    /// A partial restore is allowed only onto such a store.
+    var holdsNoCollections: Bool {
+        pockets.isEmpty && playlists.isEmpty && setlists.isEmpty && folders.isEmpty && syncTombstones.values.allSatisfy { $0.isEmpty }
+    }
     /// Member removal/re-add records, kept from the last loaded or merged document so this device's own saves never
     /// drop them (the next merge needs them when an older build strips the shared copy). Scope "playlists" holds the
     /// playlist delete records, each with the member keys its deleter held (`MemberRecord.seenMembers`).

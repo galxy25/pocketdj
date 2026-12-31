@@ -604,7 +604,8 @@ final class CloudSyncService {
             if seam.prepareLocal?() == false { return .deferred(.busy) }
             let version = seam.version?()
             guard let localData = try? Data(contentsOf: entry.fileURL) else { return .deferred(.busy) }
-            if let cloud, !Self.pullReadable(seam, cloud.payload), seam.isEmptyLocally?() == true {
+            // Only onto a store with nothing in it and no base: a partial apply replaces the whole local copy.
+            if let cloud, !baseExists, !Self.pullReadable(seam, cloud.payload), seam.isEmptyLocally?() == true {
                 return showReadablePart(key, seam: seam, payload: cloud.payload)
             }
             let nowMs = Date().timeIntervalSince1970 * 1000

@@ -103,7 +103,9 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             readablePart: checksLoss ? { CollectionsSyncMerge.readablePartBytes($0) } : nil,
             isEmptyLocally: checksLoss ? { () -> Bool in
                 guard let data = try? Data(contentsOf: file), let typed = try? CollectionsCodec.decode(data) else { return true }
-                return typed.playlists.isEmpty && typed.pockets.isEmpty
+                let tombstonesEmpty = (typed.tombstones ?? [:]).values.allSatisfy { $0.isEmpty }
+                return typed.playlists.isEmpty && typed.pockets.isEmpty && typed.setlists.isEmpty
+                    && typed.folders.isEmpty && tombstonesEmpty
             } : nil,
             applyMerged: { data in (try? data.write(to: file, options: .atomic)) != nil },
             version: { counter.value },
@@ -827,7 +829,8 @@ private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCou
         let localBefore = try Data(contentsOf: dev.file)
         let before = await cloud.payload("collections")
         _ = await dev.svc.restoreForOnboarding()
-        XCTAssertEqual(await cloud.payload("collections"), before)
+        let afterRestore = await cloud.payload("collections")
+        XCTAssertEqual(afterRestore, before)
         XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "the local copy is left as it was")
         XCTAssertFalse(dev.svc.needsNewerVersion)
     }
@@ -842,7 +845,8 @@ private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCou
         let localBefore = try Data(contentsOf: dev.file)
         let before = await cloud.payload("collections")
         _ = await dev.svc.restoreForOnboarding()
-        XCTAssertEqual(await cloud.payload("collections"), before, "nothing is pushed after a failed flush")
+        let afterFlush = await cloud.payload("collections")
+        XCTAssertEqual(afterFlush, before, "nothing is pushed after a failed flush")
         XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "the unsaved local copy is not replaced")
         XCTAssertTrue(dev.svc.lastSummary?.contains("PocketDJ will try again soon") ?? false)
     }
