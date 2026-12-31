@@ -503,4 +503,25 @@ final class SingleStateTests: XCTestCase {
         XCTAssertEqual(rig.seq.index, 1, "the set returns to the captured row")
         XCTAssertTrue(rig.seq.isHeldForResume, "the captured row was paused, so it comes back held")
     }
+
+    func testResumingASingleRestartsItAtItsOwnSavedPosition() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        // A local stand-in that wins at once: the single is then sounding-or-loaded with no lane current, so ▶ restarts it.
+        rig.seq.singleCloudLoadStubForTests = { _ in true }
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<200 where rig.seq.singleLoadingForTests {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertFalse(rig.seq.singleLoadingForTests, "precondition: the first load has finished")
+        rig.seq.setSinglePositionForTests(42_000)
+
+        XCTAssertTrue(rig.seq.resumeSingleForTests(), "▶ restarts a single with nothing loaded")
+        for _ in 0..<200 where rig.seq.lastSingleLoadStartMsForTests != 42_000 {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+
+        XCTAssertEqual(rig.seq.lastSingleLoadStartMsForTests, 42_000, "the restart begins at the single's own position, not 0:00")
+        rig.seq.endSingleForTests()
+    }
 }

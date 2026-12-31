@@ -159,12 +159,16 @@ final class SetlistPlayer {
     @ObservationIgnored private var singleLoading = false
     /// True once the single has sounded (its first audio). A failure before this is "failed before sound".
     @ObservationIgnored private var singleSounded = false
+    /// The single's own position, sampled about once a second while it sounds. A restart resumes from it (0:00 only when unknown).
+    @ObservationIgnored private var singleLastPositionMs: Int?
     #if DEBUG
     /// Test seam: the start window for a single, in nanoseconds (the production value is 12 s).
     @ObservationIgnored var singleStartTimeoutOverrideForTests: UInt64?
     /// Test seam: a stand-in for the cloud chain (`coordinator.play`), so a single's load never touches the network.
     /// Returns true when the stand-in "wins".
     @ObservationIgnored var singleCloudLoadStubForTests: (@MainActor (Item) async -> Bool)?
+    /// Test seam: the start offset the single's last load began at.
+    @ObservationIgnored private(set) var lastSingleLoadStartMsForTests: Int?
     #endif
     /// True while THIS player's engine actually owns the system Now Playing card
     /// (`NowPlayingArbiter`) — the "is `queue`/`index` really what's audible" check.
@@ -5530,6 +5534,7 @@ final class SetlistPlayer {
         silenceAllLanes()
         let captured = singleCapture
         coordinator.ripProvider.onPlayFailed = nil
+        singleLastPositionMs = nil
         singleLoading = false
         singleSounded = false
         interruptingSingle = nil
@@ -5581,6 +5586,7 @@ final class SetlistPlayer {
         // Step 5: record the single BEFORE silencing, so a callback from the silence finds a single set and is ignored.
         interruptingSingle = it
         singleSounded = false
+        singleLastPositionMs = nil
         singleToken.advance()
         let token = singleToken.current
         coordinator.ripProvider.onPlayFailed = { [weak self] id in self?.singleRipFailed(songId: id, token: token) }
@@ -5620,6 +5626,9 @@ final class SetlistPlayer {
     /// One load attempt. A burned file on this device plays locally, as the set's own burned rows do. Anything else
     /// plays through the cloud chain (Apple Music, rip, YouTube); the Apple Music card is handed over after it wins.
     private func attemptSingleLoad(_ it: Item, startMs: Int?, token: Int) async -> SingleLoadResult {
+        #if DEBUG
+        lastSingleLoadStartMsForTests = startMs
+        #endif
         if let res = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision) {
             guard singleToken.accepts(token) else { return .cancelled }
             let start = burns.startMs(forSong: res.id)
@@ -5683,6 +5692,8 @@ final class SetlistPlayer {
             return true
         }
         if player.hasLoadedItem { player.resume(); return true }
+        // Nothing is loaded: start the single's load again at its own saved position (0:00 only when it is unknown).
+        let resumeAt = singleLastPositionMs.flatMap { $0 > 0 ? $0 : nil }
         silenceAllLanes()
         singleLoading = true
         singleToken.advance()
@@ -5690,7 +5701,7 @@ final class SetlistPlayer {
         singleTask?.cancel()
         singleTask = Task { [weak self] in
             guard let self else { return }
-            await self.loadSingle(it, startMs: nil, token: token)
+            await self.loadSingle(it, startMs: resumeAt, token: token)
         }
         return true
     }
@@ -5812,6 +5823,13 @@ final class SetlistPlayer {
 
     /// Test seam: the next-skip, as the lock screen or a button runs it.
     func skipNextForTests() { skipNext() }
+
+    /// Test seam: the single's sampled position, as the ticker would record it.
+    func setSinglePositionForTests(_ ms: Int?) { singleLastPositionMs = ms }
+    /// Test seam: is the single's load still running.
+    var singleLoadingForTests: Bool { singleLoading }
+    /// Test seam: ▶ while a single is set (resumes the single or leaves a load alone).
+    @discardableResult func resumeSingleForTests() -> Bool { resumeSingle() }
 
     /// Test seam: the single's start-window failure, as its load reports it.
     func singleFailedBeforeSoundForTests() { singleFailedBeforeSound(token: singleToken.current) }
@@ -7148,6 +7166,8 @@ final class SetlistPlayer {
     /// One tick of the ~1 Hz sampler. `onAudiblePlayTick` fires ONLY while audio is playing — the
     /// ticker also runs while paused, and the listening session's idle clock must not.
     private func positionTick() {
+        // A single's own position is kept for its restart; the set row's saved position is not written meanwhile.
+        if isSingleActive { singleLastPositionMs = sessionPositionMs(); return }
         sampleAudible()
         let playing = sessionIsPlaying()
         sessionStore?.updatePosition(ms: sessionPositionMs(), isPlaying: playing)
