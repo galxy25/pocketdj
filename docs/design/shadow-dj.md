@@ -19,6 +19,17 @@ candidates it picks one; it never blends them.
 
 Everything stays on the device. Nothing is uploaded. Remote logs carry counts and song ids only.
 
+### Habits Levi described (2026-12-30): the shadow must be able to learn these
+
+1. **Pitch and tempo as a pair.** "I drop the pitch down for sexy songs (in bed rock, after
+   midnight, siren) when the singer is female with a higher vocal pitch and pitch male vocals up,
+   using tempo to counteract pitch."
+2. **Drop and return.** "I will drop out the drums and bass and then when a change to a chorus or
+   bridge bring them back in."
+
+These are the acceptance cases for stages C and D. They are NOT rules to hard-code: the shadow has
+to get there from recorded moves, with the sizes and directions Levi really used.
+
 ## 2. Stages (each ships alone, in this order)
 
 | Stage | What | Changes the sound? |
@@ -95,6 +106,17 @@ also a choice: if neutral was held longest, the answer is neutral.
 
 A ⏭ within the first 20 s, or two within 5 s, is browsing: recorded as `browsing`, never learned.
 
+### 3.4 Gestures (computed later from the events, not stored)
+
+A **gesture** is a temporary move and its undo: stems muted then restored, a filter swept in then
+out, volume of a stem dipped then raised. It has a start, a set of parts changed together (moves
+within 1.5 s are one move: drums + bass), a hold, and a RETURN. The event positions carry all of
+this, so stage A only has to keep every discrete event with its exact `posMs`.
+
+"Longest held" must not be used on a gesture. A 16-bar drums-and-bass drop is always shorter than
+the full mix around it, so it would always lose. Rule: a change undone within 64 bars (or 2
+minutes without a BPM) is a gesture; anything held longer is a setting.
+
 ## 4. Stage B: parts of a song
 
 `Playback/SongParts.swift`, pure, over decoded audio, run by `AudioAnalysisScheduler` after the full
@@ -106,15 +128,40 @@ least 12 s, at most 12 of them. Each part gets a label from what is measurable, 
 "verse" or "chorus": `opening`, `low`, `mid`, `high`, `drop` (a high part right after a low one),
 `closing`, plus `repeatOf` when its chroma matches an earlier part.
 
+Two more signals, because habit 2 depends on finding the change into a chorus or bridge:
+- **Timed lyrics**, when the song has them: a block of lines that repeats is `chorusLike`; a
+  one-off block late in the song between two repeats is `bridgeLike`. Text is compared on the
+  device and never stored in the part data. Without lyrics, a repeated high part is `chorusLike`.
+- **The listener's own returns.** Where they brought the drums back is itself strong evidence of a
+  boundary. A return within 2 bars of a detected boundary confirms it; two returns at the same
+  spot with no boundary there add one.
+
+**Voice.** From the vocals stem when the song has one (otherwise unknown, never guessed from the
+full mix): the median sung pitch in Hz and its spread, by `MelodyTracker`'s method. This is the
+measured height of the voice. The shadow uses that number, not a guess about the singer's gender.
+
 Stored as `[SongPart { startMs, endMs, label, energy 0...1, repeatOf? }]`, versioned by algorithm
 number, keyed like the loudness cache. No confident boundaries: one part for the whole song.
 
 ## 5. Stage C: replay on the same song
 
-For each part, for each setting on its own (tempo, pitch, each effect, stems): total the heard
+**Tempo and pitch are ONE setting**, a pair. The longest-held pair wins as a whole, so a preset can
+never combine the pitch from one attempt with the tempo from another. Same for one effect's on/off
+and strength, and for the set of muted stems.
+
+For each part, for each such setting: total the heard
 milliseconds per distinct value over the song's plays, and take the value with the most. Values
 closer than one control step (rate 0.01, pitch 0.5 st, strength 0.05) are one group; the value
 used is the one in the group held longest, not the group's middle. Ties go to the newest play.
+Tempo + pitch are judged over the whole song first, and per part only if the listener really used
+different pairs in different parts for 8 s or more each.
+
+**Gestures replay as gestures**, on top of the settings. Each one is anchored to its RETURN: the
+part boundary it landed on, plus the listener's own offset in beats. The drop then starts the same
+number of bars before it. If the same spot has several gestures across plays, use the newest one
+that was not corrected. A gesture whose anchor boundary is gone is skipped. The return must be
+certain: it is scheduled before the drop begins, and if anything interrupts (seek, pause past the
+boundary, stem loss, app in background) the full mix comes back.
 
 - Less than 8 s heard in a part: that part has no opinion and keeps the previous part's setting.
 - Neutral longest: neutral.
@@ -134,9 +181,18 @@ Vinyl album runs are left alone (they never leave the record).
 ## 6. Stage D: the shadow
 
 Nearest real moment, no training run. A **moment** = one part of one play with its context: label,
-energy, step in energy from the last part, position in the song, BPM, Camelot, genre, time of day.
+energy, step in energy from the last part, position in the song, BPM, Camelot, genre, mood tags,
+voice height (median Hz), part before and after, time of day.
 For a new song's part, rank past moments by weighted distance and copy the settings of the closest
 one. No close moment (distance over the threshold): do nothing. At most one new effect per part.
+
+Tempo + pitch are matched on the SONG, mostly by voice height, mood and BPM (habit 1), and copied as
+the pair from one real song. Gestures are matched on the BOUNDARY: what comes before, what comes
+after, and how the energy steps (habit 2), and copied whole: which stems, how many bars, and the
+offset of the return.
+
+Voice height needs the vocals stem. Without it the voice is unknown, and songs then match on the
+rest at a lower confidence.
 
 Transitions work the same way: from the listener's own skips and mixes, copy the closest one's exit
 point (snapped to a part boundary), fade length and texture. `AutoTransition` still does the beat
@@ -166,4 +222,10 @@ last value; pause and seek add no heard time; heard spans sum to the song time p
 keeps one play; crossfade splits plays; untouched play not stored; corrupt file kept aside; limits.
 Stage C: two values held 60 s and 30 s pick the 60 s one and never 40-something; neutral longest gives
 neutral; hand beats preset for the rest of the song; locks beat preset; volume never replayed.
+Tempo + pitch: the applied pair always occurred together in one recorded span. Gestures: a 16-bar
+drums + bass drop inside a long full-mix part is kept and replayed; its return lands on the recorded
+offset from the boundary; any interruption restores the full mix.
+Stage D, habit 1: with moves recorded on high-voiced slow songs (pitch down) and low-voiced ones
+(pitch up), a new song gets a real pair from the matching side. Habit 2: drops recorded before
+chorus-like parts are proposed before a chorus-like part in a new song and nowhere else.
 Stage D: the applied settings always equal some recorded settings exactly (property test).
