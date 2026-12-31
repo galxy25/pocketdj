@@ -235,6 +235,46 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         XCTAssertEqual(songIds(merged.document, "p1").sorted(), ["s1", "s3", "s9"])
     }
 
+    func testUnknownFieldAndNodeKindFromANewerBuildDeferTheMerge() {
+        // A newer build wrote a playlist field and a node kind this build does not know. This build's edit must not
+        // apply the document through its typed model, which would drop them: the merge reports a round-trip loss, so
+        // the engine defers it (nothing applied or pushed).
+        var newer = songsPlaylist("p1", ["s1"])
+        guard case .object(var o) = newer else { return XCTAssertTrue(false) }
+        o["futureField"] = .string("kept")
+        var seq = o["sequences"]?.arrayValue?.first?.objectValue ?? [:]
+        seq["children"] = .array((seq["children"]?.arrayValue ?? []) + [.object(["nodeId": .string("x"), "kind": .string("loop")])])
+        o["sequences"] = .array([.object(seq)])
+        newer = .object(o)
+        let base = doc([songsPlaylist("p1", ["s1"], updatedAt: 100)])
+        let local = doc([newer], marked: true)
+        let merged = M.merge(base: base, local: local, cloud: base, context: ctx("ThisMac", "NewerTV"))
+        XCTAssertTrue(M.typedRoundTripLoses(merged.document))
+    }
+
+    func testPlainDocumentSurvivesTheTypedRoundTrip() {
+        let plain = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 100)])
+        XCTAssertFalse(M.typedRoundTripLoses(plain))
+    }
+
+    func testSameSongThreeTimesOneRemovedMiddleOneReorderedLeavesTwo() {
+        // One device removes the middle copy of a song that appears three times; the other reorders the list.
+        // Exactly two copies must remain.
+        func nodes(_ ids: [String]) -> SyncJSON {
+            let children = ids.map { SyncJSON.object(["nodeId": .string($0), "kind": .string("song"), "songId": .string("s1")]) }
+            let seq = SyncJSON.object(["nodeId": .string("seq_p1"), "kind": .string("sequence"), "children": .array(children)])
+            return .object(["id": .string("p1"), "name": .string("Mix"), "updatedAt": .number(100), "createdAt": .number(10),
+                            "sequences": .array([seq])])
+        }
+        let base = doc([nodes(["n1", "n2", "n3"])])
+        let removedMiddle = doc([nodes(["n1", "n3"])]).objectValue!
+        var localObj = removedMiddle; localObj["syncFormat"] = .number(2)
+        let local = SyncJSON.object(localObj)
+        let reordered = doc([nodes(["n3", "n1", "n2"])], marked: true)
+        let merged = M.merge(base: base, local: local, cloud: reordered, context: ctx("ThisMac", "OtherMac"))
+        XCTAssertEqual(songIds(merged.document, "p1").count, 2)
+    }
+
     func testBothSidesAddMembersAndNothingConflicts() {
         let base = doc([songsPlaylist("p1", ["s1"])])
         let local = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 200)])

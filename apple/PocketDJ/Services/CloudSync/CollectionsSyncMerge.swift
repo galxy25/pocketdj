@@ -402,6 +402,41 @@ enum CollectionsSyncMerge {
     /// recognize survive the merge. A typed decode/encode here would strip them.
     /// A document written by a NEWER schema returns nil: this build does not merge or push a shape it does not
     /// know, so the sync pass defers it.
+    /// Whether this build's typed model would lose anything in `document` (item 6). The store applies a merged
+    /// document through `CollectionsDocument`, which drops every field and node kind it does not know. A document
+    /// that does not survive that round trip is deferred: it is neither applied locally nor pushed, so an unknown
+    /// field or node written by a newer build is never lost to an older build's edit. The check is a subset test:
+    /// every key and value in `document` must come back from the typed round trip. Nulls and the writer marker are
+    /// not compared. Throws or a dropped array element (a playlist the lossy decoder skipped) count as a loss.
+    static func typedRoundTripLoses(_ document: SyncJSON) -> Bool {
+        guard let data = try? JSONEncoder().encode(document),
+              let typed = try? JSONDecoder().decode(CollectionsDocument.self, from: data),
+              let encoded = try? CollectionsCodec.encode(typed),
+              let back = try? SyncJSON.parse(encoded) else { return true }
+        return !isSubset(document, of: back, top: true)
+    }
+
+    private static func isSubset(_ a: SyncJSON, of b: SyncJSON, top: Bool) -> Bool {
+        switch a {
+        case .null:
+            return true
+        case .object(let o):
+            guard case .object(let p) = b else { return false }
+            for (k, v) in o {
+                if case .null = v { continue }
+                if top && k == writerMarkerKey { continue }
+                if top && k == "schemaVersion" { continue }
+                guard let w = p[k], isSubset(v, of: w, top: false) else { return false }
+            }
+            return true
+        case .array(let xs):
+            guard case .array(let ys) = b, xs.count == ys.count else { return false }
+            return zip(xs, ys).allSatisfy { isSubset($0.0, of: $0.1, top: false) }
+        default:
+            return a == b
+        }
+    }
+
     static func canonicalBytes(_ data: Data) -> Data? {
         guard let json = try? SyncJSON.parse(data) else { return nil }
         if let v = json.objectValue?["schemaVersion"]?.numberValue, v > Double(collectionsSchemaVersion) { return nil }

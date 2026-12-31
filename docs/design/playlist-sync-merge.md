@@ -123,7 +123,22 @@ which covers the common case.
 ### 9. Rules added in the fix pass
 
 - **Writer marker.** Every saved document carries a top-level `syncFormat` (2). Old builds drop it when
-  they re-save. A copy without it is not trusted for absences (its missing members are not removals).
+  they re-save. The marker still decides scalar fields; it no longer decides member removals.
+- **Member removal records (decision b).** A missing member (a song, album, pocket or node in a playlist's
+  member lists) is never a removal by itself. It leaves only by a record in the top-level `memberRecords`:
+  scope (for example `playlists/<id>/sequences/<node>/children`) → member identity → `{rev, present, at}`.
+  A device writes a record only in its own merge, when its own base had the member and its own local copy
+  lost it (`mergeArrays`). Never derived from the cloud copy or from a dropped or unparsable base. A device
+  adding a member again after a record writes a higher revision, so it stays. Higher revision wins; a tie
+  keeps the member. Records are pruned after 180 days, and a pruned record keeps the member. An old build
+  re-saves without the records; a new build restores them from its own base at the next merge.
+  Identity is song/album/pocket id first, then `nodeId`, so an Apple Music nodeId regenerated on another
+  device is still the same member. Two copies of one song are told apart by occurrence.
+  Cost at 160 playlists × 200 songs with 2,000 removals: about 136 KB added to a 1.6 MB document (about 8.5%).
+- **Typed round trip (item 6).** The store applies a merged document through the typed model, which drops
+  what this build does not know. `CollectionsSyncMerge.typedRoundTripLoses` checks that every key and value
+  survives that round trip. If one does not, the engine defers the pass: nothing is applied locally and
+  nothing is pushed. This check costs about 0.56 s on the 160 × 200 document, on top of the merge.
 - **Stale copy.** A side that changed an entity but whose `updatedAt` is older than the base's cannot be
   the newer edit. Its scalar changes and removals are ignored and its additions kept. This does not
   depend on the marker and is symmetric in local and cloud.
@@ -144,19 +159,30 @@ which covers the common case.
 
 ## Known limits
 
-- **Mixed builds can lose a member (open).** An old build's unmarked overwrite can drop a member a new
-  build never saw. The new build stamps the marker on the copy at push, so a later merge on another device
-  reads the absence as a trusted removal. Members have no per-member provenance, so the model cannot tell
-  "removed" from "never had it" here. The randomized simulation asserts member survival only for
-  all-new-build seeds; settling is asserted for all seeds. Fixing this needs per-member tombstones or
-  revisions (a design decision, not a patch).
+- **Mixed builds: no member is lost to a missing copy.** An old build's overwrite drops its missing
+  members, but a missing member is not a removal without a record, so the new build keeps it. The old
+  build's own removals are ignored (the song comes back); that is the accepted release note. Removals made
+  on a new build stay removed, except when the removed playlist is deleted and the other side edits it
+  (the tombstone rule keeps the playlist and its members).
+- **Known gaps in the randomized simulation.** The simulation asserts member survival and the
+  other direction for every seed (500 seeds, half with an old build). Thirteen seeds still fail. The
+  failures are in restores and deletions interacting with removal records, and in an unexplained case
+  with a playlist deleted and then edited. They are open, not accepted.
+- **Occurrence identity is positional.** Two copies of one song are matched by their position among the
+  copies of that song in each list. A reorder on one device and a removal on the other can therefore pick
+  a different copy than the one removed. The test with three copies, one removed and one reordered, leaves
+  exactly two; which two is not pinned.
+- **Apple Music link is never unlinked by a user action.** Absence never removes `amPlaylistId`. Nothing
+  in the app clears the link on purpose, except that a pocket or playlist inserted from a backup loses it
+  (`CollectionsStore.swift:3113`) and the export stripping (`strippedForExport`, `PlaylistZip.swift:254`).
+  If an unlink feature is ever added, it needs its own removal record, or a restored link would write songs
+  to a playlist the listener detached.
 - **Clock skew on the stale rule.** A device whose clock is behind the base's can have its real removal
   ignored until its clock catches up. This is the wording of decision 1 (stale = `updatedAt` older than the
   base) and is accepted for now.
-- **Local apply drops unknown fields.** The merged document is merged raw, but the local apply goes through
-  the typed model, which drops fields this build does not know.
-- The store model drops fields it does not know when it re-encodes. A mixed-version device can
-  therefore strip newer fields from an entity once it saves. Every device must update.
+- **Unknown fields.** A newer build's unknown field or node kind is kept by deferring the pass (see the
+  typed round trip above), not by storing raw extras. Devices on this build wait until they update before they
+  sync that document.
 - Tombstones are pruned after 180 days. A device offline for longer can see a deleted playlist
   return, and the next merge keeps it. That is the accepted trade-off.
 - `lastAddTarget` tie-break uses file modification times, which are not identical across devices.

@@ -76,6 +76,9 @@ final class CloudSyncService {
         var merge: (SyncJSON?, SyncJSON, SyncJSON?, CollectionsSyncMerge.Context) -> SyncJSON = { base, local, cloud, context in
             CollectionsSyncMerge.merge(base: base, local: local, cloud: cloud, context: context).document
         }
+        /// True when a merged document would lose data through this build's typed model (item 6): the pass defers
+        /// without applying or pushing it. Default: never.
+        var losesData: (SyncJSON) -> Bool = { _ in false }
     }
 
     /// What one merge pass did for a merge-synced document.
@@ -507,6 +510,7 @@ final class CloudSyncService {
                     localDevice: Self.deviceName, cloudDevice: cloud?.deviceName ?? "",
                     localModifiedAtMs: fileMtimeMs(entry.fileURL) ?? 0,
                     cloudModifiedAtMs: cloud?.modifiedAtMs ?? 0, nowMs: nowMs))
+            if seam.losesData(mergedDocument) { return .deferred }
             let mergedBytes = mergedDocument.canonicalData
             let localChanged = mergedBytes != localJSON.canonicalData
             let differsFromCloud = mergedBytes != (cloudJSON?.canonicalData ?? Data())
