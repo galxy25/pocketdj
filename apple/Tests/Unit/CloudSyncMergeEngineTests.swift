@@ -745,6 +745,23 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertFalse(dev.svc.needsNewerVersion, "no partial key is recorded")
     }
 
+    /// Waits, bounded, for a racer to signal that the fetch was reached. False after 10 s; the caller still releases the held fetch.
+    private func fetchReached(_ entered: AsyncStream<Void>) async -> Bool {
+        await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                var iterator = entered.makeAsyncIterator()
+                return await iterator.next() != nil
+            }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                return false
+            }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
+        }
+    }
+
     /// Waits, bounded, for a hop to reach readablePart. False when it never did (after 10 s); the caller still releases the gate.
     private func hopReached(_ gate: HopGate) async -> Bool {
         await Task.detached { gate.entered.wait(timeout: .now() + 10) == .success }.value
@@ -777,8 +794,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             _ = await held.next()
         }
         let restore = Task { await dev.svc.restoreForOnboarding() }
-        var entered = enteredStream.makeAsyncIterator()
-        _ = await entered.next()
+        XCTAssertTrue(await fetchReached(enteredStream), "the fetch was never reached")
         let quiet = await dev.svc.pauseForErase(timeout: 0.01)
         XCTAssertFalse(quiet, "the pause gives up: the restore is still held in its fetch")
         erase.bump()                                    // the erase completes: the counter moves
@@ -807,8 +823,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             _ = await held.next()
         }
         let pass = Task { await dev.svc.syncNow() }
-        var entered = enteredStream.makeAsyncIterator()
-        _ = await entered.next()
+        XCTAssertTrue(await fetchReached(enteredStream), "the fetch was never reached")
         _ = await dev.svc.pauseForErase(timeout: 0.01)
         erase.bump()
         dev.svc.resumeAfterErase()
@@ -845,8 +860,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             _ = await held.next()
         }
         let work = Task { if restore { _ = await svc.restoreForOnboarding() } else { await svc.syncNow() } }
-        var entered = enteredStream.makeAsyncIterator()
-        _ = await entered.next()
+        XCTAssertTrue(await fetchReached(enteredStream), "the fetch was never reached")
         _ = await svc.pauseForErase(timeout: 0.01)      // the erase starts while the fetch is held
         try? await cloud.delete("profile")              // account deletion removes the cloud copy
         svc.resumeAfterErase()                          // and the erase ends, before the fetch returns
