@@ -337,7 +337,8 @@ final class PerformanceLogTests: XCTestCase {
 
     // MARK: - Limits
 
-    func testEventsCappedAtTwoThousandPerPlay() {
+    /// Discrete moves are never dropped, even over the memory bound: every effect toggle is kept.
+    func testDiscreteMovesNeverDroppedAtCap() {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let n = PerformanceSettings.neutral
@@ -349,7 +350,31 @@ final class PerformanceLogTests: XCTestCase {
         }
         clock.ms += 1
         let play = acc.end(reason: .ended, songMs: 2_101, settings: n, automated: false, transition: .natural)
-        XCTAssertEqual(play?.events.count, PerformanceAccumulator.maxEventsPerPlay)
+        XCTAssertEqual(play?.events.count, 2_100, "all 2,100 toggles are kept")
+        XCTAssertEqual(play?.events.first?.flag, true)
+        XCTAssertEqual(play?.events.last?.flag, false, "the last toggle is the last event")
+    }
+
+    /// Over the bound, continuous moves are thinned: each drag keeps its last value, so the final tempo
+    /// before the pause is still there.
+    func testContinuousThinnedAtCapKeepsLastValueOfTheDrag() {
+        let clock = FakeClock()
+        var acc = makeAccumulator(clock)
+        let n = PerformanceSettings.neutral
+        _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: n, automated: false)
+        for i in 0..<2_100 {
+            clock.ms += 200
+            acc.move(ListenerMove(kind: .tempo, param: "rate", value: Double(i), flag: nil),
+                     songMs: i + 1, settings: n, automated: false)
+        }
+        clock.ms += 1_000
+        acc.move(ListenerMove(kind: .effectToggle, param: "reverb", value: nil, flag: true),
+                 songMs: 2_101, settings: n, automated: false)
+        let play = acc.end(reason: .ended, songMs: 2_102, settings: n, automated: false, transition: .natural)
+        let tempos = play?.events.filter { $0.kind == .tempo } ?? []
+        XCTAssertLessThan(tempos.count, 2_100, "continuous moves were thinned")
+        XCTAssertEqual(tempos.last?.value, 2_099, "the last value before the pause survives")
+        XCTAssertEqual(play?.events.last?.kind, .effectToggle, "the discrete move after the drag is kept")
     }
 
     /// At the cap the SHORTEST stretch is merged into a neighbour: the count stays at the cap, the latest

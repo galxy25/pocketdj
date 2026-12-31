@@ -479,9 +479,18 @@ struct PerformanceAccumulator {
             o.events[i].posMs = songMs
             return
         }
-        guard o.events.count < Self.maxEventsPerPlay else {
-            o.droppedMoves += 1
-            return
+        if o.events.count >= Self.maxEventsPerPlay {
+            // Over the memory bound: thin a continuous move that a later move in its drag replaces, so the
+            // last value before each pause survives. Discrete moves (stem mode, mutes, effect toggles) are
+            // never dropped; if nothing can be thinned they are kept anyway.
+            if let i = Self.thinnableIndex(in: o.events) {
+                o.events.remove(at: i)
+                o.droppedMoves += 1
+            }
+            if o.events.count >= Self.maxEventsPerPlay, m.kind.isContinuous {
+                o.droppedMoves += 1
+                return
+            }
         }
         o.events.append(MixSessionEvent(id: "e\(o.events.count + 1)", tMs: max(0, tMs), kind: m.kind,
                                         deck: nil, songId: o.songId, title: nil, artist: nil, bpm: nil,
@@ -555,6 +564,17 @@ struct PerformanceAccumulator {
             commit(HeardSpan(fromMs: from, toMs: songMs, settings: o.settings,
                              automated: o.automated, carried: o.carried), into: &o)
         }
+    }
+
+    /// An index of a continuous event that the next event of the same drag replaces. Nil when every
+    /// continuous event is the last of its drag.
+    private static func thinnableIndex(in events: [MixSessionEvent]) -> Int? {
+        guard events.count > 1 else { return nil }
+        for i in 0..<(events.count - 1) {
+            let e = events[i], n = events[i + 1]
+            if e.kind.isContinuous, n.kind == e.kind, n.param == e.param { return i }
+        }
+        return nil
     }
 
     /// Append a span, or extend the last one when it is the same stretch. At the cap, the SHORTEST span
