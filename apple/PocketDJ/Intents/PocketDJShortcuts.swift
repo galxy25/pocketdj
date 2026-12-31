@@ -8,7 +8,8 @@ import AppIntents
 /// which is why `PocketDJShortcuts.updateAppShortcutParameters()` is called at launch
 /// and after every collections change (playlist/pocket renames re-teach Siri).
 ///
-/// SLOT BUDGET (1.0.4, all 10 used): add-to-collection gets TWO (the playing song; a named song,
+/// SLOT BUDGET (1.0.4, all 10 used; "Ask the DJ" took Create Pocket's slot, and Create Pocket stays in
+/// the Shortcuts app as `CreatePocketIntent`): add-to-collection gets TWO (the playing song; a named song,
 /// which Siri then asks for — "Which song?"), Mix Mode one (on/off rides the phrase's one enum
 /// parameter), stems two (mute / unmute; the stem rides the enum). To make room, Play/Shuffle
 /// Playlist + Play/Shuffle Pocket became Play/Shuffle COLLECTION (one entity covers both kinds),
@@ -101,14 +102,14 @@ struct PocketDJShortcuts: AppShortcutsProvider {
                     ],
                     shortTitle: "Auto-Mix",
                     systemImageName: "slider.horizontal.3")
-        AppShortcut(intent: CreatePocketIntent(),
+        AppShortcut(intent: AskDJIntent(),
                     phrases: [
-                        "Create a pocket in \(.applicationName)",
-                        "Build me a pocket in \(.applicationName)",
-                        "Make a pocket in \(.applicationName)",
+                        "Ask the DJ in \(.applicationName)",
+                        "Ask DJ in \(.applicationName)",
+                        "Ask \(.applicationName) what to play",
                     ],
-                    shortTitle: "Create Pocket",
-                    systemImageName: "wand.and.stars")
+                    shortTitle: "Ask the DJ",
+                    systemImageName: "waveform")
     }
 
     static let shortcutTileColor: ShortcutTileColor = .teal
