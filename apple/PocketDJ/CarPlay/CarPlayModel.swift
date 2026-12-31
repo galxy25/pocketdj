@@ -137,7 +137,16 @@ final class CarPlayModel {
     func playPocket(id: String, shuffle: ShuffleMode = .off) async -> Bool {
         (try? await services.playPocket(id: id, shuffle: shuffle)) != nil
     }
-    func playSong(id: String) async { try? await services.playSong(id: id) }
+    /// A song tapped inside a collection's drill-in. A clean-only or Black-only collection plays the song
+    /// through its own door, so the collection's rule applies (the same rule the iPhone row uses); any
+    /// other song plays as before. Returns whether it started.
+    func playSong(id: String, inCollection collectionId: String?) async -> Bool {
+        guard let collectionId, collections.isCollectionCleanOnly(collectionId) || collections.isCollectionBlack(collectionId)
+        else { return (try? await services.playSong(id: id)) != nil }
+        let name = collections.playlist(collectionId)?.name ?? collections.pocket(collectionId)?.name ?? "Now Playing"
+        let source: PlayHistoryStore.PlaySource = collections.playlist(collectionId) != nil ? .playlist : .pocket
+        return (try? await services.playSongIds([id], name: name, source: source, originId: collectionId)) != nil
+    }
 
     // MARK: - Add-to (pocket / playlist)
 

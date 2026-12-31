@@ -160,17 +160,37 @@ final class HistoryRewindSliceTests: XCTestCase {
         XCTAssertEqual(HistoryView.rewindSlice(from: a.id, in: [a, b, c]).map(\.songId), ["s1", "s2", "s3"])
     }
 
-    /// The origin a rewind replays under: the tapped event's, only while its collection exists.
+    /// A Mix session: one context, each crate its own origin. The rewind keeps the whole session.
+    func testMixSessionWithThreeOriginsRewindsWholeWithNoOrigin() {
+        let a = evo("s1", at: 1_000, context: "mix_session_1", origin: "pl_black")
+        let b = evo("s2", at: 2_000, context: "mix_session_1", origin: "pk_other")
+        let c = evo("s3", at: 3_000, context: "mix_session_1", origin: nil)
+        let slice = HistoryView.rewindSlice(from: a.id, in: [a, b, c])
+        XCTAssertEqual(slice.map(\.songId), ["s1", "s2", "s3"], "a Mix does not split at its crates")
+        XCTAssertNil(HistoryView.rewindOrigin(for: slice, collectionExists: { _ in true }),
+                     "a mixed slice replays with no origin, so one crate's rule cannot drop the others")
+    }
+
+    /// A Mix from one collection: the whole session keeps its origin.
+    func testMixFromOneCollectionKeepsItsOrigin() {
+        let a = evo("s1", at: 1_000, context: "mix_session_2", origin: "pl_black")
+        let b = evo("s2", at: 2_000, context: "mix_session_2", origin: "pl_black")
+        let slice = HistoryView.rewindSlice(from: a.id, in: [a, b])
+        XCTAssertEqual(HistoryView.rewindOrigin(for: slice, collectionExists: { $0 == "pl_black" }), "pl_black")
+    }
+
+    /// The origin a rewind replays under: the slice's shared origin, only while its collection exists.
     func testRewindOriginKeepsAnExistingCollectionAndDropsADeletedOne() {
         let live = evo("s1", at: 1_000, context: "set_now_playing", origin: "pl_black")
-        XCTAssertEqual(HistoryView.rewindOrigin(for: live, collectionExists: { $0 == "pl_black" }), "pl_black")
-        XCTAssertNil(HistoryView.rewindOrigin(for: live, collectionExists: { _ in false }),
+        XCTAssertEqual(HistoryView.rewindOrigin(for: [live], collectionExists: { $0 == "pl_black" }), "pl_black")
+        XCTAssertNil(HistoryView.rewindOrigin(for: [live], collectionExists: { _ in false }),
                      "a deleted collection drops the origin; the rewind plays as before")
     }
 
     func testRewindOriginIsNilWithoutAnOrigin() {
         let none = evo("s1", at: 1_000, context: nil, origin: nil)
-        XCTAssertNil(HistoryView.rewindOrigin(for: none, collectionExists: { _ in true }))
+        XCTAssertNil(HistoryView.rewindOrigin(for: [none], collectionExists: { _ in true }))
+        XCTAssertNil(HistoryView.rewindOrigin(for: [], collectionExists: { _ in true }))
     }
 
     // MARK: - Multi-select universe (one entry per SONG, not per play)

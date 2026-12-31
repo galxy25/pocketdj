@@ -97,7 +97,7 @@ final class CarPlayController {
 
         let playlists = listTemplate(title: "Playlists", tabImageName: "music.note.list",
                                      rows: model.playlists()) { [weak self] row in
-            self?.pushSongs(title: row.title, rows: model.songs(inPlaylist: row.id),
+            self?.pushSongs(title: row.title, collectionId: row.id, rows: model.songs(inPlaylist: row.id),
                             playAll: { await model.playPlaylist(id: row.id) },
                             shuffleAll: { await model.playPlaylist(id: row.id, shuffle: true) },
                             smartAll: { await model.playPlaylist(id: row.id, shuffle: .smart) })
@@ -111,7 +111,7 @@ final class CarPlayController {
         refreshResumeRow()
         let pockets = listTemplate(title: "Pockets", tabImageName: "square.stack.fill",
                                    rows: model.pockets()) { [weak self] row in
-            self?.pushSongs(title: row.title, rows: model.songs(inPocket: row.id),
+            self?.pushSongs(title: row.title, collectionId: row.id, rows: model.songs(inPocket: row.id),
                             playAll: { await model.playPocket(id: row.id) },
                             shuffleAll: { await model.playPocket(id: row.id, shuffle: true) },
                             smartAll: { await model.playPocket(id: row.id, shuffle: .smart) })
@@ -850,14 +850,14 @@ final class CarPlayController {
 
     /// Drill into a collection's songs, with "Play all" + "Shuffle all" rows on top; a song opens
     /// the action sheet.
-    private func pushSongs(title: String, rows: [CarPlayModel.Row],
+    private func pushSongs(title: String, collectionId: String, rows: [CarPlayModel.Row],
                            playAll: @escaping () async -> Bool, shuffleAll: @escaping () async -> Bool,
                            smartAll: (() async -> Bool)? = nil) {
         // Telemetry: what the head unit is presenting (list + size); taps ride `listItem`.
         DiagLog.shared.telemetry("car", "present songs '\(title)' rows=\(rows.count)")
         pushRows(title: title, rows: rows, header: "Songs", emptyText: "No songs",
                  playAll: playAll, shuffleAll: shuffleAll, smartAll: smartAll,
-                 onSelect: { [weak self] row in self?.presentSongActions(row) })
+                 onSelect: { [weak self] row in self?.presentSongActions(row, collectionId: collectionId) })
     }
 
     /// The one drill-in list: "▶ Play all" / "🔀 Shuffle all" on top, then the rows. Shared by
@@ -899,11 +899,11 @@ final class CarPlayController {
     }
 
     /// A song tap → an action sheet: Play now, Add to…, Cancel (CarPlay has no row context menu).
-    private func presentSongActions(_ row: CarPlayModel.Row) {
+    private func presentSongActions(_ row: CarPlayModel.Row, collectionId: String) {
         guard let model else { return }
         let play = CPAlertAction(title: "Play now", style: .default) { [weak self] _ in
             self?.interfaceController.dismissTemplate(animated: true, completion: nil)
-            Task { await model.playSong(id: row.id); self?.showNowPlaying() }
+            Task { await self?.runListPlay { await model.playSong(id: row.id, inCollection: collectionId) } }
         }
         let add = CPAlertAction(title: "Add to pocket / playlist", style: .default) { [weak self] _ in
             self?.interfaceController.dismissTemplate(animated: true) { _, _ in

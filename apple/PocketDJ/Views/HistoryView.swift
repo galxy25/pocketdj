@@ -681,30 +681,36 @@ struct HistoryView: View {
     }
 
     /// The slice a past-run rewind plays: this event and every later play that shared its run, in
-    /// order, stopping at the first play from a DIFFERENT run. A run is the same set context AND the
-    /// same collection origin: every Now Playing run shares the `set_now_playing` context, so the
-    /// context alone would let one rewind span several runs, and the tapped event's origin would
-    /// then govern songs from runs that started somewhere else (a Black-only origin would drop them).
+    /// order, stopping at the first play from a DIFFERENT run. Every Now Playing run shares the
+    /// `set_now_playing` context, so inside that context a run is also the same collection origin: a
+    /// change of origin starts a different run, and the tapped origin must not govern its songs (a
+    /// Black-only origin would drop them). Any other context (a Mix session, a played set) is one run
+    /// by its context alone, so a Mix whose crates carry different origins rewinds whole.
     /// Pure + testable — no view state, no player.
     static func rewindSlice(from eventId: UUID,
                             in events: [PlayHistoryStore.PlayEvent]) -> [PlayHistoryStore.PlayEvent] {
         guard let start = events.firstIndex(where: { $0.id == eventId }) else { return [] }
         let context = events[start].contextId
         let origin = events[start].originCollectionId
+        let isNowPlaying = context == nowPlayingSetlistId
         var out: [PlayHistoryStore.PlayEvent] = []
         for e in events[start...] {
-            guard e.contextId == context, e.originCollectionId == origin else { break }
+            guard e.contextId == context, !isNowPlaying || e.originCollectionId == origin else { break }
             out.append(e)
         }
         return out
     }
 
-    /// The collection origin a rewind replays under: the tapped event's own origin, kept only while
-    /// that collection still exists. A deleted collection drops it and the rewind plays as before.
-    /// Pure + testable.
-    static func rewindOrigin(for event: PlayHistoryStore.PlayEvent,
+    /// The collection origin a rewind replays under. Only when every play in the slice shares one origin
+    /// (and that collection still exists): a mixed slice, such as a Mix whose crates each carry their own
+    /// origin, replays with no origin, so one crate's rule cannot drop the other crates' songs. A deleted
+    /// collection drops it too. Pure + testable.
+    static func rewindOrigin(for slice: [PlayHistoryStore.PlayEvent],
                              collectionExists: (String) -> Bool) -> String? {
-        event.originCollectionId.flatMap { collectionExists($0) ? $0 : nil }
+        guard let first = slice.first?.originCollectionId,
+              slice.allSatisfy({ $0.originCollectionId == first }),
+              collectionExists(first) else { return nil }
+        return first
     }
 
     /// A rewind ALWAYS confirms — it is never silent.
@@ -738,7 +744,7 @@ struct HistoryView: View {
         let name = e.contextName ?? "History"
         // The run's origin rides the replay so a clean-only (or black-only) collection still gates
         // it. A deleted collection drops the origin and the rewind plays as it always did.
-        let origin = Self.rewindOrigin(for: e, collectionExists: collections.collectionExists)
+        let origin = Self.rewindOrigin(for: slice, collectionExists: collections.collectionExists)
         Task {
             try? await intents.playSongIds(slice.map(\.songId), name: name, source: e.source, originId: origin)
         }
