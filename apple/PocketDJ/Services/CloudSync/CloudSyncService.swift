@@ -398,7 +398,10 @@ final class CloudSyncService {
             try? fm.removeItem(at: backup)
             try? fm.copyItem(at: entry.fileURL, to: backup)
         }
-        if let applyPayload = entry.applyPayload {
+        if let seam = entry.merge {
+            // A merge document goes through its store, so the live state and the file both change.
+            seam.applyMerged(doc.payload)
+        } else if let applyPayload = entry.applyPayload {
             applyPayload(doc.payload)   // the store's serialized writer — see Entry.applyPayload
         } else {
             try doc.payload.write(to: entry.fileURL, options: .atomic)
