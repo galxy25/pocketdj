@@ -47,8 +47,9 @@ Stage A goes first because training data only accumulates once it is running.
 
 ## 3. Stage A: recording
 
-`Playback/PerformanceLog.swift`: `PerformanceStore`, its own file
-`pocketdj-performance.json` in Application Support. NOT `MixSessionStore`: that has one "current
+`Playback/PerformanceLog.swift` (the pure accumulator and models) and `State/PerformanceStore.swift`
+(the store): monthly files `plays-YYYY-MM.jsonl` plus `open-play.json` and `tally.json`, in
+`Application Support/PerformanceLog/`. Each file is excluded from backup after every write. NOT `MixSessionStore`: that has one "current
 session" that belongs to the Mix tab, a rename/reset UI, a 100,000-event document rewritten whole
 on every discrete event, and cloud sync. Reuse its `MixEventKind` and `MixSessionEvent` types so
 both sources train the same model.
@@ -66,10 +67,10 @@ One **play** = one song start to its end in Now Playing:
     }
 
 A play with no listener event AND no manual transition is not stored (most plays).
-Limits: newest 5,000 plays; 2,000 events per play. The oldest plays go first.
-Saves are debounced 2 s, atomic, off the main actor, and flushed on background / stop.
-A file that fails to decode is renamed aside, never overwritten. Decoding is forward-tolerant
-(missing keys take defaults, unknown event kinds round-trip).
+Limits: see 3.5 (total cap 50 MB; 2,000 events per play; 8,000 heard spans per play).
+Writes are append-only and encoded off the main actor. Nothing rewrites the whole history.
+Decoding is forward-tolerant: missing keys take defaults, unknown enum strings decode as
+`.unrecognized`, and plays decode one at a time, so one bad line costs only that line.
 
 ### 3.1 The seam
 
@@ -120,6 +121,45 @@ this, so stage A only has to keep every discrete event with its exact `posMs`.
 "Longest held" must not be used on a gesture. A 16-bar drums-and-bass drop is always shorter than
 the full mix around it, so it would always lose. Rule: a change undone within 64 bars (or 2
 minutes without a BPM) is a gesture; anything held longer is a setting.
+
+### 3.5 Implementation notes (stage A fix round)
+
+- **Automation is recorded as automated.** DJ fade, texture and glide changes fire
+  `onAutomationChanged` (a didSet on the DSP's automation state). Spans heard under automation are
+  `automated` and never counted. A DJ texture effect is not the listener's: a listener drag of its
+  strength is recorded as a texture change, and the span carries `carried` only when the value came
+  from a lock (`carried-in`) rather than the listener (`chosen-in`).
+- **Seeks.** One seam, `onWillSeek(from, to)`, fires from `PlayerEngine.seek(to:)` and from the DSP's
+  seek. Both report the same jump, and the accumulator is idempotent for a repeat report.
+- **Settle points.** A settle samples the playhead and the settings in force. Settles happen when a
+  setting changes, on a seek, on automation changing, when the stems voice really changes
+  (`stemsOnAir`), on pause (including YouTube pauses and the cascade halt), before the handover reload,
+  and at the end of the old song. A 2 s tick runs only while a play is open and a store is wired, and
+  stops on pause and stop. A checkpoint is written about every 30 s, and the open play is checkpointed
+  and flushed synchronously on background. The next load recovers it as `recovered`.
+- **Close before the change.** The OLD song closes with its own last sampled position and settings
+  before `nowPlaying` changes, in the DSP end handler, on a row-play jump, in the Apple Music path, and
+  on a non-member play. `play()` closes only after its guards pass, so a refused play closes nothing.
+- **Listener moves are recorded only while sounding.** A setter that runs with nothing engaged is not
+  a move. CarPlay, TV and Siri reach the same setters, so they are covered by the same rule.
+- **Events.** Discrete moves (stem mode, mutes, effect toggles) are never dropped. At the 2,000-event
+  cap, continuous moves are thinned, each drag keeping its last value before the pause.
+- **Each play carries** `profileId`, `djMode`, `fxLock` and `stemLock` (on or off), and each span
+  holds complete settings (pitch and tempo as a pair). Each stem mute or unmute is its own event with
+  its exact `posMs`.
+- **Untouched listening.** Each play also feeds a per-song, per-profile tally (untouched ms and play
+  count) in `tally.json`, which is kept even when the play itself is not stored.
+- **Storage.** Total cap 50 MB across the monthly files. Over the cap, browsing-only plays go first,
+  then the oldest. Spans under 400 ms merge into the next span. At the span cap, the SHORTEST span is
+  merged, never the latest. Only the months needed at launch are loaded.
+- **Corruption.** A file that cannot be read is moved aside as `corrupt-<ms>-<name>`, and nothing is
+  written over an unreadable file. A read error (for example a permission failure) moves nothing and
+  saves nothing.
+- **Erase.** `PerformanceStore.clear()` runs in Erase everything (Settings "Reset everything") and in
+  account deletion.
+- **tvOS does not persist.** On tvOS the store keeps plays in memory only, so nothing is written.
+- **Recording never changes playback.** Every hook only reads the position and settings, and never
+  awaits or touches the player.
 
 ## 4. Stage B: parts of a song
 
