@@ -408,6 +408,17 @@ Known limits, stated plainly:
   downgrade or a format change derives nothing, so the member may return once from the cloud.
 - Not measured: CPU per pass, the per-record and per-removal byte budgets, launch decode time. Needs a compiler run.
 
+Open item, proposal only (not built): a cap on the conflicts list. Today nothing caps it. Entries expire only by age (180 days,
+`CollectionsSyncMerge.isExpired`), and the stale-content filter drops an entry whose payload is current again.
+- What a dropped entry costs the user: a removal entry is their way back to a song they removed (recovery from Conflicts). Dropping
+  it does not undo the removal; the song stays removed, and only the recovery path goes.
+- Shape: at most 500 entries per playlist, dropping the oldest by `at`, then by key, so every device drops the same ones. 500 per
+  playlist alone is not a bound: 160 playlists at 500 entries and about 360 bytes each is about 29 MB. So a document-wide cap is
+  needed too (the number is open; the drop order is the same: oldest first, then by key).
+- Old builds: they have no cap and union both sides' conflict lists, so an old device that still holds an entry brings it back
+  on its next push. The cap holds only once the old builds are gone, or a format bump makes the old builds stop writing. Open:
+  which of those we accept, and what the user sees when an entry is dropped (nothing, or a count in Settings).
+
 Still open, in order: the simulation strength items (mutation checks that must go red, expected state tracked per playlist
 and member, missing playlists, restore reusing ids, pockets/setlists/chapters/failed pushes/kills/old-build interlude), the
 breakage script with seed counts, and CPU.
