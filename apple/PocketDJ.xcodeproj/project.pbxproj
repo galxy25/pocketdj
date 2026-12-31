@@ -494,6 +494,7 @@
 		86023A0E7007263EFE1FB553 /* SMFWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADC99437AEB5BB2133D5D0EA /* SMFWriter.swift */; };
 		8635DA3BB908925B738B0A1E /* OnboardingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1CFF8AEA6487C5EF9A258BC /* OnboardingStoreTests.swift */; };
 		863D21BA53280AAA929949D9 /* StudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5658BF6FB3E1C0B4C53EF88B /* StudioEngine.swift */; };
+		865F6E87402363B4E441A70E /* CleanOnlyLockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D94D0011F06AC0FE2C1268E /* CleanOnlyLockTests.swift */; };
 		8686D162C8700C8E87251884 /* StreamRemoteCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5B7646CDCFBA1E30B67DE4A /* StreamRemoteCommand.swift */; };
 		8696E0D520B089876D290BDD /* PocketWheelParityDumpTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C380EA2D465F0C8D65ED63 /* PocketWheelParityDumpTests.swift */; };
 		86BA401A1F06C3C30CC6D75C /* AppCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 677AF68610A8FC8007556150 /* AppCommands.swift */; };
@@ -1194,6 +1195,7 @@
 		3D4D30824F136FB8CFD8E5D1 /* ReleaseFeedAllReleasesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseFeedAllReleasesTests.swift; sourceTree = "<group>"; };
 		3D616F770FE83342420052D1 /* PocketRunPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketRunPlanner.swift; sourceTree = "<group>"; };
 		3D6544171F1383E524346CA5 /* ReleaseStreamingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseStreamingTests.swift; sourceTree = "<group>"; };
+		3D94D0011F06AC0FE2C1268E /* CleanOnlyLockTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanOnlyLockTests.swift; sourceTree = "<group>"; };
 		3DAC7F1334FC87BC1B2CB1FB /* AppleMusicMonitorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicMonitorTests.swift; sourceTree = "<group>"; };
 		3E18B7F28E2B0EB4FF9B8F3B /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
 		3E5079BC585AA56BDD676848 /* PlaylistAppleMusicSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistAppleMusicSync.swift; sourceTree = "<group>"; };
@@ -2029,6 +2031,7 @@
 				08A5B9D460F0C6D10D61D128 /* CarPlayForYouTests.swift */,
 				AFE215EC932D67777D5AE364 /* CarPlayModelTests.swift */,
 				6DAAFAA96145CBB68FAFE3CF /* CatalogLaunchCacheTests.swift */,
+				3D94D0011F06AC0FE2C1268E /* CleanOnlyLockTests.swift */,
 				6DCCD8CCBFC68293718A1BE7 /* CleanOnlyResolveTests.swift */,
 				E0ED5A4FCAAE588DB59CF14A /* CLIAgentBootstrapTests.swift */,
 				86BCCA89F87B7BFB5F6CBEB4 /* CLIAgentLoopbackTests.swift */,
@@ -3521,6 +3524,7 @@
 				D3627826CFCC1907C434CFF2 /* CarPlayForYouTests.swift in Sources */,
 				207E4B489CDFD1770B3A6DF3 /* CarPlayModelTests.swift in Sources */,
 				3207B15DD6F8B7CF85EC997B /* CatalogLaunchCacheTests.swift in Sources */,
+				865F6E87402363B4E441A70E /* CleanOnlyLockTests.swift in Sources */,
 				AA0D3DC421F3606D9CB41913 /* CleanOnlyResolveTests.swift in Sources */,
 				5F565246A69D7F36C9ACF0EE /* CloudSyncOnboardingTests.swift in Sources */,
 				7DB65F788191B957F40FBBE7 /* CloudSyncServiceTests.swift in Sources */,

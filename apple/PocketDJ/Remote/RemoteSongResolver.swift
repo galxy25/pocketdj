@@ -99,7 +99,7 @@ struct RemoteSongResolver {
             guard allowFuzzy else { return nil }
             if let hit = fuzzy(r.title, r.artist) { return .matched(stamped(hit)) }
         }
-        if let hit = lastResort?(row) { return .matched(hit) }
+        if let hit = lastResort?(row) { return .matched(stamped(hit)) }
         return .unavailable
     }
 
