@@ -377,11 +377,20 @@ What `playCurrent` does per start, and what a single loader would miss if it did
   `endMixEngagement` (SP:2423) calls `disengage` and `resetControls`, and neither clears `levelTargetDb`. A plain engine
   single never reads it. The next DSP engage resets it through `applyDJLeveling` (SP:3942, sets 0 dB when DJ is off) on
   the next row's start. So no audible stale gain, but a state leak that the next row's start clears.
-- **Repeat-one:** open for the lead. Reviewer's proposal: a natural end over a playing set returns to the interrupted row
-  (repeat-one) and Next still advances. Not decided; the rules currently move on to the next row.
-- **Gone row:** if the interrupted row was removed during the single, a resume outcome is `noRow` (nothing resumed, logged).
-  Next and natural ends over a playing set still move on.
-- **Captures use the row uid** (`SingleCapture.rowUid`), resolved at exit time.
+- **Repeat-one (decided by the lead):** a natural end over a playing set with repeat-one on returns to the interrupted
+  row at its saved position (`interruptedRow(positionMs:)`). Next still advances to the following row. Repeat-all is
+  unchanged: a natural end on the last row wraps to the first row only when repeat-all is on.
+- **A remaining repeat count is not spent by a single.** The single does not consume a repeat count, and it does not
+  change the set's repeat mode.
+- **Gone row (definition):** the capture holds the row's uid and its place. At exit the caller calls
+  `SingleRules.locate(_:in:)`. If the uid is still in the queue, that row is the interrupted row. If not, the row is
+  gone: `rowStillInQueue` is false, and `hasNextRow` is true only when a row now sits at the old place (`rowPlace < count`).
+  `followingRow` means the row now at the old place, not the row after the removed one. For a gone row: Next and
+  natural or failed-midway ends over a playing set move on (to the row at the old place, or finish when there is none);
+  every resume (previous, failed before sound, natural end over a paused or held set) is `noRow`: nothing is resumed,
+  and a log line says so.
+- **Captures use the row uid** (`SingleCapture.rowUid: UUID`) and its place (`rowPlace`), resolved at exit time.
+  Two rows of the same song have different uids, so they are told apart.
 - **History:** a single counts once, under its base id, on every lane (burned via `setNowPlaying`; cloud via `coordinator.onPlay`).
   Going back to the interrupted row does not count again: `setNowPlaying(announce: false)`, and `coordinator.play` gets a
   no-count flag (its `onPlay` at PC:308 is currently unconditional).
@@ -418,6 +427,18 @@ Phases run on branch `feat/play-single` (from `integ-yt-b2`). `fix/now-playing-s
 
 `playNow` (`SP:2231`) is the set's own path and stays as it is. If it creates a single in some case, that is a
 finding to show the lead before any change.
+
+## Phase 5 (separate, last): DSP engage for singles
+
+Only after phases 1–4 are READY. Conditions (lead and review-display):
+
+- A single may engage the DSP for stem lock, FX lock or leveling only when the single's row is a local file (streamed
+  singles cannot be leveled or locked, as today).
+- The single does not set `mixEngaged`.
+- `onReachedEnd` goes to the single's exit, not to the set's next row.
+- Every clear calls `dsp.disengage()` and `resetControls()`, whether or not `mixEngaged` is set.
+- `djAnalysisLanded` must know about the single, so a late analysis result does not apply to the wrong row.
+- Test: a single at −6 dB, then a row with DJ off and FX Lock on; `levelTrimGainDb == 0` after the row starts.
 
 ## Checks still needed (after the code)
 
