@@ -1,0 +1,369 @@
+import XCTest
+@testable import PocketDJ
+
+/// The merge-synced document driven through CloudSyncService itself: two or three simulated devices,
+/// each with its own state file and document, all sharing ONE in-memory cloud. The "store" is the
+/// plain JSON file (applyMerged just writes it), so these tests exercise the engine's merge, base,
+/// conditional-save and quiet-pass rules without a CollectionsStore.
+@MainActor
+final class CloudSyncMergeEngineTests: XCTestCase {
+
+    /// In-memory cloud with change tags, a racing hook, and a save counter.
+    actor SharedCloud: CloudDocDatabase {
+        var docs: [String: CloudDoc] = [:]
+        var saveCount = 0
+        var tagCounter = 0
+        /// Runs once, just before the next conditional save is evaluated (simulates another device
+        /// writing between this device's fetch and its save).
+        var beforeConditionalSave: (@Sendable () async -> Void)?
+
+        func accountAvailable() async -> Bool { true }
+        func fetchMeta(keys: [String]) async throws -> [String: Double] {
+            Dictionary(uniqueKeysWithValues: keys.compactMap { k in docs[k].map { (k, $0.modifiedAtMs) } })
+        }
+        func fetch(_ key: String) async throws -> CloudDoc? { docs[key] }
+        func save(_ doc: CloudDoc) async throws { docs[doc.key] = stamped(doc); saveCount += 1 }
+        func saveIfUnchanged(_ doc: CloudDoc) async throws -> CloudSaveOutcome {
+            if let hook = beforeConditionalSave {
+                beforeConditionalSave = nil
+                await hook()
+            }
+            guard docs[doc.key]?.changeTag == doc.changeTag else { return .conflict }
+            let stored = stamped(doc)
+            docs[doc.key] = stored
+            saveCount += 1
+            return .saved(changeTag: stored.changeTag)
+        }
+        func delete(_ key: String) async throws { docs[key] = nil }
+        func deleteAll(_ keys: [String]) async throws { for k in keys { docs[k] = nil } }
+        /// Another device's (or an OLD build's) whole-document write, as it would land in the cloud.
+        func externalWrite(_ key: String, payload: Data, modifiedAtMs: Double, device: String) {
+            docs[key] = stamped(CloudDoc(key: key, payload: payload, modifiedAtMs: modifiedAtMs,
+                                         deviceName: device))
+            saveCount += 1
+        }
+        private func stamped(_ doc: CloudDoc) -> CloudDoc {
+            tagCounter += 1
+            var out = doc
+            out.changeTag = "tag-\(tagCounter)"
+            return out
+        }
+        func setRacer(_ hook: (@Sendable () async -> Void)?) { beforeConditionalSave = hook }
+        func count() -> Int { saveCount }
+        func payload(_ key: String) -> SyncJSON? { docs[key].flatMap { try? SyncJSON.parse($0.payload) } }
+    }
+
+    /// One simulated device: its document file, its base snapshot, and its own sync service.
+    @MainActor
+    final class Device {
+        let name: String
+        let file: URL
+        let svc: CloudSyncService
+        init(name: String, file: URL, svc: CloudSyncService) {
+            self.name = name; self.file = file; self.svc = svc
+        }
+    }
+
+    private var root: URL!
+    /// Monotonic clock for file modification times, so every local edit is strictly newer.
+    private var clock: Double = 1_800_000_000_000
+
+    override func setUp() async throws {
+        root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-merge-engine-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    private func device(_ name: String, cloud: SharedCloud) -> Device {
+        let dir = root.appendingPathComponent(name, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent("collections.json")
+        let base = dir.appendingPathComponent("collections.json.sync-base")
+        let svc = CloudSyncService(database: cloud, enabled: { true },
+                                   stateURL: dir.appendingPathComponent("state.json"))
+        svc.register("collections", fileURL: file, merge: CloudSyncService.MergeSeam(
+            baseURL: base, prepareLocal: nil,
+            applyMerged: { data in try? data.write(to: file, options: .atomic) }))
+        return Device(name: name, file: file, svc: svc)
+    }
+
+    // MARK: - Local edits (what the store would have written)
+
+    private func tick() -> Double { clock += 1_000; return clock }
+
+    private func writeDoc(_ d: Device, _ doc: SyncJSON) {
+        try? doc.canonicalData.write(to: d.file, options: .atomic)
+        try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: tick() / 1000)],
+                                               ofItemAtPath: d.file.path)
+    }
+
+    private func readDoc(_ d: Device) -> SyncJSON {
+        (try? SyncJSON.parse(Data(contentsOf: d.file))) ?? .object(["playlists": .array([])])
+    }
+
+    private func playlist(_ id: String, name: String, updatedAt: Double = 100, lastPlayedAt: Double? = nil) -> SyncJSON {
+        var o: [String: SyncJSON] = ["id": .string(id), "name": .string(name),
+                                     "updatedAt": .number(updatedAt), "createdAt": .number(10),
+                                     "sequences": .array([])]
+        if let lastPlayedAt { o["lastPlayedAt"] = .number(lastPlayedAt) }
+        return .object(o)
+    }
+
+    private func doc(_ playlists: [SyncJSON], tombstones: [String: Double] = [:]) -> SyncJSON {
+        var o: [String: SyncJSON] = ["schemaVersion": .number(7), "pockets": .array([]),
+                                     "playlists": .array(playlists), "setlists": .array([]),
+                                     "folders": .array([])]
+        if !tombstones.isEmpty {
+            o["tombstones"] = .object(["playlists": .object(tombstones.mapValues { .number($0) })])
+        }
+        return .object(o)
+    }
+
+    private func names(_ d: Device) -> [String] {
+        (readDoc(d).objectValue?["playlists"]?.arrayValue ?? []).compactMap { $0.objectValue?["id"]?.stringValue }.sorted()
+    }
+
+    private func playlistsOf(_ d: Device) -> [SyncJSON] {
+        readDoc(d).objectValue?["playlists"]?.arrayValue ?? []
+    }
+
+    private func importPlaylist(_ d: Device, _ id: String) {
+        var playlists = playlistsOf(d)
+        playlists.append(playlist(id, name: "Imported \(id)", updatedAt: clock))
+        writeDoc(d, doc(playlists))
+    }
+
+    private func play(_ d: Device, _ id: String) {
+        let stamp = clock
+        let updated = playlistsOf(d).map { p -> SyncJSON in
+            guard p.objectValue?["id"]?.stringValue == id, case .object(var o) = p else { return p }
+            o["lastPlayedAt"] = .number(stamp)
+            return .object(o)
+        }
+        writeDoc(d, doc(updated))
+    }
+
+    private func delete(_ d: Device, _ id: String) {
+        let kept = playlistsOf(d).filter { $0.objectValue?["id"]?.stringValue != id }
+        writeDoc(d, doc(kept, tombstones: [id: clock]))
+    }
+
+    private func rename(_ d: Device, _ id: String, to name: String) {
+        let stamp = clock
+        let updated = playlistsOf(d).map { p -> SyncJSON in
+            guard p.objectValue?["id"]?.stringValue == id, case .object(var o) = p else { return p }
+            o["name"] = .string(name)
+            o["updatedAt"] = .number(stamp)
+            return .object(o)
+        }
+        writeDoc(d, doc(updated))
+    }
+
+    /// Two passes of a device, the way the app runs them (launch pass, then a tick).
+    private func sync(_ d: Device) async { await d.svc.syncNow() }
+
+    // MARK: - Scenarios
+
+    /// A imports while B only plays. Both orders.
+    func testImportWhileOtherDevicePlaysKeepsBothPlaylists() async {
+        for importFirst in [true, false] {
+            let cloud = SharedCloud()
+            let a = device("A-\(importFirst)", cloud: cloud)
+            let b = device("B-\(importFirst)", cloud: cloud)
+            writeDoc(a, doc([playlist("X", name: "Old")])); await sync(a)
+            await sync(b)
+            if importFirst {
+                importPlaylist(a, "P"); await sync(a)
+                play(b, "X"); await sync(b)
+            } else {
+                play(b, "X"); await sync(b)
+                importPlaylist(a, "P"); await sync(a)
+            }
+            await sync(b); await sync(a)
+            XCTAssertEqual(names(a), ["P", "X"])
+            XCTAssertEqual(names(b), ["P", "X"])
+        }
+    }
+
+    /// B is offline while A imports; B plays; B comes back.
+    func testOfflineDeviceComesBackAfterImport() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud), b = device("B", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "Old")])); await sync(a)
+        await sync(b)
+        importPlaylist(a, "P"); await sync(a)
+        play(b, "X")                       // B plays while offline: no pass runs for B
+        await sync(b)
+        await sync(a)
+        XCTAssertEqual(names(a), ["P", "X"])
+        XCTAssertEqual(names(b), ["P", "X"])
+    }
+
+    /// The Apple TV: a third device that only plays.
+    func testPlayOnlyThirdDeviceNeverLosesAnImport() async {
+        let cloud = SharedCloud()
+        let phone = device("phone", cloud: cloud), tv = device("tv", cloud: cloud)
+        writeDoc(phone, doc([playlist("X", name: "Old")])); await sync(phone)
+        await sync(tv)
+        importPlaylist(phone, "P"); await sync(phone)
+        play(tv, "X"); await sync(tv)
+        await sync(phone)
+        XCTAssertEqual(names(phone), ["P", "X"])
+        XCTAssertEqual(names(tv), ["P", "X"])
+    }
+
+    func testDeleteOnOneDeviceWhileOtherPlays() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud), b = device("B", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X"), playlist("Y", name: "Y")])); await sync(a)
+        await sync(b)
+        delete(a, "Y"); await sync(a)
+        play(b, "Y"); await sync(b)
+        await sync(a)
+        XCTAssertEqual(names(a), ["X"])
+        XCTAssertEqual(names(b), ["X"])
+    }
+
+    func testDeleteOnOneDeviceWhileOtherEdits() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud), b = device("B", cloud: cloud)
+        writeDoc(a, doc([playlist("Y", name: "Y")])); await sync(a)
+        await sync(b)
+        delete(a, "Y"); await sync(a)
+        rename(b, "Y", to: "Renamed"); await sync(b)
+        await sync(a)
+        XCTAssertEqual(names(a), ["Y"], "the edit made after the base beats the deletion")
+        XCTAssertEqual(names(b), ["Y"])
+    }
+
+    /// Both edit the same playlist: both versions survive, and both devices settle on the same bytes.
+    func testBothEditConvergesWithBothVersions() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud), b = device("B", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "Base")])); await sync(a)
+        await sync(b)
+        rename(a, "X", to: "From A"); await sync(a)
+        rename(b, "X", to: "From B"); await sync(b)
+        await sync(a); await sync(b)
+        let conflicts = readDoc(a).objectValue?["conflicts"]?.arrayValue ?? []
+        XCTAssertEqual(conflicts.count, 1)
+        let kept = Set(playlistsOf(a).compactMap { $0.objectValue?["name"]?.stringValue }
+                        + conflicts.compactMap { $0.objectValue?["payload"]?.objectValue?["name"]?.stringValue })
+        XCTAssertEqual(kept, ["From A", "From B"])
+        XCTAssertEqual(readDoc(a).canonicalData, readDoc(b).canonicalData)
+    }
+
+    func testBothAddDifferentPlaylistsKeepsBoth() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud), b = device("B", cloud: cloud)
+        writeDoc(a, doc([])); await sync(a)
+        await sync(b)
+        importPlaylist(a, "P"); importPlaylist(b, "Q")
+        await sync(a); await sync(b); await sync(a)
+        XCTAssertEqual(names(a), ["P", "Q"])
+        XCTAssertEqual(names(b), ["P", "Q"])
+    }
+
+    /// An OLD build overwrites the cloud document: no tombstones, no unknown fields, one playlist missing.
+    func testOldBuildOverwriteLosesNothing() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X"), playlist("Y", name: "Y")])); await sync(a)
+        importPlaylist(a, "Z"); await sync(a)
+        let oldBuild = doc([playlist("X", name: "X"), playlist("Y", name: "Y")])
+        await cloud.externalWrite("collections", payload: oldBuild.canonicalData,
+                                  modifiedAtMs: clock + 5_000, device: "old-build")
+        await sync(a)
+        XCTAssertEqual(names(a), ["X", "Y", "Z"])
+        let cloudDoc = await cloud.payload("collections")
+        let cloudNames = (cloudDoc?.objectValue?["playlists"]?.arrayValue ?? [])
+            .compactMap { $0.objectValue?["id"]?.stringValue }.sorted()
+        XCTAssertEqual(cloudNames, ["X", "Y", "Z"])
+    }
+
+    /// First run after updating: no base file. Same-id identical content is not a conflict.
+    func testFirstRunWithoutBaseUnions() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        await cloud.externalWrite("collections",
+                                  payload: doc([playlist("X", name: "Same", lastPlayedAt: 5)]).canonicalData,
+                                  modifiedAtMs: clock, device: "old")
+        writeDoc(a, doc([playlist("X", name: "Same"), playlist("P", name: "Mine")]))
+        await sync(a)
+        XCTAssertEqual(names(a), ["P", "X"])
+        XCTAssertNil(readDoc(a).objectValue?["conflicts"])
+    }
+
+    /// Another device writes between this device's fetch and its save: the save is refused, the
+    /// pass refetches, merges and lands. Nothing is overwritten.
+    func testSaveRaceIsRetriedWithoutLoss() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud), b = device("B", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X")])); await sync(a)
+        await sync(b)
+        importPlaylist(a, "P")
+        // While A is about to push, B imports Q and pushes first.
+        await cloud.setRacer {
+            await self.racePush(b, playlistId: "Q")
+        }
+        await sync(a)
+        await sync(a); await sync(b)
+        XCTAssertEqual(names(a), ["P", "Q", "X"])
+        XCTAssertEqual(names(b), ["P", "Q", "X"])
+    }
+
+    /// Helper for the race hook: B's write, run inside the cloud actor's hook.
+    private func racePush(_ b: Device, playlistId: String) async {
+        importPlaylist(b, playlistId)
+        await b.svc.syncNow()
+    }
+
+    /// Once converged, further passes are quiet: no pushes, no pulls, no churn.
+    func testRepeatedPassesSettleWithNoFurtherPushes() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud), b = device("B", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X")])); await sync(a)
+        await sync(b)
+        importPlaylist(a, "P"); await sync(a)
+        await sync(b); await sync(a); await sync(b)
+        let settled = await cloud.count()
+        for _ in 0..<3 { await sync(a); await sync(b) }
+        let after = await cloud.count()
+        XCTAssertEqual(settled, after, "a converged cloud is not pushed again")
+        XCTAssertEqual(names(a), ["P", "X"])
+    }
+
+    /// The onboarding push gate: nothing is pushed while it is closed, and a forced restore still pulls.
+    func testOnboardingGateBlocksMergePushesAndRestoreStillPulls() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud), b = device("B", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X")])); await sync(a)
+        await sync(b)
+        importPlaylist(b, "P")
+        await sync(b)                      // P reaches the cloud before the gate closes on A
+        a.svc.pushAllowed = { false }
+        let before = await cloud.count()
+        await sync(a)
+        importPlaylist(a, "JUNK")
+        await sync(a)
+        XCTAssertEqual(await cloud.count(), before, "the gate blocks every merge push")
+        let restored = await a.svc.restoreForOnboarding()
+        XCTAssertEqual(restored, ["collections"])
+        XCTAssertEqual(names(a), ["P", "X"], "a forced restore replaces the local document")
+    }
+
+    /// Erase: clearing local sync state drops the base, so the next pass is a first run, never a deletion.
+    func testClearLocalSyncStateRemovesBase() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X")])); await sync(a)
+        let base = a.file.deletingLastPathComponent().appendingPathComponent("collections.json.sync-base")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: base.path))
+        a.svc.clearLocalSyncState()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: base.path))
+    }
+}
