@@ -602,10 +602,14 @@ final class SingleStateTests: XCTestCase {
             appleMusic: AppleMusicPlaybackProvider(provider: AppleMusicProvider()))
         let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
         seq.seedRunningSetForTests([item("lr_1"), item("lr_2"), item("lr_3")], index: 1)
-        seq.singleStartTimeoutOverrideForTests = 50_000_000   // the silent fixture may never sound: the window ends it
         seq.playSingle(item("lr_x"))
-        for _ in 0..<200 where seq.singleLoadingForTests { try? await Task.sleep(nanoseconds: 10_000_000) }
+        // Read the order as soon as the load has started, before the silent fixture can fail and end the single
+        // (its clean-up stops the lanes, which is not what this test is about).
+        for _ in 0..<400 where !seq.laneCallLogForTests.contains("start:single") { try? await Task.sleep(nanoseconds: 5_000_000) }
         let log = seq.laneCallLogForTests
+        let loadedLocally = rips.nowPlaying.map { $0.songId == "lr_x" && $0.url.isFileURL } ?? false
+        seq.stop()
+        XCTAssertTrue(loadedLocally, "the single plays from its burned file, not the cloud chain")
         guard let start = log.firstIndex(of: "start:single") else { return XCTFail("the single's load started: \(log)") }
         XCTAssertTrue(log[..<start].contains("stop:burned"), "the row's lane is stopped before the single's load starts")
         XCTAssertFalse(log[start...].contains { $0.hasPrefix("stop:") }, "no stop after the start")
@@ -873,15 +877,22 @@ final class SingleStateTests: XCTestCase {
         XCTAssertFalse(SetlistPlayer.levelingWanted(isSingleActive: false, djActive: true, volumeLeveling: true, hasFile: false))
     }
 
-    func testARipFailureForTheSinglesOwnSongEndsItBeforeTheStartWindow() {
+    func testARipFailureForTheSinglesOwnSongEndsItBeforeTheStartWindow() async {
         let rig = makeRig()
+        // The rip server is the only lane for this song: with a fallback lane, a rip failure alone does not end the single.
+        rig.coord.appleMusicEnabled = { false }
+        rig.coord.youtube = nil
         let items = [item("s1"), item("s2")]
         rig.seq.seedRunningSetForTests(items, index: 1)
         // A local stand-in for the cloud chain that never wins: no network, no sound.
         rig.seq.singleCloudLoadStubForTests = { _ in try? await Task.sleep(nanoseconds: 30_000_000_000); return true }
         rig.seq.playSingle(item("x"))
         XCTAssertTrue(rig.seq.isSingleActive)
+        for _ in 0..<400 where rig.coord.ripProvider.onPlayFailed == nil { try? await Task.sleep(nanoseconds: 5_000_000) }
+        XCTAssertNotNil(rig.coord.ripProvider.onPlayFailed, "the single listens for its rip's failure while it loads")
 
+        rig.coord.ripProvider.onPlayFailed?("another-song")
+        XCTAssertTrue(rig.seq.isSingleActive, "another song's rip failure leaves the single alone")
         rig.coord.ripProvider.onPlayFailed?("x")   // the rip's real result: the resolve for "x" threw
 
         XCTAssertFalse(rig.seq.isSingleActive, "a rip failure for the single's own song fails it before the start window")
@@ -935,7 +946,9 @@ final class SingleStubURLProtocol: URLProtocol {
     override func startLoading() {
         let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Self.body)
+        // The presign request answers with a link; every other request answers with the audio bytes.
+        let isPresign = request.url!.path.hasSuffix("/rips/presign")
+        client?.urlProtocol(self, didLoad: isPresign ? Data(#"{"url":"https://imac.test/rips/single.mp3"}"#.utf8) : Self.body)
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}

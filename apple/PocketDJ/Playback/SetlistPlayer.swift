@@ -5737,6 +5737,8 @@ final class SetlistPlayer {
             markLaneStarted(token: token)
             return await waitForSingleArrival(token: token) ? .loaded : .cancelled
         }
+        // Listening before the chain starts (and before the test stand-in for it): cleared by `endSingle`.
+        coordinator.ripProvider.onPlayFailed = { [weak self] id in self?.singleRipFailed(songId: id, token: token) }
         #if DEBUG
         if let stub = singleCloudLoadStubForTests {
             let won = await stub(it)
@@ -5747,7 +5749,6 @@ final class SetlistPlayer {
         #endif
         guard singleToken.accepts(token) else { return .cancelled }
         coordinator.ripProvider.singleWaitSongId = it.id
-        coordinator.ripProvider.onPlayFailed = { [weak self] id in self?.singleRipFailed(songId: id, token: token) }
         await coordinator.play(id: it.id, title: it.title, artist: it.artist, atMs: startMs, variant: it.variant)
         coordinator.ripProvider.singleWaitSongId = nil
         // A stale load that already started a lane is stopped by PlaybackCoordinator.stopStaleWin (song-checked), not by supersede.
