@@ -649,6 +649,7 @@ final class NowPlayingDSP {
         segStartFrame = segStart
         segEndFrame = segStart + count
         duration = Double(count) / sr
+        djSoundEnd = nil
         loadedSongId = songId
         stemSongId = stemKey
         stemsAvailable = stemSongId.map { stemsObtainable($0) } ?? false
@@ -707,6 +708,7 @@ final class NowPlayingDSP {
         mainURL = url
         isStreamingMain = true
         mainStreamWindowMs = lengthMs
+        djSoundEnd = nil
         duration = Double(lengthMs ?? Self.fallbackDurationMs) / 1000   // provisional until the header
         loadedSongId = songId
         stemSongId = stemKey
@@ -824,6 +826,7 @@ final class NowPlayingDSP {
         stemPartsRequired = nil
         pausedAt = 0
         duration = 0
+        djSoundEnd = nil
         clockNode = nil
         clockSR = 0
         segStartSongSeconds = 0
@@ -2520,6 +2523,8 @@ final class NowPlayingDSP {
         var beat: AutoTransition.BeatRef
         /// The incoming's leveling gain (dB; 0 = unknown / leveling off).
         var levelDb: Double
+        /// Song seconds the incoming starts at: past a long silent opening (0 = its top).
+        var startSeconds: Double = 0
     }
 
     /// One DJ transition, every decision already made by `AutoTransition` (np-dj-mode §2).
@@ -2657,8 +2662,20 @@ final class NowPlayingDSP {
     @ObservationIgnored private var djWatch: Task<Void, Never>?
     @ObservationIgnored private var djNextTry: Double = 0
 
-    /// Wall seconds of audio left on the current song at its rendered tempo.
-    var djSecondsLeft: Double { max(0, duration - currentTime) / max(0.05, clockRate) }
+    /// Where the current song's sound ends (song seconds), when the silence after it is known
+    /// (`SongAudibleSpan`). nil = the song's own end. Set by the host; cleared by every engage.
+    @ObservationIgnored var djSoundEnd: Double?
+    /// Once inside the trailing silence, a mix still gets this long (never more than is left).
+    static var djInSilenceSeconds: Double = 2
+
+    /// Wall seconds of SOUND left on the current song at its rendered tempo: the runway a
+    /// transition is planned on, so it finishes before the silence at the song's end.
+    var djSecondsLeft: Double {
+        let rate = max(0.05, clockRate)
+        let left = max(0, duration - currentTime) / rate
+        guard let end = djSoundEnd, end < duration else { return left }
+        return max(max(0, end - currentTime) / rate, min(left, Self.djInSilenceSeconds))
+    }
     var djArmed: Bool { djArm != nil }
 
     /// The tail deck carries the CURRENT song (the pre-roll, before the advance): the stem
@@ -3007,7 +3024,7 @@ final class NowPlayingDSP {
         t.release = fileRelease
         fileRelease = nil
         djEngagingIncoming = true
-        engage(url: inc.url, startMs: inc.startMs, lengthMs: inc.lengthMs, atSeconds: 0, songId: inc.songId,
+        engage(url: inc.url, startMs: inc.startMs, lengthMs: inc.lengthMs, atSeconds: inc.startSeconds, songId: inc.songId,
                play: false, release: inc.release, stemKey: inc.stemKey)
         djEngagingIncoming = false
         guard isEngaged, loadedSongId == inc.songId, file != nil else {
@@ -3037,10 +3054,10 @@ final class NowPlayingDSP {
                                             rate: tailEffectiveRate(t), atHostTime: startHost)
             ?? (tailPos + lead * tailEffectiveRate(t))
         var offset = AutoTransition.phaseAlignOffset(outgoing: run.spec.outgoingBeat, outgoingPosition: tailAt,
-                                                     incoming: inc.beat, incomingPosition: 0)
+                                                     incoming: inc.beat, incomingPosition: inc.startSeconds)
         // From the song's top a BACKWARD offset can't be taken — the same phase one beat later can.
-        if offset < 0, let beat = AutoTransition.beatPhase(inc.beat, at: 0)?.beatSeconds { offset += beat }
-        let at = min(max(0, offset), max(0, duration - 0.5))
+        if offset < 0, let beat = AutoTransition.beatPhase(inc.beat, at: inc.startSeconds)?.beatSeconds { offset += beat }
+        let at = min(inc.startSeconds + max(0, offset), max(0, duration - 0.5))
         startAudio(fromSongSeconds: at)
         DJMode.log("fade start song=\(run.outgoingSongId) → \(inc.songId) incoming@\(String(format: "%.3f", at))s "
                    + "(phase offset \(String(format: "%+.3f", offset))s, outgoing@\(String(format: "%.3f", tailAt))s)")

@@ -1689,6 +1689,9 @@ final class MixEngine {
     /// Song ids the decks are playing from live streams (the loader never evicts these).
     var streamingSongIds: Set<String> { Set(deckStreams.values.map(\.songId)) }
 
+    /// The songs loaded on the decks.
+    var loadedSongIds: Set<String> { Set(Deck.allCases.compactMap { state($0).loaded?.songId }) }
+
     /// The not-yet-played auto queue from the live slot on, in play order — the collection
     /// downloader fetches in THIS order so the next tracks land first. Empty when not auto-mixing.
     var autoUpcomingSongIds: [String] {

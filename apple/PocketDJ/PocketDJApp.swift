@@ -730,6 +730,13 @@ struct PocketDJApp: App {
         mixStreamer.pinnedIds = { [weak mix, weak setlistPlayer] in
             (mix?.streamingSongIds ?? []).union(setlistPlayer?.pinnedStreamIds ?? [])
         }
+        // A song that is playing, coming up or on a deck never has its boundaries corrected under it.
+        burns.songsInUse = { [weak mix, weak setlistPlayer, weak mixStreamer] in
+            var ids = setlistPlayer?.idsAroundPlayhead ?? []
+            ids.formUnion(mix?.loadedSongIds ?? [])
+            if let mixStreamer { ids.formUnion(mixStreamer.stemSets.keys); ids.formUnion(mixStreamer.streams.keys) }
+            return ids
+        }
         mix.streamer = mixStreamer
         // Now Playing stems stream through the same loader's stem lane (one transfer per song).
         setlistPlayer.dsp?.streamer = mixStreamer
