@@ -59,14 +59,22 @@ final class ImportedSongsStore {
         var id: String { albumId }
     }
 
+    /// On-disk shape, which is also the synced shape (`ImportedSongsSyncMerge` reads the same keys).
+    /// `tombstones` is `kind → id → ms` (kind "songs"); nil on documents written before it existed.
     private struct Document: Codable {
         var schemaVersion: Int = 1
         var songs: [SongEntry] = []
         var albums: [AlbumEntry] = []
+        var tombstones: [String: [String: Double]]? = nil
     }
 
     private(set) var songs: [SongEntry] = []
     private(set) var albums: [AlbumEntry] = []
+    /// Removal times for songs the user (or a supersede) removed, so a peer's stale copy cannot bring
+    /// them back. Kept in the document; merged by `ImportedSongsSyncMerge`.
+    private(set) var syncTombstones: [String: [String: Double]] = [:]
+    /// Fired with the ids a PEER removed (applied from a sync pull), so the live catalog ejects them.
+    @ObservationIgnored var onPeerRemoved: (([String]) -> Void)?
     @ObservationIgnored private let fileURL: URL
     /// The on-disk document CloudSyncService syncs (same-URL doctrine as the other stores).
     var syncFileURL: URL { fileURL }
@@ -85,6 +93,7 @@ final class ImportedSongsStore {
         let doc = Self.decode(fileURL)
         songs = doc.songs
         albums = doc.albums
+        syncTombstones = doc.tombstones ?? [:]
     }
 
     nonisolated static func defaultURL() -> URL {
@@ -112,9 +121,18 @@ final class ImportedSongsStore {
 
     /// Record an import batch (idempotent per id) and hand the NEW rows to the live
     /// catalog in one shot (a playlist import may carry hundreds — one rebuild, not N).
-    func add(songs newSongs: [SongEntry], albums newAlbums: [AlbumEntry] = []) {
+    func add(songs incoming: [SongEntry], albums newAlbums: [AlbumEntry] = []) {
         let songIds = Set(songs.map(\.songId))
         let albumIds = Set(albums.map(\.albumId))
+        // A song removed earlier carries a tombstone: a re-import is stamped NOW (past the tombstone), so
+        // the merge keeps it instead of treating it as the removed copy.
+        let nowMs = Date().timeIntervalSince1970 * 1000
+        let newSongs = incoming.map { e -> SongEntry in
+            var e = e
+            e.addedAtMs = ImportedSongsSyncMerge.stamp(
+                addedAtMs: e.addedAtMs, tombstoneMs: syncTombstones[Self.songsKind]?[e.songId], nowMs: nowMs)
+            return e
+        }
         let freshSongs = newSongs.filter { !songIds.contains($0.songId) }
         let freshAlbums = newAlbums.filter { !albumIds.contains($0.albumId) }
         guard !freshSongs.isEmpty || !freshAlbums.isEmpty else { return }
@@ -139,6 +157,7 @@ final class ImportedSongsStore {
     func userRemove(songId: String) -> (id: String, title: String)? {
         guard let e = songs.first(where: { $0.songId == songId }) else { return nil }
         songs.removeAll { $0.songId == songId }
+        recordTombstones([songId])
         save()
         return (e.songId, e.title)
     }
@@ -148,6 +167,7 @@ final class ImportedSongsStore {
         guard !ids.isEmpty else { return }
         let gone = Set(ids)
         songs.removeAll { gone.contains($0.songId) }
+        recordTombstones(ids)
         save()
     }
 
@@ -157,7 +177,38 @@ final class ImportedSongsStore {
     func clear() {
         songs = []
         albums = []
+        syncTombstones = [:]
         try? FileManager.default.removeItem(at: fileURL)
+    }
+
+    private static let songsKind = "songs"
+
+    /// Remember that these song ids were removed (stamped now), so the merge does not resurrect them.
+    private func recordTombstones(_ ids: [String]) {
+        let now = Date().timeIntervalSince1970 * 1000
+        for id in ids {
+            syncTombstones[Self.songsKind, default: [:]][id] = max(syncTombstones[Self.songsKind]?[id] ?? 0, now)
+        }
+    }
+
+    /// Put MERGED bytes (from `ImportedSongsSyncMerge`) into the live store and onto disk. Called by the
+    /// sync engine; fires `onAdded` for new entries and `onPeerRemoved` for entries a peer removed.
+    func applyMergedDocument(_ data: Data) {
+        guard let doc = try? JSONDecoder().decode(Document.self, from: data) else { return }
+        let beforeSongIds = Set(songs.map(\.songId))
+        let beforeAlbumIds = Set(albums.map(\.albumId))
+        songs = doc.songs
+        albums = doc.albums
+        syncTombstones = doc.tombstones ?? [:]
+        save()
+        let afterSongIds = Set(songs.map(\.songId))
+        let freshSongs = songs.filter { !beforeSongIds.contains($0.songId) }
+        let freshAlbums = albums.filter { !beforeAlbumIds.contains($0.albumId) }
+        if !freshSongs.isEmpty || !freshAlbums.isEmpty {
+            onAdded?(freshSongs.map(Self.indexSong), freshAlbums.map(Self.indexAlbum))
+        }
+        let peerRemoved = beforeSongIds.subtracting(afterSongIds)
+        if !peerRemoved.isEmpty { onPeerRemoved?(Array(peerRemoved).sorted()) }
     }
 
     /// Re-decode after CloudSyncService pulled a newer copy, surfacing NEW entries
@@ -168,6 +219,7 @@ final class ImportedSongsStore {
         let doc = Self.decode(fileURL)
         songs = doc.songs
         albums = doc.albums
+        syncTombstones = doc.tombstones ?? [:]
         let freshSongs = songs.filter { !beforeSongs.contains($0.songId) }
         let freshAlbums = albums.filter { !beforeAlbums.contains($0.albumId) }
         if !freshSongs.isEmpty || !freshAlbums.isEmpty {
@@ -228,7 +280,8 @@ final class ImportedSongsStore {
     }
 
     private func save() {
-        let doc = Document(songs: songs, albums: albums)
+        let doc = Document(songs: songs, albums: albums,
+                           tombstones: syncTombstones.isEmpty ? nil : syncTombstones)
         if let data = try? JSONEncoder().encode(doc) {
             try? data.write(to: fileURL, options: .atomic)
         }

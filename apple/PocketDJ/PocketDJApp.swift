@@ -1663,6 +1663,10 @@ struct PocketDJApp: App {
         importedSongs.onUserCatalogAdd = { [weak collectionActivity] items in
             for it in items { collectionActivity?.record(kind: .catalogAdd, itemId: it.id, itemTitle: it.title) }
         }
+        // A removal made on another device (applied by the sync merge) ejects from the live catalog too.
+        importedSongs.onPeerRemoved = { [weak app] ids in
+            for id in ids { app?.ejectCatalogSong(id: id) }
+        }
         app.importedSongs = importedSongs
         collections.importedSongs = importedSongs
         _importedSongs = State(initialValue: importedSongs)
@@ -2237,9 +2241,16 @@ struct PocketDJApp: App {
                 if let youtubeSongs { await YouTubeRefresher.run(store: youtubeSongs) }
             }
         }
-        cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL) { [weak importedSongs] in
-            importedSongs?.reloadFromDisk()  // same doctrine — imports follow the Apple ID
-        }
+        // Union merge by id, with tombstones for removals: a playlist that references an imported song
+        // and the song's details travel together, and neither device's stale copy erases the other's.
+        cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL, merge: CloudSyncService.MergeSeam(
+            baseURL: importedSongs.syncFileURL.appendingPathExtension("sync-base"),
+            prepareLocal: nil,
+            applyMerged: { [weak importedSongs] data in importedSongs?.applyMergedDocument(data) },
+            normalize: { $0 },
+            merge: { _, local, cloud, context in
+                ImportedSongsSyncMerge.merge(local: local, cloud: cloud, nowMs: context.nowMs)
+            }))
         cloudSync.register("profile-source", fileURL: profileSource.syncFileURL) { [weak profileSource] in
             profileSource?.reloadFromDisk()  // pulled custom-audio metadata follows the Apple ID
         }

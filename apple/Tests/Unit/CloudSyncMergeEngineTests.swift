@@ -78,7 +78,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func device(_ name: String, cloud: SharedCloud) -> Device {
+    private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
@@ -88,7 +88,86 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         svc.register("collections", fileURL: file, merge: CloudSyncService.MergeSeam(
             baseURL: base, prepareLocal: nil,
             applyMerged: { data in try? data.write(to: file, options: .atomic) }))
+        if withSongs {
+            // The imported-songs document, merged with the same function the app registers.
+            let songs = dir.appendingPathComponent("songs.json")
+            svc.register("imported-songs", fileURL: songs, merge: CloudSyncService.MergeSeam(
+                baseURL: songs.appendingPathExtension("sync-base"), prepareLocal: nil,
+                applyMerged: { data in try? data.write(to: songs, options: .atomic) },
+                normalize: { $0 },
+                merge: { _, local, cloudDoc, context in
+                    ImportedSongsSyncMerge.merge(local: local, cloud: cloudDoc, nowMs: context.nowMs)
+                }))
+        }
         return Device(name: name, file: file, svc: svc)
+    }
+
+    // MARK: - Imported songs travel with the playlists that use them
+
+    private func songsFile(_ d: Device) -> URL { d.file.deletingLastPathComponent().appendingPathComponent("songs.json") }
+
+    private func songEntry(_ id: String, addedAt: Double) -> SyncJSON {
+        .object(["songId": .string(id), "title": .string("Song \(id)"), "artist": .string("Outside the catalog"),
+                 "addedAtMs": .number(addedAt)])
+    }
+
+    /// Writes the imported-songs document the way the store does (songs plus any removal tombstones).
+    private func writeSongs(_ d: Device, _ songs: [SyncJSON], tombstones: [String: Double] = [:]) {
+        var o: [String: SyncJSON] = ["schemaVersion": .number(1), "songs": .array(songs), "albums": .array([])]
+        if !tombstones.isEmpty { o["tombstones"] = .object(["songs": .object(tombstones.mapValues { .number($0) })]) }
+        try? SyncJSON.object(o).canonicalData.write(to: songsFile(d), options: .atomic)
+        try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: tick() / 1000)],
+                                               ofItemAtPath: songsFile(d).path)
+    }
+
+    private func songIds(_ d: Device) -> [String] {
+        let doc = (try? SyncJSON.parse(Data(contentsOf: songsFile(d))))
+        return (doc?.objectValue?["songs"]?.arrayValue ?? []).compactMap { $0.objectValue?["songId"]?.stringValue }
+    }
+
+    /// A playlist whose only content is one song node: it needs that song's details to play.
+    private func playlistUsing(_ id: String, songId: String) -> SyncJSON {
+        .object([
+            "id": .string(id), "name": .string("Imported \(id)"), "updatedAt": .number(clock),
+            "createdAt": .number(10),
+            "sequences": .array([.object(["children": .array([.object(["kind": .string("song"),
+                                                                       "songId": .string(songId)])])])]),
+        ])
+    }
+
+    func testImportedSongsTravelWithThePlaylistThatUsesThem() async {
+        let cloud = SharedCloud()
+        let a = device("A-songs", cloud: cloud, withSongs: true)
+        let b = device("B-songs", cloud: cloud, withSongs: true)
+        writeDoc(a, doc([playlist("X", name: "Old")])); writeSongs(a, []); await sync(a)
+        await sync(b)
+
+        // A imports playlist P, whose song S1 is outside the catalog. B only plays X, while offline from the import.
+        writeDoc(a, doc([playlistUsing("P", songId: "S1"), playlist("X", name: "Old")]))
+        writeSongs(a, [songEntry("S1", addedAt: tick())])
+        await sync(a)
+        play(b, "X"); await sync(b)
+        await sync(b); await sync(a)
+
+        XCTAssertEqual(names(a), ["P", "X"])
+        XCTAssertEqual(names(b), ["P", "X"])
+        XCTAssertEqual(songIds(a), ["S1"], "A keeps the song details")
+        XCTAssertEqual(songIds(b), ["S1"], "B gets the song details with the playlist, not a stale empty file")
+
+        // B removes S1 (a user Remove leaves a tombstone). Both devices drop the details.
+        let removedAt = tick()
+        writeSongs(b, [], tombstones: ["S1": removedAt]); await sync(b)
+        await sync(a)
+        XCTAssertEqual(songIds(a), [])
+        XCTAssertEqual(songIds(b), [])
+
+        // A re-imports S1 later than the tombstone. It must come back on both devices.
+        let original = tick()
+        let reAddedAt = ImportedSongsSyncMerge.stamp(addedAtMs: original, tombstoneMs: removedAt, nowMs: tick())
+        writeSongs(a, [songEntry("S1", addedAt: reAddedAt)], tombstones: ["S1": removedAt]); await sync(a)
+        await sync(b); await sync(a)
+        XCTAssertEqual(songIds(a), ["S1"], "a re-import brings a removed song back despite its tombstone")
+        XCTAssertEqual(songIds(b), ["S1"])
     }
 
     // MARK: - Local edits (what the store would have written)

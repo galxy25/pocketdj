@@ -71,6 +71,11 @@ final class CloudSyncService {
         /// (no default-filled fields) would look like edits to every entity on a first merge.
         /// nil ⇒ the copy is unreadable and the pass defers. Default: identity.
         var normalize: (Data) -> Data? = { $0 }
+        /// The document merge: (base, local, cloud, context) → merged document. Default: the
+        /// collections merge. Other merge-synced documents bring their own (imported songs: a union).
+        var merge: (SyncJSON?, SyncJSON, SyncJSON?, CollectionsSyncMerge.Context) -> SyncJSON = { base, local, cloud, context in
+            CollectionsSyncMerge.merge(base: base, local: local, cloud: cloud, context: context).document
+        }
     }
 
     /// What one merge pass did for a merge-synced document.
@@ -496,16 +501,17 @@ final class CloudSyncService {
                   let localNormalized = seam.normalize(localData),
                   let localJSON = try? SyncJSON.parse(localNormalized) else { return .deferred }
             let nowMs = Date().timeIntervalSince1970 * 1000
-            let merged = CollectionsSyncMerge.merge(
-                base: baseJSON, local: localJSON, cloud: cloudJSON,
-                context: CollectionsSyncMerge.Context(
+            let mergedDocument = seam.merge(
+                baseJSON, localJSON, cloudJSON,
+                CollectionsSyncMerge.Context(
                     localDevice: Self.deviceName, cloudDevice: cloud?.deviceName ?? "",
                     localModifiedAtMs: fileMtimeMs(entry.fileURL) ?? 0,
                     cloudModifiedAtMs: cloud?.modifiedAtMs ?? 0, nowMs: nowMs))
-            let mergedBytes = merged.document.canonicalData
+            let mergedBytes = mergedDocument.canonicalData
             let localChanged = mergedBytes != localJSON.canonicalData
+            let differsFromCloud = mergedBytes != (cloudJSON?.canonicalData ?? Data())
 
-            if let cloud, !merged.differsFromCloud {
+            if let cloud, !differsFromCloud {
                 // The cloud already holds exactly this content: adopt it locally, push nothing.
                 if localChanged { seam.applyMerged(mergedBytes) }
                 writeBase(cloud.payload, to: seam)
