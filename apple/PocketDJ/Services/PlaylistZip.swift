@@ -111,6 +111,9 @@ enum PlaylistZip {
                        songsById: [String: IndexSong] = [:],
                        albumsById: [String: IndexAlbum] = [:]) throws -> Data {
         let pockets = referencedPockets(of: playlist, pocketsById: pocketsById)
+        // IMPORT IDENTITY: the file carries its own id (lineage) and a content fingerprint, so a
+        // re-import of the same file is recognised. Computed from the content as exported.
+        let stamped = CollectionFingerprint.stampedPlaylist(playlist, pockets: pockets).strippedForExport
 
         let portable = !songsById.isEmpty || !albumsById.isEmpty
         var itemsData: Data? = nil
@@ -132,7 +135,7 @@ enum PlaylistZip {
 
         var files: [String: Data] = [
             "manifest.json": try encoder.encode(manifest),
-            "playlist.json": try encoder.encode(playlist.strippedForExport),
+            "playlist.json": try encoder.encode(stamped),
             "pockets.json": try encoder.encode(pockets.map(\.strippedForExport)),
         ]
         if let itemsData { files["items.json"] = itemsData }
@@ -181,15 +184,23 @@ enum PlaylistZip {
 
     // MARK: - Import
 
-    /// Read a `.playlist.pocketdj.zip` and return its playlist + referenced pockets,
-    /// with FRESH ids minted for the playlist, every pocket, and every node id; intra-
-    /// bundle references (pocket-node `pocketId`s, child pockets) are remapped to the
-    /// new ids. Songs/albums stay referenced by catalog id — `items` carries the
-    /// PORTABLE catalog snapshot (empty for slim zips) so the caller can materialize
-    /// unknown ids as provisional entries. Version-tolerant: a missing manifest is
-    /// allowed (presence of playlist.json is enough), extra manifest fields ignored.
+    /// Read a `.playlist.pocketdj.zip` and return its playlist + referenced pockets, with FRESH ids
+    /// minted for the playlist, every pocket, and every node id; intra-bundle references (pocket-node
+    /// `pocketId`s, child pockets) are remapped to the new ids. Songs/albums stay referenced by catalog
+    /// id — `items` carries the PORTABLE catalog snapshot (empty for slim zips) so the caller can
+    /// materialize unknown ids as provisional entries. Version-tolerant: a missing manifest is allowed
+    /// (presence of playlist.json is enough), extra manifest fields ignored.
     static func `import`(data: Data) throws -> (playlist: Playlist, pockets: [Pocket],
                                                 items: PortableItems.Payload) {
+        let src = try readSource(data: data)
+        let bundle = remintBundle(playlist: src.playlist, pockets: src.pockets)
+        return (bundle.playlist, bundle.pockets, src.items)
+    }
+
+    /// The file's OWN playlist and pockets, exactly as exported (ids NOT minted). The import planner
+    /// fingerprints this before anything is reminted; `import` is `readSource` + `remintBundle`.
+    static func readSource(data: Data) throws -> (playlist: Playlist, pockets: [Pocket],
+                                                  items: PortableItems.Payload) {
         let archive: Archive
         do { archive = try Archive(data: data, accessMode: .read) } catch { throw PlaylistZipError.archiveUnreadable }
 
@@ -220,9 +231,7 @@ enum PlaylistZip {
         // leniently parsed; absent/unreadable ⇒ empty (the slim pass-1 behavior).
         // art/ + setlists.json stay unconsumed (art loads from URLs; setlists deferred).
         let items = extract("items.json").map(PortableItems.decode) ?? PortableItems.Payload()
-
-        let bundle = remintBundle(playlist: srcPlaylist, pockets: srcPockets)
-        return (bundle.playlist, bundle.pockets, items)
+        return (srcPlaylist, srcPockets, items)
     }
 
     /// Mint fresh ids for the imported playlist + all its pockets + every nodeId, and

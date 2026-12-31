@@ -82,6 +82,8 @@ struct PlaylistsView: View {
     @State private var newName = ""
     @State private var showNew = false
     @State private var showImporter = false
+    /// The result of a picked collection file that needs a word (an error, already here, a conflict).
+    @State private var importNotice: CollectionImportNotice?
     @State private var renamingId: String?
     @State private var nameDraft = ""
     @State private var deletingId: String?
@@ -230,10 +232,26 @@ struct PlaylistsView: View {
             Text("Removes the pocket and unnests it from any parent. Its items aren't deleted. This can't be undone.")
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pocketDJCollection, .zip, .json]) { result in
-            guard case .success(let url) = result else { return }
-            let access = url.startAccessingSecurityScopedResource()
-            defer { if access { url.stopAccessingSecurityScopedResource() } }
-            try? collections.importAny(url: url)
+            switch result {
+            case .success(let url):
+                let access = url.startAccessingSecurityScopedResource()
+                let data = try? Data(contentsOf: url)
+                if access { url.stopAccessingSecurityScopedResource() }
+                guard let data else {
+                    importNotice = CollectionImportNotices.failed("Couldn't read this file. PocketDJ may not have permission to open it.").notice
+                    return
+                }
+                // The catalog must be loaded before the planner counts songs against it.
+                Task { @MainActor in
+                    await app.loadIfNeeded()
+                    importNotice = CollectionImportNotices.run(data: data, store: collections).notice
+                }
+            case .failure:
+                importNotice = CollectionImportNotice(kind: .failed("Couldn't open the file picker. Try again."))
+            }
+        }
+        .collectionImportNotice($importNotice, store: collections) { ref in
+            intents.pendingRoute = CollectionImportNotices.route(to: ref)
         }
     }
 

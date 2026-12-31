@@ -56,6 +56,9 @@ enum CLIPositionals: Equatable {
     case many(String)
     /// Zero or more (`pocketdj settings get [KEY...]`): zero means "all" and is not an error.
     case optionalMany(String)
+    /// Zero or one (`pocketdj collections import [FILE]`): the command supplies the value another way
+    /// (for example `--content` over MCP). More than one is a usage error.
+    case optionalOne(String)
 }
 
 /// The result of parsing: global flags, the resolved command, its options and positionals.
@@ -70,6 +73,9 @@ struct CLIInvocation {
     var positionals: [String] = []
     /// Set by `main` (`isatty(0) == 0` → false). Pure parsing defaults to the safe "do not read".
     var stdinIsTTY = true
+    /// Raw bytes of stdin, for commands that take a binary file (`collections import -`). Set by `main`
+    /// only when stdin is not a TTY; MCP and pure parsing leave it nil, so nothing reads stdin by accident.
+    var stdinData: () -> Data? = { nil }
 
     var isHelp: Bool { commandPath == ["help"] }
     func flag(_ name: String) -> Bool { options[name] != nil }
@@ -186,6 +192,10 @@ enum CLIArgumentParser {
             guard !positional.isEmpty else { throw CLIUsageError("missing <\(label)>") }
         case .optionalMany:
             break
+        case .optionalOne(let label):
+            guard positional.count <= 1 else {
+                throw CLIUsageError("expected at most one <\(label)>, got \(positional.count)")
+            }
         }
         inv.positionals = positional
         return inv

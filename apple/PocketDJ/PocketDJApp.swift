@@ -23,20 +23,38 @@ struct PocketDJApp: App {
     @State private var pendingJukeboxLink: JukeboxLink?
     /// A Music with Friends deep-link tapped during onboarding — same deferral doctrine.
     @State private var pendingMwFLink: MwFLink?
+    /// The notice for a collection file that was opened and needs a word (error, already here, conflict).
+    @State private var importNotice: CollectionImportNotice?
 
-    /// Import a tapped collection file and route to the newly-created item, so the open visibly
-    /// lands on it. Mirrors the manual pickers (security-scoped access + collections.importAny);
-    /// the new item is found by diffing ids across the import (importAny returns Void).
+    /// Import a tapped collection file. The file is read now, while its security scope is open; the import
+    /// waits for the catalog to load (the planner counts and names songs against it). A full `.pocketdj.zip`
+    /// backup carries sources + edits + FAVORITES alongside collections, so it goes through the SAME complete
+    /// restore as Settings ▸ Import backup. A playlist or pocket file goes through `CollectionImportNotices`.
     @MainActor private func importCollectionFile(_ url: URL) {
         let access = url.startAccessingSecurityScopedResource()
-        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let data = try? Data(contentsOf: url)
+        if access { url.stopAccessingSecurityScopedResource() }
+        guard let data else {
+            importNotice = CollectionImportNotices.failed("Couldn't read this file. PocketDJ may not have permission to open it.").notice
+            return
+        }
+        Task { @MainActor in
+            await app.loadIfNeeded()
+            if CollectionFileKind.of(data) == .backup {
+                restoreFullBackup(data)
+                return
+            }
+            let result = CollectionImportNotices.run(data: data, store: collections)
+            if let ref = result.open { intents.pendingRoute = CollectionImportNotices.route(to: ref) }
+            if let notice = result.notice { importNotice = notice }
+        }
+    }
+
+    /// Settings ▸ Import backup, for a backup that was opened from a file: collections, sources, edits, favorites.
+    @MainActor private func restoreFullBackup(_ data: Data) {
         let beforePlaylists = Set(collections.playlists.map(\.id))
         let beforePockets = Set(collections.pockets.map(\.id))
-        // A full `.pocketdj.zip` backup carries sources + edits + FAVORITES alongside collections.
-        // `importAny` alone restores only the collections and silently drops the rest, so route a
-        // full backup through the SAME complete restore as Settings ▸ Import backup.
-        if let data = try? Data(contentsOf: url), CollectionsStore.detectKind(data: data) == .backup,
-           let (payload, _) = try? BackupZip.import(data: data) {
+        if let (payload, _) = try? BackupZip.import(data: data) {
             _ = collections.mergeBackupCollections(pockets: payload.pockets, playlists: payload.playlists,
                                                    setlists: payload.setlists, folders: payload.folders)
             let addedSources = settings.addSources(payload.sources)
@@ -45,7 +63,7 @@ struct PocketDJApp: App {
             app.applyEdits()
             if addedSources > 0 { Task { await app.reload() } }
         } else {
-            try? collections.importAny(url: url)
+            importNotice = CollectionImportNotices.failed("This backup couldn't be read.").notice
         }
         if let p = collections.playlists.first(where: { !beforePlaylists.contains($0.id) }) {
             intents.pendingRoute = .playlist(p.id)
@@ -2507,6 +2525,9 @@ struct PocketDJApp: App {
                 // A streaming provider's OAuth redirect (if any) comes back through
                 // here; route it to the owning provider.
                 .diagKeyImportAlerts(origin: .openedFile)
+                .collectionImportNotice($importNotice, store: collections) { ref in
+                    intents.pendingRoute = CollectionImportNotices.route(to: ref)
+                }
                 .onOpenURL { url in
                     // `pocketdj://agent` is only a wake-up poke for the command-line agent; the
                     // launch already did the work. It must never reach OAuth/collection routing.

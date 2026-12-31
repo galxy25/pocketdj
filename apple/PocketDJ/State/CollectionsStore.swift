@@ -3025,6 +3025,8 @@ final class CollectionsStore {
     /// the referenced item is part of the same import. Setlists are not imported.
     func importCollection(data: Data) throws {
         let doc = try CollectionsCodec.decode(data)
+        let signatureBefore = collectionsContentSignature()
+        let stateBefore = (pockets: pockets, playlists: playlists, folders: folders)
         // Match-by-id merge (same idempotent doctrine as mergeBackupCollections): ids are PRESERVED,
         // so an item that already exists is merged (members unioned, songs deduped) rather than
         // duplicated, and its intra-doc references (childPocketIds, pocket nodes, folderId, setlist
@@ -3033,6 +3035,11 @@ final class CollectionsStore {
         for p in doc.pockets { upsertPocket(p) }
         for pl in doc.playlists { upsertPlaylist(pl) }
         dropDanglingRefs()
+        // A merge that changes nothing writes nothing, and leaves updatedAt as it was (the upserts stamp it).
+        guard collectionsContentSignature() != signatureBefore else {
+            pockets = stateBefore.pockets; playlists = stateBefore.playlists; folders = stateBefore.folders
+            return
+        }
         save()
     }
 
@@ -3330,22 +3337,20 @@ final class CollectionsStore {
         return .backup
     }
 
-    /// Route an imported file by content. Zips dispatch on the manifest `kind`:
-    /// `.playlist.pocketdj.zip` → `importPlaylistZip`, `.pocket.pocketdj.zip` →
-    /// `importPocketZip`, a full `.pocketdj.zip` backup → merge its COLLECTIONS only
-    /// (sources/edits are merged by the Settings coordinator, which owns those stores).
-    /// A native collections `.json` → `importCollection`.
-    func importAny(url: URL) throws {
-        guard let data = try? Data(contentsOf: url) else { return }
-        switch CollectionsStore.detectKind(data: data) {
-        case .playlist: try importPlaylistZip(data: data)
-        case .pocket:   try importPocketZip(data: data)
-        case .backup:
+    /// Route an imported file by content: a full `.pocketdj.zip` backup merges its COLLECTIONS only
+    /// (sources/edits are merged by the Settings coordinator, which owns those stores); everything else
+    /// goes through `importCollectionFile` (playlist/pocket identity, or a native collections `.json`).
+    @discardableResult
+    func importAny(url: URL) throws -> CollectionImportOutcome {
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch { throw CollectionImportError.unreadable }
+        if CollectionFileKind.of(data) == .backup {
+            // Collections-only merge of a full backup (the caller restores settings + edits itself).
             let (payload, _) = try BackupZip.import(data: data)
-            mergeBackupCollections(pockets: payload.pockets, playlists: payload.playlists,
-                                   setlists: payload.setlists, folders: payload.folders)
-        case .collectionsJSON: try importCollection(data: data)
+            return mergeBackupCollectionsOutcome(pockets: payload.pockets, playlists: payload.playlists,
+                                                 setlists: payload.setlists, folders: payload.folders)
         }
+        return try importCollectionFile(data: data)
     }
 
 
