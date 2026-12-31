@@ -405,6 +405,7 @@ struct StudioCuesView: View {
         // allowed; a non-zero OFFSET needs seek support (else it would silently start at 0:00). When
         // the offset can't be applied, still PLAY FROM THE TOP so the transport's play button never
         // dead-ends — the notice explains the scrubbed position was dropped.
+        PlayCountLedger.shared.foreignPlay()   // a Studio audition is its own play, not the set's
         guard atMs == 0 || coordinator.cueSeekSupported(for: song) else {
             cueNotice = "Can’t jump into this track yet — it’s still ripping. Playing from the top."
             Task { await coordinator.play(song, atMs: 0) }

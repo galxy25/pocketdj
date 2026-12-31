@@ -223,6 +223,13 @@ final class PlayCountLedger {
         current = Play(rowUid: nil, songId: SongVariant.baseId(songId))
     }
 
+    /// Another surface (Studio cues, a collection row, …) starts playback by itself: the set's play is no longer the one
+    /// on, so the ledger forgets it and the foreign play counts as it did before.
+    func foreignPlay() {
+        current = nil
+        setAside = nil
+    }
+
     /// The set ends: no play is on any longer.
     func endSet() {
         current = nil

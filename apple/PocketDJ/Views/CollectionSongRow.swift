@@ -823,6 +823,7 @@ struct RowTransport: View {
             // decision, so the stream resolves that edition's catalog id and any rip is keyed
             // under the variant id. A surfaced failure (no rip server / rip error) comes back
             // on `coordinator.lastErrorMessage`.
+            PlayCountLedger.shared.foreignPlay()   // a collection row is its own play, not the set's
             await coordinator.play(id: song.id, title: song.title, artist: song.artist,
                                    variant: decision.edition)
             if let msg = coordinator.lastErrorMessage { alertMessage = msg }

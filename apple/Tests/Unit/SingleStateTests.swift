@@ -793,6 +793,22 @@ final class SingleStateTests: XCTestCase {
         _ = rig
     }
 
+    func testAScrubBackToAnEarlierTrackCountsAgainAndAForeignPlayCounts() {
+        let rig = makeRig()
+        let a = UUID(), b = UUID()
+        PlayCountLedger.shared.beginRowPlay(rowUid: a, songId: "s1")
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s1"), "precondition: row A counted")
+        PlayCountLedger.shared.moveRowPlay(rowUid: b, songId: "s2")
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s2"))
+        // Scrub back to the earlier track: a different row, so a new play that counts.
+        PlayCountLedger.shared.moveRowPlay(rowUid: a, songId: "s1")
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s1"), "back on the earlier track is a new play")
+        // Another surface plays the same song later: it counts as it did before the ledger.
+        PlayCountLedger.shared.foreignPlay()
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s1"), "a foreign play of the set's song counts")
+        _ = rig
+    }
+
     func testAPlayTheLedgerDoesNotKnowCountsAsBefore() {
         let rig = makeRig()
         XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "elsewhere"))
