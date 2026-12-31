@@ -41,6 +41,11 @@ final class PlayIsNotAnEditTests: XCTestCase {
 
     private func fileDoc(_ url: URL) throws -> CollectionsDocument { try CollectionsCodec.decode(Data(contentsOf: url)) }
 
+    /// The playlist's stored songs. (`songIds(forPlaylist:)` resolves through the song catalogue, which these stores don't have.)
+    private func songs(_ d: Device, _ list: String) -> [String] {
+        (d.store.playlist(list)?.sequences ?? []).flatMap { $0.children ?? [] }.compactMap(\.songId)
+    }
+
     /// Wait for the store's off-main writer to put `ok` on disk.
     private func onDisk(_ url: URL, _ ok: (CollectionsDocument) -> Bool) async throws {
         let end = Date().addingTimeInterval(10)
@@ -61,7 +66,7 @@ final class PlayIsNotAnEditTests: XCTestCase {
         try age(a.url, ms: 60_000)
         await a.sync.syncNow()
         await b.sync.syncNow()
-        XCTAssertEqual(b.store.songIds(forPlaylist: list), ["sng_aaaaaaaaaaaa"], "the pair starts in sync")
+        XCTAssertEqual(songs(b, list), ["sng_aaaaaaaaaaaa"], "the pair starts in sync")
         try age(b.url, ms: 60_000)
         return (a, b, db, list)
     }
@@ -79,8 +84,8 @@ final class PlayIsNotAnEditTests: XCTestCase {
         await b.sync.syncNow()
         await a.sync.syncNow()
         await b.sync.syncNow()
-        XCTAssertEqual(a.store.songIds(forPlaylist: list), ["sng_aaaaaaaaaaaa", "sng_bbbbbbbbbbbb"], "A keeps its edit")
-        XCTAssertEqual(b.store.songIds(forPlaylist: list), ["sng_aaaaaaaaaaaa", "sng_bbbbbbbbbbbb"], "and B receives it")
+        XCTAssertEqual(songs(a, list), ["sng_aaaaaaaaaaaa", "sng_bbbbbbbbbbbb"], "A keeps its edit")
+        XCTAssertEqual(songs(b, list), ["sng_aaaaaaaaaaaa", "sng_bbbbbbbbbbbb"], "and B receives it")
         XCTAssertNotNil(b.store.playlist(list)?.lastPlayedAt, "B still knows it played the list")
     }
 
@@ -114,7 +119,7 @@ final class PlayIsNotAnEditTests: XCTestCase {
         XCTAssertGreaterThan(try mtime(b.url), old + 10_000)
         await b.sync.syncNow()
         await a.sync.syncNow()
-        XCTAssertEqual(a.store.songIds(forPlaylist: list), ["sng_aaaaaaaaaaaa", "sng_cccccccccccc"])
+        XCTAssertEqual(songs(a, list), ["sng_aaaaaaaaaaaa", "sng_cccccccccccc"])
     }
 
     func testAnEditAfterAPlayMovesTheTime() async throws {
@@ -150,6 +155,6 @@ final class PlayIsNotAnEditTests: XCTestCase {
         _ = b.store.playNowPrepared([], totalMs: 0, name: "B's set")
         await b.sync.syncNow()
         XCTAssertEqual(b.store.nowPlayingSetlist()?.name, "B's set")
-        XCTAssertEqual(b.store.songIds(forPlaylist: list).count, 2)
+        XCTAssertEqual(songs(b, list).count, 2)
     }
 }

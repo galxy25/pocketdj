@@ -364,11 +364,13 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         b.svc.mergeAcrossDevices = { false }
         writeDoc(a, doc([playlist("p1", name: "One")]))
         await sync(a)
+        clock += 10_000     // past the 2 s of clock slack the last-writer-wins rule allows
         writeDoc(b, doc([playlist("p1", name: "Renamed")]))
         await sync(b)
         await sync(a)
         XCTAssertEqual(playlistsOf(a).first?.objectValue?["name"]?.stringValue, "Renamed",
                        "OFF: the newer cloud copy replaces the local one")
+        clock += 10_000     // past the 2 s of clock slack the last-writer-wins rule allows
         writeDoc(a, doc([playlist("p1", name: "Renamed"), playlist("p9", name: "Nine")]))
         await sync(a)
         let pushed = await cloud.payload("collections")
@@ -411,6 +413,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         writeDoc(a, doc([playlist("p1", name: "One")]))
         await sync(a)
         await sync(b)
+        clock += 10_000     // past the 2 s of clock slack the last-writer-wins rule allows
         writeDoc(b, doc([playlist("p1", name: "One"), playlist("p2", name: "Two")]))
         await sync(b)
         await sync(a)
