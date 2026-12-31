@@ -189,6 +189,44 @@ final class CollectionImportRulesTests: XCTestCase {
         XCTAssertEqual(target.playlists.first?.orderedSongIds, ["s1", "s2"])
     }
 
+    // MARK: What a conflict says differs, from a real plan
+
+    func testARenameWithNewSongsNamesBothDifferences() throws {
+        let store = makeStore()
+        guard case .imported = try store.importCollectionFile(data: try playlistFile(playlist(songs: ["s1"]))) else {
+            return XCTFail()
+        }
+        let changed = try playlistFile(playlist(name: "Renamed", songs: ["s1", "s2"]))
+        guard case .conflict(let c) = try store.importCollectionFile(data: changed) else {
+            return XCTFail("a renamed file with new songs is a changed file")
+        }
+        XCTAssertEqual(c.differences, ["songs", "names, notes, repeats, targets or duplicates"])
+        XCTAssertFalse(c.orderDiffers)
+    }
+
+    func testReorderedSongsAreOrderOnly() throws {
+        let store = makeStore()
+        guard case .imported = try store.importCollectionFile(data: try playlistFile(playlist(songs: ["s1", "s2"]))) else {
+            return XCTFail()
+        }
+        guard case .conflict(let c) = try store.importCollectionFile(data: try playlistFile(playlist(songs: ["s2", "s1"]))) else {
+            return XCTFail("a reordered file is a changed file")
+        }
+        XCTAssertEqual(c.differences, ["order"])
+    }
+
+    func testASongListedTwiceIsADuplicateNotAReordering() throws {
+        let store = makeStore()
+        guard case .imported = try store.importCollectionFile(data: try playlistFile(playlist(songs: ["s1", "s2"]))) else {
+            return XCTFail()
+        }
+        guard case .conflict(let c) = try store.importCollectionFile(data: try playlistFile(playlist(songs: ["s1", "s2", "s1"]))) else {
+            return XCTFail("a file with a repeated entry is a changed file")
+        }
+        XCTAssertFalse(c.orderDiffers, "a repeated song is not a different order")
+        XCTAssertEqual(c.differences, ["names, notes, repeats, targets or duplicates"])
+    }
+
     func testAJSONObjectWithNoCollectionsIsNotAPocketDJFile() {
         let store = makeStore()
         let revision = store.membershipRevision

@@ -162,8 +162,12 @@ enum CollectionsImportCommand: CLICommand {
             if fileSongs > 0 || librarySongs > 0 {
                 lines.append("  file \(fileSongs) songs, yours \(librarySongs)")
             }
-            if let only = d["onlyInFile"] { lines.append("  only in the file: \(songList(only))") }
-            if let only = d["onlyInLibrary"] { lines.append("  only in yours: \(songList(only))") }
+            if let only = d["onlyInFile"], (only["count"]?.intValue ?? 0) > 0 {
+                lines.append("  only in the file: \(songList(only))")
+            }
+            if let only = d["onlyInLibrary"], (only["count"]?.intValue ?? 0) > 0 {
+                lines.append("  only in yours: \(songList(only))")
+            }
             let other = (d["albumsOrPocketsOnlyInFile"]?.intValue ?? 0) + (d["albumsOrPocketsOnlyInLibrary"]?.intValue ?? 0)
             if other > 0 {
                 lines.append("  albums or pockets: \(d["albumsOrPocketsOnlyInFile"]?.intValue ?? 0) only in the file, \(d["albumsOrPocketsOnlyInLibrary"]?.intValue ?? 0) only in yours")

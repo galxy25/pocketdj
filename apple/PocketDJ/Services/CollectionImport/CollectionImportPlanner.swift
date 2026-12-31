@@ -229,8 +229,8 @@ struct CollectionImportConflict: Equatable {
     var albumsOrPocketsOnlyInLibrary: Int
     /// Same songs and same albums and pockets, but in a different order.
     var orderDiffers: Bool
-    /// Same songs, albums, pockets and order, so the difference is in the name, description or notes.
-    var detailsDiffer: Bool
+    /// The non-membership content differs (names, notes, repeats, targets), or the same entries appear a
+    /// different number of times. Computed on its own, so it is named even when the songs differ too.
 
     /// What differs, in a fixed order, for the person to read. Empty only when nothing the planner can see
     /// differs (the fingerprints still disagree, which is reported as "contents").
@@ -239,7 +239,7 @@ struct CollectionImportConflict: Equatable {
         if onlyInFileCount + onlyInLibraryCount > 0 { out.append("songs") }
         if albumsOrPocketsOnlyInFile + albumsOrPocketsOnlyInLibrary > 0 { out.append("albums or pockets") }
         if orderDiffers { out.append("order") }
-        if detailsDiffer { out.append("name, description or notes") }
+        if detailsDiffer { out.append("names, notes, repeats, targets or duplicates") }
         return out
     }
 }
@@ -328,6 +328,8 @@ enum CollectionImportPlanner {
         var fingerprint: String
         var keys: [String]
         var songIds: [String]
+        /// The non-membership content (see `CollectionFingerprint.playlistDetails`).
+        var details: String
     }
 
     private static func candidates(of kind: CollectionImportKind, in lib: CollectionLibrarySnapshot) -> [Candidate] {
@@ -339,7 +341,8 @@ enum CollectionImportPlanner {
                           contents: {
                               Contents(fingerprint: CollectionFingerprint.playlist(pl, pockets: lib.pockets),
                                        keys: CollectionFingerprint.memberKeys(playlist: pl, pockets: lib.pockets),
-                                       songIds: CollectionFingerprint.songIds(playlist: pl, pockets: lib.pockets))
+                                       songIds: CollectionFingerprint.songIds(playlist: pl, pockets: lib.pockets),
+                                       details: CollectionFingerprint.playlistDetails(pl))
                           })
             }
         case .pocket:
@@ -350,7 +353,8 @@ enum CollectionImportPlanner {
                                  contents: {
                                      Contents(fingerprint: CollectionFingerprint.pocket(p, children: children),
                                               keys: CollectionFingerprint.memberKeys(pocket: p, children: children),
-                                              songIds: CollectionFingerprint.songIds(pocket: p, children: children))
+                                              songIds: CollectionFingerprint.songIds(pocket: p, children: children),
+                                              details: CollectionFingerprint.pocketDetails(p))
                                  })
             }
         }
@@ -367,7 +371,11 @@ enum CollectionImportPlanner {
 
         let fileOther = Set(parsed.memberKeys.filter { !$0.hasPrefix("song:") })
         let libOther = Set(current.keys.filter { !$0.hasPrefix("song:") })
-        let sameSets = Set(parsed.memberKeys) == Set(current.keys)
+        // Order is judged on the distinct members: a song listed twice is a duplicate, not a reordering.
+        let fileUnique = uniqueKeys(parsed.memberKeys), libUnique = uniqueKeys(current.keys)
+        let sameSets = Set(fileUnique) == Set(libUnique)
+        let fileDetails = parsedDetails(parsed)
+        let duplicatesDiffer = fileUnique == libUnique && parsed.memberKeys != current.keys
 
         return CollectionImportConflict(
             reason: reason,
@@ -380,8 +388,21 @@ enum CollectionImportPlanner {
             onlyInLibraryCount: onlyLib.count,
             albumsOrPocketsOnlyInFile: fileOther.subtracting(libOther).count,
             albumsOrPocketsOnlyInLibrary: libOther.subtracting(fileOther).count,
-            orderDiffers: sameSets && parsed.memberKeys != current.keys,
-            detailsDiffer: parsed.memberKeys == current.keys)
+            orderDiffers: sameSets && fileUnique != libUnique,
+            detailsDiffer: fileDetails != current.details || duplicatesDiffer)
+    }
+
+    private static func uniqueKeys(_ keys: [String]) -> [String] {
+        var seen = Set<String>()
+        return keys.filter { seen.insert($0).inserted }
+    }
+
+    /// The non-membership content of the file, as `Contents.details` computes it for a copy in the library.
+    private static func parsedDetails(_ parsed: ParsedCollectionImport) -> String {
+        switch parsed.kind {
+        case .playlist: return parsed.playlist.map(CollectionFingerprint.playlistDetails) ?? ""
+        case .pocket: return parsed.pocket.map(CollectionFingerprint.pocketDetails) ?? ""
+        }
     }
 
     private static func uniqueSongIds(_ ids: [String]) -> [String] {

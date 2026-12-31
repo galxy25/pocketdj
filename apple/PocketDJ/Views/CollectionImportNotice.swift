@@ -50,7 +50,8 @@ enum CollectionImportNotices {
             }
         }
         do {
-            switch try store.importCollectionFile(data: data, keepBoth: keepBoth) {
+            let outcome = try store.importCollectionFile(data: data, keepBoth: keepBoth)
+            switch outcome {
             case .imported(let done):
                 if done.unresolvedCount > 0 {
                     return Result(open: done.ref,
@@ -62,7 +63,7 @@ enum CollectionImportNotices {
             case .conflict(let c):
                 return Result(open: nil, notice: CollectionImportNotice(kind: .conflict(c, data: data)))
             case .mergedCollectionsFile:
-                return mergedResult(try store.importCollectionFile(data: data, keepBoth: keepBoth))
+                return mergedResult(outcome)
             }
         } catch let e as CollectionImportError {
             return failed(e.errorDescription ?? "Couldn't import this file.")
@@ -77,6 +78,7 @@ enum CollectionImportNotices {
             return Result(open: nil, notice: nil)
         }
         if let ref = opened { return Result(open: ref, notice: nil) }
+        // Added items open on their own; a merge that only updated items here says what it did.
         if playlists + pockets > 0 { return Result(open: nil, notice: nil) }
         if updated > 0 { return Result(open: nil, notice: CollectionImportNotice(kind: .updated(count: updated))) }
         return Result(open: nil, notice: CollectionImportNotice(kind: .nothingNew))
@@ -127,7 +129,7 @@ enum CollectionImportNotices {
                 lines.append("Albums or pockets: \(c.albumsOrPocketsOnlyInFile) only in the file, \(c.albumsOrPocketsOnlyInLibrary) only in yours.")
             }
             if c.orderDiffers { lines.append("The songs are in a different order.") }
-            if c.detailsDiffer { lines.append("The name, description or notes differ.") }
+            if c.detailsDiffer { lines.append("Names, notes, repeats, targets or duplicate entries differ.") }
             lines.append("Keep both adds the file as a separate copy. Nothing else changes.")
             return lines.joined(separator: "\n")
         }

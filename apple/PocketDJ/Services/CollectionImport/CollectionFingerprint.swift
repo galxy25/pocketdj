@@ -125,19 +125,45 @@ enum CollectionFingerprint {
 
     // MARK: Trees
 
-    private static func nodeTree(_ nodes: [PlaylistNode], _ index: PocketIndex) -> [[String: Any]] {
+    /// The non-membership part of a playlist: name, description, target, chapter names, and every node's
+    /// kind, text, note, repeat count and target. Song, album and pocket references are left out, so this
+    /// says what differs even when the songs differ too.
+    static func playlistDetails(_ playlist: Playlist) -> String {
+        digest([
+            "name": playlist.name,
+            "description": playlist.description ?? "",
+            "targetMs": playlist.targetMs ?? -1,
+            "chapters": playlist.sequences.map { seq -> [String: Any] in
+                ["name": seq.name ?? "", "nodes": nodeTree(seq.children ?? [], PocketIndex([]), members: false)]
+            },
+        ])
+    }
+
+    /// The non-membership part of a pocket: name, kind, description, notes, and the multiset of repeat counts
+    /// (song ids left out, so the same counts under other songs still compare equal).
+    static func pocketDetails(_ pocket: Pocket) -> String {
+        digest([
+            "name": pocket.name,
+            "kind": pocket.kind.rawValue,
+            "description": pocket.description ?? "",
+            "notes": pocket.notes.sorted { $0.position < $1.position }.map(\.text),
+            "repeats": pocket.songRepeats.values.map { String($0) }.sorted(),
+        ])
+    }
+
+    private static func nodeTree(_ nodes: [PlaylistNode], _ index: PocketIndex, members: Bool = true) -> [[String: Any]] {
         nodes.map { n in
             [
                 "kind": n.kind.rawValue,
-                "song": n.songId ?? "",
-                "album": n.albumId ?? "",
-                "pocket": n.pocketId.map { index.hash($0) } ?? "",
+                "song": members ? (n.songId ?? "") : "",
+                "album": members ? (n.albumId ?? "") : "",
+                "pocket": members ? (n.pocketId.map { index.hash($0) } ?? "") : "",
                 "text": n.text ?? "",
                 "name": n.name ?? "",
                 "note": n.note ?? "",
                 "repeat": n.repeatCount ?? 1,
                 "targetMs": n.targetMs ?? -1,
-                "children": nodeTree(n.children ?? [], index),
+                "children": nodeTree(n.children ?? [], index, members: members),
             ]
         }
     }
