@@ -66,4 +66,65 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let back = try CollectionsCodec.decode(canonical)
         XCTAssertEqual(back.tombstones?["playlists"]?["pls_x"], 5)
     }
+
+    // MARK: Restore / import of a deleted playlist (sync-merge fix 1)
+
+    /// One sync pass as the app runs it: this store's own file is the local side, `cloud` is the last merged copy.
+    private func syncPass(_ store: CollectionsStore, cloud: SyncJSON?, base: SyncJSON?) throws -> SyncJSON {
+        store.flushDocumentNow()
+        let local = try SyncJSON.parse(Data(contentsOf: store.syncFileURL))
+        let ctx = CollectionsSyncMerge.Context(localDevice: "this", cloudDevice: "other", localModifiedAtMs: 1,
+                                               cloudModifiedAtMs: 1, nowMs: Date().timeIntervalSince1970 * 1000)
+        return CollectionsSyncMerge.merge(base: base, local: local, cloud: cloud, context: ctx).document
+    }
+
+    private func playlistIds(_ doc: SyncJSON) -> [String] {
+        (doc.objectValue?["playlists"]?.arrayValue ?? []).compactMap { $0.objectValue?["id"]?.stringValue }
+    }
+
+    /// Delete a playlist, sync the delete, then restore it from a backup copy (importCollection). The next sync must
+    /// keep the restored playlist with its songs: the delete record and tombstone must not win over the restore.
+    func testRestoredPlaylistSurvivesTheNextSyncAfterItsDelete() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Kept", songIds: ["s1", "s2"])
+        store.flushDocumentNow()
+        let backup = try Data(contentsOf: store.syncFileURL)           // a copy that holds the playlist
+        let synced = try SyncJSON.parse(backup)                         // the cloud copy before the delete
+
+        store.deletePlaylist(pl.id)
+        let afterDelete = try syncPass(store, cloud: synced, base: synced)
+        XCTAssertFalse(playlistIds(afterDelete).contains(pl.id), "the delete syncs")
+        store.applyCloudDocument(afterDelete.canonicalData)
+        XCTAssertNil(store.playlist(pl.id))
+
+        try store.importCollection(data: backup)
+        XCTAssertNotNil(store.playlist(pl.id), "the restore brings the playlist back on this device")
+
+        let next = try syncPass(store, cloud: afterDelete, base: afterDelete)
+        XCTAssertTrue(playlistIds(next).contains(pl.id), "the next sync keeps the restored playlist")
+        let restored = (next.objectValue?["playlists"]?.arrayValue ?? []).first { $0.objectValue?["id"]?.stringValue == pl.id }
+        XCTAssertNotNil(restored)
+        XCTAssertEqual(CollectionsSyncMerge.memberKeys(kind: "playlists", restored ?? .null).count, 2,
+                       "the restored playlist keeps both songs (no member removal wins)")
+    }
+
+    /// The same restore through mergeBackupCollections (the backup-restore path).
+    func testRestoredPlaylistFromBackupSurvivesTheNextSync() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Backed up", songIds: ["s1"])
+        store.flushDocumentNow()
+        let backup = try Data(contentsOf: store.syncFileURL)
+        let synced = try SyncJSON.parse(backup)
+
+        store.deletePlaylist(pl.id)
+        let afterDelete = try syncPass(store, cloud: synced, base: synced)
+        store.applyCloudDocument(afterDelete.canonicalData)
+
+        let decoded = try CollectionsCodec.decode(backup)
+        _ = store.mergeBackupCollections(pockets: [], playlists: decoded.playlists ?? [], setlists: [])
+        XCTAssertNotNil(store.playlist(pl.id))
+
+        let next = try syncPass(store, cloud: afterDelete, base: afterDelete)
+        XCTAssertTrue(playlistIds(next).contains(pl.id), "a backup restore survives the next sync")
+    }
 }
