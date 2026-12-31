@@ -1,0 +1,42 @@
+{
+  "_doc": "Area rules for scripts/release_notes.py. A title keyword matches at the start of a word (case-insensitive) and wins first; then changed paths (substring, case-sensitive). First match wins. 'order' is the display order in notes; later areas are dropped first when trimming. Fixes come from the title regex before any area is tried.",
+  "fix_title_regex": "^fix|crash|\\bregression\\b",
+  "fix_loose_regex": "\\bfix(es|ed)?\\b",
+  "areas": [
+    {"area": "Now Playing and DJ", "titles": ["now playing", "dj", "blend", "crossfade", "transition", "playback", "scratch", "watchdog", "hold-to-seek"], "paths": ["apple/PocketDJ/Playback/", "apple/PocketDJ/Views/NowPlaying", "apple/PocketDJ/Views/DJ", "android/app/src/main/java/com/levi/pocketdj/playback/", "android/app/src/main/java/com/levi/pocketdj/mix/nowplaying/"]},
+    {"area": "Mix", "titles": ["mix"], "paths": ["apple/PocketDJ/Mix/", "apple/PocketDJ/Views/MixView", "apple/PocketDJ/Views/MixSessions", "apple/PocketDJ/Views/MixingSettings", "apple/PocketDJ/Models/MixSession", "apple/PocketDJ/State/MixSessionStore", "android/app/src/main/java/com/levi/pocketdj/mix/"]},
+    {"area": "Studio", "titles": ["studio", "arranger", "instrument", "midi", "score", "demux"], "paths": ["apple/PocketDJ/Studio/", "android/app/src/main/java/com/levi/pocketdj/studio/"]},
+    {"area": "Remote and Jukebox", "titles": ["remote", "jukebox", "shareplay", "backseat", "group session", "pairing"], "paths": ["apple/PocketDJ/Remote/", "apple/PocketDJ/Jukebox/", "apple/PocketDJ/Views/Jukebox", "apple/PocketDJ/Views/RemoteControlSettings", "android/app/src/main/java/com/levi/pocketdj/remote/"]},
+    {"area": "Vinyl and albums", "titles": ["vinyl", "waveform", "album side", "album file"], "paths": ["apple/PocketDJ/Views/AlbumWaveformEditor", "apple/PocketDJ/Views/AlbumDetailView", "apple/PocketDJ/Views/AlbumPreviewView", "apple/PocketDJ/Playback/AlbumFileTimeline"]},
+    {"area": "Collections and pockets", "titles": ["collection", "pocket", "playlist", "setlist", "album", "artist", "selection", "drag", "multi-select"], "paths": ["apple/PocketDJ/Views/PocketsView", "apple/PocketDJ/Views/PlaylistsView", "apple/PocketDJ/Views/CollectionSongRow", "apple/PocketDJ/Views/ArtistDetailView", "apple/PocketDJ/Services/ListeningPockets", "apple/PocketDJ/Models/Collection", "apple/PocketDJ/State/CollectionsStore", "apple/PocketDJ/Views/Selection"]},
+    {"area": "Rips and burns", "titles": ["rip", "burn", "stream-through", "recognizer"], "paths": ["apple/PocketDJ/Services/RipServerService", "apple/PocketDJ/Services/Streaming", "apple/PocketDJ/State/RipsStore", "apple/PocketDJ/State/BurnStore", "apple/PocketDJ/Views/CollectionRipBurn"]},
+    {"area": "Apple Music sync", "titles": ["apple music", "am sync", "am-sync", "library sync", "sync", "write-back", "writeback"], "paths": ["apple/PocketDJ/State/AppleMusicLibraryStore", "apple/PocketDJ/State/MusicSyncClient", "apple/PocketDJ/State/PlaylistWriteBack", "apple/PocketDJ/Services/CloudSync", "apple/PocketDJ/Views/AppleMusicSettingsView", "apple/PocketDJ/Views/AMSyncPrivacyBanner"]},
+    {"area": "For You and recommendations", "titles": ["for you", "recommend", "new release", "discover", "timbre", "similar"], "paths": ["apple/PocketDJ/Views/ForYou", "apple/PocketDJ/Services/Recommendations", "apple/PocketDJ/State/RecommendationService", "apple/PocketDJ/State/RecFeedbackStore", "apple/PocketDJ/Views/BrowseDiscover"]},
+    {"area": "Games", "titles": ["game", "puzzle", "in the pocket", "scoreboard"], "paths": ["apple/PocketDJ/Games/"]},
+    {"area": "CarPlay, widgets and Siri", "titles": ["carplay", "widget", "siri", "shortcut", "app intent", "spotlight", "live activity"], "paths": ["apple/PocketDJ/CarPlay/", "apple/PocketDJWidgets/", "apple/PocketDJ/Intents/"]},
+    {"area": "Browse and search", "titles": ["browse", "search", "history", "queue"], "paths": ["apple/PocketDJ/Browse/", "apple/PocketDJ/Views/BrowseView", "apple/PocketDJ/Views/HistoryView", "apple/PocketDJ/Views/QueueMenu", "apple/PocketDJ/Services/Search"]},
+    {"area": "Settings, storage and onboarding", "titles": ["setting", "storage", "onboarding", "profile", "backup", "account", "privacy"], "paths": ["apple/PocketDJ/Views/SettingsView", "apple/PocketDJ/Views/StorageView", "apple/PocketDJ/Views/Onboarding", "apple/PocketDJ/Settings/", "apple/PocketDJ/State/ProfileStore", "apple/PocketDJ/Services/AccountDeletionService", "apple/PocketDJ/Services/BackupZip"]}
+  ],
+  "order": ["Now Playing and DJ", "Mix", "Studio", "Remote and Jukebox", "Vinyl and albums", "Collections and pockets", "Rips and burns", "Apple Music sync", "For You and recommendations", "Games", "CarPlay, widgets and Siri", "Browse and search", "Settings, storage and onboarding", "Other", "Fixes", "Server-only", "Tests/infra"],
+  "gap_phrases": ["not built", "not run on a device", "not on a device", "hidden until", "behind a flag", "not yet", "not finished", "review only", "awaiting levi", "until levi approves", "not verified", "unverified", "todo", "follow-up", "flaky", "skipped", "stub", "placeholder", "view-only"],
+  "gap_title_regex": "behind a flag|review only|^wip\\b|awaiting levi",
+  "howto": {
+    "Now Playing and DJ": "Now Playing: start a playlist, turn on DJ or Mix in Now Playing, and listen through several song changes. Try skip forward and back.",
+    "Mix": "Mix: open the Mix tab, load songs, and let two decks blend a few songs.",
+    "Studio": "Studio: open Studio, add a track and play it back.",
+    "Remote and Jukebox": "Remote: open the Jukebox panel, pair a second device, and control playback from it.",
+    "Vinyl and albums": "Vinyl: open an album with a vinyl side and play it; the side plays as one file and the waveform scrubs it.",
+    "Collections and pockets": "Collections: open a playlist or pocket, select songs, and play or add them.",
+    "Rips and burns": "Rips: open a collection with a ripped song and check its Rip or Burn action.",
+    "Apple Music sync": "Apple Music: open Settings, then Apple Music, and run a sync.",
+    "For You and recommendations": "For You: open For You and check the New and recommended rows.",
+    "Games": "Games: open Games and play one round.",
+    "CarPlay, widgets and Siri": "CarPlay: connect CarPlay (or the CarPlay simulator) and open the library and Now Playing. Widgets: add the widget to the Home Screen. Siri: say a phrase from the Shortcuts list.",
+    "Browse and search": "Browse: open Browse, search for a song and play it.",
+    "Settings, storage and onboarding": "Settings: open Settings and the screen named in the change.",
+    "Other": "Other changes: look for the screens named in the bullets above.",
+    "Fixes": "Fixes: repeat the steps that used to fail and confirm they now work.",
+    "Server-only": "Server changes: no app step; the app uses them through the screens named above.",
+    "Tests/infra": "Test and build changes: no app step."
+  }
+}
