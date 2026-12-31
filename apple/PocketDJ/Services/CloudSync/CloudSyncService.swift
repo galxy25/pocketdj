@@ -96,6 +96,8 @@ final class CloudSyncService {
         /// The copy that leaves this device (pushed and kept as the base), from a merged document: the local-only fields
         /// stripped. Default: identity.
         var outgoing: (SyncJSON) -> SyncJSON = { $0 }
+        /// The form the upload decision compares (expired entries counted as absent).
+        var comparable: (SyncJSON, Double) -> SyncJSON = { $0 }
     }
 
     /// What one merge pass did for a merge-synced document.
@@ -619,9 +621,11 @@ final class CloudSyncService {
         if seam.losesData(mergedDocument) { return nil }
         let mergedBytes = mergedDocument.canonicalData
         let pushBytes = seam.outgoing(mergedDocument).canonicalData
+        // Compared as the seam's comparable form (expired entries count as absent), so pruning alone never pushes.
+        let cloudBytes = cloudJSON.map { seam.comparable(seam.outgoing($0), context.nowMs).canonicalData } ?? Data()
         return MergeOutcome(mergedBytes: mergedBytes, pushBytes: pushBytes,
                             localChanged: mergedBytes != localJSON.canonicalData,
-                            differsFromCloud: pushBytes != (cloudJSON?.canonicalData ?? Data()))
+                            differsFromCloud: seam.comparable(seam.outgoing(mergedDocument), context.nowMs).canonicalData != cloudBytes)
     }
 
     /// Write the base snapshot. Errors are swallowed like the other sync state files: a missing
