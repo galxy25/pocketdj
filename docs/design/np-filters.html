@@ -306,12 +306,12 @@ function details(btnClass='lbtn',compact=false){
   <div class="frow">${I('csqF')}<span>Clean versions only</span><span class="sp"></span><span class="sw on"></span></div>
   <div class="fsub"><b>4 songs play their clean version. 3 left out:</b> no clean version.${compact?'':' Goes by the catalog\'s explicit tags. A song with no tag plays as is.'}</div>
   <div class="frow" style="font-weight:500">Left out (12)<span class="sp"></span>${I('chev')}</div>
-  <div class="foot">Stays on for everything you play on this device until you turn it off. Playlists keep their own saved settings.</div>`;
+  <div class="foot">For this queue only. Your next Play starts with both off. Playlists keep their own saved settings.</div>`;
 }
 
 let h=`
 <h1>Now Playing listening filters</h1>
-<p class="lede">Two chips behind the word <b>Only</b>, between Shuffle and Repeat: <b>Black artists</b> and <b>Clean</b>. One tap each. Either, both or neither.</p>
+<p class="lede">Two chips behind the word <b>Only</b>, between Shuffle and Repeat: <b>Black artists</b> and <b>Clean</b>. One tap each. Either, both or neither. They last for the current playback session; the next one starts with both off.</p>
 <p>Mockups for <code>docs/design/np-filters.md</code>. Colours are PocketDJ's own (<code>Theme.swift</code>, Android <code>Color.kt</code>). The app is dark-only on every platform, so there is no light version. Song and artist names are invented. Icons here are simple drawings standing in for the SF Symbols <code>person</code> / <code>person.fill</code> and <code>c.square</code> / <code>c.square.fill</code>.</p>
 
 <h2>The control and its states</h2>
@@ -321,15 +321,16 @@ let h=`
  <div class="st"><div class="lab">BLACK ARTISTS ON</div>${shuffleRow(BON,'A')}<div class="d">From the next song, only artists on the Black artists list.</div></div>
  <div class="st"><div class="lab">BOTH ON</div>${shuffleRow(ON,'A')}<div class="d">A song must pass both.</div></div>
  <div class="st"><div class="lab">APPLYING</div>${shuffleRow({b:false,c:false,spin:true},'A')}<div class="d">Shown only if the list is still loading (up to 3 s). If it never loads, the filter stays off and says why.</div></div>
- <div class="st"><div class="lab">ON BECAUSE OF THE PLAYLIST</div>${shuffleRow({b:true,c:false,src:true},'A')}<div class="d">The playlist's saved setting is on. Tapping asks before turning it off for that playlist.</div></div>
+ <div class="st"><div class="lab">ON BECAUSE OF THE PLAYLIST</div>${shuffleRow({b:true,c:false,src:true},'A')}<div class="d">The playlist's saved setting is on. One tap turns it off for this session only; the playlist keeps its setting.</div></div>
  <div class="st"><div class="lab">ON, LIST UNAVAILABLE</div>${shuffleRow({b:true,c:false,warn:true},'A')}<div class="d">"Waiting for the Black artists list. The next song starts when it loads."</div></div>
+ <div class="st"><div class="lab">A NEW PLAY REPLACED THE QUEUE</div>${shuffleRow(OFF,'A')}<div class="note" style="margin:.5em 0 0">New queue. Black artists only is off.</div><div class="d">Both chips go back to off. If one was on, a single line says so once.</div></div>
  <div class="st"><div class="lab">NARROW (200 PT SIDEBAR)</div>${shuffleRow(BON,'C')}<div class="d">Icon chips on their own row. Tooltips and the menu bar carry the names.</div></div>
  <div class="st"><div class="lab">SOME SONGS LEFT OUT</div><div class="uh" style="padding:0"><span>Up next (28)</span><span class="pill col">Collection</span><span class="pill">12 left out</span></div><div class="d">The count sits with the queue. Tap it to see what is left out and why.</div></div>
 </div>
 <ul class="rules">
  <li><b>The current song always finishes.</b> A filter starts with the next song. A DJ blend already fading in is left alone.</li>
  <li><b>Off puts things back.</b> Songs that were left out return to their places; clean versions switch back.</li>
- <li><b>It stays how you left it</b>, across queues and relaunch, on this device. It does not change a playlist's saved setting.</li>
+ <li><b>It lasts for this playback session.</b> A new Play starts with both off, unlike DJ and Mix Mode. Adding to the queue, pausing, or reopening the app to the same held queue keeps them. It never changes a playlist's saved setting.</li>
  <li><b>No inverse.</b> There is no option that leaves Black artists out, anywhere.</li>
 </ul>
 
@@ -351,7 +352,7 @@ ${fig(`<div class="cq"><div class="w"><div class="frame"><div class="split"><div
 </div>
 
 <h2>Mac</h2>
-<p>The same chips in the sidebar deck, plus two checkmarked items in the <b>Controls</b> menu. They stay enabled when nothing is playing, because the setting applies to whatever plays next. At the sidebar's 200 pt minimum the chips drop to icons with hover help.</p>
+<p>The same chips in the sidebar deck, plus two checkmarked items in the <b>Controls</b> menu. Like DJ and Mix Mode they are disabled when nothing is playing: a filter belongs to a queue. At the sidebar's 200 pt minimum the chips drop to icons with hover help.</p>
 <div class="grid wide">
 ${fig(`<div class="cq"><div class="w"><div class="frame"><div class="menubar"><b>PocketDJ</b><span>File</span><span>Edit</span><span class="open">Controls</span><span>Window</span>
 <div class="menu"><div class="mi"><span class="ck"></span>Mix Mode<span class="k">⌥⌘M</span></div><div class="mi"><span class="ck"></span>DJ Mode<span class="k">⌥⌘J</span></div><div class="msep"></div><div class="mi hl"><span class="ck"></span>Black Artists Only<span class="k">⌥⌘B</span></div><div class="mi"><span class="ck"></span>Clean Versions Only<span class="k">⌥⌘E</span></div></div></div>

@@ -7,13 +7,17 @@ and affordances"*
 Mockups: [`np-filters.html`](np-filters.html) (every platform, off and on). Related: `black-artists-only.md` (the rule
 and the data), `np-dj-mode.md` and `np-mix-mode.md` (the chips this design sits beside).
 
+Levi, 2026-12-30, after the first draft: *"playback filters should reset every new playback sesssion, unlike dj or mix
+mode"*. That settles the scope (§3.1): the chips last for the current playback session and start off in the next one.
+
 Status: design only. Nothing here is built yet. Code facts below were read from the tree at `0921c9d4`; nothing was
 compiled or run.
 
 ## 1. The recommendation
 
 Put two small chips, **Black artists** and **Clean**, behind the word **Only**, in the Now Playing deck between
-Shuffle and Repeat. One tap turns a filter on or off. Either, both or neither.
+Shuffle and Repeat. One tap turns a filter on or off. Either, both or neither. A filter lasts for the playback
+session it was turned on in. The next session starts with both off (§3.1).
 
 ```
         ⏮      ⏯      ⏭
@@ -59,23 +63,49 @@ So the Black filter needs a real home and a way back; the Clean filter needs a s
 
 ## 3. Decisions
 
-### 3.1 Scope: a listening mode for this device. It does not write the playlist.
+### 3.1 Scope: this playback session only. It does not write the playlist.
 
-The chip sets the **session** switch, which already means "applies to every run until switched off"
-(`BlackOnlyMenuItems.swift:98`). It stays how Levi left it: across queues, across relaunch, no lock switch needed.
+Levi's decision: the filters reset with every new playback session. DJ Mode and Mix Mode are still remembered; these
+two are not. A chip is a choice about *this queue*, made while listening to it.
 
-It does **not** change the playlist's saved setting, because that setting also decides what gets ripped and burned,
-travels in `.pdjcollection` exports and syncs to other devices. A tap in Now Playing should not reach that far.
-A queue is also often not one playlist (Jukebox, Browse, For You, Up Next adds).
+**What a playback session is: one queue, from the Play that started it until another Play replaces it or it ends.**
 
-The two layers combine as they do today: a filter is in force when the session switch **or** the playing playlist's
-saved flag is on. When the chip is lit only because of the playlist:
+| Same session: the filters stay as set | New session: both start off |
+|---|---|
+| Pause and resume, ⏭, ⏮, scrubbing | Any Play that replaces the queue: a playlist's Play or Shuffle, a tapped song or album, Pocket Wheel or List Play, For You, a widget or CarPlay pick, "play ..." by voice |
+| Adding to the queue: Play Next, Add to Queue, Jukebox requests, drag to reorder | Stop, then Play, even of the same playlist |
+| Shuffle, Smart Shuffle, Repeat, DJ Mode or Mix Mode switched on or off | The queue ran out and something new is started |
+| Repeat All wrapping round | Opening the app with no held session to restore |
+| A phone call, a route change (AirPlay, Bluetooth, CarPlay connecting), the app in the background | |
+| Quitting and reopening the app when it restores the held session: same queue, same place, same filters | |
+| The same queue carried to another device (Remote speaker, Backseat, SharePlay): the filters travel with the queue | |
 
-- it looks lit, with a small `music.note.list` glyph after the label;
-- tapping it does not flip silently. It asks, in a menu anchored to the chip: **Turn Off for "Sunday Drive"** (writes
-  the playlist's flag, exactly what the playlist's own menu does) or **Cancel**. No dead control, no hidden write.
+The test in plain words: *did the queue get replaced?* If yes, it is a new session. Adding to a queue is not
+replacing it. Restoring a queue is not replacing it.
 
-This is the one point that needs Levi's call (§9).
+Consequences, stated so nobody is surprised:
+
+- **A new Play while a filter is on turns the filter off.** When that happens the one-line notice says so once:
+  "New queue. Black artists only is off." Without it, a filter would vanish silently, which matters most for Clean.
+- **Tapping one song while a filter is on plays that song.** It is a new session. Today the Black switch refuses the
+  tap (`SetlistPlayer.swift:1284`); that refusal goes away for the session switch and stays for playlists that own the
+  setting.
+- **With nothing playing the chips are dimmed and do nothing.** There is no queue to filter and nothing to arm.
+- **A filter that should always apply belongs on the playlist.** That setting exists already and is saved.
+
+The chip does **not** change the playlist's saved setting. That setting also decides what gets ripped and burned,
+travels in `.pdjcollection` exports and syncs to other devices.
+
+**When the playing playlist has its own saved setting.** The filter really is in force, so the chip shows it:
+
+- the chip starts lit, with a small `music.note.list` glyph after the label, and the notice says why:
+  "Sunday Drive plays Black artists only.";
+- one tap turns it off **for this session only**. The playlist keeps its setting and is filtered again the next time
+  it is played. Notice: "Black artists only is off for this session. Sunday Drive keeps its setting.";
+- tapping again turns it back on. No question, no dead control, no write to the playlist.
+
+So each chip shows one thing, "is this filter in force right now", whichever layer turned it on. Whether a session
+may switch off a playlist's own setting is Levi's call (§9, item 1). The alternative is a lit chip that only explains.
 
 ### 3.2 Timing: the current song is never touched
 
@@ -182,9 +212,9 @@ Play only
 
 Left out (12)                              ▸
 ─────────────────────────────────────────────
-Stays on for everything you play on this
-device until you turn it off. Playlists keep
-their own saved settings.
+For this queue only. Your next Play starts
+with both off. Playlists keep their own
+saved settings.
 ```
 
 Inside a list, the two rows are ordinary switches (the HIG's rule runs the other way inside a list). "Left out (12)"
@@ -211,6 +241,9 @@ Notices (the existing one-line `playbackNotice` under the transport, about 4 s; 
 | Clean on, nothing to change | Clean versions only is on, from the next song. |
 | Off, songs return | Black artists only is off. 9 songs are back in the queue. |
 | Off, nothing to return | Clean versions only is off. |
+| A new Play replaced the queue while a filter was on | New queue. Black artists only is off. (both were on: New queue. Black artists only and Clean versions only are off.) |
+| A playlist with its own setting starts | Sunday Drive plays Black artists only. |
+| Its chip tapped off | Black artists only is off for this session. Sunday Drive keeps its setting. |
 | A tapped song is left out (Black) | Left out: this artist isn't on the Black artists list. |
 | A tapped song is left out (Clean) | Left out: this song has no clean version. |
 
@@ -223,16 +256,12 @@ Problem line (stays under the chips until it is resolved; `Theme.accent2` icon, 
 | Was already on, list unavailable | Waiting for the Black artists list. The next song starts when it loads. | Turn Off |
 | Count not known (catalog still loading) | the pill reads `Checking…`; no number is shown until it is real | none |
 
-Playlist-owned filter (menu on the chip): title `On for "Sunday Drive"`; actions `Turn Off for "Sunday Drive"`,
-`Cancel`. After turning a clean-only playlist off mid-queue: "Clean versions only is off for Sunday Drive. Songs it
-left out return next time you play it."
-
 ## 5. Behaviour, start to finish
 
 ```mermaid
 flowchart TD
   T[Tap a chip that is off] --> L{Black filter and the list is not loaded?}
-  L -- no --> A[Switch on, save it]
+  L -- no --> A[Switch on for this session]
   L -- yes --> W[Chip shows spinner, wait up to 3 s]
   W -- list arrives --> A
   W -- still missing --> F[Stay off. Say why. No hold, no silence.]
@@ -242,9 +271,10 @@ flowchart TD
   P --> E{Any upcoming songs left?}
   E -- yes --> N[Notice with counts. Pill on Up next.]
   E -- no --> U[Problem line with Undo, while the current song plays on]
-  O[Tap a chip that is on] --> R[Switch off, save it]
+  O[Tap a chip that is on] --> R[Switch off for this session]
   R --> B[Set-aside songs return after their anchors; clean swaps revert]
   B --> P
+  X[A Play replaces the queue] --> Z[Both session choices cleared. Notice if one was on. The new queue follows only its playlist's saved settings.]
 ```
 
 Order of the two rules, unchanged: Black artists first, then Clean. A song must pass both.
@@ -252,8 +282,8 @@ Order of the two rules, unchanged: Black artists first, then Clean. A song must 
 While a filter is on, anything added to the queue is checked the same way (search adds, Play Next, Jukebox requests,
 Smart Shuffle picks, DJ swaps). A refused add shows the "Left out" notice instead of vanishing quietly.
 
-A single song tapped in Browse or a collection while a filter is on: Black refuses with the notice (today's
-behaviour); Clean plays the clean edition, or refuses with its notice if there is none.
+A single song tapped in Browse or a collection is a new Play, so it starts a new session with both filters off
+(§3.1). Inside a playlist that owns a setting, the playlist's rule still applies as it does today.
 
 When the Black artists list updates while playing (it refreshes on foreground), set-aside songs whose artist is now on
 it return, and upcoming songs are re-checked. Nothing audible changes.
@@ -286,8 +316,8 @@ the same navy), so there is no light variant to design.
 ### 6.3 Mac
 
 - **Menu bar:** `Controls` gains a divider and two checkmarked items under Mix Mode and DJ Mode:
-  `Black Artists Only  ⌥⌘B` and `Clean Versions Only  ⌥⌘E`. Unlike DJ and Mix Mode they stay enabled with nothing
-  playing, because the setting applies to the next thing played.
+  `Black Artists Only  ⌥⌘B` and `Clean Versions Only  ⌥⌘E`. Like DJ and Mix Mode they are disabled with
+  nothing playing: a filter belongs to a queue.
 - **Shortcuts, checked against the tree:** the Option-Command family is the app's existing pattern for Now Playing
   modes (⌥⌘M Mix Mode, ⌥⌘J DJ Mode, `PocketDJApp.swift:2831`, `:2836`). In use already: ⌥⌘S sidebar, ⌥⌘F filter,
   ⌥⌘P play focused, ⌥⌘M, ⌥⌘J. ⌥⌘B and ⌥⌘E are free in the app. ⌘B (Browser) and ⌘E are different chords. ⌥⌘C was
@@ -335,7 +365,7 @@ buttons", `updateNowPlayingButtons`), and the app already uses all five when a r
 - **Safety:** the change takes effect at the next song, so a tap never makes the car go quiet. If nothing is left,
   the queue section shows one row, `Nothing else matches`, and tapping it undoes the change.
 - **Voice:** "Turn on clean versions only in PocketDJ" through the App Intent (§8.9), so the driver need not touch
-  the screen at all.
+  the screen at all. Said with nothing playing, it answers "Nothing is playing." and changes nothing.
 - The CarPlay UI cannot be tested headlessly in this repo; the command layer in `CarPlayModel` is what gets unit tests.
 
 ### 6.7 Widgets, Lock Screen, Apple Watch
@@ -382,24 +412,47 @@ buttons", `updateNowPlayingButtons`), and the app already uses all five when a r
 
 ## 8. Engineering notes
 
-### 8.1 Model: one small addition beside the existing switch
+### 8.1 Model: a per-session choice for each filter
 
-`SetlistPlayer`, next to `blackOnlySession` (`:1395`):
+`SetlistPlayer`. The existing `blackOnlySession` (`:1395`) is a sticky Bool kept in UserDefaults
+(`pdj.blackOnlySession`, written at `:1424` and again by `restore` at `:6320`). Levi's decision retires that: the
+choice now lives only in the session and its snapshot.
 
 ```swift
-private(set) var cleanOnlySession: Bool          // UserDefaults "pdj.cleanOnlySession", like blackOnlyDefaultsKey
-func cleanOnlyActive(sourceSetlistId: String?) -> Bool   // cleanOnlySession || cleanOnlyOrigin?(id) == true
-func setCleanOnlySession(_ on: Bool)
-func requestBlackOnlySession(_ on: Bool) async    // the chip's entry: awaits the list (3 s) before turning on
-var filterStatus: ListeningFilterStatus { get }   // what every surface renders
+enum FilterChoice: String, Codable { case on, off }          // nil = not touched: follow the playlist
+private(set) var blackOnlyChoice: FilterChoice?              // replaces blackOnlySession; no UserDefaults
+private(set) var cleanOnlyChoice: FilterChoice?
+func blackOnlyActive(sourceSetlistId: String?) -> Bool       // choice == .on, or choice == nil && origin flag
+func cleanOnlyActive(sourceSetlistId: String?) -> Bool       // same shape
+func setCleanOnly(_ on: Bool)                                // session only
+func requestBlackOnly(_ on: Bool) async                      // the chip's entry: awaits the list (3 s) before on
+func resetFilterChoicesForNewSession()                       // both to nil; returns which were on, for the notice
+var filterStatus: ListeningFilterStatus { get }              // what every surface renders
 ```
+
+`.off` exists so a session can switch off a playlist's own setting (§3.1). If Levi declines that (§9, item 1), the
+type collapses to a Bool and the playlist flag is OR-ed in as today.
+
+**Where a session starts.** `play(_:sourceSetlistId:...)` (`SetlistPlayer.swift:1097`) is the funnel that replaces
+the queue. It calls `resetFilterChoicesForNewSession()` first, before its own Black gate, with three exceptions that
+are the *same* session and must not reset:
+
+- its own re-entry after waiting for the list (`:1105`);
+- a Remote speaker mirroring a host queue (`startIndex` / `startPaused` callers): it takes the host's choices;
+- `restore(from:)` (`:6315`), which does not go through `play` and reads the choices from the snapshot.
+
+`stop()` (`:1661`) clears the choices too. The callers of `play` have not all been traced; any internal caller that
+rebuilds the same queue (a re-plan, a repeat) must pass a "same session" flag. That audit is step 3's first task.
+
+Delete the UserDefaults key on first launch of the new build and ignore `Snapshot.blackOnlySession == true` only if
+the snapshot is older than the build; simplest is to map an old `true` to `.on` for that one restored session.
 
 ```swift
 struct ListeningFilterStatus: Equatable {
     struct One: Equatable {
-        var on: Bool                    // in force for this run
-        var session: Bool               // the session switch
-        var collectionName: String?     // non-nil when the playing collection's flag is on
+        var on: Bool                    // in force for this session
+        var choice: FilterChoice?       // this session's own choice, nil when untouched
+        var collectionName: String?     // non-nil when the playing collection's flag is on (drives the glyph)
         var applying: Bool
         var leftOut: Int                // set-aside rows owed to this filter
     }
@@ -409,14 +462,21 @@ struct ListeningFilterStatus: Equatable {
     var artistsNotListed: [String]      // distinct, sorted; feeds requestDescentResearch
     var problem: Problem?               // .nothingLeft, .listUnavailable, .listDidNotLoad
     var countsKnown: Bool               // false while the catalog is empty
+    var hasSession: Bool                // false when idle: chips and menu items are disabled
 }
 ```
 
 Every surface (deck chips, mini bar, menus, Controls menu, tvOS, CarPlay model, widget snapshot) reads
 `filterStatus` and calls the two setters. No surface reasons about flags itself.
 
-Persist: `Snapshot.cleanOnlySession: Bool?` beside `blackOnlySession` (`PlaybackSessionStore.swift:143`), optional,
-no schema bump. `persistSession` (`SetlistPlayer.swift:6601`) and `restore` (`:6318`) mirror the Black lines.
+Persist in the snapshot only: `Snapshot.blackOnlyChoice: FilterChoice?` and `Snapshot.cleanOnlyChoice: FilterChoice?`
+beside the old `blackOnlySession` (`PlaybackSessionStore.swift:143`), optional, no schema bump. `persistSession`
+(`SetlistPlayer.swift:6601`) writes them; `restore` (`:6318`) reads them and no longer touches UserDefaults.
+
+Switching off a playlist's own setting needs the rows that playlist left out. Black is applied inside `play`
+(`:1117`), so those rows can go to the set-aside list (§8.2) instead of being dropped. Clean is resolved upstream in
+`CollectionsStore.playNow`, before the player sees the rows; it has to hand the dropped rows and the pre-swap ids to
+the player the same way. This is the costly part of §3.1's playlist rule.
 
 ### 8.2 Set aside instead of delete (the "off puts things back" work)
 
@@ -469,12 +529,13 @@ for the global preference. A stamp frozen by a clean-only playlist or take is ne
 clean-only, so clean wins over Prefer explicit". `decide(collectionCleanOnly:)` is called with
 `cleanOnlyActive(...)`; no new branch.
 
-Single taps: `CollectionSongRow.swift:802` passes `cleanOnlyCollection || sequencer.cleanOnlySession`.
+Single taps: unchanged. A tapped song starts a new session (§3.1), so `CollectionSongRow.swift:802` keeps passing only
+`cleanOnlyCollection`, and the session half of `refusesSingleSongPlay` (`SetlistPlayer.swift:1284`) is removed.
 
 ### 8.4 Turning Black on without a list
 
 `setBlackOnlySession(true)` turns on at once; with no list every later row fails `mayStartRow` (`:1351`) and the run
-holds silently at the end of the current song. For a tap in Now Playing that is dead air. `requestBlackOnlySession`
+holds silently at the end of the current song. For a tap in Now Playing that is dead air. `requestBlackOnly`
 awaits `awaitBlackCredits(3)` first and only then calls the setter; on a miss it leaves the switch off and sets
 `problem = .listDidNotLoad`. The existing blind hold stays as the fail-closed backstop for a switch that was already
 on at launch.
@@ -516,13 +577,19 @@ Confirmed by reading the code:
    substitute or drop.
 5. **Flipping a playlist's Clean flag while it plays changes nothing in the running queue.** `setCleanOnly`
    (`CollectionsStore.swift:1070`) fires no hook; only Black has one (`noteBlackFlags`, `:2737`, wired at
-   `PocketDJApp.swift:1029`). Needed for §3.1's "Turn Off for this playlist".
+   `PocketDJApp.swift:1029`). A separate bug; §3.1 no longer depends on it.
 6. **Mix tab crates ignore clean-only.** `MixResolver.swift:42` applies only the Black gate.
 7. **Turning Black on with no list holds the queue silently** at the next song (`:1351`, `:1421`). See §8.4.
 8. **A queue emptied by the filter ends in plain `stop()`** with no message (`:5635`).
 9. **The safety seed never hears about clean.** `MusicSeed.Filters(blackOnly: ..., editionPolicy: nil)`
    (`SetlistPlayer.swift:784`).
 10. **Mac Controls menu is fenced to macOS** (`PocketDJApp.swift:2827`), so iPad keyboards get no mode shortcuts.
+11. **The Black session switch is sticky today, against Levi's decision.** It is read from and written to UserDefaults
+    (`SetlistPlayer.swift:1395`, `:1424`, `:6320`), and its doc comment says "Applies to every run until switched
+    off" (`BlackOnlyMenuItems.swift:98`). Nothing resets it in `play` (`:1097`). Android keeps it in a field on the
+    sequencer (`SetlistSequencer.kt:81`) and in its snapshot; whether Android clears it on a new queue was not traced.
+12. **A playlist's Clean rule drops rows before the player sees them** (`CollectionsStore.playNow`), so a session
+    cannot bring them back without new plumbing (§8.1).
 
 Suspected, not verified:
 
@@ -556,11 +623,18 @@ Suspected, not verified:
 - Repeat One on a song that fails: it is the current song, so it keeps repeating. The notice says so: "This song
   keeps repeating. Black artists only starts when you move on."
 - Pocket Wheel run (100 derived songs): left-out rows are not re-drawn in v1; the run is shorter.
-- A playlist flag and the session switch both on, session turned off: the chip stays lit (playlist), with the glyph.
+- A playlist with its own setting, chip tapped off, then the same playlist played again: a new session, so the
+  playlist's setting is back in force and the chip is lit with the glyph.
+- Adding a whole playlist to the current queue (Add to Queue, Play Next) is the same session: the session's filters
+  apply to the added songs; that playlist's own saved setting does not come with it.
 - Device mode: a clean edition that is not burned is skipped and lazily requested, as in a clean-only playlist today
   (`SetlistPlayer.swift:6110`).
 - Jukebox guest requests while filtered: refused requests need the "Left out" wording sent back to the guest.
-- Relaunch: the session restores held with both switches and the set-aside list; nothing sounds until ▶.
+- Relaunch: the held session restores with its filter choices and the set-aside list; nothing sounds until ▶. A
+  relaunch with nothing to restore shows both chips dimmed.
+- A Play refused before it starts (nothing playable, list not loaded for a Black playlist): the old session and its
+  filters stay as they were. The reset happens only when the queue is actually replaced.
+- A Remote speaker or Backseat join mirrors the host's choices; it does not start with them off.
 - The list shrinks (a correction): upcoming rows that now fail are set aside at the next refresh; the current song
   finishes.
 
@@ -584,21 +658,27 @@ Pure (`ListeningFiltersTests`):
 5. Clean on mid-run: current row untouched; explicit-with-clean rows carry `.clean`, locked, `sessionClean`;
    explicit-without-clean rows are set aside; untagged and unknown ids untouched.
 6. Clean off: `sessionClean` stamps cleared; a clean-only playlist's frozen stamps are not.
-7. Clean beats Prefer explicit while the session switch is on.
+7. Clean beats Prefer explicit while the session choice is on.
 8. Every insert funnel (append, next, before, random, replace, segment) applies both filters.
-9. Black on with the list missing: `requestBlackOnlySession` leaves the switch off and sets the problem; no blind hold.
+9. Black on with the list missing: `requestBlackOnly` leaves the switch off and sets the problem; no blind hold.
 10. Empty tail: `problem == .nothingLeft` while the current row keeps playing; Undo restores the tail.
 11. DJ pre-roll with the incoming row set aside: fade start refuses, index unchanged, a new plan targets the new next.
-12. Snapshot round trip: `cleanOnlySession`, `setAside`, `sessionClean`; an old snapshot decodes with all three absent.
+12. Snapshot round trip: both choices, `setAside`, `sessionClean`; an old snapshot decodes with all absent; restore
+    keeps the choices and writes nothing to UserDefaults.
 13. Credits landing mid-run returns newly listed set-aside rows.
 14. `filterStatus` counts: left out, swapped, artists not listed, `countsKnown` false with an empty catalog.
-15. Playlist-owned flag turned off from Now Playing re-decides the running queue (gap 5).
+15. Playlist-owned setting: the chip starts lit; `.off` returns the playlist's left-out rows; the playlist's saved flag
+    is unchanged; playing it again filters again.
+15a. New session resets: `play` with a new queue clears both choices and reports which were on; add-to-queue, Play
+    Next, shuffle re-plan, Repeat All wrap, pause / resume and `restore` do not; `stop()` then `play` does; a refused
+    `play` does not; a Remote mirror takes the host's values.
+15b. DJ Mode and Mix Mode are still remembered across the same new `play` (guards the two rules against each other).
 
 UI (`NowPlayingFilterUITests`, iPhone and iPad; Mac per the repo's exclusive-display rule):
 
 16. Chips exist with ids, toggle, and report value On / Off; the pill appears with a seeded mixed queue.
 17. Tier C at a 200 pt sidebar: both chips still present and hittable.
-18. Mac Controls menu items exist, are enabled when idle, and carry ⌥⌘B / ⌥⌘E.
+18. Mac Controls menu items exist, are disabled when idle, and carry ⌥⌘B / ⌥⌘E.
 
 `CarPlayModelTests`: `toggleFilter` flips the switch and `filterStatus()` reflects it.
 Android: mirror 5 to 8, 12 and 14 (`CleanOnlySessionTest`, extending `BlackOnlyToggleTest`), plus a Compose test for
@@ -608,13 +688,14 @@ the chips' selected state and content descriptions.
 
 1. `ListeningFilters.swift` (pure partition / restore) and its tests.
 2. Set-aside in `SetlistPlayer` for the existing Black switch: off restores. Snapshot field. (Fixes gap 2 alone.)
-3. Clean session switch: flag, `applyCleanOnly`, funnels, `sessionClean`, snapshot, single taps. (Gaps 1, 4.)
-4. `requestBlackOnlySession`, the nothing-left problem, `filterStatus`. (Gaps 7, 8.)
+3. Session choices: audit `play`'s callers, add the reset, retire the UserDefaults key (gap 11). Then the Clean
+   choice: `applyCleanOnly`, funnels, `sessionClean`, snapshot. (Gaps 1, 4.)
+4. `requestBlackOnly`, the nothing-left problem, `filterStatus`. (Gaps 7, 8.)
 5. `ListeningFilterChips` in the deck, the Up Next pill, the details sheet, new copy. iPhone and iPad first.
 6. Menus: record and mini bar menus, Mac / iPad Controls items and shortcuts.
-7. Playlist-owned flag flow and the Clean flag hook. (Gap 5.)
+7. Playlist-owned setting: lit chip with glyph, session `.off`, the upstream Clean plumbing. (Gap 12; gap 5 alongside.)
 8. tvOS row; CarPlay section; widget glyphs; App Intent.
-9. Android: Clean session switch, FilterChips, bottom sheet, copy.
+9. Android: session choices with the same reset rule, FilterChips, bottom sheet, copy.
 10. Mix tab clean gate (gap 6) and the safety seed (gap 9).
 11. visionOS ornament. Optional.
 
@@ -622,13 +703,17 @@ Steps 1 to 5 are the feature. Each later step ships on its own.
 
 ## 9. Needs Levi's decision
 
-1. **A playlist's own filter, tapped from Now Playing.** Recommended: ask, then turn it off for that playlist (§3.1).
-   The alternative is to show it lit and only point to the playlist's menu.
+Settled by Levi: the filters reset every new playback session; DJ and Mix Mode are still remembered (§3.1).
+
+1. **A playlist's own saved setting, seen from Now Playing.** Recommended: the chip starts lit with the playlist
+   glyph, and one tap turns it off for this session only; the playlist is never written (§3.1). The alternative is a
+   lit chip that only explains and sends him to the playlist's menu, which is less work (it avoids gap 12).
 2. **An emptied queue.** Recommended for v1: say so at once with Undo, and let the music end after the current song.
    The alternative is to keep playing matching songs from the library, which is a bigger feature.
 3. **Shortcut for Clean on Mac:** ⌥⌘E (E as in the explicit badge) or ⌥⌘K.
 4. **The visionOS ornament:** build it (step 11) or leave the chips in the panel only.
-5. **Icon for Black artists:** keep `person.fill`, already shipped in the collection toolbar, or pick another neutral
+5. **The "New queue. ... is off." notice** when a new Play clears a filter: show it (recommended), or reset silently.
+6. **Icon for Black artists:** keep `person.fill`, already shipped in the collection toolbar, or pick another neutral
    glyph. No alternative is proposed here.
 
 ## 10. Sources checked
