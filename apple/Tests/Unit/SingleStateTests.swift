@@ -1349,6 +1349,18 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         link.sent.filter { $0.0.kind == RemoteMessageKind.command.rawValue }.count
     }
 
+    /// Waits until the host has handled everything the guest sent before this call.
+    private func barrier(_ from: Guest, _ to: Host) async {
+        let token = UUID().uuidString
+        var seen = false
+        to.controller.registerHandler(kind: "test.barrier") { env, _ in
+            if String(data: env.payload, encoding: .utf8) == token { seen = true }
+        }
+        from.controller.sendRaw(RemoteEnvelope(v: 1, kind: "test.barrier", payload: Data(token.utf8)),
+                                to: .participant(to.link.localParticipantId))
+        await RemoteTestSupport.waitUntil { seen }
+    }
+
     /// The guest is in a single over its first row (a capture of the set's row, playing).
     private func guestInASingle() async -> (Host, Guest) {
         let h = host()
@@ -1369,6 +1381,7 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         g.seq.singleNaturalEndForTests()
         XCTAssertFalse(g.seq.isSingleActive)
         g.controller.tick(); g.controller.tick(); g.controller.tick()
+        XCTAssertFalse(g.seq.isHeldForResume)
         XCTAssertEqual(commandsSent(g.link), 0)
     }
 
@@ -1393,7 +1406,7 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
     /// A pause made during the single, then Next with no tick between: nothing is sent.
     func testPauseThenNextWithNoTickSendsNothing() async {
         let (_, g) = await guestInASingle()
-        _ = g.seq.routeListenerPlayPause()   // the single's pause: not the set's
+        _ = g.seq.routeListenerPlayPause(.setPlaying(false))   // the listener's ⏸ during the single
         g.seq.skipNextForTests()
         g.controller.tick(); g.controller.tick()
         XCTAssertEqual(commandsSent(g.link), 0)
@@ -1401,12 +1414,14 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
 
     /// Next in the return window (after the landing): one command, and the queue keeps its rows.
     func testNextInTheReturnWindowSendsOneCommandAndKeepsTheQueue() async {
-        let (_, g) = await guestInASingle()
+        let (h, g) = await guestInASingle()
         g.seq.singleNaturalEndForTests()    // the landing
         g.seq.skipNextForTests()            // the listener's Next after it
         g.controller.tick(); g.controller.tick()
+        await barrier(g, h)
         XCTAssertEqual(commandsSent(g.link), 1)
         XCTAssertEqual(g.seq.queue.map(\.id), ["s1", "s2", "s3"])
+        XCTAssertEqual(h.target.currentItem?.id, "s2")
     }
 
     /// The session moved on to s3 during the guest's single over s1; the guest's Next in the window is still one command.
@@ -1423,20 +1438,24 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
 
     /// A queue-row jump during a single: one command, and the single is cleared (no landing, so no didLand).
     func testAJumpDuringASingleIsSentOnce() async {
-        let (_, g) = await guestInASingle()
+        let (h, g) = await guestInASingle()
         g.seq.jumpToUpcoming(uid: g.seq.queue[2].uid)
         g.controller.tick(); g.controller.tick()
         XCTAssertFalse(g.seq.isSingleActive)
+        await barrier(g, h)
         XCTAssertEqual(commandsSent(g.link), 1)
+        XCTAssertEqual(h.target.currentItem?.id, "s3")
     }
 
     /// A new set during a single: one command, and the single is cleared (no landing, so no didLand).
     func testANewSetDuringASingleIsSentOnce() async {
-        let (_, g) = await guestInASingle()
+        let (h, g) = await guestInASingle()
         g.seq.playNow(Self.item("s4"))
         g.controller.tick(); g.controller.tick()
         XCTAssertFalse(g.seq.isSingleActive)
+        await barrier(g, h)
         XCTAssertEqual(commandsSent(g.link), 1)
+        XCTAssertEqual(h.target.currentItem?.id, "s4")
     }
 
     /// Outside a session the real player is unchanged: a natural end and a Next both move to the following row.
