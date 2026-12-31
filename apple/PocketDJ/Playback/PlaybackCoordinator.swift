@@ -109,6 +109,9 @@ final class PlaybackCoordinator {
     /// `AMPlayBaselineStore` snapshot and must be recorded provisionally rather than added to a
     /// lifetime total twice. Every other backend is ours alone and accumulates permanently.
     @ObservationIgnored var onPlay: ((String, PlaybackBackend) -> Void)?
+    /// The newest `play` request, so a superseded win can restart the current play once (see `restartCurrentPlay`).
+    @ObservationIgnored private var lastRequest: (song: IndexSong, atMs: Int?, statsId: String?,
+                                                  preferLocalAudio: Bool, ripFirst: Bool)?
 
     /// Bumped by every `play` — see its SUPERSEDE TOKEN.
     @ObservationIgnored private var playToken = 0
@@ -262,6 +265,7 @@ final class PlaybackCoordinator {
     /// id-convenience below pass nothing.
     func play(_ song: IndexSong, atMs: Int? = nil, statsId: String? = nil, preferLocalAudio: Bool = false,
               ripFirst: Bool = false) async {
+        lastRequest = (song, atMs, statsId, preferLocalAudio, ripFirst)
         // SUPERSEDE TOKEN: a skip storm overlaps plays. A superseded play must not touch the
         // shared state the NEWER one owns — before, an older resolve's late failure wrote
         // `lastErrorMessage` after the newer play cleared it, and the sequencer read that as
@@ -295,6 +299,9 @@ final class PlaybackCoordinator {
             let won = await provider.tryPlay(song, atMs: atMs)
             guard token == playToken else {
                 NPLog.trace("coordinator: play \(song.id) superseded — standing down (won=\(won))")
+                // A superseded play that won its lane must not keep it: this is the only place that knows the lane started.
+                // What happens depends on the lane's song and on the newest play (see settleStaleWin).
+                if won { settleStaleWin(provider.backend, songId: song.id) }
                 if !won, provider.backend == .ripServer { _ = ripProvider.takeLastError() }   // stale — never the newer play's
                 return
             }
@@ -359,7 +366,51 @@ final class PlaybackCoordinator {
     /// The set calls this whenever it starts a row — including the burned / studio / profile
     /// branches that never go through `play` and so would otherwise leave an older resolve
     /// with nothing newer to be superseded by.
+    /// Bumps the token only. It stops nothing: a play that already started a lane is stopped by `stopStaleWin`.
     func supersedePendingPlay() { playToken &+= 1 }
+
+    /// A superseded play won its lane. `SingleRules.staleWinAction` decides from the lane's song and the newest play's lane
+    /// and song: leave it (the newest play is this recording on this lane), stop it, or stop it and restart the newest play
+    /// once (the stale audio took the lane from a different song the newest play had started).
+    private func settleStaleWin(_ backend: PlaybackBackend, songId: String) {
+        let action = SingleRules.staleWinAction(lane: backend, staleSongId: songId, laneSongId: laneSongId(backend),
+                                                currentLane: activeBackend, currentSongId: lastRequest?.song.id)
+        switch action {
+        case .leave: return
+        case .stop: stopStaleWin(backend, songId: songId)
+        case .stopAndRestart:
+            stopStaleWin(backend, songId: songId)
+            restartCurrentPlay()
+        }
+    }
+
+    /// The song this lane plays right now (nil when silent).
+    private func laneSongId(_ backend: PlaybackBackend) -> String? {
+        switch backend {
+        case .appleMusic: return appleMusic.nowPlaying?.songId
+        case .youtube: return youtube?.songId
+        case .ripServer: return ripProvider.nowPlayingSongId
+        default: return nil
+        }
+    }
+
+    /// Restart the newest play once, from the position it asked for (the requested cue, not the live playhead). It is the same
+    /// play, so the ledger does not count it again.
+    private func restartCurrentPlay() {
+        guard let req = lastRequest else { return }
+        Task { await self.play(req.song, atMs: req.atMs, statsId: req.statsId, preferLocalAudio: req.preferLocalAudio,
+                                   ripFirst: req.ripFirst) }
+    }
+
+    /// Stop a superseded win only while its lane still plays `songId`. A newer play that took the lane is left alone.
+    private func stopStaleWin(_ backend: PlaybackBackend, songId: String) {
+        switch backend {
+        case .appleMusic: if appleMusic.nowPlaying?.songId == songId { appleMusic.stop() }
+        case .youtube: if youtube?.songId == songId { youtube?.stop() }
+        case .ripServer: ripProvider.stopIfPlayingSong(songId)
+        default: break
+        }
+    }
 
     /// Convenience for the row ▶ given only (id, title, artist) — projects a minimal
     /// `IndexSong` and plays it. (The provider chain only needs id/name/artist + the
@@ -451,6 +502,17 @@ final class PlaybackCoordinator {
         guard activeBackend == .appleMusic else { return }
         appleMusic.stop()
         activeBackend = nil
+    }
+
+    /// Silence the streaming lanes before a LOCAL file starts on the engine (burned, studio, profile, prefetched cut).
+    /// The backend is cleared BEFORE the stop, so an end callback from that stop finds no active backend and cannot
+    /// advance the set. A rip backend is not touched here: its stop would stop the engine that is about to play.
+    func stopNonEngineLanes() {
+        let wasAppleMusic = activeBackend == .appleMusic
+        let wasYouTube = activeBackend == .youtube || (youtube?.isActive ?? false)
+        if wasAppleMusic || wasYouTube { activeBackend = nil }
+        if wasAppleMusic { appleMusic.stop() }
+        if wasYouTube { youtube?.stop() }
     }
 
     /// Is `songId` the Apple Music now-playing song? (The rip path keeps keying off

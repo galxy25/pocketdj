@@ -228,6 +228,14 @@ final class RemoteSessionController {
     @ObservationIgnored private var pendingBaseRevision = -1
     @ObservationIgnored private var lastDriftFixAt: Double = -.infinity
     @ObservationIgnored private var driftStrikes = 0
+    /// The single-edge and listener-ended counters at the last look with NO single sounding (nil = never looked).
+    @ObservationIgnored private var singleEdgeSeen: Int?
+    @ObservationIgnored private var listenerSeqBefore: Int?
+    /// The listener ended a single and the baseline is the pre-single one: a tap is sent as a jump, never an advance
+    /// from a row the session may have left (`observeLocalChanges`).
+    @ObservationIgnored private var baselineFromBeforeSingle = false
+    /// Set by `singleDidLand`: the baseline was taken at the landing, so the return must not re-observe it.
+    @ObservationIgnored private var landedBaseline = false
     /// A new revision arrived: a position difference past the threshold is a session SEEK,
     /// applied at once (no strikes / cooldown).
     @ObservationIgnored private var seekOwed = false
@@ -342,6 +350,8 @@ final class RemoteSessionController {
         model = RemoteQueueModel()
         ridByUid = [:]; resolutionCache = [:]; expected = nil
         heldAfterEnd = nil; locallyFailed = []; pendingSeekMs = nil; lastPlayApply = nil
+        singleEdgeSeen = nil; listenerSeqBefore = nil; baselineFromBeforeSingle = false; landedBaseline = false
+        target?.singleReturnsHeld = false; target?.singleReturnsPaused = false
         reportedUnavailable = nil
         stateRequested = [:]
         let hub = showcaseHub
@@ -359,6 +369,7 @@ final class RemoteSessionController {
     func setLocalRole(_ role: RemoteDeviceRole) {
         guard isActive, role != localRole else { return }
         localRole = role
+        syncSingleReturnMode()
         expected = nil
         heldAfterEnd = nil
         if role == .controller {
@@ -445,6 +456,7 @@ final class RemoteSessionController {
 
     /// This device is a controller: every local audio engine goes (and stays) quiet.
     private func silenceLocalAudio() {
+        target?.endSingleSilently()        // a controller has no single of its own (it ends silently, no command)
         target?.silenceForController()
         for s in controllerSilencers { s() }
     }
@@ -662,8 +674,10 @@ final class RemoteSessionController {
         let items = (lo..<hi).map { target.item(at: $0) }
         model.rows = items.map { localRow($0) }
         model.index = target.currentIndex - lo
-        model.isPlaying = target.isPlaying || target.isTransitioning   // a start in flight means ▶
-        model.positionMs = target.positionMs
+        // The SET's play state and position (a single over it is this device's own, not the session's).
+        let playSet = target.setPlayback
+        model.isPlaying = playSet.isPlaying || (!target.isSingleActive && target.isTransitioning)   // a start in flight means ▶
+        model.positionMs = playSet.positionMs
         model.anchor = now
         model.repeatMode = target.repeatMode
         model.revision = 1
@@ -757,6 +771,7 @@ final class RemoteSessionController {
     /// One heartbeat of the session (0.5 s in production; tests call it directly).
     func tick() {
         guard isActive else { return }
+        syncSingleReturnMode()
         let t = now
         if isHost {
             if let cur = model.currentRow, model.isPlaying, let len = cur.row.lengthMs,
@@ -790,6 +805,7 @@ final class RemoteSessionController {
         case .controller:
             // Re-assert silence: whatever started since (a stray start, a pending one that
             // landed, another surface's play) goes quiet again.
+            target.endSingleSilently()                  // no-op unless a single got here
             if target.isPlaying || target.isTransitioning { target.silenceForController() }
             for s in controllerSilencers { s() }        // idempotent — cheap when already silent
         }
@@ -838,11 +854,100 @@ final class RemoteSessionController {
         return n
     }
 
+    /// While this device plays the session's audio in an active session, a single's exit lands HELD (SingleRules): the
+    /// single never loads the set's row by itself, so the return is one reconcile from a settled state.
+    private func syncSingleReturnMode() {
+        guard let target else { return }
+        target.singleReturnsHeld = isActive && localRole == .speaker && state != nil
+        target.singleReturnsPaused = state?.snapshot.isPlaying == false
+        target.observeSingleBoundaries(willEnd: { [weak self] in self?.singleWillEnd() },
+                                       didLand: { [weak self] in self?.singleDidLand() })
+    }
+
+    /// A single is about to end (before anything about it changes): queue edits made during it are sent now, compared
+    /// against the baseline taken on the last look.
+    private func singleWillEnd() {
+        guard isActive, localRole == .speaker, state != nil, expected != nil else { return }
+        observeQueueEdits()
+    }
+
+    /// A single has landed HELD on the set's row (after its own transition): this is the baseline for the return.
+    /// Presses made after this point are the listener's and are sent once; presses before it belong to the single.
+    private func singleDidLand() {
+        guard isActive, localRole == .speaker, state != nil else { return }
+        expected = observe()
+        landedBaseline = true
+    }
+
+    /// Queue edits (adds, removes, moves) are not playback: they are sent while a single plays, as usual. Only the
+    /// queue is compared; the current row, position and play state are left alone. Sent edits move the baseline's queue.
+    private func observeQueueEdits() {
+        guard let exp = expected, let obs = observe() else { return }
+        // Only the same row's queue: a set that moved onto another row is the return's own look, not a queue edit.
+        guard obs.generation != exp.generation, obs.currentUid == exp.currentUid else { return }
+        let cmds = queueEditCommands(exp: exp, obs: obs)
+        var next = exp
+        next.generation = obs.generation
+        next.upcomingUids = obs.upcomingUids
+        expected = next
+        dispatchLocal(cmds, at: now)
+    }
+
+    /// Sends a local change's commands. A participant holds its own change until the host's answer (the same in-flight
+    /// hold as an ordinary edit), so the reconcile does not strip it meanwhile.
+    private func dispatchLocal(_ cmds: [RemoteCommand], at t: Double) {
+        guard !cmds.isEmpty else { return }
+        DiagLog.shared.log("remote", "local change → \(cmds.count) command(s)")
+        if !isHost {
+            pendingUntil = t + Self.pendingHoldMs
+            pendingBaseRevision = lastRevision
+        }
+        for c in cmds { send(c) }
+    }
+
     func reconcileLocal() {
         guard !isReconciling else { return }
         isReconciling = true
         defer { isReconciling = false }
+        syncSingleReturnMode()
         guard isActive, localRole == .speaker, let target, state != nil else { return }
+        // A Now Playing single is this device's own: the set's audio and position are neither read nor moved.
+        // Only queue edits are sent while it plays. Incoming session state is still stored (receiveState / receiveHeartbeat).
+        if target.isSingleActive {
+            observeQueueEdits()
+            return
+        }
+        // A single started and/or ended since the last look with none sounding: it was seen by the gate or came and
+        // went between two ticks. The LISTENER ended it on purpose (a jump, a new set, Stop) → that change is theirs,
+        // so the set's last state stays the baseline and observeLocalChanges reports it. Otherwise the single simply
+        // finished: re-baseline first (the return is not read as a seek, advance or play/pause), then reconcile once.
+        let singleEdges = target.singleEdgeSeq
+        let listenerSeq = target.listenerEndedSingleSeq
+        if let seen = singleEdgeSeen, seen != singleEdges {
+            if listenerSeqBefore == listenerSeq {
+                // The single landed HELD on the set's row (SingleRules.outcome with singleReturnsHeld): nothing loaded
+                // while it played. Queue edits since the last look are sent first, then the baseline is the settled
+                // held state, so one reconcile below sets the row, position and play state. Its own load and seek are
+                // recorded as ours (pendingSeekMs, lastPlayApply), so their slow landing is not read as a listener seek.
+                observeQueueEdits()
+                if !landedBaseline { expected = observe() }   // the landing took it, unless no landing ran
+                landedBaseline = false
+                pendingSeekMs = nil
+                lastPlayApply = nil
+                driftStrikes = 0
+                seekOwed = true
+            } else {
+                // The listener's own action ended it. The single's own ⏸ / repeat / shuffle are not the listener's to
+                // send, so the baseline takes them as they are now; the rest of the set's baseline stays.
+                expected?.playIntentSeq = target.userPlayIntentSeq
+                expected?.playIntent = target.lastUserPlayIntent
+                expected?.repeatMode = target.repeatMode
+                expected?.shuffle = target.shuffleEnabled
+                baselineFromBeforeSingle = true
+            }
+        }
+        singleEdgeSeen = singleEdges
+        listenerSeqBefore = listenerSeq
         // The listener's own action FIRST — reconciling before reading it would revert it.
         if expected != nil { observeLocalChanges() }
         guard isActive, localRole == .speaker, let s = state else { return }
@@ -915,7 +1020,8 @@ final class RemoteSessionController {
             moved = true
             seekOwed = false            // the start cue carries the position
             driftStrikes = 0
-            pendingSeekMs = nil
+            // Our own start cue: a slow load that lands at startAt is ours, never a listener seek.
+            pendingSeekMs = startAt > 0 ? startAt : nil
         }
         if target.repeatMode != s.repeatMode { target.setRepeatMode(s.repeatMode) }
         // Shuffle: the host re-orders; a participant mirrors the flag (its order follows from the
@@ -932,6 +1038,8 @@ final class RemoteSessionController {
                 if s.isPlaying, onSessionCurrent, abs(target.positionMs - desiredPos) > threshold {
                     target.seek(toMs: desiredPos)          // resume AT the session position
                     pendingSeekMs = desiredPos
+                } else if s.isPlaying {
+                    pendingSeekMs = target.positionMs      // resume where the held row is: our own landing there
                 }
                 target.setPlaying(s.isPlaying)
                 lastPlayApply = (s.isPlaying, t)
@@ -1039,6 +1147,8 @@ final class RemoteSessionController {
         let userMoved = obs.userTransitionSeq != exp.userTransitionSeq
         let autoMoved = !userMoved && obs.transitionSeq != exp.transitionSeq
         let expRid = exp.currentUid.flatMap { ridByUid[$0] }
+        let stale = baselineFromBeforeSingle       // the pre-single baseline: a session may have moved on since
+        baselineFromBeforeSingle = false
 
         if autoMoved {
             // The player moved BY ITSELF — never the listener's intent.
@@ -1053,7 +1163,7 @@ final class RemoteSessionController {
                 let rows = (lo..<hi).map { localRow(target.item(at: $0)) }
                 cmds.append(.play(rows: rows, startIndex: target.currentIndex - lo))
             } else if cur != exp.currentUid {
-                if let expRid, exp.upcomingUids.first == cur {
+                if let expRid, !stale, exp.upcomingUids.first == cur {
                     cmds.append(.advanced(fromRid: expRid))       // ⏭ (applied once, while still current)
                 } else if let rid = ridByUid[cur] {
                     cmds.append(.jumpTo(rid: rid))
@@ -1085,13 +1195,7 @@ final class RemoteSessionController {
         if obs.isRunning, obs.repeatMode != exp.repeatMode, obs.repeatMode != state?.repeatMode {
             cmds.append(.setRepeat(obs.repeatMode))
         }
-        guard !cmds.isEmpty else { return }
-        DiagLog.shared.log("remote", "local change → \(cmds.count) command(s)")
-        if !isHost {
-            pendingUntil = t + Self.pendingHoldMs
-            pendingBaseRevision = lastRevision
-        }
-        for c in cmds { send(c) }
+        dispatchLocal(cmds, at: t)
     }
 
     /// The local player changed rows on its own (`cause`) away from session row `fromRid`.

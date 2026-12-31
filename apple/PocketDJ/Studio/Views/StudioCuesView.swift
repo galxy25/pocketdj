@@ -381,6 +381,7 @@ struct StudioCuesView: View {
     /// and the transport's play button (`atMs = 0` from the top, or the scrubbed position). Routing
     /// rules 1–3 from the header comment.
     private func startPlayback(song: IndexSong, atMs: Int) {
+        PlayCountLedger.shared.foreignPlay()   // a Studio audition is its own play, not the set's (burned or not)
         cueNotice = nil
         // (1) BURNED first — sample-exact. `startMs` = the song's TRUE start (shared analog
         // album offset, nil for digital); the cue rides SEPARATELY as `atMs` so boundary math

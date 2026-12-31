@@ -188,19 +188,25 @@ final class CarPlayModel {
     /// playing right now. This pins that current track above the queue. Read straight off
     /// `queue[index]` (not `rips.nowPlaying`, which the Apple Music path never sets).
     func nowPlaying() -> UpNextItem? {
-        let p = services.setlistPlayer
-        guard p.isRunning, p.index < p.queue.count else { return nil }
-        let it = p.queue[p.index]
+        guard let it = services.setlistPlayer.nowShowingItem else { return nil }
         return UpNextItem(uid: it.uid, title: it.title, artist: it.artist, albumId: app.songsById[it.id]?.albumId)
     }
 
     /// The current track's song id (nil when idle) — the identity every favorite op keys on.
     /// Read straight off `queue[index]` like `nowPlaying()`, so it's correct for an Apple Music
     /// set too (which never sets `rips.nowPlaying`).
+    /// Phase 3: what SOUNDS, so a caller's single is the song the favorite, verdict and Up Next mark refer to.
     private func currentSongId() -> String? {
-        let p = services.setlistPlayer
-        guard p.isRunning, p.index < p.queue.count else { return nil }
-        return p.queue[p.index].id
+        services.setlistPlayer.nowShowingSongId
+    }
+
+    /// The current track's song id, for display telemetry (the Up Next row compares against it).
+    func nowPlayingSongId() -> String? { currentSongId() }
+
+    /// What the Up Next list is built from, read the same way the rows are.
+    func upNextSnapshot() -> CarPlayUpNextSnapshot {
+        CarPlayUpNextSnapshot(songId: currentSongId(), index: services.setlistPlayer.index,
+                              rows: upNext().map(\.uid))
     }
 
     // MARK: - Favorite (the ♥ on the CarPlay Now Playing template)

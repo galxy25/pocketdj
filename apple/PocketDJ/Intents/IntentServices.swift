@@ -566,8 +566,7 @@ final class IntentServices {
     func currentRecTarget() -> (songId: String, scope: String)? {
         guard let recFeedback else { return nil }
         let p = setlistPlayer
-        guard p.isRunning, p.isNowPlayingOwner, p.index < p.queue.count else { return nil }
-        let songId = p.queue[p.index].id
+        guard p.isRunning, p.isNowPlayingOwner, let songId = p.nowShowingSongId else { return nil }
         guard let scope = recFeedback.scope(forPlaying: songId) else { return nil }
         return (songId, scope)
     }

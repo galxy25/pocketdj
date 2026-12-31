@@ -440,10 +440,7 @@ struct TVSetlistNowPlayingCard: View {
         }
     }
 
-    private var current: SetlistPlayer.Item? {
-        guard sequencer.isRunning, sequencer.index < sequencer.queue.count else { return nil }
-        return sequencer.queue[sequencer.index]
-    }
+    private var current: SetlistPlayer.Item? { sequencer.nowShowingItem }
 
     /// Catalog album art first; an external Apple Music stream with no indexed album (a
     /// jukebox/AM insert) falls back to the artwork MusicKit captured at play time.

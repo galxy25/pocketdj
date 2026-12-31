@@ -605,6 +605,10 @@ struct NowPlayingDeckCluster: View {
     /// The docked iPhone-landscape panel drops the deck art (too short); the
     /// expanded surface never does — the platter is its centerpiece.
     var hideRecord: Bool = false
+    /// Which surface this cluster reports as (the expanded view passes `.expanded`).
+    var reportAs: DisplaySurface = .deck
+    /// The words from "Report a problem" (display-telemetry §7). Cleared by the alert.
+    @State private var reportMessage: String?
     var openDetail: (SetlistPlayer.Item) -> Void = { _ in }
 
     var body: some View {
@@ -634,6 +638,9 @@ struct NowPlayingDeckCluster: View {
                     .contextMenu {
                         Button { if let item = currentItem { openDetail(item) } } label: {
                             Label("Song details", systemImage: "info.circle")
+                        }
+                        Button { reportMessage = DisplayReport.send() } label: {
+                            Label("Report a problem", systemImage: "exclamationmark.bubble")
                         }
                         if let item = currentItem { AddToPlaylistMenu(item: .song(item.id)) }
                         if let share = currentShareText {
@@ -674,10 +681,7 @@ struct NowPlayingDeckCluster: View {
 
     // MARK: - Current track
 
-    private var currentItem: SetlistPlayer.Item? {
-        guard sequencer.isRunning, sequencer.index < sequencer.queue.count else { return nil }
-        return sequencer.queue[sequencer.index]
-    }
+    private var currentItem: SetlistPlayer.Item? { sequencer.nowShowingItem }
     private var currentAlbum: IndexAlbum? {
         currentItem.flatMap { app.album(forSongId: $0.id) }
     }
@@ -741,13 +745,15 @@ struct NowPlayingDeckCluster: View {
 
     @ViewBuilder private var header: some View {
         VStack(spacing: 2) {
-            MarqueeText(text: currentItem.map { app.songsById[$0.id]?.name ?? $0.title } ?? "—",
+            MarqueeText(text: currentItem.map { DisplayTitle.pick(catalogName: app.songsById[$0.id]?.name, queueTitle: $0.title) } ?? "—",
                         font: .headline, color: Theme.fg, identifier: "np-title")
             MarqueeText(text: currentItem?.artist ?? "",
                         font: .subheadline, color: Theme.fgDim, identifier: "np-artist")
             if currentItem?.smartRec == true { RecommendedBadge() }
         }
         .padding(.horizontal, 12)
+        .reportsShown(surface: reportAs, songId: currentItem?.id, title: currentItem.map { DisplayTitle.pick(catalogName: app.songsById[$0.id]?.name, queueTitle: $0.title) }, coverAlbumId: currentAlbum?.id)
+        .displayReportAlert($reportMessage)
     }
 
     // MARK: - Transport
@@ -939,17 +945,15 @@ struct NowPlayingMiniBar: View {
     /// Flips the collapse state back off (owned by RootView's @AppStorage).
     var expand: () -> Void
 
-    private var current: SetlistPlayer.Item? {
-        guard sequencer.isRunning, sequencer.index < sequencer.queue.count else { return nil }
-        return sequencer.queue[sequencer.index]
-    }
+    private var current: SetlistPlayer.Item? { sequencer.nowShowingItem }
 
     var body: some View {
         HStack(spacing: 16) {
             // Higher layout priority: the title takes the free width and the Spacer keeps only its
             // minimum, instead of the two flexible views splitting the strip evenly.
-            MarqueeText(text: current?.title ?? "—", font: .subheadline.weight(.medium),
+            MarqueeText(text: current.map { DisplayTitle.pick(catalogName: app.songsById[$0.id]?.name, queueTitle: $0.title) } ?? "—", font: .subheadline.weight(.medium),
                         color: Theme.fg, identifier: "np-mini-title")
+                .reportsShown(surface: .miniBar, songId: current?.id, title: current.map { DisplayTitle.pick(catalogName: app.songsById[$0.id]?.name, queueTitle: $0.title) }, coverAlbumId: nil)
                 .layoutPriority(1)
             Spacer(minLength: 8)
             // The current track's ♥ — the same reusable control, compact. Hidden while idle.
@@ -1128,8 +1132,7 @@ struct NPSeekAccess {
     @MainActor
     static func live(sequencer: SetlistPlayer, player: PlayerEngine,
                      coordinator: PlaybackCoordinator) -> NPSeekAccess {
-        let item = sequencer.isRunning && sequencer.index < sequencer.queue.count
-            ? sequencer.queue[sequencer.index] : nil
+        let item = sequencer.nowShowingItem
         let am = coordinator.activeBackend == .appleMusic
         return NPSeekAccess(
             position: {

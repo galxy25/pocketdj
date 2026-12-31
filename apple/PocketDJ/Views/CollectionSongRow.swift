@@ -748,6 +748,10 @@ struct RowTransport: View {
         .alert("Couldn’t play", isPresented: Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })) {
             Button("OK", role: .cancel) { alertMessage = nil }
         } message: { Text(alertMessage ?? "") }
+        // The single this row started failed before sound: the row shows why (one-shot; the next start clears it).
+        .onChange(of: sequencer.singleFailure) { _, failure in
+            if let failure, failure.songId == song.id { alertMessage = failure.reason }
+        }
     }
 
     /// Pure phase → label mapping (mirrors the PWA's `RipButtons` switch).
@@ -777,7 +781,7 @@ struct RowTransport: View {
     /// now-playing one → pause/play mirroring the ACTIVE backend (Apple Music streaming via
     /// the coordinator, else the rip `PlayerEngine`); otherwise the plain ▶.
     private var rowPlayIcon: String {
-        if busy == .play { return "ellipsis" }
+        if busy == .play || sequencer.singleLoadingSongId == song.id { return "ellipsis" }
         if isNowPlaying {
             let playing = isAppleMusic ? coordinator.isPlaying : player.isPlaying
             return playing ? "pause.fill" : "play.fill"
@@ -825,25 +829,14 @@ struct RowTransport: View {
         // cloud for this single tap.
         if let res = burns.localURLForPlayback(forSong: song.id, decision: decision) {
             if !res.isWanted { lazyRipWantedEdition(decision) }
-            playLocalFile(res.url, songId: song.id, title: song.title, artist: song.artist,
-                          startMs: burns.startMs(forSong: res.id), rips: rips, player: player,
-                          release: res.release)
-            return
+            res.release?()   // this lookup only decides the rip; the single's own lookup takes its own access
         }
-        busy = .play
-        Task {
-            // Hand the song to the matching engine: it tries Apple Music streaming FIRST for
-            // an Apple Music (Local) song (when ready), else falls back to the rip server —
-            // which rips/streams on demand and loads the SAME `PlayerEngine` the inline
-            // waveform/scrubber binds to, EXACTLY as before. `variant` carries the edition
-            // decision, so the stream resolves that edition's catalog id and any rip is keyed
-            // under the variant id. A surfaced failure (no rip server / rip error) comes back
-            // on `coordinator.lastErrorMessage`.
-            await coordinator.play(id: song.id, title: song.title, artist: song.artist,
-                                   variant: decision.edition)
-            if let msg = coordinator.lastErrorMessage { alertMessage = msg }
-            busy = nil
-        }
+        // The tap is a single (its own play in the ledger). The single loader picks the burned file, else the cloud
+        // chain, and carries the edition decision on the row (variant, lock, catalog id).
+        sequencer.startFromCaller(SetlistPlayer.Item(
+            id: song.id, title: song.title, artist: song.artist,
+            variant: decision.edition, editionLocked: decision.reason == .collectionCleanOnly,
+            editionCatalogId: decision.catalogId), feedback: .row, decided: true)
     }
 
     /// SAVE, don't prompt. This used to resolve the bytes and then present `.fileExporter`, so

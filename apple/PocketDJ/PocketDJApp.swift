@@ -199,7 +199,7 @@ struct PocketDJApp: App {
         let originCollection = sp.capturedOrigin.flatMap { o -> String? in
             [.pocket, .playlist, .setlist].contains(o.kind) ? o.id : nil
         }
-        let current = sp.index < sp.queue.count && sp.queue[sp.index].matches(songId) ? sp.queue[sp.index] : nil
+        let current = sp.nowShowingItem.flatMap { $0.matches(songId) ? $0 : nil }
         return PlayHistoryStore.PlayContext(source: origin?.source ?? .setlist,
                                             contextId: sp.sourceSetlistId,
                                             contextName: origin?.name,
@@ -1188,6 +1188,7 @@ struct PocketDJApp: App {
         // retire it and it accumulates permanently (backend `.ripServer`).
         rips.onPlay = { [weak playCounts] in
             let id = SongVariant.baseId($0)
+            guard PlayCountLedger.shared.shouldCount(songId: id) else { return }   // one count per play (PlayCountLedger)
             playCounts?.notePlayed(id, backend: .ripServer); recordNonMixHistory(id)
         }
         // A download asked for before the song had a file: the rip has now landed, so finish the
@@ -1206,6 +1207,7 @@ struct PocketDJApp: App {
             // The BACKEND is what keeps the lifetime total honest: an Apple Music stream is a play
             // Apple counts too, so it goes to the provisional bucket and is retired by the capture
             // that absorbs it, instead of being added a second time.
+            guard PlayCountLedger.shared.shouldCount(songId: id) else { return }   // one count per play (PlayCountLedger)
             playCounts?.notePlayed(id, backend: backend); recordNonMixHistory(id)
         }
         // Mix / Auto-DJ outcomes: the SkipTracker never sees the decks, so the bridge maps each
@@ -1256,6 +1258,8 @@ struct PocketDJApp: App {
                 // base would leave the file the player has open eligible for eviction.
                 ids.insert(sp.queue[sp.index].id)
                 ids.insert(sp.queue[sp.index].resolveId)
+                // And the file that sounds, when it is a single over the row.
+                if let shown = sp.nowShowingItem { ids.insert(shown.id); ids.insert(shown.resolveId) }
                 ids.formUnion(sp.protectedWindowSongIds())
             } else if let session = playbackSession {
                 // The held / persisted session's window — Mix Mode's (larger) one included.
@@ -1526,6 +1530,63 @@ struct PocketDJApp: App {
         DiagRemoteDebug.shared.attach(.live(
             setlist: setlistPlayer, player: player, coordinator: coordinator, dsp: nowPlayingDSP,
             session: playbackSession, history: playHistory, burns: burns, supervisor: playbackSupervisor))
+        // Display telemetry (docs/design/display-telemetry.md): the watch reads the model and the
+        // other layers through closures (no observation), and compares only while the app is active.
+        // One answer for "is something playing", shared by the expectations and the playing check.
+        let displayPlaying: () -> Bool = { [weak player, weak coordinator] in
+            guard let coordinator else { return false }
+            return DisplayPlayback.isPlaying(
+                onAppleMusic: coordinator.activeBackend == .appleMusic,
+                onYouTube: coordinator.activeBackend == .youtube,
+                appleMusicPlaying: coordinator.appleMusic.isPlaying,
+                youtubePlaying: coordinator.youtube?.isPlaying ?? false,
+                enginePlaying: player?.isPlaying ?? false)
+        }
+        let displayOwner: (PlaybackCoordinator?, PlayerEngine?) -> DisplayAudioOwner = { coordinator, player in
+            guard let coordinator else { return .engine }
+            return DisplayPlayback.owner(
+                onAppleMusic: coordinator.activeBackend == .appleMusic,
+                onYouTube: coordinator.activeBackend == .youtube,
+                appleMusicPlaying: coordinator.appleMusic.isPlaying,
+                youtubePlaying: coordinator.youtube?.isPlaying ?? false,
+                enginePlaying: player?.isPlaying ?? false)
+        }
+        DisplayWatch.shared.sources = DisplayWatch.Sources(
+            model: { [weak setlistPlayer, weak app] in
+                guard let p = setlistPlayer, let item = p.nowShowingItem else { return nil }
+                return DisplayLayer(songId: item.id,
+                                    title: DisplayTitle.pick(catalogName: app?.songsById[item.id]?.name, queueTitle: item.title),
+                                    coverAlbumId: app?.album(forSongId: item.id)?.id, at: .distantPast,
+                                    altTitle: item.title)
+            },
+            audio: { [weak player, weak coordinator] in
+                // Same owner rule as the playing check: Apple Music and YouTube rows own the audio through their providers.
+                let owner = displayOwner(coordinator, player)
+                if owner == .appleMusic {
+                    guard let id = coordinator?.appleMusic.nowPlaying?.songId else { return nil }
+                    return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
+                }
+                if owner == .youtube {
+                    guard let id = coordinator?.youtube?.songId else { return nil }
+                    return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
+                }
+                guard let id = player?.nowPlayingSongId else { return nil }
+                return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
+            },
+            card: {
+                guard let last = NowPlayingCardPublisher.shared.last, let title = last.title else { return nil }
+                return DisplayLayer(songId: nil, title: title, coverAlbumId: nil, at: last.at)
+            },
+            // Whichever backend owns the audio: an Apple Music row never plays through the engine.
+            expect: { [weak mix, weak coordinator] in
+                DisplayExpectations(mixOwnsCard: mix?.isRunning ?? false, audioResolving: false,
+                                    deckHeld: !displayPlaying())
+            },
+            playing: displayPlaying,
+            backend: { [weak coordinator] in coordinator?.activeBackend?.rawValue ?? "none" },
+            setlist: { [weak setlistPlayer] in
+                setlistPlayer.map { String(UInt(bitPattern: ObjectIdentifier($0).hashValue), radix: 16) } ?? "none"
+            })
 
         // ── Apple Music playlist write-back ────────────────────────────────────
         // Adding a song to a SOURCE (Apple Music) playlist writes locally and queues the
@@ -2661,6 +2722,11 @@ struct PocketDJApp: App {
                     case .active:
                         // Remote debug: run-marker phase + an inbox poll on every foreground.
                         DiagRemoteDebug.shared.scenePhaseChanged(.active)
+                        DisplayWatch.shared.widgetLayer = { [weak ws = widgetSync] in ws?.displayLayer }
+                        DisplayWatch.shared.logSnapshot("active", widgetPublishedAt: widgetSync.lastPublishedAt)
+                        DisplayWatch.shared.start()
+                        DisplayWatch.shared.noteEvent("foreground")
+                        DisplayStallProbe.shared.start()
                         streaming.onScenePhaseActive()
                         #if os(iOS)
                         RemoteControlServer.shared.noteForeground()
@@ -2749,6 +2815,9 @@ struct PocketDJApp: App {
                         // inside a background-task window; the run marker records the phase +
                         // whether playback is live (the next launch's clean/suspected-kill verdict).
                         DiagRemoteDebug.shared.scenePhaseChanged(.background)
+                        DisplayWatch.shared.logSnapshot("background", widgetPublishedAt: widgetSync.lastPublishedAt)
+                        DisplayWatch.shared.stop()
+                        DisplayStallProbe.shared.stop()
                         DiagLog.shared.flushOnBackground()
                         mixSessions.flush()    // persist the latest session state before suspension
                         studio.flush()         // studio document too — same suspension-race doctrine

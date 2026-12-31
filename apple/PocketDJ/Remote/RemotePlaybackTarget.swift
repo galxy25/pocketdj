@@ -26,6 +26,23 @@ protocol RemotePlaybackTarget: AnyObject {
     /// The device's SYSTEM silenced the audio (an interruption that didn't resume, a route loss)
     /// and nothing has started it since — a speaker must not resume it on its own.
     var isSystemPaused: Bool { get }
+    /// A Now Playing single sounds over the set: this device's own audio, not the session's. While true the
+    /// reconciler reads nothing from the player and moves nothing; incoming session state is still stored.
+    var isSingleActive: Bool { get }
+    /// The set's own play state and position (what the row does with no single over it). Used to seed a host.
+    var setPlayback: (isPlaying: Bool, positionMs: Int) { get }
+    /// Bumped each time the LISTENER ended a single on purpose (a jump, a new set, Stop).
+    var listenerEndedSingleSeq: Int { get }
+    /// Bumped at every single start and every single end (a single between two looks is seen as a change).
+    var singleEdgeSeq: Int { get }
+    /// This device became a controller: a single over the set ends silently (no command, no row start).
+    func endSingleSilently()
+    /// A single's exit lands held (SingleRules, `returnsHeld`) while this device is a speaker in an active session.
+    var singleReturnsHeld: Bool { get set }
+    /// With `singleReturnsHeld`: the session is paused, so the held landing is paused.
+    var singleReturnsPaused: Bool { get set }
+    /// The controller's hooks at a single's boundaries: `willEnd` before the single changes, `didLand` after the landing.
+    func observeSingleBoundaries(willEnd: @escaping () -> Void, didLand: @escaping () -> Void)
 
     /// Bumped on every current-row change / restart, with WHY (`SetlistPlayer.TransitionCause`):
     /// only `.user` transitions are the listener's intent; the rest are the player's own.
@@ -96,6 +113,23 @@ final class SetlistPlayerRemoteTarget: RemotePlaybackTarget {
     var isTransitioning: Bool { sequencer.isStartInFlight || player.reasonForWaitingToPlay != "-" }
     var hasCoarsePosition: Bool { coordinator.activeBackend == .appleMusic }
     var isSystemPaused: Bool { player.systemPauseHeld }
+    var isSingleActive: Bool { sequencer.isSingleActive }
+    var setPlayback: (isPlaying: Bool, positionMs: Int) { sequencer.setPlaybackForRemote }
+    var listenerEndedSingleSeq: Int { sequencer.listenerEndedSingleSeq }
+    var singleEdgeSeq: Int { sequencer.singleEdgeSeq }
+    func endSingleSilently() { sequencer.endSingleSilentlyForRemote() }
+    var singleReturnsHeld: Bool {
+        get { sequencer.singleReturnsHeld }
+        set { sequencer.singleReturnsHeld = newValue }
+    }
+    var singleReturnsPaused: Bool {
+        get { sequencer.singleReturnsPaused }
+        set { sequencer.singleReturnsPaused = newValue }
+    }
+    func observeSingleBoundaries(willEnd: @escaping () -> Void, didLand: @escaping () -> Void) {
+        sequencer.remoteSingleWillEnd = willEnd
+        sequencer.remoteSingleDidLand = didLand
+    }
     var transitionSeq: Int { sequencer.transitionSeq }
     var lastTransitionCause: SetlistPlayer.TransitionCause { sequencer.lastTransitionCause }
     var lastUserTransitionSeq: Int { sequencer.lastUserTransitionSeq }
@@ -179,6 +213,26 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     var isTransitioning = false
     var hasCoarsePosition = false
     private(set) var isSystemPaused = false
+    /// A single sounding over the set (test stand-in). The set's own state is kept aside while it sounds.
+    private(set) var isSingleActive = false
+    private(set) var listenerEndedSingleSeq = 0
+    private(set) var singleEdgeSeq = 0
+    var singleReturnsHeld = false
+    var singleReturnsPaused = false
+    private var singleWillEndHook: (() -> Void)?
+    private var singleDidLandHook: (() -> Void)?
+    func observeSingleBoundaries(willEnd: @escaping () -> Void, didLand: @escaping () -> Void) {
+        singleWillEndHook = willEnd
+        singleDidLandHook = didLand
+    }
+    /// When true, a load (play, jump, resume, seek) does not sound at once: the row is loading (`isTransitioning`), at
+    /// position 0, until `finishLoad()` lands it at the position it was asked for.
+    var slowLoads = false
+    private var setStashed: (isPlaying: Bool, positionMs: Int)?
+    var setPlayback: (isPlaying: Bool, positionMs: Int) {
+        if let kept = setStashed { return kept }
+        return (isPlaying: isPlaying, positionMs: positionMs)
+    }
     private(set) var transitionSeq = 0
     private(set) var lastTransitionCause: SetlistPlayer.TransitionCause = .user
     private(set) var lastUserTransitionSeq = 0
@@ -212,12 +266,26 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     func play(_ items: [SetlistPlayer.Item], startIndex: Int, atMs: Int, startPaused: Bool) {
         guard !items.isEmpty else { return }
         log.append(startPaused ? "play(paused)" : "play")
+        if slowLoads {
+            queue = items
+            currentIndex = max(0, min(startIndex, items.count - 1))
+            isRunning = true
+            shuffleEnabled = false
+            pendingStartWillPlay = false
+            pendingLoad = (isPlaying: !startPaused, positionMs: atMs)
+            isTransitioning = true
+            isPlaying = false
+            setPosition(0)
+            transition(.remote)
+            return
+        }
         queue = items
         currentIndex = max(0, min(startIndex, items.count - 1))
         isRunning = true
         shuffleEnabled = false
         pendingStartWillPlay = false
         isPlaying = !startPaused
+        pendingLoad = nil; isTransitioning = false
         if !startPaused { isSystemPaused = false }
         setPosition(atMs)
         transition(.remote)
@@ -227,6 +295,16 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         guard let i = queue.firstIndex(where: { $0.uid == uid }), i > currentIndex else { return }
         log.append(atMs > 1_000 ? "jump@\(atMs)" : "jump")
         isSystemPaused = false                 // a jump loads (and sounds) the row
+        if slowLoads {
+            currentIndex = i
+            pendingLoad = (isPlaying: true, positionMs: atMs > 1_000 ? atMs : 0)
+            isTransitioning = true
+            isPlaying = false
+            setPosition(0)
+            transition(.remote)
+            return
+        }
+        pendingLoad = nil; isTransitioning = false
         currentIndex = i
         setPosition(atMs > 1_000 ? atMs : 0)
         transition(.remote)
@@ -259,6 +337,12 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     func setPlaying(_ on: Bool) {
         guard isRunning, on != isPlaying else { return }
         log.append(on ? "resume" : "pause")
+        if slowLoads && on {
+            pendingLoad = (isPlaying: true, positionMs: isTransitioning ? (pendingLoad?.positionMs ?? positionMs) : positionMs)
+            isTransitioning = true
+            setPosition(0)
+            return
+        }
         setPosition(positionMs)
         isPlaying = on
         if on { isSystemPaused = false }
@@ -266,6 +350,13 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
 
     func seek(toMs ms: Int) {
         log.append("seek")
+        if slowLoads {
+            pendingLoad = (isPlaying: isPlaying, positionMs: ms)
+            isTransitioning = true
+            isPlaying = false
+            setPosition(0)
+            return
+        }
         setPosition(ms)
     }
 
@@ -306,6 +397,99 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         queue = items; currentIndex = 0; isRunning = true; isPlaying = true; setPosition(0)
         transition(.user)
     }
+
+    /// A listener's row tap on an upcoming row.
+    func userJumpToUpcoming(uid: UUID) {
+        guard let i = queue.firstIndex(where: { $0.uid == uid }), i > currentIndex else { return }
+        currentIndex = i
+        setPosition(0)
+        transition(.user)
+    }
+
+    /// A listener's reorder of an upcoming row: the row at `offset` moves to `newOffset` (offsets count from the row after the current one).
+    func userMoveUpcoming(from offset: Int, to newOffset: Int) {
+        let from = currentIndex + 1 + offset, to = currentIndex + 1 + newOffset
+        guard queue.indices.contains(from), queue.indices.contains(to) else { return }
+        let moved = queue.remove(at: from)
+        queue.insert(moved, at: to)
+    }
+
+    /// The listener's Stop. Nothing is sent: the wire has no stop command.
+    func userStop() {
+        isRunning = false
+        isPlaying = false
+        setPosition(0)
+    }
+
+    // MARK: Simulated single (a Now Playing single over the set)
+
+    /// A single starts: its audio replaces the set's, and the set's state is kept aside.
+    func singleStarts(atMs ms: Int, playing: Bool = true) {
+        guard !isSingleActive else { return }
+        setStashed = (isPlaying: isPlaying, positionMs: positionMs)
+        isSingleActive = true
+        singleEdgeSeq += 1
+        isPlaying = playing
+        setPosition(ms)
+    }
+
+    /// The single ends. `byListener`: the listener ended it on purpose (a jump, a new set, Stop). The set's
+    /// state comes back as it was kept.
+    /// `byListener`: the listener's own action ended it (a jump, a new set, Stop) — counts as theirs. `moveTo` /
+    /// `userMove`: the set moved (a Next / Previous exit lands on another row, a user transition). `loading`: the
+    /// returning row is still loading — isTransitioning, position 0, nothing sounds — until `finishLoad()`. A load
+    /// that never lands stays that way until a jump or a play (or the test) resolves it.
+    func singleEnds(byListener: Bool = false, loading: Bool = false, moveTo index: Int? = nil, userMove: Bool = false) {
+        guard isSingleActive, let kept = setStashed else { return }
+        singleWillEndHook?()
+        setStashed = nil
+        isSingleActive = false
+        if byListener { listenerEndedSingleSeq += 1 }
+        singleEdgeSeq += 1
+        if let index, queue.indices.contains(index) { currentIndex = index }
+        // The listener's own jump / new set / Stop never lands held: the real player goes through `clearSingleIfActive`,
+        // which runs neither `applySingleOutcome` nor its didLand hook. Only the single's own exits do.
+        let landsHeld = singleReturnsHeld && !byListener
+        if userMove || landsHeld { transition(.user) }   // the held landing is a user transition, as the real one is
+        if landsHeld {
+            // The held landing: nothing loads; the set waits on the interrupted row, not playing.
+            isPlaying = false
+            isTransitioning = false
+            setPosition(kept.positionMs)
+            singleDidLandHook?()
+            return
+        }
+        if loading {
+            pendingLoad = kept
+            isTransitioning = true
+            isPlaying = false
+            setPosition(0)
+        } else {
+            isPlaying = kept.isPlaying
+            setPosition(kept.positionMs)
+        }
+    }
+
+    /// A controller ends the single silently: nothing sounds and the set is not started.
+    func endSingleSilently() {
+        guard isSingleActive else { return }
+        setStashed = nil
+        isSingleActive = false
+        singleEdgeSeq += 1
+        pendingLoad = nil
+        isTransitioning = false
+        isPlaying = false
+    }
+
+    /// The returning row has loaded: it sounds at the set's captured state.
+    func finishLoad() {
+        guard let kept = pendingLoad else { return }
+        pendingLoad = nil
+        isTransitioning = false
+        isPlaying = kept.isPlaying
+        setPosition(kept.positionMs)
+    }
+    private var pendingLoad: (isPlaying: Bool, positionMs: Int)?
 
     // MARK: Simulated player-driven events (no listener involved)
 

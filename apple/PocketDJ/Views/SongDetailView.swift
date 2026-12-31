@@ -133,6 +133,7 @@ struct SongDetailView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Theme.bg)
+        .reportsShown(surface: .details, songId: current.id, title: current.name, coverAlbumId: album?.id)
         .navigationTitle(current.name)
         .accessibilityIdentifier("song-detail")
         #if os(iOS)
