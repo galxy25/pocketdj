@@ -503,8 +503,14 @@ final class DuplicateCompareModel {
     private func makeKeepLine() -> String {
         guard group.versions.count == 2 else { return "" }
         var lines: [String] = []
-        if group.versions[selected].id == CollectionsStore.libraryVersionId {
+        let selectedId = group.versions[selected].id
+        if selectedId == CollectionsStore.libraryVersionId {
             lines.append("Nothing in your copy changes. The file's version is stored for 180 days.")
+        } else if selectedId.hasPrefix(CollectionsStore.copyVersionPrefix) {
+            // resolve replaces the main copy's contents with this copy's and folds this copy into it (removing it).
+            let noun = group.kind == .pocket ? "pocket" : "playlist"
+            lines.append("Your main \(noun) takes this copy's songs. The version it had is saved, so you can undo. "
+                + "This copy is removed.")
         } else {
             lines.append("Your copy takes the file's contents: \(onlyHereCount) added, \(missingHereCount) removed. "
                 + "Your copy's version is stored for 180 days.")

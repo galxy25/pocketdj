@@ -232,6 +232,23 @@ final class DuplicateCompareModelTests: XCTestCase {
         XCTAssertNil(model.undoKey, "keep-library with no switch change has nothing to undo, so Undo is hidden")
     }
 
+    func testKeepLineOnACopySaysTheMainPlaylistTakesItsSongsAndTheCopyIsRemoved() {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let copy = playlist("pl_copy", "Mix", chapters: [("Main", [2])])
+        let group = DuplicateGroup(id: "same", kind: .playlist, reason: .sameName, survivorId: "pl_lib",
+                                   versions: [CollectionVersion(id: "library", origin: .library, collectionId: "pl_lib",
+                                                                content: VersionContent(playlist: lib)),
+                                              CollectionVersion(id: "copy:pl_copy", origin: .library, collectionId: "pl_copy",
+                                                                content: VersionContent(playlist: copy))],
+                                   importedFile: nil)
+        let model = model(group, store: FakeDuplicateStore())
+
+        model.select(1)
+
+        XCTAssertTrue(model.keepLine.hasPrefix("Your main playlist takes this copy's songs. The version it had is saved, so you can undo."),
+                      "got: \(model.keepLine)")
+    }
+
     func testKeepLineSaysASwitchThatIsOnInTheOtherVersionStaysOn() {
         let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
         let file = playlist("pl_file", "Mix", chapters: [("Main", [1])], clean: true)
