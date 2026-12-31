@@ -122,4 +122,34 @@ final class ListeningFiltersTests: XCTestCase {
                                          stillRefused: { _ in false })
         XCTAssertEqual(r.queue.map(\.id), ["sng_0000000000c0", "sng_0000000000f1", "sng_0000000000f2", "sng_0000000000b1"])
     }
+
+    // MARK: item 6: no recursion, however many rows wait
+
+    /// 20,000 rows hidden in one run, each waiting on the row before it: they all come back in order, and the
+    /// placement does not recurse (a recursive walk would exhaust the stack long before this size).
+    func testTwentyThousandRowsHiddenInOneRunComeBackInOrder() {
+        let current = row("sng_000000000000")
+        let hidden = (1...20_000).map { row(String(format: "sng_%012x", $0)) }
+        var anchor = current.uid
+        var aside: [FilterSetAside] = []
+        for item in hidden {
+            aside.append(FilterSetAside(item: item, anchor: anchor, black: true, clean: false))
+            anchor = item.uid
+        }
+        let r = ListeningFilters.restore(queue: [current], index: 0, aside: aside, stillRefused: { _ in false })
+        XCTAssertEqual(r.queue.count, 20_001)
+        XCTAssertEqual(r.queue.dropFirst().map(\.id), hidden.map(\.id), "the chain comes back in its original order")
+        XCTAssertTrue(r.aside.isEmpty)
+    }
+
+    /// The same 20,000 refused rows are split without recursion either.
+    func testTwentyThousandRefusedRowsArePartitionedInOneRun() {
+        let current = row("sng_000000000000")
+        let tail = (1...20_000).map { row(String(format: "sng_%012x", $0)) }
+        let r = ListeningFilters.partition(previous: current.uid, tail: tail,
+                                           refuses: { _ in (black: true, clean: false) })
+        XCTAssertTrue(r.kept.isEmpty)
+        XCTAssertEqual(r.aside.count, 20_000)
+        XCTAssertEqual(r.aside.last?.anchor, tail[19_998].uid, "each row is anchored to the one before it")
+    }
 }
