@@ -684,6 +684,10 @@ struct PocketDJApp: App {
         // position refresh into it, so the deck survives force-quit/restart. No disk I/O here.
         let playbackSession = PlaybackSessionStore(fileURL: PlaybackSessionStore.launchURL())
         setlistPlayer.sessionStore = playbackSession
+        // SHADOW DJ (stage A): the on-device performance log. Read off-main at launch; never synced.
+        let performance = PerformanceStore(fileURL: PerformanceStore.launchURL())
+        setlistPlayer.performance = performance
+        Task { await performance.loadInBackground() }
         _playbackSession = State(initialValue: playbackSession)
         _lyrics = State(initialValue: LyricsStore())
         _demux = State(initialValue: DemuxStore())
@@ -2734,6 +2738,7 @@ struct PocketDJApp: App {
                         DiagRemoteDebug.shared.scenePhaseChanged(.background)
                         DiagLog.shared.flushOnBackground()
                         mixSessions.flush()    // persist the latest session state before suspension
+                        setlistPlayer.performance?.flushSynchronously()   // shadow-DJ performance log
                         studio.flush()         // studio document too — same suspension-race doctrine
                         puzzleDecisions.flush() // …and any coalesced gameplay decisions
                         recFeedback.flush()      // …and any coalesced 👍/👎 not yet on disk

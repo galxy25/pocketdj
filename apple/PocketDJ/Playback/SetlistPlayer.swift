@@ -395,9 +395,16 @@ final class SetlistPlayer {
     @ObservationIgnored var dsp: NowPlayingDSP? {
         didSet {
             wireStemLockHooks()
+            wirePerformanceHooks()
             stampFXLockIfIdle()            // a session restored before the seam was wired
         }
     }
+
+    /// SHADOW DJ (stage A): where finished plays are stored (docs/design/shadow-dj.md §3). nil, the
+    /// default, records nothing and does no work; the app wires a store at launch.
+    @ObservationIgnored var performance: PerformanceStore?
+    @ObservationIgnored private var perf = PerformanceAccumulator(clock: { Int64(Date().timeIntervalSince1970 * 1000) })
+    @ObservationIgnored private var perfLastSongId: String?
 
     /// F4 SEAM (wired at app init): reads whether a Mix-tab session (deck / Auto-DJ) is active —
     /// `MixEngine.isRunning || autoMixing`. A Mix session and the Now Playing mix panel are mutually
@@ -880,7 +887,79 @@ final class SetlistPlayer {
     var resolveStallArmedForTesting: Bool { resolveStallTask != nil }
     #endif
 
+    // MARK: Shadow DJ, stage A: the performance log (docs/design/shadow-dj.md §3)
+    // Every helper returns at once when no store is wired. Song time comes from `sessionPositionMs`,
+    // which reads the DSP clock when engaged. Settings are the listener's own; DJ overlays are
+    // flagged `automated` and never learned from.
+
+    private func wirePerformanceHooks() {
+        dsp?.onListenerMove = { [weak self] m in self?.performanceListenerMove(m) }
+    }
+
+    /// The listener's settings as they stand. Neutral unless the DSP is engaged.
+    private func performanceSettings() -> PerformanceSettings {
+        guard mixEngaged, let dsp else { return .neutral }
+        var effects: [String: PerformanceEffectSetting] = [:]
+        for e in MixEngine.Effect.allCases where dsp.isEnabled(e) || dsp.strength(e) != 0.5 {
+            effects[e.rawValue] = PerformanceEffectSetting(on: dsp.isEnabled(e), strength: dsp.strength(e))
+        }
+        var vols: [String: Double] = [:]
+        for n in MixEngine.stemNames where dsp.stemVolume(n) != 1.0 { vols[n] = dsp.stemVolume(n) }
+        return PerformanceSettings(rate: dsp.rate, pitch: dsp.pitch, volume: dsp.volume, effects: effects,
+                                   stemMode: dsp.stemsOnAir, mutedStems: Array(dsp.mutedStems), stemVolumes: vols)
+    }
+
+    /// The song's playhead in ms: the DSP clock when engaged, else the owning backend's (the same
+    /// coordinate the session restore uses). Only read while a store is wired.
+    private func performanceSongMs() -> Int { sessionPositionMs() }
+
+    private func performanceAutomated() -> Bool { mixEngaged && (dsp?.performanceAutomated ?? false) }
+
+    /// Open the play for `it`, or keep the open one when it is the same song (a handover).
+    private func performanceBegin(_ it: Item, songMs: Int? = nil, settings: PerformanceSettings? = nil,
+                                  automated: Bool? = nil) {
+        guard performance != nil else { return }
+        let facts = djFacts(it)
+        let ctx = PerformanceContext(sessionId: sessionId, bpm: facts?.bpm, camelot: facts?.camelot,
+                                     genre: facts?.genre, lengthMs: it.lengthMs, prevSongId: perfLastSongId)
+        if let closed = perf.begin(songId: it.resolveId, baseSongId: it.id, songMs: songMs ?? performanceSongMs(),
+                                   settings: settings ?? performanceSettings(),
+                                   automated: automated ?? performanceAutomated(), context: ctx) {
+            performanceStored(closed)
+        }
+    }
+
+    /// Close the play in flight, if any.
+    private func performanceClose(_ reason: PerformanceEndReason, transition: PerformanceTransitionKind?,
+                                  toSongId: String? = nil) {
+        guard performance != nil, perf.isOpen else { return }
+        let songId = perf.openBaseSongId
+        let play = perf.end(reason: reason, songMs: performanceSongMs(), settings: performanceSettings(),
+                            automated: performanceAutomated(), transition: transition, toSongId: toSongId)
+        perfLastSongId = songId ?? perfLastSongId
+        if let play { performanceStored(play) }
+    }
+
+    /// Settle the open stretch at the current position (pause, resume, an engage, a seek).
+    private func performanceSettle() {
+        guard performance != nil, perf.isOpen else { return }
+        perf.settle(songMs: performanceSongMs(), settings: performanceSettings(), automated: performanceAutomated())
+    }
+
+    private func performanceListenerMove(_ m: ListenerMove) {
+        guard performance != nil, perf.isOpen else { return }
+        perf.move(m, songMs: performanceSongMs(), settings: performanceSettings(), automated: performanceAutomated())
+    }
+
+    private func performanceStored(_ p: PerformancePlay) {
+        perfLastSongId = p.baseSongId
+        performance?.add(p)
+        // Counts and song ids only: nothing about what the listener did leaves the log line.
+        DiagLog.shared.log("performance", "play stored song=\(p.baseSongId) end=\(p.endReason.rawValue) events=\(p.events.count) spans=\(p.heard.count) transition=\(p.transition?.kind.rawValue ?? "-")")
+    }
+
     private func logTrackStart(_ it: Item, backend: String, resumeAtMs: Int?) {
+        performanceBegin(it)
         DeadAirMeter.shared.trackStarting(backend: backend)
         DiagLog.shared.log("playback", "track start song=\(it.id) index=\(index)/\(queue.count) backend=\(backend) resumeAtMs=\(resumeAtMs ?? 0)")
         refreshSafetyBuffer(reason: "track-start")
@@ -1077,6 +1156,7 @@ final class SetlistPlayer {
             Task { @MainActor in
                 guard let self else { return }
                 self.observePlayStateForSession()
+                self.performanceSettle()
                 guard self.isRunning, !self.isHeldForResume else { return }
                 self.sessionStore?.updatePosition(ms: self.sessionPositionMs(),
                                                   isPlaying: self.sessionIsPlaying())
@@ -1097,6 +1177,7 @@ final class SetlistPlayer {
     func play(_ items: [Item], sourceSetlistId: String? = nil, preStamped: Bool = false,
               startIndex: Int = 0, startPaused: Bool = false, startAtMs: Int? = nil,
               shuffleMode requestedShuffle: ShuffleMode = .off) {
+        performanceClose(.stopped, transition: nil)   // a fresh set replaces what was playing
         // "Black artists only" with the list not loaded: notice, bounded async wait, then decide. Never
         // blocks; plays only if the list lands in time, and then the normal gate runs.
         if !items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId),
@@ -1662,6 +1743,7 @@ final class SetlistPlayer {
 
     /// Stop the sequence + clear now-playing; resets so the toolbar flips back to Play.
     func stop() {
+        performanceClose(.stopped, transition: nil)
         blindHeld = false; blindPlayRequested = false
         if isRunning { endRipWindowSession(reason: "stop") }
         cascade.reset(); pausedByCascade = false; playbackNotice = nil
@@ -1722,6 +1804,7 @@ final class SetlistPlayer {
         growingRefusedUid = nil
         growingStartPausedUid = nil
         sessionStore?.clear()
+        performance?.flush()
     }
 
     /// Acknowledge + clear the one-shot device-unplayable banner (the surface calls this
@@ -2304,6 +2387,7 @@ final class SetlistPlayer {
     /// AVPlayer — the Stem Lock engages in the SAME turn the AVPlayer was handed the new track,
     /// before its clock (or a resume seek) has moved and before it reports playing.
     private func engageMix(atSeconds at: Double?, play: Bool?) {
+        performanceSettle()
         guard isRunning, index < queue.count, !mixEngaged, let dsp, currentTrackMixable else { return }
         // Phase 4: the row plays from APPLE MUSIC and its local copy exists — the touch cuts over.
         if coordinator.activeBackend == .appleMusic { handOffFromAppleMusic(); return }
@@ -2425,6 +2509,7 @@ final class SetlistPlayer {
     /// the ephemeral control state. A no-op when not engaged.
     private func endMixEngagement() {
         guard mixEngaged else { return }
+        performanceSettle()
         dsp?.onReachedEnd = nil
         clearGrowingCallbacks(dsp)
         dsp?.disengage()
@@ -3869,6 +3954,7 @@ final class SetlistPlayer {
         if isSkip { noteUserTransport() }
         waitingForLive = false
         index += 1
+        performanceClose(.mixed, transition: isSkip ? .djSkip : .djMix, toSongId: queue[index].resolveId)
         noteTransition(isSkip ? .user : .naturalEnd)
         let it = queue[index]
         currentPlaysRemaining = CollectionMembership.normalizedRepeat(it.repeatCount)
@@ -3901,6 +3987,9 @@ final class SetlistPlayer {
             dsp.applyCarriedEffects(fxLock.effects)
             applyingFXLock = false
         }
+        // The incoming's play opens at the fade start: song time 0, neutral settings, and automated
+        // (its glide is the DJ's, not the listener's).
+        performanceBegin(it, songMs: 0, settings: .neutral, automated: true)
         return true
     }
 
@@ -5375,6 +5464,7 @@ final class SetlistPlayer {
     /// album there instead, via `cueNextStart`).
     @discardableResult
     func seekAlbumFile(toFileMs fileMs: Int) -> Bool {
+        performanceSettle()   // the heard time up to the seek is settled before the playhead moves
         guard isRunning, index < queue.count, !isHeldForResume, !player.isLive,
               coordinator.activeBackend != .appleMusic,
               let np = rips.nowPlaying, !np.live, np.startMs != nil, queue[index].matches(np.songId),
@@ -6995,6 +7085,11 @@ extension SetlistPlayer {
 
     private func noteTransition(_ cause: TransitionCause) {
         let c: TransitionCause = remoteApplyDepth > 0 ? .remote : cause
+        switch c {
+        case .user: performanceClose(.skipped, transition: .skip)
+        case .naturalEnd: performanceClose(.ended, transition: .natural)
+        default: performanceClose(.skipped, transition: nil)
+        }
         transitionSeq &+= 1
         lastTransitionCause = c
         if c == .user { lastUserTransitionSeq = transitionSeq }
