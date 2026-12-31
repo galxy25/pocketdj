@@ -471,17 +471,17 @@ final class CollectionsSyncMergeTests: XCTestCase {
     func testRemovalWhoseStampMatchesASettlementIsBornSettled() {
         let song = "sng_0123456789ab"
         let removal = SyncJSON.object(["kind": .string("playlists"), "id": .string("X"), "reason": .string("removal"),
-                                       "rev": .number(1), "at": .number(700), "scope": .string("playlists/X/sequences/c1"),
+                                       "rev": .number(1), "at": .number(now - 700), "scope": .string("playlists/X/sequences/c1"),
                                        "key": .string("songId:\(song)#0"), "after": .null])
         let settlement = SyncJSON.object(["kind": .string("playlists"), "id": .string("X"), "at": .number(100),
-                                          "payload": playlist("X", name: "Kept"), "resolvedAt": .number(700),
+                                          "payload": playlist("X", name: "Kept"), "resolvedAt": .number(now - 700),
                                           "resolution": .string("replaced")])
         let out: [String: SyncJSON] = ["playlists": .array([playlist("X", name: "Kept")])]
         let settled = M.settleConflicts([removal, settlement], out: out, nowMs: now)
         let born = settled.first { $0.objectValue?["reason"]?.stringValue == "removal" }
-        XCTAssertEqual(born?.objectValue?["resolvedAt"]?.numberValue, 700, "same playlist, same stamp: born settled")
+        XCTAssertEqual(born?.objectValue?["resolvedAt"]?.numberValue, now - 700, "same playlist, same stamp: born settled")
         let other = SyncJSON.object(["kind": .string("playlists"), "id": .string("X"), "reason": .string("removal"),
-                                     "rev": .number(1), "at": .number(701), "scope": .string("playlists/X/sequences/c1"),
+                                     "rev": .number(1), "at": .number(now - 701), "scope": .string("playlists/X/sequences/c1"),
                                      "key": .string("songId:\(song)#0"), "after": .null])
         let notBorn = M.settleConflicts([other, settlement], out: out, nowMs: now).first {
             $0.objectValue?["reason"]?.stringValue == "removal"
