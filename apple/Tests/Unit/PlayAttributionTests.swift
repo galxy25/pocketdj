@@ -76,6 +76,20 @@ final class PlayAttributionTests: XCTestCase {
         services.setlistPlayer.stop()
     }
 
+    /// Siri / Shortcuts ▸ Play Album: the run names its album as the origin, which is what keeps
+    /// remembered DJ Mode from re-ordering it (np-dj-mode).
+    func testIntentAlbumPlayStampsTheAlbumAsOrigin() async throws {
+        let (services, collections, app) = await makeServices()
+        services.setlistPlayer.originProvider = { [weak collections] in
+            collections?.originCollection(forSourceSetlistId: $0)
+        }
+        let album = try XCTUnwrap(app.albumsById.values.first { !$0.trackList.isEmpty })
+        try await services.playAlbum(id: album.id)
+        XCTAssertEqual(services.setlistPlayer.capturedOrigin?.kind, .album)
+        XCTAssertEqual(services.setlistPlayer.capturedOrigin?.id, album.id)
+        services.setlistPlayer.stop()
+    }
+
     /// The menu/toolbar door forwards `originId`; omitting it keeps the old no-origin behaviour.
     func testPlaySongIdsForwardsOriginId() async throws {
         let (services, collections, _) = await makeServices()

@@ -95,11 +95,20 @@ protocol CLIControlBackend: AnyObject {
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue]
     /// Import a playlist or pocket file (the one import path). Returns the outcome as JSON.
     func importCollection(data: Data, keepBoth: Bool) async throws -> CLIJSONValue
+    /// Import with a resolution (merge, replace, keep both, or plain). A backend that only knows `keepBoth` gets the
+    /// default below: plain and merge/replace both mean "no keep both".
+    func importCollection(data: Data, resolve: CollectionImportResolve) async throws -> CLIJSONValue
     func settingGet(key: String) -> CLIJSONValue
     func settingSet(key: String, value: CLIJSONValue) -> (old: CLIJSONValue, new: CLIJSONValue)
     func openTab(_ tab: String) -> CLIJSONValue
     func quit(force: Bool) throws -> CLIJSONValue
     func authorizeMusic() -> CLIJSONValue
+}
+
+extension CLIControlBackend {
+    func importCollection(data: Data, resolve: CollectionImportResolve) async throws -> CLIJSONValue {
+        try await importCollection(data: data, keepBoth: resolve == .keepBoth)
+    }
 }
 
 /// Rips run on the rip server. The full app uses `RipsStore` (so its UI tracks the jobs); the
@@ -353,7 +362,17 @@ final class CLIControlService {
         guard data.count <= CollectionImportLimits.maxBytes else {
             return Self.bad(req.id, CollectionImportLimits.tooLargeMessage)
         }
-        do { return Self.ok(req.id, try await backend.importCollection(data: data, keepBoth: req.bool("keepBoth"))) }
+        guard let resolve = CollectionImportResolve.from(req) else {
+            return Self.bad(req.id, "resolve must be merge, replace or keepBoth")
+        }
+        if resolve == .merge || resolve == .replace, !CollectionsStore.versionActionsEnabled {
+            // Refused before anything is read from the store: nothing is written.
+            return Self.bad(req.id, "--merge and --replace are not in this build yet; nothing was written. Use --keep-both or a plain import.")
+        }
+        if resolve == .replace, CollectionFileKind.of(data) == .collectionsJSON {
+            return Self.bad(req.id, "--replace does not apply to a collections file: it merges by id, so use --merge or no flag")
+        }
+        do { return Self.ok(req.id, try await backend.importCollection(data: data, resolve: resolve)) }
         catch { return Self.fail(req.id, .from(error)) }
     }
 

@@ -17,11 +17,28 @@ final class SettingsCredentialsSyncTests: XCTestCase {
             Dictionary(uniqueKeysWithValues: keys.compactMap { k in docs[k].map { (k, $0.modifiedAtMs) } })
         }
         func fetch(_ key: String) async throws -> CloudDoc? { docs[key] }
-        func save(_ doc: CloudDoc) async throws { docs[doc.key] = doc; saveCount += 1 }
+        func save(_ doc: CloudDoc) async throws { docs[doc.key] = stamped(doc); saveCount += 1 }
+        /// Models CloudKit's change tags: a conditional save lands only if the stored tag still
+        /// matches the one the caller fetched.
+        var tagCounter = 0
+        func saveIfUnchanged(_ doc: CloudDoc) async throws -> CloudSaveOutcome {
+            // A create (nil tag) only lands when nothing is stored; an update needs the stored tag.
+            guard docs[doc.key]?.changeTag == doc.changeTag else { return .conflict }
+            let stored = stamped(doc)
+            docs[doc.key] = stored
+            saveCount += 1
+            return .saved(changeTag: stored.changeTag)
+        }
+        private func stamped(_ doc: CloudDoc) -> CloudDoc {
+            tagCounter += 1
+            var out = doc
+            out.changeTag = "tag-\(tagCounter)"
+            return out
+        }
         func delete(_ key: String) async throws { docs[key] = nil }
         func deleteAll(_ keys: [String]) async throws { for k in keys { docs[k] = nil } }
         func seed(_ key: String, payload: Data, modifiedAtMs: Double) {
-            docs[key] = CloudDoc(key: key, payload: payload, modifiedAtMs: modifiedAtMs, deviceName: "seed")
+            docs[key] = stamped(CloudDoc(key: key, payload: payload, modifiedAtMs: modifiedAtMs, deviceName: "seed"))
         }
     }
 

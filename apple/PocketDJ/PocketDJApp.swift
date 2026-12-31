@@ -730,6 +730,13 @@ struct PocketDJApp: App {
         mixStreamer.pinnedIds = { [weak mix, weak setlistPlayer] in
             (mix?.streamingSongIds ?? []).union(setlistPlayer?.pinnedStreamIds ?? [])
         }
+        // A song that is playing, coming up or on a deck never has its boundaries corrected under it.
+        burns.songsInUse = { [weak mix, weak setlistPlayer, weak mixStreamer] in
+            var ids = setlistPlayer?.idsAroundPlayhead ?? []
+            ids.formUnion(mix?.loadedSongIds ?? [])
+            if let mixStreamer { ids.formUnion(mixStreamer.stemSets.keys); ids.formUnion(mixStreamer.streams.keys) }
+            return ids
+        }
         mix.streamer = mixStreamer
         // Now Playing stems stream through the same loader's stem lane (one transfer per song).
         setlistPlayer.dsp?.streamer = mixStreamer
@@ -762,6 +769,12 @@ struct PocketDJApp: App {
         }
         setlistPlayer.bufferStream = { [weak mixStreamer] id in mixStreamer?.stream(for: id) }
         mixStreamer.addProgressListener { [weak setlistPlayer] id in setlistPlayer?.noteBufferStreamProgress(id) }
+        // Mix / DJ Mode stay the way they were left, across plays and launches (this device only).
+        // Fixture launches keep it in memory, so one UI test never sets up the next.
+        if ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] == nil {
+            setlistPlayer.loadModeMemory = { NPModeMemory.load() }
+            setlistPlayer.saveModeMemory = { $0.save() }
+        }
         setlistPlayer.mixModeSettings = { [weak settings] in
             guard let settings else { return (NPMixMode.defaultBufferAhead, .nextSong, false) }
             return (settings.npMixBufferAheadEffective, settings.npMixCellularPolicy, settings.npMixModeDefaultOn ?? false)
@@ -1746,6 +1759,10 @@ struct PocketDJApp: App {
         importedSongs.onUserCatalogAdd = { [weak collectionActivity] items in
             for it in items { collectionActivity?.record(kind: .catalogAdd, itemId: it.id, itemTitle: it.title) }
         }
+        // A removal made on another device (applied by the sync merge) ejects from the live catalog too.
+        importedSongs.onPeerRemoved = { [weak app] ids in
+            for id in ids { app?.ejectCatalogSong(id: id) }
+        }
         app.importedSongs = importedSongs
         collections.importedSongs = importedSongs
         _importedSongs = State(initialValue: importedSongs)
@@ -2289,7 +2306,39 @@ struct PocketDJApp: App {
         // file-only (no reload) — their snapshots are pulled BEFORE RootView's restore
         // calls read them (syncAtLaunch is awaited first).
         cloudSync.register("profile", fileURL: profile.syncFileURL) { [weak profile] in profile?.reloadFromDisk() }
-        cloudSync.register("collections", fileURL: collections.syncFileURL) { [weak collections] in collections?.reloadFromDisk() }
+        // Merge-synced (not newest-file-wins): a play on one device can no longer overwrite another
+        // device's new playlist. See docs/design/playlist-sync-merge.md.
+        // The switch (Settings ▸ Profile): ON merges, OFF is the last-writer-wins sync (the reload closure is its pull path).
+        cloudSync.mergeAcrossDevices = { [weak settings] in settings?.mergeAcrossDevices ?? CloudSyncService.mergeAcrossDevicesShipped }
+        collections.writesMergeRecords = { [weak settings] in settings?.mergeAcrossDevices ?? CloudSyncService.mergeAcrossDevicesShipped }
+        cloudSync.register("collections", fileURL: collections.syncFileURL, reload: { [weak collections] in collections?.reloadFromDisk() },
+                           merge: CloudSyncService.MergeSeam(
+            baseURL: collections.syncBaseURL,
+            prepareLocal: { [weak collections] in collections?.flushDocumentNow() ?? true },
+            readablePart: { CollectionsSyncMerge.readablePartBytes($0) },
+            holdsNothing: { CollectionsSyncMerge.holdsNoCollections($0) },
+            applyPartial: { [weak collections] data in collections?.applyPartialCloudDocument(data) ?? false },
+            applyMerged: { [weak collections] data in collections?.applyCloudDocument(data) ?? false },
+            version: { [weak collections] in collections?.saveVersion ?? 0 },
+            eraseCount: { [weak collections] in collections?.eraseCount ?? 0 },
+            normalize: { CollectionsSyncMerge.normalized($0) },
+            losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) },
+            outgoing: { CollectionsSyncMerge.outgoing($0) },
+            comparable: { CollectionsSyncMerge.comparable($0, nowMs: $1) },
+            // A changing merge is backed up first, on this device, in Application Support (see CollectionsBackups).
+            changeGate: { local, cloud, playing in
+                let account = await OwnerIdentity.currentHash()
+                let root = try? CollectionsBackups.defaultRoot()
+                return await Task.detached(priority: .utility) { () -> CollectionsBackups.Gate in
+                    guard let root else { return .blocked("The backup folder is not available. Nothing was merged.") }
+                    return CollectionsBackups(root: root).gate(local: local, cloud: cloud, account: account,
+                                                               playing: playing, now: Date())
+                }.value
+            }))
+        // The first merge on a device waits while music or a set is playing (see CollectionsBackups.gate).
+        cloudSync.playbackActive = { [weak coordinator, weak setlistPlayer] in
+            (coordinator?.isPlaying ?? false) || (setlistPlayer?.isRunning ?? false)
+        }
         cloudSync.register("edits", fileURL: edits.syncFileURL) { [weak edits, weak app] in
             edits?.reloadFromDisk()
             // Re-overlay a cross-device metadata edit into the LIVE catalog NOW (a title/artist/album
@@ -2326,9 +2375,19 @@ struct PocketDJApp: App {
                 if let youtubeSongs { await YouTubeRefresher.run(store: youtubeSongs) }
             }
         }
-        cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL) { [weak importedSongs] in
-            importedSongs?.reloadFromDisk()  // same doctrine — imports follow the Apple ID
-        }
+        // Union merge by id, with tombstones for removals: a playlist that references an imported song
+        // and the song's details travel together, and neither device's stale copy erases the other's.
+        cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL,
+                           reload: { [weak importedSongs] in importedSongs?.reloadFromDisk() }, merge: CloudSyncService.MergeSeam(
+            baseURL: importedSongs.syncFileURL.appendingPathExtension("sync-base"),
+            prepareLocal: nil,
+            applyMerged: { [weak importedSongs] data in
+                guard let songs = importedSongs else { return false }
+                return songs.applyMergedDocument(data)
+            },
+            merge: { _, local, cloud, context in
+                ImportedSongsSyncMerge.merge(local: local, cloud: cloud, nowMs: context.nowMs)
+            }))
         cloudSync.register("profile-source", fileURL: profileSource.syncFileURL) { [weak profileSource] in
             profileSource?.reloadFromDisk()  // pulled custom-audio metadata follows the Apple ID
         }

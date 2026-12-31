@@ -1277,9 +1277,12 @@ final class SetlistPlayer {
         // STEM LOCK is per SESSION: a fresh run (new `sessionId`) starts unlocked.
         resetStemLock()
         resetFXLock()                      // …and so is the FX LOCK
-        // …and so is MIX MODE (Q4) — unless Settings says new sessions start in it.
-        resetMixMode(to: mixModeSettings().defaultOn)
-        resetDJMode()                      // …and DJ MODE (no "default on")
+        // MIX MODE and DJ MODE are REMEMBERED (Levi 2026-12-30: "leave dj or mix mode on if they
+        // were on before"): the new run starts the way the listener last left them.
+        let remembered = rememberedModes
+        resetMixMode(to: remembered.mix)
+        resetDJMode()
+        startInRememberedDJMode(remembered)
         // Durable session: a fresh run gets a fresh identity + an immediate snapshot, and the
         // ~1 Hz position sampler starts feeding the store's throttled refresh.
         sessionId = "pses_" + UUID().uuidString
@@ -2807,9 +2810,13 @@ final class SetlistPlayer {
     /// start path, right after the new source was handed over (same turn).
     private func applyLocksOnTrackStart(resumeAtMs: Int?, liveClock: Bool = false) {
         let wasEngaged = mixEngaged
+        // DJ Mode: a long silent opening is skipped, whichever lock engages the DSP first.
+        let head = liveClock ? nil : djHeadStartMs(resumeAtMs: resumeAtMs)
+        let resumeAtMs = head ?? resumeAtMs
         applyStemLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyFXLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyDJOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
+        if let head, !wasEngaged, mixEngaged, index < queue.count { djLogOpeningSkipped(queue[index].id, to: Double(head) / 1000) }
         // The listener's next-up pick is PLAYING now — DJ Mode re-anchored on it above (if on);
         // its hold is spent at EVERY start, DJ Mode or not (a repeat-all lap, or DJ Mode turned
         // on later, must never find a played row still held).
@@ -3066,6 +3073,14 @@ final class SetlistPlayer {
         return Set(queue[index..<min(queue.count, index + 2)].map(\.resolveId))
     }
 
+    /// The rows whose file and start may already be in someone's hands: the one before (a tail
+    /// still fading), the current and the next few (a mix being planned). None for a session held
+    /// since launch: it has opened no file yet.
+    var idsAroundPlayhead: Set<String> {
+        guard isRunning, !isHeldForResume || mixEngaged, index < queue.count else { return [] }
+        return Set(queue[max(0, index - 1)..<min(queue.count, index + 4)].flatMap { [$0.id, $0.resolveId] })
+    }
+
     private func prefetchTrack(_ it: Item, isCurrent: Bool) -> NowPlayingPrefetcher.Track {
         // Device mode plays ONLY burned files — the lane never downloads a whole song into it.
         // Rule A: a vocals-muted lock fetches the BASE cut for a row whose edition isn't ripped.
@@ -3111,10 +3126,34 @@ final class SetlistPlayer {
 
     // MARK: - Now Playing MIX MODE (np-mix-mode phase 2 — see `NPMixMode`)
 
-    /// The session's Mix Mode. Per session (Q4): a fresh `play` starts it from
-    /// `mixModeSettings().defaultOn` ("Start new sessions in Mix Mode", off by default);
-    /// persisted in the durable session; cleared by `stop()`.
+    /// The session's Mix Mode. A fresh `play` starts it from `rememberedModes` (the listener's
+    /// last choice); persisted in the durable session; cleared by `stop()`, which leaves the
+    /// memory alone.
     private(set) var mixMode = NPMixModeState()
+    /// SEAM (wired at app init to `UserDefaults`): the last Mix / DJ choice, across sessions and
+    /// launches. Default: nothing stored, writes dropped into `modeMemoryFallback`.
+    @ObservationIgnored var loadModeMemory: (() -> NPModeMemory?)?
+    @ObservationIgnored var saveModeMemory: ((NPModeMemory) -> Void)?
+    @ObservationIgnored private var modeMemoryFallback: NPModeMemory?
+
+    /// How the next run starts: the last choice, else the old "Start new sessions in Mix Mode"
+    /// setting (someone who had it on keeps it), else both off.
+    var rememberedModes: NPModeMemory {
+        guard Self.mixModeSupported else { return NPModeMemory() }
+        return storedModeMemory ?? NPModeMemory(mix: mixModeSettings().defaultOn)
+    }
+    private var storedModeMemory: NPModeMemory? { loadModeMemory?() ?? modeMemoryFallback }
+
+    /// Record what the session's modes are NOW — called only from the explicit switches.
+    private func rememberModes() {
+        store(modes: NPModeMemory(mix: mixMode.enabled, dj: djMode.enabled))
+    }
+
+    private func store(modes: NPModeMemory) {
+        guard storedModeMemory != modes else { return }
+        modeMemoryFallback = modes
+        saveModeMemory?(modes)
+    }
     /// Bumped when the lane's state moves (a re-plan, a step finishing) — the buffer strip and
     /// the chip re-read the non-observable prefetcher through it.
     private(set) var prefetchRevision = 0
@@ -3127,7 +3166,7 @@ final class SetlistPlayer {
     @ObservationIgnored private var ownNowPlayingStamp: (url: URL, songId: String)?
 
     /// SEAM (wired at app init to `SettingsStore`): the Wi-Fi buffer window, the cellular
-    /// policy, and "Start new sessions in Mix Mode". Defaults = the shipped defaults.
+    /// policy, and the retired "Start new sessions in Mix Mode" (only `rememberedModes` reads it). Defaults = the shipped defaults.
     @ObservationIgnored var mixModeSettings: () -> (ahead: Int, cellular: NPMixCellularPolicy, defaultOn: Bool) = {
         (NPMixMode.defaultBufferAhead, .nextSong, false)
     }
@@ -3160,9 +3199,14 @@ final class SetlistPlayer {
     /// steps are cancelled; the Stem Lock's own plan, if any, carries on), the CURRENT track
     /// keeps whatever it is playing — an engaged DSP keeps its controls until the track ends —
     /// and buffered files stay temporary, expiring on schedule. No-op with no session.
-    func setMixMode(_ on: Bool) {
+    /// `remember: false` = turned on to serve another request (Siri muting a stem), not chosen.
+    func setMixMode(_ on: Bool, remember: Bool = true) {
         guard isRunning, mixMode.enabled != on, Self.mixModeSupported || !on else { return }
+        // Pin what is remembered BEFORE the switch: with nothing stored, the next launch's restore
+        // would otherwise read this session's Mix Mode as the listener's choice.
+        if !remember { store(modes: rememberedModes) }
         mixMode.enabled = on
+        if remember { rememberModes() }
         handOffOwedUid = nil
         lastMixPlanLine = ""
         if on { UserDefaults.standard.set(true, forKey: "nowPlayingMixExpanded") }
@@ -3183,9 +3227,9 @@ final class SetlistPlayer {
 
     func toggleMixMode() { setMixMode(!mixMode.enabled) }
 
-    /// New session / stop: Mix Mode starts as `on` (the Settings default for a new session).
+    /// New session / stop: Mix Mode starts as `on` (what the listener last chose). Never writes the memory.
     private func resetMixMode(to on: Bool) {
-        if mixMode.enabled != on { NPMixMode.log("mode \(on ? "ON (new-session default)" : "cleared (session ended / new session)")") }
+        if mixMode.enabled != on { NPMixMode.log("mode \(on ? "ON (remembered)" : "cleared (session ended / new session)")") }
         mixMode = NPMixModeState(enabled: on && Self.mixModeSupported)
         handOffOwedUid = nil
         lastMixPlanLine = ""
@@ -3535,6 +3579,7 @@ final class SetlistPlayer {
     func setDJMode(_ on: Bool) {
         guard isRunning, djMode.enabled != on, Self.mixModeSupported || !on else { return }
         djMode.enabled = on
+        rememberModes()
         DJMode.log("mode \(on ? "ON" : "OFF") session=\(sessionId) song=\(currentSongId ?? "-")")
         if on {
             if !mixMode.enabled { setMixMode(true) }
@@ -3548,6 +3593,7 @@ final class SetlistPlayer {
             djReplanTask?.cancel(); djReplanTask = nil
             (loudnessCache ?? .shared).cancelAll()
             dsp?.disarmDJ()
+            dsp?.djSoundEnd = nil
             dsp?.setLevelingStatus(.inactive)
             analysis.cancelPending()
             if mixEngaged { dsp?.setLevel(db: 0, ramp: true) }
@@ -3557,7 +3603,18 @@ final class SetlistPlayer {
 
     func toggleDJMode() { setDJMode(!djMode.enabled) }
 
-    /// New session / stop: DJ Mode off, its selector state forgotten.
+    /// A new run in remembered DJ Mode: only the state — like a restored session, the first track
+    /// start does the rest (`applyDJOnTrackStart`: membership, plan, engage, arm, level).
+    private func startInRememberedDJMode(_ m: NPModeMemory) {
+        guard m.dj, Self.mixModeSupported else { return }
+        mixMode.enabled = true             // DJ implies Mix Mode
+        djMode.enabled = true
+        djMode.planner = DJSetPlanner.State(seed: AutoTransition.fxSeed(firstSongId: queue.first?.id, count: queue.count))
+        djFxPrng = djMode.planner?.seed ?? 0
+        DJMode.log("mode ON (remembered) session song=\(currentSongId ?? "-")")
+    }
+
+    /// New session / stop: DJ Mode off, its selector state forgotten. Never writes the memory.
     private func resetDJMode() {
         if djMode.enabled {
             DJMode.log("mode cleared (session ended / new session)")
@@ -3574,6 +3631,7 @@ final class SetlistPlayer {
         djPlannedFacts = [:]
         djReplanPendingReason = nil
         dsp?.disarmDJ()
+        dsp?.djSoundEnd = nil
         dsp?.setLevelingStatus(.inactive)
     }
 
@@ -3815,9 +3873,10 @@ final class SetlistPlayer {
     /// The DJ incoming for a row. The row's STEM KEY rides with it: a locked clean-only explicit song
     /// engages (and loads stems) under `<base>_clean`, never the base song's stems.
     static func djIncoming(_ next: Item, source src: (url: URL, release: (() -> Void)?, startMs: Int?, lengthMs: Int?),
-                           beat: AutoTransition.BeatRef, levelDb: Double) -> NowPlayingDSP.DJIncoming {
+                           beat: AutoTransition.BeatRef, levelDb: Double, startSeconds: Double = 0) -> NowPlayingDSP.DJIncoming {
         NowPlayingDSP.DJIncoming(songId: next.id, stemKey: next.stemKey, url: src.url, startMs: src.startMs,
-                                 lengthMs: src.lengthMs, release: src.release, beat: beat, levelDb: levelDb)
+                                 lengthMs: src.lengthMs, release: src.release, beat: beat, levelDb: levelDb,
+                                 startSeconds: startSeconds)
     }
 
     /// The FX texture for this transition — the same one held for 3–5 transitions, then re-rolled
@@ -3876,7 +3935,8 @@ final class SetlistPlayer {
                                               glideSeconds: t.glide, fxGlide: cfg.effectSweeps, mixGlide: mixGlide)
         }
         let level = cfg.volumeLeveling ? (djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) ?? 0) : 0
-        let incoming = Self.djIncoming(next, source: src, beat: bb, levelDb: level)
+        let head = djSpan(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs)?.djStartSeconds ?? 0
+        let incoming = Self.djIncoming(next, source: src, beat: bb, levelDb: level, startSeconds: head)
         return NowPlayingDSP.DJTransition(plan: plan, outRate: g.outRate, outPitch: g.outPitch,
                                           inRate: g.inRate, inPitch: g.inPitch,
                                           texture: cfg.effectSweeps ? nextDJTexture() : nil,
@@ -4028,8 +4088,10 @@ final class SetlistPlayer {
         logTrackStart(it, backend: "dj", resumeAtMs: nil)
         handleFirstAudio(source: "dj")
         djTransitionCount &+= 1
+        if dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds { djLogOpeningSkipped(songId, to: dsp.currentTime) }
         prefetchRevision &+= 1
-        persistSession(positionMs: 0)
+        // (past a skipped silent opening, a restore comes back to the music.)
+        persistSession(positionMs: dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds ? Int(dsp.currentTime * 1000) : 0)
         prefetchUpcoming()
         // The Stem Lock (stems on the incoming) and the DJ re-plan + arm + level, as at any start.
         applyLocksOnTrackStart(resumeAtMs: nil, liveClock: true)
@@ -4090,6 +4152,59 @@ final class SetlistPlayer {
         return release
     }
 
+    /// Where a local file's sound starts and ends (nil until measured; the analysis is kicked
+    /// once, exactly like the loudness: it is the same pass over the file).
+    private func djSpan(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> SongAudibleSpan? {
+        let cache = loudnessCache ?? .shared
+        guard let key = djLoudnessKey(songId, url: url, startMs: startMs, lengthMs: lengthMs) else { return nil }
+        if let s = cache.span(for: key) { return s }
+        if !cache.isSettledOrRunning(key) { djAnalyze(key, url: url) }
+        return nil
+    }
+
+    /// Songs whose silent opening was skipped, newest last (for tests; the log says the same).
+    @ObservationIgnored private(set) var djOpeningsSkipped: [String] = []
+
+    /// Tell the DSP where the CURRENT song's sound ends, so its mix finishes before the silence
+    /// (np-dj-mode §5b). Unknown (not measured yet, still downloading, DJ off) = the song's end.
+    func applyDJSoundEnd() {
+        guard let dsp, mixEngaged, isRunning, index < queue.count else { return }
+        // (a record playing on into its next song has no end to mix out of)
+        guard djActive, !isSingleActive, !dsp.isStreamingMain, !djCurrentInAlbumRun(), let url = rips.nowPlaying?.url, url.isFileURL else {
+            dsp.djSoundEnd = nil
+            return
+        }
+        let it = queue[index]
+        let seg = djCurrentSegment(it)
+        let end = djSpan(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)?.djEndSeconds
+        guard end != dsp.djSoundEnd else { return }
+        dsp.djSoundEnd = end
+        if let end, end < dsp.duration {
+            DJMode.log("silence song=\(it.id) sound ends at \(String(format: "%.1f", end))s of \(String(format: "%.1f", dsp.duration))s")
+        }
+    }
+
+    /// Song ms a FRESH start in DJ Mode begins at when the opening is a long silence; nil =
+    /// where the start asked for. Only a start inside that silence moves (a resume mid-song
+    /// doesn't), and only when the measurement is already there.
+    private func djHeadStartMs(resumeAtMs: Int?) -> Int? {
+        guard djActive, !mixEngaged, isRunning, index < queue.count, !isHeldForResume, dsp != nil, currentTrackMixable,
+              coordinator.activeBackend != .appleMusic, !djCurrentInAlbumRun(),
+              let url = rips.nowPlaying?.url, url.isFileURL else { return nil }
+        let it = queue[index]
+        let seg = djCurrentSegment(it)
+        guard let head = djSpan(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)?.djStartSeconds, head > 0,
+              Double(resumeAtMs ?? 0) / 1000 < head else { return nil }
+        return Int(head * 1000)
+    }
+
+    /// Logged once the song really plays from there, never while a mix is only planned.
+    private func djLogOpeningSkipped(_ songId: String, to seconds: Double) {
+        djOpeningsSkipped.append(songId)
+        if djOpeningsSkipped.count > 20 { djOpeningsSkipped.removeFirst() }
+        DJMode.log("silence song=\(songId) opening skipped to \(String(format: "%.1f", seconds))s")
+    }
+
     /// The leveling gain for a local file (0 dB when unknown — the analysis is kicked ONCE:
     /// never while one is running for the key, never again after it failed). nil = the file can't
     /// be read at all: nothing is known, so the caller must not touch the gain.
@@ -4119,6 +4234,7 @@ final class SetlistPlayer {
 
     /// Apply the CURRENT row's leveling gain (DJ + Volume on), else 0 dB.
     private func applyDJLeveling(ramp: Bool) {
+        applyDJSoundEnd()
         guard let dsp, mixEngaged, isRunning, index < queue.count else { return }
         guard Self.levelingWanted(isSingleActive: isSingleActive, djActive: djActive,
                                   volumeLeveling: djModeSettings().volumeLeveling,
@@ -4185,7 +4301,7 @@ final class SetlistPlayer {
             case .failed:
                 // Remembered — the readout says "unavailable" instead of "measuring…" forever
                 // (status only: re-applying can't re-kick a failed key).
-                if self.djActive { self.dsp?.setLevelingStatus(.unavailable) }
+                if self.djActive, self.djModeSettings().volumeLeveling, cache.gainDb(for: key) == nil { self.dsp?.setLevelingStatus(.unavailable) }
             case .cached, .cancelled:
                 break
             }
@@ -4195,7 +4311,7 @@ final class SetlistPlayer {
     /// Analyse the next local rows ahead of their starts (so their gain is known at the mix).
     private func djAnalyzeUpcoming() {
         djScheduleAnalysis()
-        guard djActive, djModeSettings().volumeLeveling, index + 1 < queue.count else { return }
+        guard djActive, index + 1 < queue.count else { return }   // (leveling off still needs the silence)
         let cache = loudnessCache ?? .shared
         for it in queue[(index + 1)..<min(queue.count, index + 3)] {
             guard let src = djLocalSource(it) else { continue }
@@ -4366,13 +4482,17 @@ final class SetlistPlayer {
         djReplanPendingReason = nil
         if reason == DJReplanReason.analysis.rawValue { djAnalysisReplanCount &+= 1 }
         guard djActive, isRunning, !isHeldForResume, index < queue.count else { return }
+        defer { applyDJSoundEnd() }   // the next row changed: the current song may have joined or left an album run
         let lo = index + 1
         let hi = min(queue.count, lo + Self.djPlanWindow)
         let state = djMode.planner ?? DJSetPlanner.State(seed: AutoTransition.fxSeed(firstSongId: queue.first?.id, count: queue.count))
         // The listener's pick re-anchors the set — while it waits next, and when it plays.
         let current = djCandidate(queue[index], fixed: true, anchor: queue[index].djUserNext)
         let linked = djAlbumLinkedRows(upTo: hi)
-        let fixed = lo < hi ? (lo..<hi).map { djRowFixed($0, albumLinked: linked) } : []
+        // An ALBUM the listener played stays in track order, from any source: DJ Mode blends it, never
+        // re-orders it (it can now be on without having been asked for on this album).
+        let albumPlay = capturedOrigin?.kind == .album
+        let fixed = lo < hi ? (lo..<hi).map { albumPlay || djRowFixed($0, albumLinked: linked) } : []
         let rows = lo < hi ? (lo..<hi).map {
             djCandidate(queue[$0], fixed: fixed[$0 - lo], anchor: $0 == lo && queue[$0].djUserNext)
         } : []
@@ -7245,6 +7365,8 @@ final class SetlistPlayer {
         // implies Mix Mode, so a snapshot carrying it restores Mix Mode with it.
         djMode = Self.mixModeSupported ? (snap.djMode ?? DJModeState()) : DJModeState()
         if djMode.enabled { mixMode.enabled = true }
+        // First launch with the memory: a session left in Mix / DJ Mode by an older build counts.
+        if storedModeMemory == nil, mixMode.enabled { rememberModes() }
         djFxPrng = djMode.planner?.seed ?? 0
         djTextureRun = nil
         handOffOwedUid = nil

@@ -16,11 +16,15 @@ import ZIPFoundation
 // THE RULES (see docs/design/pocketdj-cli.md "collections import"):
 //   • A copy with the same source id as the file (any of them, including copies made by --keep-both):
 //       - the file's fingerprint equals the one stored at import, or equals the copy's CURRENT content
-//         (edits to the copy, re-exports, re-imports on the same device)  → alreadyImported, nothing written;
-//       - otherwise → conflict (the file changed since it was imported).
+//         (edits to the copy, re-exports, re-imports on the same device), AND the file does not turn on
+//         Clean only or Black artists only where the copy has it off → alreadyImported, nothing written;
+//       - otherwise → conflict (the file changed since it was imported), reported against the closest copy.
 //   • No same-source copy, an un-stamped collection (an older import, or a native one) with the same id or
-//     the same name (trimmed, case-insensitive): its CURRENT content has the file's fingerprint → already
-//     imported; otherwise → conflict.
+//     the same name (trimmed, case-insensitive): its CURRENT content has the file's fingerprint (and the
+//     same switch rule) → already imported; otherwise → conflict, reported against the closest copy.
+//   • The closest copy: the fewest differing members, then the oldest createdAt, then the smallest id.
+//   • The fingerprint does not include the two switches, so the switch rule is checked on every match,
+//     including the stored-fingerprint shortcut.
 //   • Anything else → create. Two different playlists with the same name, from different sources, are both
 //     kept: a stamped collection with another source id is a different collection.
 
@@ -232,6 +236,9 @@ struct CollectionImportConflict: Equatable {
     /// The non-membership content differs (names, notes, repeats, targets), or the same entries appear a
     /// different number of times. Computed on its own, so it is named even when the songs differ too.
     var detailsDiffer: Bool
+    /// The switches the file turns on and the existing copy has off: "Clean only", "Black artists only". Each one is
+    /// a reason the file is a conflict and not already imported, so `differences` names it.
+    var switchesOnlyInFile: [String] = []
 
     /// What differs, in a fixed order, for the person to read. Empty only when nothing the planner can see
     /// differs (the fingerprints still disagree, which is reported as "contents").
@@ -241,6 +248,7 @@ struct CollectionImportConflict: Equatable {
         if albumsOrPocketsOnlyInFile + albumsOrPocketsOnlyInLibrary > 0 { out.append("albums or pockets") }
         if orderDiffers { out.append("order") }
         if detailsDiffer { out.append("names, notes, repeats, targets or duplicates") }
+        out += switchesOnlyInFile
         return out
     }
 }
@@ -279,8 +287,9 @@ enum CollectionImportPlanner {
         // 1. Every copy from the same source. Any of them that has this content settles it.
         let sameSource = existing.filter { $0.importSourceId == parsed.sourceId }
         if !sameSource.isEmpty {
-            if let m = sameSource.first(where: { matches($0, parsed) }) { return .alreadyImported(m.ref) }
-            return .conflict(conflict(.changedSinceImport, existing: sameSource[0], parsed: parsed, snapshot: lib))
+            if let m = sameSource.first(where: { matches($0, parsed, in: lib) }) { return .alreadyImported(m.ref) }
+            return .conflict(conflict(.changedSinceImport, existing: closest(sameSource, parsed: parsed),
+                                      parsed: parsed, snapshot: lib))
         }
 
         // 2. Un-stamped collections (older imports, or native ones): same id, or same name.
@@ -288,17 +297,68 @@ enum CollectionImportPlanner {
         let legacy = existing.filter {
             $0.importSourceId == nil && ($0.ref.id == parsed.sourceId || normalizedName($0.ref.name) == wantedName)
         }
-        if let same = legacy.first(where: { matches($0, parsed) }) { return .alreadyImported(same.ref) }
-        if let other = legacy.first { return .conflict(conflict(.differentContent, existing: other, parsed: parsed, snapshot: lib)) }
+        if let same = legacy.first(where: { matches($0, parsed, in: lib) }) { return .alreadyImported(same.ref) }
+        if !legacy.isEmpty {
+            return .conflict(conflict(.differentContent, existing: closest(legacy, parsed: parsed), parsed: parsed, snapshot: lib))
+        }
 
         return .create
     }
 
     /// A copy matches when the file's fingerprint is the one stored at import, or the copy's content
-    /// fingerprints the same NOW (so edits, exports and re-imports on this device still match).
-    private static func matches(_ c: Candidate, _ parsed: ParsedCollectionImport) -> Bool {
+    /// fingerprints the same NOW (so edits, exports and re-imports on this device still match). A file that turns on
+    /// a switch the copy lacks never matches: the fingerprint does not see switches, so this is checked first, for
+    /// both the stored shortcut and the content comparison.
+    private static func matches(_ c: Candidate, _ parsed: ParsedCollectionImport, in lib: CollectionLibrarySnapshot) -> Bool {
+        if !switchesOnlyInFile(c, parsed, in: lib).isEmpty { return false }
         if c.importFingerprint == parsed.fingerprint { return true }
         return c.contents().fingerprint == parsed.fingerprint
+    }
+
+    /// The switches the file turns on that this copy has off. Only the file being stricter counts; a file with a switch off
+    /// where the copy has it on is still the same import. The file's root collection is compared with `c`; each pocket
+    /// the file embeds is compared with the library pocket that has the same content key (its `pocket:` fingerprint).
+    /// An embedded pocket with no library twin is new, so there is nothing to be stricter than.
+    private static func switchesOnlyInFile(_ c: Candidate, _ parsed: ParsedCollectionImport,
+                                           in lib: CollectionLibrarySnapshot) -> [String] {
+        let file: (clean: Bool, black: Bool)
+        switch parsed.kind {
+        case .playlist: file = (parsed.playlist?.cleanOnly == true, parsed.playlist?.blackOnly == true)
+        case .pocket: file = (parsed.pocket?.cleanOnly == true, parsed.pocket?.blackOnly == true)
+        }
+        var out: [String] = []
+        func add(_ name: String) { if !out.contains(name) { out.append(name) } }
+        if file.clean && c.cleanOnly != true { add("Clean only") }
+        if file.black && c.blackOnly != true { add("Black artists only") }
+
+        for embedded in parsed.pockets where embedded.cleanOnly == true || embedded.blackOnly == true {
+            let key = pocketContentKey(embedded, among: parsed.pockets)
+            let twins = lib.pockets.filter { pocketContentKey($0, among: lib.pockets) == key }
+            guard !twins.isEmpty else { continue }
+            if embedded.cleanOnly == true && !twins.contains(where: { $0.cleanOnly == true }) { add("Clean only") }
+            if embedded.blackOnly == true && !twins.contains(where: { $0.blackOnly == true }) { add("Black artists only") }
+        }
+        return out
+    }
+
+    /// The content key of a pocket among a set of pockets (its child pockets are the others it references).
+    private static func pocketContentKey(_ pocket: Pocket, among pockets: [Pocket]) -> String {
+        CollectionFingerprint.pocket(pocket, children: pockets.filter { $0.id != pocket.id })
+    }
+
+    /// The copy a conflict is reported against: the fewest differing members, then the oldest createdAt, then the smallest id.
+    private static func closest(_ copies: [Candidate], parsed: ParsedCollectionImport) -> Candidate {
+        let fileKeys = Set(parsed.memberKeys)
+        var best = copies[0]
+        var bestDiff = fileKeys.symmetricDifference(Set(best.contents().keys)).count
+        for c in copies.dropFirst() {
+            let diff = fileKeys.symmetricDifference(Set(c.contents().keys)).count
+            if (diff, c.createdAt, c.ref.id) < (bestDiff, best.createdAt, best.ref.id) {
+                best = c
+                bestDiff = diff
+            }
+        }
+        return best
     }
 
     /// Unresolved songs of a parsed file: referenced but not in the live catalog nor the file's own items.
@@ -321,6 +381,9 @@ enum CollectionImportPlanner {
         var ref: CollectionRef
         var importSourceId: String?
         var importFingerprint: String?
+        var createdAt: Double
+        var cleanOnly: Bool?
+        var blackOnly: Bool?
         var contents: () -> Contents
     }
 
@@ -339,6 +402,7 @@ enum CollectionImportPlanner {
             return lib.playlists.map { pl in
                 Candidate(ref: CollectionRef(id: pl.id, kind: .playlist, name: pl.name),
                           importSourceId: pl.importSourceId, importFingerprint: pl.importFingerprint,
+                          createdAt: pl.createdAt, cleanOnly: pl.cleanOnly, blackOnly: pl.blackOnly,
                           contents: {
                               Contents(fingerprint: CollectionFingerprint.playlist(pl, pockets: lib.pockets),
                                        keys: CollectionFingerprint.memberKeys(playlist: pl, pockets: lib.pockets),
@@ -351,6 +415,7 @@ enum CollectionImportPlanner {
                 let children = lib.pockets.filter { $0.id != p.id }
                 return Candidate(ref: CollectionRef(id: p.id, kind: .pocket, name: p.name),
                                  importSourceId: p.importSourceId, importFingerprint: p.importFingerprint,
+                                 createdAt: p.createdAt, cleanOnly: p.cleanOnly, blackOnly: p.blackOnly,
                                  contents: {
                                      Contents(fingerprint: CollectionFingerprint.pocket(p, children: children),
                                               keys: CollectionFingerprint.memberKeys(pocket: p, children: children),
@@ -390,7 +455,8 @@ enum CollectionImportPlanner {
             albumsOrPocketsOnlyInFile: fileOther.subtracting(libOther).count,
             albumsOrPocketsOnlyInLibrary: libOther.subtracting(fileOther).count,
             orderDiffers: sameSets && fileUnique != libUnique,
-            detailsDiffer: fileDetails != current.details || duplicatesDiffer)
+            detailsDiffer: fileDetails != current.details || duplicatesDiffer,
+            switchesOnlyInFile: switchesOnlyInFile(m, parsed, in: snapshot))
     }
 
     private static func uniqueKeys(_ keys: [String]) -> [String] {

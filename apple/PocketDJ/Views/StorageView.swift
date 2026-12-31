@@ -396,10 +396,6 @@ struct StorageView: View {
             }
             .accessibilityIdentifier("storage-buffer-cap")
             #if !os(tvOS)
-            Toggle("Start new sessions in Mix Mode", isOn: Binding(
-                get: { settings.npMixModeDefaultOn ?? false },
-                set: { settings.npMixModeDefaultOn = $0; settings.persist() }))
-                .accessibilityIdentifier("storage-mixmode-default")
             Picker("Mix Mode buffers ahead", selection: Binding(
                 get: { settings.npMixBufferAheadEffective },
                 set: { settings.npMixBufferAhead = $0; settings.persist() })) {
