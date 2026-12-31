@@ -95,7 +95,7 @@ final class RelaunchEditionTests: XCTestCase {
 
         // Play the set from the set view with "Prefer explicit" OFF: the clean row stays clean.
         setPreferExplicit(false, on: rig.sequencer, app: rig.app)
-        rig.sequencer.play(IntentServices.items(set?.tracks ?? []), sourceSetlistId: rig.collections.nowPlayingSetlistId)
+        rig.sequencer.play(IntentServices.items(set?.tracks ?? []), sourceSetlistId: nowPlayingSetlistId)
         XCTAssertEqual(row(rig.sequencer.queue, "sng_e")?.variant, .clean,
                        "a materialized clean row must not replay as the explicit cut")
         XCTAssertEqual(row(rig.sequencer.queue, "sng_e")?.editionLocked, true)
@@ -120,7 +120,7 @@ final class RelaunchEditionTests: XCTestCase {
         XCTAssertEqual(track?.playsLocked, false)
 
         setPreferExplicit(false, on: rig.sequencer, app: rig.app)
-        rig.sequencer.play(IntentServices.items(set?.tracks ?? []), sourceSetlistId: rig.collections.nowPlayingSetlistId)
+        rig.sequencer.play(IntentServices.items(set?.tracks ?? []), sourceSetlistId: nowPlayingSetlistId)
         XCTAssertEqual(row(rig.sequencer.queue, "sng_e")?.variant, .clean,
                        "with the preference off, the set follows it to the clean copy")
         rig.sequencer.stop()

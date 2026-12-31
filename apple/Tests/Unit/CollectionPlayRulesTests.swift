@@ -226,7 +226,7 @@ final class CollectionPlayRulesTests: XCTestCase {
         XCTAssertEqual(rig.collections.nowPlayingOriginId, set.id)
         let added = await rig.sequencer.prepareStamped(
             [SetlistPlayer.Item(id: "sng_o", title: "Other", artist: "Other")],
-            sourceSetlistId: rig.collections.nowPlayingSetlistId)
+            sourceSetlistId: nowPlayingSetlistId)
         XCTAssertEqual(added.first?.editionLocked, true, "a song added to the take's run follows the take's rule")
         rig.sequencer.stop()
     }

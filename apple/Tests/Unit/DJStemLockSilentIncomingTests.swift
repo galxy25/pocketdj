@@ -58,7 +58,7 @@ final class DJStemLockSilentIncomingTests: XCTestCase {
                                        postRollSeconds: 0.2, fadeRestore: nil)
         return NowPlayingDSP.DJTransition(
             plan: plan, outRate: 1, outPitch: 0, inRate: 1, inPitch: 0, texture: nil,
-            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", url: b, startMs: nil, lengthMs: nil,
+            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", stemKey: "B", url: b, startMs: nil, lengthMs: nil,
                                                            release: nil, beat: .init(bpm: 120), levelDb: 0))
     }
 

@@ -84,7 +84,7 @@ final class RelaunchOriginTests: XCTestCase {
             sessionId: "run-1",
             source: .init(kind: "pocket", id: "set_now_playing", name: "Run",
                           originKind: origin?.kind, originId: origin?.id),
-            queue: rows, index: index, positionMs: 0, isPlaying: false)
+            queue: rows, index: index, positionMs: 0, isPlaying: false, updatedAt: 0)
         snap.blackOnlySession = blackOnly
         return snap
     }
@@ -106,7 +106,7 @@ final class RelaunchOriginTests: XCTestCase {
     private func listenerAdds(_ rig: Rig, _ id: String) async -> SetlistPlayer.Item? {
         let added = await rig.sequencer.prepareStamped(
             [SetlistPlayer.Item(id: id, title: "Other", artist: "Other")],
-            sourceSetlistId: rig.collections.nowPlayingSetlistId)
+            sourceSetlistId: nowPlayingSetlistId)
         return added.first
     }
 
@@ -147,7 +147,7 @@ final class RelaunchOriginTests: XCTestCase {
         rig.collections.setCleanOnly(true, forPocket: crate.id)
         relaunch(rig, snapshot(origin: ("mix", crate.id),
                                rows: [row("sng_c", title: "Clean Primary", artist: "Aria", variant: nil, locked: true)]))
-        XCTAssertEqual(rig.collections.originCollection(forSourceSetlistId: rig.collections.nowPlayingSetlistId)?.kind, .mix)
+        XCTAssertEqual(rig.collections.originCollection(forSourceSetlistId: nowPlayingSetlistId)?.kind, .mix)
 
         let addedOpt = await listenerAdds(rig, "sng_o")
         let added = try XCTUnwrap(addedOpt)

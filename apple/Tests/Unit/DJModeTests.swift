@@ -131,7 +131,7 @@ final class DJModeTests: XCTestCase {
         return NowPlayingDSP.DJTransition(
             plan: plan, outRate: outRate, outPitch: 0.5, inRate: inRate, inPitch: -0.5,
             texture: texture ? (.filter, 0.6) : nil,
-            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", url: b, startMs: nil, lengthMs: nil,
+            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", stemKey: "B", url: b, startMs: nil, lengthMs: nil,
                                                            release: release, beat: .init(bpm: 120), levelDb: -3))
     }
 

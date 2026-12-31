@@ -131,13 +131,13 @@ final class MixHandOffEditionLockTests: XCTestCase {
 
         // Replay: the Now Playing set's own items play again; the lock travels with the tracks.
         let set = try XCTUnwrap(rig.collections.nowPlayingSetlist())
-        rig.sequencer.play(IntentServices.items(set.tracks), sourceSetlistId: rig.collections.nowPlayingSetlistId)
+        rig.sequencer.play(IntentServices.items(set.tracks), sourceSetlistId: nowPlayingSetlistId)
         assertCleanLocked(rig.sequencer.queue)
 
         // A listener adds a song that is not in the pocket: it follows the crate's clean-only rule.
         let added = await rig.sequencer.prepareStamped(
             [SetlistPlayer.Item(id: "sng_o", title: "Other", artist: "Aria")],
-            sourceSetlistId: rig.collections.nowPlayingSetlistId)
+            sourceSetlistId: nowPlayingSetlistId)
         XCTAssertNil(added.first?.variant, "the added clean-primary song stays on its clean file")
         XCTAssertEqual(added.first?.editionLocked, true, "the added song is locked under the crate's clean-only rule")
     }
@@ -186,7 +186,7 @@ final class MixHandOffEditionLockTests: XCTestCase {
 
         let set = try XCTUnwrap(rig.collections.nowPlayingSetlist())
         rig.sequencer.play(SetlistDetailView.playableItems(set.tracks),
-                           sourceSetlistId: rig.collections.nowPlayingSetlistId)
+                           sourceSetlistId: nowPlayingSetlistId)
         assertCleanLocked(rig.sequencer.queue)
         XCTAssertEqual(row(rig.sequencer.queue, "sng_o")?.variant, .explicit)
         XCTAssertNotEqual(row(rig.sequencer.queue, "sng_o")?.editionLocked, true)
