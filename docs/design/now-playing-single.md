@@ -308,6 +308,44 @@ when the backend is not Apple Music.
 Neither branch of `playSingle` calls `playCurrent`, so no failure there can advance the set; the single's own failure
 rules (see "Failed before sound") replace `advanceToNext` for it.
 
+## Does a single need playCurrent? (the loader question)
+
+Today's outside-the-queue starts, read from code:
+- **Browse ▶ / ⌘P** (`Views/BrowseView.swift:391–411`, `playSingleSong`): a burned file via
+  `burns.localURLForPlayback(forSong:)` (default decision, no edition) then `playLocalFile` with `burns.startMs`; otherwise
+  `rips.play` then `player.load`. It does not use the coordinator, so no Apple Music or YouTube lane. It applies no stem,
+  FX or DJ lock, no end boundary, and no start window or stall watchdog.
+- **Discover** (`Views/BrowseDiscover.swift:469`): `rips.play` then `player.load` (rip only).
+- **YouTube search, no set** (`Views/YouTubeSearchView.swift:124`): `coordinator.play(id:…)` (all cloud lanes, no locks).
+- **Collection rows** (`CollectionSongRow.swift:812/826`): same as Browse per the callers table (not re-read in this pass).
+
+What `playCurrent` does per start, and what a single loader would miss if it did not use playCurrent:
+
+| Piece | Where (SP, approximate) | Today's outside-queue starts | Single loader |
+|---|---|---|---|
+| Edition choice (explicit/clean) | `it.editionDecision`, `playedResolveId`, `vocalsMutedEditionSubstitute`, `noteEditionSubstitution` (~6107–6120) | Browse uses the default decision; no substitution | Pass `it.editionDecision` to the burn lookup; call the same two SP helpers. Extract as `resolveEdition(for:)` if needed |
+| Burned-file choice | `burns.localURLForPlayback(forSong:decision:)` (~6125, ~6160) | Browse: default decision | Same call with the decision |
+| Studio row | `studioResolve`, `StudioFactory.isStudioId` (~6050–6070) | none | Extract `resolveLocalKind(_:)` returning url + release or nil; both paths use it |
+| Profile row | `profileResolve`, `ProfileSourceStore.isProfileSongId` (~6080–6095) | none (Browse cannot reach a `pdj_` row) | Same extraction |
+| Vinyl segment start | `burns.startMs`, `albumLeadIn` (SP:5119) | Browse passes `startMs` for burned files only; rip path passes `now.startMs` | Same |
+| Vinyl segment end | `sharedFileEndBoundaryMs` (SP:5084) | none on any outside path. An analog album's shared file runs to its end (a gap today, not only for singles) | Use the same helper; fix in phase 1 only if the single needs it |
+| Stem, FX and DJ locks | `applyLocksOnTrackStart` (SP:2647) | none | Call it after the load (the 70386c3d regression tests expect this) |
+| Gain and leveling | Loudness observer (SP:426) → `djAnalysisLanded`; DJ ramp inside `applyDJOnTrackStart` | none | Covered by `applyDJOnTrackStart`; no separate call. Not verified further |
+| Start window, stall watchdog, dead-air meter | `beginStartWindow`, `armStartStall`, `logTrackStart` (SP:883) | none | Start window and the single's own timeout (phase 1); stall re-kick is not needed for a single |
+| Mix engagement teardown | `endMixEngagement` (SP:~6013 in playCurrent) | none | `silenceAllLanes()` already does this |
+| Skip tracker, history, stats | `onTrackRestart`, `coordinator.onPlay` (PC:308), `rips.onPlay` | Rip path counts history through `rips.play`; `playLocalFile` does not call `rips.onPlay`, so a burned Browse single may not be counted today | A single must not record the interrupted row in SkipTracker (design). Whether a single counts history is a decision for the lead |
+| Repeat count | `currentPlaysRemaining` (~6029) | none | Not needed for a single |
+| Cloud lanes (AM, rip, YouTube) | `coordinator.play` (PC:263) and the per-backend ends (`How a song loads today`) | YouTube search only | Call `coordinator.play` directly, as YouTube search does |
+| Black-only gate | `mayStartRow` / `singleSongMayPlay` | Browse and Discover gate before calling | Gate at the caller, as today |
+
+Conclusion: a small single loader is possible without playCurrent. It calls the same primitives (`coordinator.play`,
+`playLocalFile`, `burns.localURLForPlayback`, `studioResolve`, `profileResolve`, `handOffCardToAppleMusic`,
+`applyLocksOnTrackStart`, `beginStartWindow`) and returns `loaded`, `failed` or `cancelled`. The pieces to extract from
+playCurrent are: the edition decision for the burn lookup, the studio and profile resolution, and the segment end
+boundary. Those three go into shared functions that both playCurrent and the loader call. playCurrent itself is not
+changed in phase 1. The one open decision is whether a single counts toward history, because `playLocalFile` does not
+count it today.
+
 ## Build phases
 
 Each phase is its own commit (or commits) with its tests. Review (review-display READY) before the next phase.
