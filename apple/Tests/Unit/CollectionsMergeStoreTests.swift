@@ -271,18 +271,74 @@ final class CollectionsMergeStoreTests: XCTestCase {
             ids.append(store.createPlaylist("P\(i)", songIds: (0..<200).map { "s\(i)-\($0)" }).id)
         }
         store.flushDocumentNow()
+        // The exact encoded size of the library before any delete or removal: the baseline the restore is measured against.
         let backup = try Data(contentsOf: store.syncFileURL)
+        let baseline = backup.count
         var cloud = try SyncJSON.parse(backup)
         for i in 0..<200 { store.removeSong("s\(i % 160)-\(i / 160)", fromPlaylist: ids[i % 160]) }
         cloud = try syncPass(store, cloud: cloud, base: cloud)
         store.applyCloudDocument(cloud.canonicalData)
         for id in ids { store.deletePlaylist(id) }
         store.flushDocumentNow()
-        let before = try Data(contentsOf: store.syncFileURL).count
         try store.importCollection(data: backup)
         store.flushDocumentNow()
         let after = try Data(contentsOf: store.syncFileURL).count
-        XCTAssertLessThan(after - before, 50_000, "the restore's ledger growth stays small")
+        // Measured against the pre-delete baseline, not against the post-delete file (whose delete records hold every member
+        // key, so it is larger and would hide growth). The restore writes one kind record per playlist and one present record
+        // per removal it undoes, about 30 KB here. Per-member records for all 32,000 members would be about 2 MB and fail this.
+        let growth = after - baseline
+        XCTAssertLessThan(growth, 64_000, "the restore adds \(growth) bytes over the pre-delete baseline of \(baseline)")
+    }
+
+    /// The marker is a top-level key only: a playlist or note named syncFormat does not make an older build's copy look current.
+    func testWriterMarkerIsOnlyATopLevelKey() throws {
+        let unmarkedWithName = SyncJSON.object([
+            "playlists": .array([.object(["id": .string("x"), "name": .string("syncFormat")])]),
+            "notes": .array([.string("a syncFormat\"")]),
+        ])
+        XCTAssertFalse(CollectionsSyncMerge.hasWriterMarker(unmarkedWithName.canonicalData),
+                       "a value spelling the key is not the key")
+        let marked = SyncJSON.object([
+            "syncFormat": .number(2),
+            "playlists": .array([.object(["id": .string("x"), "name": .string("syncFormat")])]),
+        ])
+        XCTAssertTrue(CollectionsSyncMerge.hasWriterMarker(marked.canonicalData), "the real marker counts")
+    }
+
+    /// A corrupt local file drops the base at load, so an older backup restored over it cannot turn a newer song into a removal.
+    func testCorruptFileDropsTheBaseAndAnOlderRestoreLosesNoSong() throws {
+        let s1 = makeStore()
+        let pl = s1.createPlaylist("P", songIds: ["a"])
+        s1.flushDocumentNow()
+        let older = try Data(contentsOf: s1.syncFileURL)
+        s1.addSong("b", toPlaylist: pl.id)
+        s1.flushDocumentNow()
+        let cloud = try syncPass(s1, cloud: nil, base: nil)
+        try cloud.canonicalData.write(to: s1.syncBaseURL, options: .atomic)
+        // The local file is corrupt; the base beside it is a valid, marked base from the last sync.
+        try Data("{ not json".utf8).write(to: s1.syncFileURL, options: .atomic)
+
+        let s2 = makeStore()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: s2.syncBaseURL.path),
+                       "an unreadable local file drops the base at load")
+        try s2.importCollection(data: older)
+        let merged = try syncPass(s2, cloud: cloud, base: nil)
+        XCTAssertTrue(songIdsIn(merged).contains("b"), "the newer song survives the older restore")
+    }
+
+    private func songIdsIn(_ doc: SyncJSON) -> Set<String> {
+        var out = Set<String>()
+        func walk(_ v: SyncJSON) {
+            switch v {
+            case .object(let o):
+                if let s = o["songId"]?.stringValue { out.insert(s) }
+                o.values.forEach(walk)
+            case .array(let a): a.forEach(walk)
+            default: break
+            }
+        }
+        walk(doc)
+        return out
     }
 
     /// Two devices restore the same backup while each has the same removals behind it: both restored songs survive the merge.

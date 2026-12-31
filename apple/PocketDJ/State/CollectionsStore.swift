@@ -190,11 +190,17 @@ final class CollectionsStore {
 
     init(fileURL: URL = CollectionsStore.defaultURL()) {
         self.fileURL = fileURL
-        if let data = try? Data(contentsOf: fileURL), let doc = try? CollectionsCodec.decode(data) {
-            // An older build saved this file: it carries no writer marker, so its copy may be a stale re-save. The base a current
-            // build left beside it is not trusted (a stale base would read the older build's missing members as removals). Dropped
-            // here, at load, before any save can re-stamp the marker; the next merge is then a first-run union.
-            if !CollectionsSyncMerge.hasWriterMarker(data) { try? FileManager.default.removeItem(at: syncBaseURL) }
+        // The base is kept ONLY when this file loaded AND carries the writer marker. A missing, unreadable or undecodable file, and
+        // an older build's unmarked re-save, all drop the base here, before any save can re-stamp the marker. A stale base would
+        // read a member the older copy lacks as a removal; with no base the next merge is a first-run union.
+        let loaded = (try? Data(contentsOf: fileURL)).flatMap { data -> (Data, CollectionsDocument)? in
+            guard let doc = try? CollectionsCodec.decode(data) else { return nil }
+            return (data, doc)
+        }
+        if let (data, _) = loaded, CollectionsSyncMerge.hasWriterMarker(data) {} else {
+            try? FileManager.default.removeItem(at: syncBaseURL)
+        }
+        if let (_, doc) = loaded {
             pockets = doc.pockets
             playlists = doc.playlists
             setlists = doc.setlists
