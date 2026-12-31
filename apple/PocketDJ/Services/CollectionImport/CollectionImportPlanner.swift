@@ -287,7 +287,7 @@ enum CollectionImportPlanner {
         // 1. Every copy from the same source. Any of them that has this content settles it.
         let sameSource = existing.filter { $0.importSourceId == parsed.sourceId }
         if !sameSource.isEmpty {
-            if let m = sameSource.first(where: { matches($0, parsed) }) { return .alreadyImported(m.ref) }
+            if let m = sameSource.first(where: { matches($0, parsed, in: lib) }) { return .alreadyImported(m.ref) }
             return .conflict(conflict(.changedSinceImport, existing: closest(sameSource, parsed: parsed),
                                       parsed: parsed, snapshot: lib))
         }
@@ -297,7 +297,7 @@ enum CollectionImportPlanner {
         let legacy = existing.filter {
             $0.importSourceId == nil && ($0.ref.id == parsed.sourceId || normalizedName($0.ref.name) == wantedName)
         }
-        if let same = legacy.first(where: { matches($0, parsed) }) { return .alreadyImported(same.ref) }
+        if let same = legacy.first(where: { matches($0, parsed, in: lib) }) { return .alreadyImported(same.ref) }
         if !legacy.isEmpty {
             return .conflict(conflict(.differentContent, existing: closest(legacy, parsed: parsed), parsed: parsed, snapshot: lib))
         }
@@ -309,24 +309,41 @@ enum CollectionImportPlanner {
     /// fingerprints the same NOW (so edits, exports and re-imports on this device still match). A file that turns on
     /// a switch the copy lacks never matches: the fingerprint does not see switches, so this is checked first, for
     /// both the stored shortcut and the content comparison.
-    private static func matches(_ c: Candidate, _ parsed: ParsedCollectionImport) -> Bool {
-        if !switchesOnlyInFile(c, parsed).isEmpty { return false }
+    private static func matches(_ c: Candidate, _ parsed: ParsedCollectionImport, in lib: CollectionLibrarySnapshot) -> Bool {
+        if !switchesOnlyInFile(c, parsed, in: lib).isEmpty { return false }
         if c.importFingerprint == parsed.fingerprint { return true }
         return c.contents().fingerprint == parsed.fingerprint
     }
 
     /// The switches the file turns on that this copy has off. Only the file being stricter counts; a file with a switch off
-    /// where the copy has it on is still the same import.
-    private static func switchesOnlyInFile(_ c: Candidate, _ parsed: ParsedCollectionImport) -> [String] {
+    /// where the copy has it on is still the same import. The file's root collection is compared with `c`; each pocket
+    /// the file embeds is compared with the library pocket that has the same content key (its `pocket:` fingerprint).
+    /// An embedded pocket with no library twin is new, so there is nothing to be stricter than.
+    private static func switchesOnlyInFile(_ c: Candidate, _ parsed: ParsedCollectionImport,
+                                           in lib: CollectionLibrarySnapshot) -> [String] {
         let file: (clean: Bool, black: Bool)
         switch parsed.kind {
         case .playlist: file = (parsed.playlist?.cleanOnly == true, parsed.playlist?.blackOnly == true)
         case .pocket: file = (parsed.pocket?.cleanOnly == true, parsed.pocket?.blackOnly == true)
         }
         var out: [String] = []
-        if file.clean && c.cleanOnly != true { out.append("Clean only") }
-        if file.black && c.blackOnly != true { out.append("Black artists only") }
+        func add(_ name: String) { if !out.contains(name) { out.append(name) } }
+        if file.clean && c.cleanOnly != true { add("Clean only") }
+        if file.black && c.blackOnly != true { add("Black artists only") }
+
+        for embedded in parsed.pockets where embedded.cleanOnly == true || embedded.blackOnly == true {
+            let key = pocketContentKey(embedded, among: parsed.pockets)
+            let twins = lib.pockets.filter { pocketContentKey($0, among: lib.pockets) == key }
+            guard !twins.isEmpty else { continue }
+            if embedded.cleanOnly == true && !twins.contains(where: { $0.cleanOnly == true }) { add("Clean only") }
+            if embedded.blackOnly == true && !twins.contains(where: { $0.blackOnly == true }) { add("Black artists only") }
+        }
         return out
+    }
+
+    /// The content key of a pocket among a set of pockets (its child pockets are the others it references).
+    private static func pocketContentKey(_ pocket: Pocket, among pockets: [Pocket]) -> String {
+        CollectionFingerprint.pocket(pocket, children: pockets.filter { $0.id != pocket.id })
     }
 
     /// The copy a conflict is reported against: the fewest differing members, then the oldest createdAt, then the smallest id.
@@ -439,7 +456,7 @@ enum CollectionImportPlanner {
             albumsOrPocketsOnlyInLibrary: libOther.subtracting(fileOther).count,
             orderDiffers: sameSets && fileUnique != libUnique,
             detailsDiffer: fileDetails != current.details || duplicatesDiffer,
-            switchesOnlyInFile: switchesOnlyInFile(m, parsed))
+            switchesOnlyInFile: switchesOnlyInFile(m, parsed, in: snapshot))
     }
 
     private static func uniqueKeys(_ keys: [String]) -> [String] {
