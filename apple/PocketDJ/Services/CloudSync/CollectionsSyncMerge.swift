@@ -227,7 +227,7 @@ enum CollectionsSyncMerge {
                 } else {
                     winner = a
                     winner.at = max(a.at, b.at)
-                    winner.seen = (a.seen == nil && b.seen == nil) ? nil : Array(Set((a.seen ?? []) + (b.seen ?? []))).sorted()
+                    winner.seen = (a.seen == nil && b.seen == nil) ? nil : Array(Set((a.seen ?? []) + (b.seen ?? []))).byteSorted()
                     winner.unfinished = a.unfinished && b.unfinished
                 }
                 winner.restoredAt = [a.restoredAt, b.restoredAt].compactMap { $0 }.max()
@@ -315,7 +315,7 @@ enum CollectionsSyncMerge {
                 var m: [String: SyncJSON] = [:]
                 for (id, r) in members {
                     var o: [String: SyncJSON] = ["rev": .number(Double(r.rev)), "present": .bool(r.present), "at": .number(r.at)]
-                    if let seen = r.seen { o["seenMembers"] = .array(seen.sorted().map { .string($0) }) }
+                    if let seen = r.seen { o["seenMembers"] = .array(seen.byteSorted().map { .string($0) }) }
                     if r.unfinished { o["unfinished"] = .bool(true) }
                     if let ra = r.restoredAt { o["restoredAt"] = .number(ra) }
                     m[id] = .object(o)
@@ -429,7 +429,7 @@ enum CollectionsSyncMerge {
         }
         var conflicts: [SyncJSON] = []
         var conflictKeys = Set<String>()
-        for k in joined.keys.sorted() {
+        for k in joined.keys.byteSorted() {
             conflictKeys.insert(k)
             if let entry = joined[k] { conflicts.append(entry) }
         }
@@ -683,7 +683,8 @@ enum CollectionsSyncMerge {
         if !tombObject.isEmpty { out["tombstones"] = .object(tombObject) } else { out["tombstones"] = nil }
         conflicts = settleConflicts(conflicts, out: out, nowMs: context.nowMs)
         if !conflicts.isEmpty {
-            out["conflicts"] = .array(conflicts.map { (conflictKey($0), $0) }.sorted { $0.0 < $1.0 }.map { $0.1 })
+            out["conflicts"] = .array(conflicts.map { (conflictKey($0), $0) }
+                .sorted { $0.0.utf8.lexicographicallyPrecedes($1.0.utf8) }.map { $0.1 })
         } else {
             out["conflicts"] = nil
         }
@@ -1203,7 +1204,7 @@ enum CollectionsSyncMerge {
                 for (scope, key) in memberScopes(kind: kind, id: id, item) { scopes[scope, default: []].append(key) }
             }
         }
-        let encoded = scopes.mapValues { SyncJSON.array($0.sorted().map { SyncJSON.string($0) }) }
+        let encoded = scopes.mapValues { SyncJSON.array($0.byteSorted().map { SyncJSON.string($0) }) }
         var fields: [String: SyncJSON] = ["device": .string(device), "scopes": .object(encoded),
                                           "schema": .number(Double(collectionsSchemaVersion)),
                                           "format": .number(Double(appliedSetFormatVersion))]
@@ -1321,7 +1322,7 @@ enum CollectionsSyncMerge {
                 if let cur = ledger.record(kind, id), cur.rev == rec.rev, !cur.present {
                     // Another deleter's seen members (already joined into cur) stay in the record.
                     let joinedSeen = seen.union(cur.seen ?? [])
-                    ledger.put(kind, id, present: false, rev: rec.rev, seen: joinedSeen.sorted(), at: cur.at, unfinished: false,
+                    ledger.put(kind, id, present: false, rev: rec.rev, seen: joinedSeen.byteSorted(), at: cur.at, unfinished: false,
                                restoredAt: cur.restoredAt)
                 }
             }
@@ -1474,7 +1475,10 @@ enum CollectionsSyncMerge {
         var settlements = Set<String>()
         for entry in conflicts {
             guard let o = entry.objectValue, let stamp = o["resolvedAt"]?.numberValue else { continue }
-            settlements.insert([o["kind"]?.stringValue ?? "", o["id"]?.stringValue ?? "", String(stamp)].joined(separator: "\u{1}"))
+            // A fold settles its survivor (`id`) and the copy it folded away (`from`): that copy's own delete entry is under its id.
+            for settled in [o["id"]?.stringValue, o["from"]?.stringValue].compactMap({ $0 }) {
+                settlements.insert([o["kind"]?.stringValue ?? "", settled, String(stamp)].joined(separator: "\u{1}"))
+            }
         }
         var best: [String: SyncJSON] = [:]
         var order: [String] = []
@@ -1802,4 +1806,10 @@ enum CollectionsSyncMerge {
         }
         return result
     }
+}
+
+extension Sequence where Element == String {
+    /// Sorted by UTF-8 bytes. `String <` compares by canonical equivalence, and its order for text that mixes composed and
+    /// decomposed accents is not the same on every run, so nothing written to the document is ordered with it.
+    func byteSorted() -> [String] { sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) } }
 }

@@ -489,6 +489,30 @@ final class CollectionsSyncMergeTests: XCTestCase {
         XCTAssertNil(notBorn?.objectValue?["resolvedAt"], "a different stamp stays open")
     }
 
+    /// Folding B into A deletes B: B's own delete entry carries B's id, while the settlement is the version entry at A.
+    func testDeleteOfAFoldedCopyIsBornSettled() {
+        let gone = playlist("B", name: "Old B")
+        let version = SyncJSON.object(["kind": .string("playlists"), "id": .string("A"), "reason": .string("version"),
+                                       "from": .string("B"), "at": .number(now - 1_000), "payload": gone,
+                                       "resolvedAt": .number(now - 1_000), "resolution": .string("merged")])
+        let out: [String: SyncJSON] = ["playlists": .array([playlist("A", name: "Kept")])]
+        func resolvedAt(deletedAt: Double) -> Double? {
+            let entry = M.deleteEntry(kind: "playlists", id: "B", rev: 1, at: deletedAt, payload: gone)
+            return M.settleConflicts([entry, version], out: out, nowMs: now)
+                .first { $0.objectValue?["reason"]?.stringValue == "delete" }?.objectValue?["resolvedAt"]?.numberValue
+        }
+        XCTAssertEqual(resolvedAt(deletedAt: now - 1_000), now - 1_000, "the fold's own delete is not asked about")
+        XCTAssertNil(resolvedAt(deletedAt: now - 900), "a delete made at another time stays open")
+    }
+
+    /// Text that mixes composed and decomposed accents has one order: by UTF-8 bytes ("e" + U+0301 is 0x65…, "é" is 0xC3…).
+    func testKeysWithTwoSpellingsOfAnAccentHaveOneOrder() {
+        let composed = "caf\u{E9} a", decomposed = "cafe\u{301} b", plain = "cafz"
+        for input in [[composed, decomposed, plain], [plain, composed, decomposed], [decomposed, plain, composed]] {
+            XCTAssertEqual(input.byteSorted().map { Array($0.utf8) }, [decomposed, plain, composed].map { Array($0.utf8) })
+        }
+    }
+
     func testDistinctPairIsKeptWhileBothIdsLiveAndDroppedWhenOneIsGone() {
         let distinct = SyncJSON.object(["kind": .string("playlists"), "id": .string("A"), "reason": .string("distinct"),
                                         "key": .string("A|B"), "resolvedAt": .number(500)])
