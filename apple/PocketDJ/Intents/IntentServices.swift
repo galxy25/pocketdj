@@ -41,6 +41,10 @@ final class IntentServices {
     let settings: SettingsStore
     let collections: CollectionsStore
     let setlistPlayer: SetlistPlayer
+    /// The folded DJ catalog (see `DJRequestResolver.Index`), rebuilt only when the catalog revision moves.
+    var djCatalogCache: (revision: Int, index: DJRequestResolver.Index, dates: [String: Double])?
+    /// Targets the Siri search fallback offered (see `djRememberOffered`); each is confirmed once before it plays.
+    var djOffered: Set<String> = []
     let mix: MixEngine
     let burns: BurnStore
     let studio: StudioStore

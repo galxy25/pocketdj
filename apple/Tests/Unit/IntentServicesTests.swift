@@ -605,14 +605,25 @@ final class IntentServicesTests: XCTestCase {
 
     /// Black-only ON with only Cobalt's songs allowed: "Red Clay" plays, and only its allowed tracks are queued.
     /// Removing the per-track filter would queue the album's songs and the test would see them.
-    func testAskDJBlackOnlyPlaysOnlyTheAllowedTracks() async throws {
+    /// Corrected: the Black-only partial play passed before any fix. What the voice path must NOT do is apply the
+    /// clean-only drop to every request: with a clean-only cut on one track, the whole album still plays.
+    func testAskDJCleanOnlyDoesNotApplyToVoiceRequests() async throws {
         let (services, _, _) = await makeServices()
-        services.setlistPlayer.blackOnlyKeep = { id in id == "sng_6" }
-        services.setlistPlayer.setBlackOnlySession(true)
+        services.setlistPlayer.cleanOnlyDrop = { id in id == "sng_6" }
         let result = try await services.askDJ("play red clay by cobalt")
         XCTAssertEqual(result, .played("Red Clay"))
-        XCTAssertEqual(services.setlistPlayer.queue.map(\.id), ["sng_6"])
-        services.setlistPlayer.setBlackOnlySession(false)
+        XCTAssertEqual(services.setlistPlayer.queue.map(\.id), ["sng_6", "sng_7"])
+    }
+
+    /// A-3: only what the Siri fallback offered is remembered for confirmation; the resolver's own pick is not.
+    func testSiriFallbackRemembersOnlyWhatItOffered() async throws {
+        let (services, _, _) = await makeServices()
+        let picked = await services.djAudioEntities(for: "red clay by cobalt")
+        XCTAssertFalse(picked.isEmpty)
+        XCTAssertFalse(services.djTakeOffered(.album(id: "alb_3")))
+        services.djRememberOffered([.song(id: "sng_6")])
+        XCTAssertTrue(services.djTakeOffered(.song(id: "sng_6")))
+        XCTAssertFalse(services.djTakeOffered(.song(id: "sng_6")), "an offer is confirmed once")
     }
 
     func testAskDJAskLineNamesChoicesWithDates() {
