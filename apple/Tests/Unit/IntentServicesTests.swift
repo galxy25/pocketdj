@@ -613,8 +613,11 @@ final class IntentServicesTests: XCTestCase {
         let (services, _, _) = await makeServices()
         // The switch only changes a RUNNING set (setBlackOnlySession is a no-op when idle), so start one first.
         _ = try await services.askDJ("play night drive by aria")
-        services.setlistPlayer.blackOnlyKeep = { id in id == "sng_6" }
+        // Only Red Clay's second song is refused. The running song stays allowed: refusing it too would end the set, and
+        // the switch with it (a new session starts with the filters off).
+        services.setlistPlayer.blackOnlyKeep = { id in id != "sng_7" }
         services.setlistPlayer.setBlackOnlySession(true)
+        XCTAssertTrue(services.setlistPlayer.isRunning, "the switch is on for a running set")
         let result = try await services.askDJ("play red clay by cobalt")
         XCTAssertEqual(result, .played("Red Clay"))
         XCTAssertEqual(services.setlistPlayer.queue.map(\.id), ["sng_6"])
