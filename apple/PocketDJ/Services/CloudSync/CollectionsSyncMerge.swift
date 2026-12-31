@@ -101,6 +101,11 @@ enum CollectionsSyncMerge {
     /// Top-level writer marker. Written by this merge; an older build drops it when it re-saves the document.
     static let writerMarkerKey = "syncFormat"
     static let writerFormat = 2
+    /// True when the bytes carry the writer marker. A byte search, not a parse: it runs at every launch on the whole file.
+    /// A string that merely contains the key text counts as marked; that is the only false answer it can give.
+    static func hasWriterMarker(_ data: Data) -> Bool {
+        data.range(of: Data("\"\(writerMarkerKey)\"".utf8)) != nil
+    }
 
     /// How long a tombstone is kept before it is pruned. A device offline for longer than this
     /// could in principle see a deleted playlist come back; the design accepts that trade-off.
