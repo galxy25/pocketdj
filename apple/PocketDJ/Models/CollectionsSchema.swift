@@ -174,6 +174,12 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
     /// sort key. Stamped by `CollectionsStore.markPlayed(pocketId:)` (NOT via `mutatePocket`, so
     /// `updatedAt` stays a pure membership/rename signal). nil ⇒ never played ⇒ sorts last.
     var lastPlayedAt: Double?
+    /// IMPORT IDENTITY (see `CollectionImportPlanner`). ADDITIVE-OPTIONAL, NO schema bump: nil on
+    /// everything made before this field existed. `importSourceId` is the id the pocket had in the
+    /// file it came from (a copy of a copy keeps the first id); `importFingerprint` is a hash of that
+    /// file's content. Describes the file, not the sharer's library, so it travels in exports.
+    var importSourceId: String?
+    var importFingerprint: String?
     var createdAt: Double = 0
     var updatedAt: Double = 0
 
@@ -194,7 +200,8 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, name, kind, description, songIds, albumIds, childPocketIds, notes, folderId, songRepeats,
              sourcePlaylistId, sourceName, sourceSongIds, sourceSyncEnabled, sourceSyncedAt, lastPlayedAt,
-             amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, createdAt, updatedAt
+             amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, importSourceId, importFingerprint,
+             createdAt, updatedAt
     }
     init(id: String, name: String, kind: PocketKind = .harmonic, description: String? = nil,
          songIds: [String] = [], albumIds: [String] = [], childPocketIds: [String] = [],
@@ -203,8 +210,10 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
          sourceSyncEnabled: Bool? = nil, sourceSyncedAt: Double? = nil, lastPlayedAt: Double? = nil,
          amSyncDirection: String? = nil, cleanOnly: Bool? = nil, blackOnly: Bool? = nil, recsEnabled: Bool? = nil,
          amPlaylistId: String? = nil,
+         importSourceId: String? = nil, importFingerprint: String? = nil,
          createdAt: Double = 0, updatedAt: Double = 0) {
         self.amPlaylistId = amPlaylistId
+        self.importSourceId = importSourceId; self.importFingerprint = importFingerprint
         self.id = id; self.name = name; self.kind = kind; self.description = description
         self.songIds = songIds; self.albumIds = albumIds; self.childPocketIds = childPocketIds
         self.notes = notes; self.folderId = folderId; self.songRepeats = songRepeats
@@ -240,6 +249,8 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
         recsEnabled = try? c.decode(Bool.self, forKey: .recsEnabled)
         // Lenient (`try?`): a garbled link decodes to nil ⇒ unlinked, never a dropped pocket.
         amPlaylistId = try? c.decode(String.self, forKey: .amPlaylistId)
+        importSourceId = try? c.decode(String.self, forKey: .importSourceId)
+        importFingerprint = try? c.decode(String.self, forKey: .importFingerprint)
         createdAt = (try? c.decode(Double.self, forKey: .createdAt)) ?? 0
         updatedAt = (try? c.decode(Double.self, forKey: .updatedAt)) ?? 0
     }
@@ -444,6 +455,9 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
     /// sort key. Stamped by `CollectionsStore.markPlayed(playlistId:)` (NOT via `mutatePlaylist`,
     /// so `updatedAt` stays a pure membership/rename signal). nil ⇒ never played ⇒ sorts last.
     var lastPlayedAt: Double?
+    /// IMPORT IDENTITY (see `Pocket.importSourceId`). Same meaning for playlists.
+    var importSourceId: String?
+    var importFingerprint: String?
     var createdAt: Double = 0
     var updatedAt: Double = 0
 
@@ -463,7 +477,7 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
         case id, name, description, sequences, targetMs, folderId,
              sourcePlaylistId, sourceName, sourceSongIds, sourceSyncEnabled, sourceSyncedAt,
              amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, lastPlayedAt,
-             createdAt, updatedAt
+             importSourceId, importFingerprint, createdAt, updatedAt
     }
 
     /// Memberwise init, spelled out because the hand-written `init(from:)` below would
@@ -474,8 +488,10 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
          sourceSyncEnabled: Bool? = nil, sourceSyncedAt: Double? = nil,
          amSyncDirection: String? = nil, cleanOnly: Bool? = nil, blackOnly: Bool? = nil, recsEnabled: Bool? = nil,
          lastPlayedAt: Double? = nil, amPlaylistId: String? = nil,
+         importSourceId: String? = nil, importFingerprint: String? = nil,
          createdAt: Double = 0, updatedAt: Double = 0) {
         self.amPlaylistId = amPlaylistId
+        self.importSourceId = importSourceId; self.importFingerprint = importFingerprint
         self.id = id; self.name = name; self.description = description
         self.sequences = sequences; self.targetMs = targetMs; self.folderId = folderId
         self.sourcePlaylistId = sourcePlaylistId; self.sourceName = sourceName
@@ -515,6 +531,8 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
         recsEnabled = try? c.decode(Bool.self, forKey: .recsEnabled)
         // Lenient (`try?`): a garbled link decodes to nil ⇒ unlinked, never a dropped playlist.
         amPlaylistId = try? c.decode(String.self, forKey: .amPlaylistId)
+        importSourceId = try? c.decode(String.self, forKey: .importSourceId)
+        importFingerprint = try? c.decode(String.self, forKey: .importFingerprint)
         lastPlayedAt = try c.decodeIfPresent(Double.self, forKey: .lastPlayedAt)
         createdAt = try c.decode(Double.self, forKey: .createdAt)
         updatedAt = try c.decode(Double.self, forKey: .updatedAt)
