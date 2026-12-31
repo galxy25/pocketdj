@@ -123,6 +123,57 @@ final class ListeningFiltersTests: XCTestCase {
         XCTAssertEqual(r.queue.map(\.id), ["sng_0000000000c0", "sng_0000000000f1", "sng_0000000000f2", "sng_0000000000b1"])
     }
 
+    // MARK: order after a chip goes off (np-filters order fix)
+
+    /// A new queue whose first row is refused by Clean: it waits on the queue-start anchor, so it returns BEFORE the
+    /// first kept row (not at the end) and the current song keeps playing (its index moves past the returned row).
+    func testLeadingRefusedRowComesBackFirstAndTheCurrentSongKeepsPlaying() {
+        let noCleanCut = row("sng_0000000000n0"), b = row("sng_0000000000b1"), c = row("sng_0000000000c2")
+        let split = ListeningFilters.partition(previous: ListeningFilters.queueStart, tail: [noCleanCut, b, c],
+                                               refuses: refuses(black: [], clean: [noCleanCut.id]))
+        XCTAssertEqual(split.kept.map(\.id), ["sng_0000000000b1", "sng_0000000000c2"])
+        XCTAssertEqual(split.aside.map(\.anchor), [ListeningFilters.queueStart])
+        let r = ListeningFilters.restore(queue: split.kept, index: 0, aside: split.aside, stillRefused: { _ in false })
+        XCTAssertEqual(r.queue.map(\.id), ["sng_0000000000n0", "sng_0000000000b1", "sng_0000000000c2"])
+        XCTAssertEqual(r.index, 1, "b is still the current song")
+        XCTAssertEqual(r.queue[r.index].uid, b.uid)
+        XCTAssertTrue(r.aside.isEmpty)
+    }
+
+    /// A leading row is discarded once the first row has played (index > 0): the run is past its start.
+    func testLeadingRowsAreDiscardedOnceTheFirstRowHasPassed() {
+        let hidden = row("sng_0000000000n0"), b = row("sng_0000000000b1"), c = row("sng_0000000000c2")
+        let aside = [FilterSetAside(item: hidden, anchor: ListeningFilters.queueStart, black: false, clean: true)]
+        let r = ListeningFilters.restore(queue: [b, c], index: 1, aside: aside, stillRefused: { _ in false })
+        XCTAssertEqual(r.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000c2"])
+        XCTAssertEqual(r.index, 1)
+        XCTAssertEqual(r.queue[r.index].uid, c.uid)
+        XCTAssertTrue(r.aside.isEmpty)
+    }
+
+    /// The queue-start anchor survives a save and load (the snapshot stores anchors as UUIDs), and the rows still
+    /// return first after the round trip.
+    func testLeadingRowsStillComeBackFirstAfterASnapshotRoundTrip() throws {
+        let b = row("sng_0000000000b1")
+        let hidden = row("sng_0000000000n0")
+        let saved = try JSONDecoder().decode(UUID.self, from: JSONEncoder().encode(ListeningFilters.queueStart))
+        XCTAssertEqual(saved, ListeningFilters.queueStart)
+        let aside = [FilterSetAside(item: hidden, anchor: saved, black: false, clean: true)]
+        let r = ListeningFilters.restore(queue: [b], index: 0, aside: aside, stillRefused: { _ in false })
+        XCTAssertEqual(r.queue.map(\.id), ["sng_0000000000n0", "sng_0000000000b1"])
+        XCTAssertEqual(r.index, 1)
+    }
+
+    /// A snapshot written before this fix hangs its leading rows on a random anchor. They still restore, appended
+    /// at the end as before.
+    func testOldSnapshotWithARandomLeadingAnchorStillAppendsAtTheEnd() {
+        let b = row("sng_0000000000b1"), hidden = row("sng_0000000000n0")
+        let aside = [FilterSetAside(item: hidden, anchor: UUID(), black: false, clean: true)]
+        let r = ListeningFilters.restore(queue: [b], index: 0, aside: aside, stillRefused: { _ in false })
+        XCTAssertEqual(r.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000n0"])
+        XCTAssertEqual(r.index, 0)
+    }
+
     // MARK: item 6: no recursion, however many rows wait
 
     /// 20,000 rows hidden in one run, each waiting on the row before it: they all come back in order, and the

@@ -14,6 +14,9 @@ protocol RemotePlaybackTarget: AnyObject {
     var currentIndex: Int { get }
     var isRunning: Bool { get }
     func item(at index: Int) -> SetlistPlayer.Item
+    /// Rows a listening filter holds back on this device (set aside, not in the queue). The reconciler must not
+    /// send them again: a sent row would be set aside a second time under a new identity.
+    var setAsideItems: [SetlistPlayer.Item] { get }
     var isPlaying: Bool { get }
     /// Song-relative position of the current row.
     var positionMs: Int { get }
@@ -106,6 +109,7 @@ final class SetlistPlayerRemoteTarget: RemotePlaybackTarget {
     var currentIndex: Int { sequencer.index }
     var isRunning: Bool { sequencer.isRunning }
     func item(at index: Int) -> SetlistPlayer.Item { sequencer.queue[index] }
+    var setAsideItems: [SetlistPlayer.Item] { sequencer.setAside.map(\.item) }
     var isPlaying: Bool { sequencer.isRunning && sequencer.isAudiblyPlaying }
     var positionMs: Int { sequencer.songPositionMs }
     var repeatMode: RepeatMode { sequencer.repeatMode }
@@ -205,6 +209,8 @@ final class SetlistPlayerRemoteTarget: RemotePlaybackTarget {
 final class InMemoryRemoteTarget: RemotePlaybackTarget {
     private(set) var queue: [SetlistPlayer.Item] = [] { didSet { queueGeneration &+= 1 } }
     private(set) var queueGeneration = 0
+    /// Rows a listening filter holds back (the test stand-in for the player's set-aside list).
+    var hidden: [SetlistPlayer.Item] = []
     private(set) var currentIndex = 0
     private(set) var isRunning = false
     private(set) var isPlaying = false
@@ -251,6 +257,7 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
 
     var queueCount: Int { queue.count }
     func item(at index: Int) -> SetlistPlayer.Item { queue[index] }
+    var setAsideItems: [SetlistPlayer.Item] { hidden }
     var positionMs: Int {
         isPlaying ? basePositionMs + Int((now() - baseAt).rounded()) : basePositionMs
     }
