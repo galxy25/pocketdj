@@ -7,8 +7,6 @@ import SwiftUI
 struct CoverImage: View {
     let album: IndexAlbum
     var corner: CGFloat = Theme.radius
-    /// The deck's cover passes the song it is playing. Only that cover is logged to remote diagnostics.
-    var deckSongId: String? = nil
 
     // Optional env (read with the `?` form so CoverImage degrades gracefully — e.g. in a
     // preview — when the app graph isn't injected): the catalog (to find an album track's
@@ -38,16 +36,11 @@ struct CoverImage: View {
         )
         .task(id: "\(album.id)#\(wake)") {
             await loader.run(albumId: album.id, bundled: album.artCandidates,
-                             streaming: { await streamingArtworkURL() },
-                             deckSongId: deckSongId)
+                             streaming: { await streamingArtworkURL() })
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             wake += 1
-            if deckSongId != nil { loader.logDeckState(songId: deckSongId, reason: "foreground") }
-        }
-        .onChange(of: deckSongId) { _, _ in
-            loader.logDeckState(songId: deckSongId, reason: "song")
         }
     }
 
