@@ -23,35 +23,39 @@ struct PocketDJApp: App {
     @State private var pendingJukeboxLink: JukeboxLink?
     /// A Music with Friends deep-link tapped during onboarding — same deferral doctrine.
     @State private var pendingMwFLink: MwFLink?
+    /// The notice for a collection file that was opened and needs a word (error, already here, conflict).
+    @State private var importNotice: CollectionImportNotice?
 
-    /// Import a tapped collection file and route to the newly-created item, so the open visibly
-    /// lands on it. Mirrors the manual pickers (security-scoped access + collections.importAny);
-    /// the new item is found by diffing ids across the import (importAny returns Void).
+    /// Import a tapped collection file. A full `.pocketdj.zip` backup carries sources + edits + FAVORITES
+    /// alongside collections, so it goes through the SAME complete restore as Settings ▸ Import backup. A
+    /// playlist or pocket file goes through `CollectionImportNotices` (one import path, visible results).
     @MainActor private func importCollectionFile(_ url: URL) {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        let beforePlaylists = Set(collections.playlists.map(\.id))
-        let beforePockets = Set(collections.pockets.map(\.id))
-        // A full `.pocketdj.zip` backup carries sources + edits + FAVORITES alongside collections.
-        // `importAny` alone restores only the collections and silently drops the rest, so route a
-        // full backup through the SAME complete restore as Settings ▸ Import backup.
-        if let data = try? Data(contentsOf: url), CollectionsStore.detectKind(data: data) == .backup,
-           let (payload, _) = try? BackupZip.import(data: data) {
-            _ = collections.mergeBackupCollections(pockets: payload.pockets, playlists: payload.playlists,
-                                                   setlists: payload.setlists, folders: payload.folders)
-            let addedSources = settings.addSources(payload.sources)
-            if let ed = payload.editsData { try? edits.importData(ed) }
-            if let fd = payload.favoritesData { favorites.importMerging(data: fd) }
-            app.applyEdits()
-            if addedSources > 0 { Task { await app.reload() } }
-        } else {
-            try? collections.importAny(url: url)
+        if let data = try? Data(contentsOf: url), CollectionsStore.detectKind(data: data) == .backup {
+            let beforePlaylists = Set(collections.playlists.map(\.id))
+            let beforePockets = Set(collections.pockets.map(\.id))
+            if let (payload, _) = try? BackupZip.import(data: data) {
+                _ = collections.mergeBackupCollections(pockets: payload.pockets, playlists: payload.playlists,
+                                                       setlists: payload.setlists, folders: payload.folders)
+                let addedSources = settings.addSources(payload.sources)
+                if let ed = payload.editsData { try? edits.importData(ed) }
+                if let fd = payload.favoritesData { favorites.importMerging(data: fd) }
+                app.applyEdits()
+                if addedSources > 0 { Task { await app.reload() } }
+            } else {
+                importNotice = CollectionImportNotice(kind: .failed("This backup couldn't be read."))
+            }
+            if let p = collections.playlists.first(where: { !beforePlaylists.contains($0.id) }) {
+                intents.pendingRoute = .playlist(p.id)
+            } else if let k = collections.pockets.first(where: { !beforePockets.contains($0.id) }) {
+                intents.pendingRoute = .pocket(k.id)
+            }
+            return
         }
-        if let p = collections.playlists.first(where: { !beforePlaylists.contains($0.id) }) {
-            intents.pendingRoute = .playlist(p.id)
-        } else if let k = collections.pockets.first(where: { !beforePockets.contains($0.id) }) {
-            intents.pendingRoute = .pocket(k.id)
-        }
+        let result = CollectionImportNotices.run(url: url, store: collections)
+        if let ref = result.open { intents.pendingRoute = CollectionImportNotices.route(to: ref) }
+        if let notice = result.notice { importNotice = notice }
     }
     /// Kick a favorites sync pass — at launch (once the catalog is loaded), on foreground, and
     /// when onboarding completes. NEVER awaited by a caller: a pass can walk hundreds of ratings
@@ -2498,6 +2502,9 @@ struct PocketDJApp: App {
                 // A streaming provider's OAuth redirect (if any) comes back through
                 // here; route it to the owning provider.
                 .diagKeyImportAlerts(origin: .openedFile)
+                .collectionImportNotice($importNotice, store: collections) { ref in
+                    intents.pendingRoute = CollectionImportNotices.route(to: ref)
+                }
                 .onOpenURL { url in
                     // `pocketdj://agent` is only a wake-up poke for the command-line agent; the
                     // launch already did the work. It must never reach OAuth/collection routing.

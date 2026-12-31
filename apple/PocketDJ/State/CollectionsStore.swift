@@ -3182,22 +3182,21 @@ final class CollectionsStore {
         return .backup
     }
 
-    /// Route an imported file by content. Zips dispatch on the manifest `kind`:
-    /// `.playlist.pocketdj.zip` → `importPlaylistZip`, `.pocket.pocketdj.zip` →
-    /// `importPocketZip`, a full `.pocketdj.zip` backup → merge its COLLECTIONS only
-    /// (sources/edits are merged by the Settings coordinator, which owns those stores).
-    /// A native collections `.json` → `importCollection`.
-    func importAny(url: URL) throws {
-        guard let data = try? Data(contentsOf: url) else { return }
-        switch CollectionsStore.detectKind(data: data) {
-        case .playlist: try importPlaylistZip(data: data)
-        case .pocket:   try importPocketZip(data: data)
-        case .backup:
+    /// Route an imported file by content: a full `.pocketdj.zip` backup merges its COLLECTIONS only
+    /// (sources/edits are merged by the Settings coordinator, which owns those stores); everything else
+    /// goes through `importCollectionFile` (playlist/pocket identity, or a native collections `.json`).
+    @discardableResult
+    func importAny(url: URL) throws -> CollectionImportOutcome {
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch { throw CollectionImportError.unreadable }
+        if CollectionsStore.detectKind(data: data) == .backup {
+            // Collections-only merge of a full backup (the caller restores settings + edits itself).
             let (payload, _) = try BackupZip.import(data: data)
-            mergeBackupCollections(pockets: payload.pockets, playlists: payload.playlists,
-                                   setlists: payload.setlists, folders: payload.folders)
-        case .collectionsJSON: try importCollection(data: data)
+            let n = mergeBackupCollections(pockets: payload.pockets, playlists: payload.playlists,
+                                           setlists: payload.setlists, folders: payload.folders)
+            return .mergedCollectionsFile(playlists: n.playlists, pockets: n.pockets)
         }
+        return try importCollectionFile(data: data)
     }
 
 
