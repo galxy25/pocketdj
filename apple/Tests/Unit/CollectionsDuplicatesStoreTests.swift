@@ -514,8 +514,8 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         }
         XCTAssertEqual(store.pocket(a.id)?.childPocketIds, [], "no self link, no link to the folded copy")
         XCTAssertEqual(store.undoVersion(undoKey), [])
-        XCTAssertEqual(store.pocket(a.id)?.childPocketIds, [b.id],
-                       "undo restores the survivor's link to the folded copy")
+        XCTAssertEqual(store.pocket(a.id)?.childPocketIds, [b.id, a.id],
+                       "undo restores the survivor's child list exactly as it was before the fold")
     }
 
     /// Item E: a copy of a pocket made by keep both is a new pocket: no Apple Music link, and created now. Fails if the

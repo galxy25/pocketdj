@@ -3691,12 +3691,6 @@ final class CollectionsStore {
     // MARK: - Duplicates: store writes (docs/design/playlist-duplicates.md §7.3)
     // None of these saves. `resolve` (CollectionsStore+Duplicates.swift) calls `save()` once after all of them.
 
-    /// Replaces the contents of one playlist or pocket with `content` (ids kept: the merge keeps the survivor's). Each member
-    /// slot that went away gets a removal record at rev + 1; each slot that is in the new contents and has a removal record
-    /// gets a present record at rev + 1 over it. A device without the applied set still sees the removals, because they are
-    /// written, not inferred. Returns the number of songs the collection no longer has (the songs that really went away,
-    /// not the removal records, which a re-minted chapter id would inflate).
-    @discardableResult
     /// Two copies of a pocket with the same content, ignoring the stamp (`updatedAt`).
     static func samePocketContent(_ a: Pocket, _ b: Pocket) -> Bool {
         var x = a, y = b
@@ -3714,7 +3708,12 @@ final class CollectionsStore {
         }
     }
 
-    /// The write of a whole collection's contents: the playlist or pocket, its child pockets, and the member records.
+    /// Replaces the contents of one playlist or pocket with `content` (ids kept: the merge keeps the survivor's). Each member
+    /// slot that went away gets a removal record at rev + 1; each slot that is in the new contents and has a removal record
+    /// gets a present record at rev + 1 over it. A device without the applied set still sees the removals, because they are
+    /// written, not inferred. Returns the number of songs the collection no longer has (the songs that really went away,
+    /// not the removal records, which a re-minted chapter id would inflate).
+    @discardableResult
     func replaceContents(kind: CollectionImportKind, id: String, with content: VersionContent, at t: Double) -> Int {
         guard Self.versionActionsEnabled else { return 0 }
         let ledgerKind = kind == .pocket ? "pockets" : "playlists"

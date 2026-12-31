@@ -57,6 +57,14 @@ final class VersionMergeTests: XCTestCase {
         (c.playlist?.sequences ?? []).map { $0.name ?? "" }
     }
 
+    /// A song both versions have in "Open", and the other version has again in "Late": the copy in "Late" is kept. Fails when
+    /// the matching chapter does not spend the song's budget (the second copy is then taken for the first, and dropped).
+    func testASongInAMatchingChapterDoesNotSwallowItsCopyInAnotherChapter() {
+        let base = content([chapter("Open", [song(1)]), chapter("Late", [song(2)])])
+        let other = content([chapter("Open", [song(1)]), chapter("Late", [song(2), song(1)])])
+        XCTAssertEqual(songNodeIds(merge(base, other).content), [songId(1), songId(2), songId(1)])
+    }
+
     func testSameSongIdIsOneMemberAndRepeatsTakeTheLargerCount() {
         let base = content([chapter("Open", [song(1), song(1)])])
         let other = content([chapter("Open", [song(1), song(1), song(1)])])

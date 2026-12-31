@@ -983,7 +983,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         let cloudBefore = await cloud.payload("collections")
         await sync(dev)
         XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "the local file is not merged when its backup failed")
-        XCTAssertEqual(await cloud.payload("collections"), cloudBefore, "the cloud copy is not written when its backup failed")
+        let cloudAfter = await cloud.payload("collections")
+        XCTAssertEqual(cloudAfter, cloudBefore, "the cloud copy is not written when its backup failed")
         XCTAssertNotNil(dev.svc.mergeBlockedReason, "the reason is kept for Settings")
     }
 
@@ -1004,7 +1005,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         let cloudBefore = await cloud.payload("collections")
         await sync(dev)
         XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "nothing is merged while music plays")
-        XCTAssertEqual(await cloud.payload("collections"), cloudBefore, "nothing is pushed while music plays")
+        let cloudAfter = await cloud.payload("collections")
+        XCTAssertEqual(cloudAfter, cloudBefore, "nothing is pushed while music plays")
         XCTAssertNil(dev.svc.mergeBlockedReason, "waiting is not a failure")
         XCTAssertTrue(backups.entries(account: "acct").isEmpty, "no first backup is taken while music plays")
     }

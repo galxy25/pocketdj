@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import PocketDJ
 
@@ -36,7 +37,7 @@ final class PerformanceLogTests: XCTestCase {
             for i in 0..<Int(frames) { buf.floatChannelData![c][i] = Float(sin(2 * .pi * 440 * Double(i) / sr)) * 0.2 }
         }
         try file.write(from: buf)
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "perf", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "perf", play: false, stemKey: "perf")
         addTeardownBlock { @MainActor in d.disengage() }
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         return d

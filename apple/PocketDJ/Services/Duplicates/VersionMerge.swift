@@ -399,8 +399,10 @@ enum VersionMerge {
     /// Takes one budget occurrence for each other-side leaf that matches a base leaf of the same chapter (the same member).
     private static func spendSameChapterMatches(base: [PlaylistNode], other: [PlaylistNode], context: inout Context) {
         let baseKeys = Set(occurrenceKeys(base.map(memberKey)).compactMap { $0 })
-        for key in occurrenceKeys(other.map(memberKey)) {
-            if let key = key, baseKeys.contains(key) { context.budget[key, default: 0] -= 1 }
+        // Matched by occurrence, spent by member: the budget counts copies of a member, not occurrence names.
+        let theirs = other.map(memberKey)
+        for (i, occurrence) in occurrenceKeys(theirs).enumerated() {
+            if let occurrence, baseKeys.contains(occurrence), let key = theirs[i] { context.budget[key, default: 0] -= 1 }
         }
     }
 
