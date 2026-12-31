@@ -2538,17 +2538,25 @@ final class CollectionsStore {
     @discardableResult
     func materializeNowPlayingSetlist(
         name: String?,
-        queue: [(id: String, title: String, artist: String, lengthMs: Int?, repeatCount: Int?)]
+        // `variant` and `editionLocked` are REQUIRED (no defaults): a caller that drops them would
+        // rebuild the set as the base cut, so the compiler must make every caller say what it plays.
+        queue: [(id: String, title: String, artist: String, lengthMs: Int?, repeatCount: Int?,
+                 variant: SongVariant?, editionLocked: Bool)]
     ) -> Setlist? {
         if let existing = setlist(nowPlayingSetlistId) { return existing }
         guard !queue.isEmpty else { return nil }
         let tracks: [SetlistTrack] = queue.map { row in
             let s = app?.songsById[row.id]
-            return SetlistTrack(songId: row.id, artist: row.artist, name: row.title,
-                                bpm: s?.bpm, camelot: s?.camelot,
-                                lengthMs: row.lengthMs ?? s?.length,
-                                source: .explicit,
-                                repeatCount: CollectionMembership.storedRepeat(row.repeatCount ?? 1))
+            var track = SetlistTrack(songId: row.id, artist: row.artist, name: row.title,
+                                     bpm: s?.bpm, camelot: s?.camelot,
+                                     lengthMs: row.lengthMs ?? s?.length,
+                                     source: .explicit,
+                                     repeatCount: CollectionMembership.storedRepeat(row.repeatCount ?? 1),
+                                     variant: row.variant?.rawValue)
+            // A locked row (clean-only, or a restricted edition) keeps its lock so a replay from the
+            // set view stays on its edition even with "Prefer explicit" off.
+            if row.editionLocked { track.editionLocked = true }
+            return track
         }
         let totalMs = tracks.reduce(0) { $0 + $1.shownMs }
         let set = Setlist(id: nowPlayingSetlistId, playlistId: nowPlayingPlaylistId,
@@ -2751,6 +2759,12 @@ final class CollectionsStore {
     /// once it is set; one saved after carries them). Same rule for Mix and Now Playing.
     func isTakeCleanOnly(_ take: Setlist) -> Bool {
         playlist(take.playlistId)?.cleanOnly == true || take.tracks.contains { $0.songVariant == .clean }
+    }
+
+    /// Is `id` a collection that still exists (a playlist, a pocket, or a saved take)? A history event
+    /// keeps its origin id after the collection is deleted; a replay must not name a dead origin.
+    func collectionExists(_ id: String) -> Bool {
+        playlist(id) != nil || pocket(id) != nil || setlist(id) != nil
     }
 
     /// Does the collection `id` (a playlist, a pocket, or a saved take) carry the clean-versions-only rule? The

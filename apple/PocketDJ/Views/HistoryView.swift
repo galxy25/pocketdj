@@ -724,8 +724,11 @@ struct HistoryView: View {
         let slice = Self.rewindSlice(from: e.id, in: history.events)
         guard !slice.isEmpty else { return }
         let name = e.contextName ?? "History"
+        // The run's origin rides the replay so a clean-only (or black-only) collection still gates
+        // it. A deleted collection drops the origin and the rewind plays as it always did.
+        let origin = e.originCollectionId.flatMap { collections.collectionExists($0) ? $0 : nil }
         Task {
-            try? await intents.playSongIds(slice.map(\.songId), name: name, source: e.source)
+            try? await intents.playSongIds(slice.map(\.songId), name: name, source: e.source, originId: origin)
         }
     }
 

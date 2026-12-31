@@ -295,7 +295,8 @@ struct NowPlayingPanel: View {
         }
         let rows = sequencer.queue.map {
             (id: $0.id, title: $0.title, artist: $0.artist,
-             lengthMs: $0.lengthMs, repeatCount: $0.repeatCount)
+             lengthMs: $0.lengthMs, repeatCount: $0.repeatCount,
+             variant: $0.variant, editionLocked: $0.editionLocked)
         }
         if let set = collections.materializeNowPlayingSetlist(
             name: sequencer.capturedHistoryContext?.name, queue: rows) {
