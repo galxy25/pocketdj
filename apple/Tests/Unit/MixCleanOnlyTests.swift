@@ -9,14 +9,15 @@ final class MixCleanOnlyTests: XCTestCase {
     private struct MixCleanLoader: CatalogLoading {
         func loadIndex() async throws -> IndexJSON {
             let json = """
-            { "manifest": { "sourceName": "Mix Crate", "counts": { "albums": 1, "songs": 3 } },
+            { "manifest": { "sourceName": "Mix Crate", "counts": { "albums": 1, "songs": 4 } },
               "albums": [ { "id": "alb_1", "artist": "Aria", "name": "Night Drive", "genre": "Electronic",
                             "year": 2020, "country": "US", "trackList": ["sng_1","sng_2","sng_6"], "fileType": "mp3" } ],
               "songs": [
                 { "id": "sng_1", "albumId": "alb_1", "artist": "Aria", "name": "Neon", "length": 222000, "explicit": false },
                 { "id": "sng_2", "albumId": "alb_1", "artist": "Aria", "name": "Pulse", "length": 201000, "explicit": true,
                   "appleMusicId": "800000002", "appleMusicIdClean": "900000002" },
-                { "id": "sng_6", "albumId": "alb_1", "artist": "Cobalt", "name": "Get Down", "length": 198000, "explicit": true }
+                { "id": "sng_6", "albumId": "alb_1", "artist": "Cobalt", "name": "Get Down", "length": 198000, "explicit": true },
+                { "id": "pdj_p1", "albumId": "alb_1", "artist": "Listener", "name": "Own Edit", "length": 150000, "explicit": false }
               ] }
             """
             return try JSONDecoder().decode(IndexJSON.self, from: Data(json.utf8))
@@ -80,5 +81,44 @@ final class MixCleanOnlyTests: XCTestCase {
 
         XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_1", "sng_2_clean"],
                        "a take's frozen clean track loads its clean file, not the explicit base")
+    }
+
+    private static let ariaCreditsDoc = Data("""
+    { "schema": 1, "generatedAt": "2026-12-12T00:00:00Z", "credits": ["Aria"] }
+    """.utf8)
+
+    /// The id rules shared by the pocket and playlist arms: studio ("lp_") and profile ("pdj_") rows
+    /// survive a clean-only crate, explicit songs map to their clean variant or drop, and Black-only
+    /// composes with it in the same order as `CollectionsStore.ripIds`.
+    func testCrateLoadIdsKeepsStudioAndProfileRowsUnderCleanOnly() async throws {
+        let (resolver, _) = try await setUpResolver(burning: [])
+        let ids = ["sng_1", "lp_s1", "sng_2", "sng_6", "pdj_p1"]
+        XCTAssertEqual(resolver.crateLoadIds(ids, black: false, clean: false), ids,
+                       "a plain crate keeps every row, as playableIds does today")
+        XCTAssertEqual(resolver.crateLoadIds(ids, black: false, clean: true),
+                       ["sng_1", "lp_s1", "sng_2_clean", "pdj_p1"],
+                       "clean-only maps sng_2 to its clean id and drops sng_6 (no clean cut); studio and profile rows stay")
+    }
+
+    func testCrateLoadIdsWithBlackOnlyAndCleanOnlyTogether() async throws {
+        let (resolver, collections) = try await setUpResolver(burning: [])
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.ariaCreditsDoc))
+        collections.blackCredits = credits
+        let ids = ["sng_1", "lp_s1", "sng_2", "sng_6", "pdj_p1"]
+        XCTAssertEqual(resolver.crateLoadIds(ids, black: true, clean: true), ["sng_1", "sng_2_clean"],
+                       "Black-only drops the uncredited artists first (Cobalt, Listener); rows with no catalog artist "
+                       + "(studio) drop here as they do today; clean-only then maps sng_2 to its clean id")
+    }
+
+    /// A Pocket Wheel run (`loadables(forSongIds:)`) with Black-only on keeps the clean variant: the credit
+    /// check reads the base song, so `<base>_clean` is not dropped for being absent from the catalog.
+    func testForSongIdsKeepsCleanVariantUnderBlackOnly() async throws {
+        let (resolver, collections) = try await setUpResolver(burning: ["sng_1", "sng_2_clean"])
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.ariaCreditsDoc))
+        collections.blackCredits = credits
+        XCTAssertEqual(resolver.loadables(forSongIds: ["sng_1", "sng_2_clean", "sng_6"]).map(\.songId),
+                       ["sng_1", "sng_2_clean"], "sng_6 is uncredited and not burned; the clean variant survives")
     }
 }

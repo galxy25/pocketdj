@@ -42,16 +42,15 @@ struct MixResolver {
         // "Black artists only" on the crate's own collection drops non-black songs (BlackOnly).
         // A CLEAN-ONLY crate loads the same ids its downloader fetches (`ripIds`): an explicit song with a clean
         // cut is its `<base>_clean` id, and an explicit song without one drops out. Other crates are unchanged.
-        case .pocket(let id) where collections.pocket(id)?.cleanOnly == true:
-            return loadables(songIds: collections.ripIds(forPocket: id))
-        case .playlist(let id) where collections.playlist(id)?.cleanOnly == true:
-            return loadables(songIds: collections.ripIds(forPlaylist: id))
-        case .pocket(let id):   return loadables(songIds: collections.blackOnlyFiltered(
-                                    collections.playableIds(forPocket: id),
-                                    on: collections.pocket(id)?.blackOnly == true))
-        case .playlist(let id): return loadables(songIds: collections.blackOnlyFiltered(
-                                    collections.playableIds(forPlaylist: id),
-                                    on: collections.playlist(id)?.blackOnly == true))
+        // Both start from `playableIds` (studio and profile rows KEPT, as before); ripIds would drop them.
+        case .pocket(let id):
+            let pl = collections.pocket(id)
+            return loadables(songIds: crateLoadIds(collections.playableIds(forPocket: id),
+                                                   black: pl?.blackOnly == true, clean: pl?.cleanOnly == true))
+        case .playlist(let id):
+            let pl = collections.playlist(id)
+            return loadables(songIds: crateLoadIds(collections.playableIds(forPlaylist: id),
+                                                   black: pl?.blackOnly == true, clean: pl?.cleanOnly == true))
         case .setlist(let id):
             // Black artists only (session switch, or the take's parent playlist flag): refused songs never load.
             let rows = setlistLoadables(id)
@@ -62,13 +61,22 @@ struct MixResolver {
         }
     }
 
+    /// A crate's load ids: Black-only filter first, then (clean-only) each explicit song's clean
+    /// variant or drop. Same order as `CollectionsStore.ripIds`, but studio and profile rows survive.
+    /// Internal (not private) so the id rules are testable without audio fixtures.
+    func crateLoadIds(_ ids: [String], black: Bool, clean: Bool) -> [String] {
+        let kept = collections.blackOnlyFiltered(ids, on: black)
+        return clean ? CleanOnly.ripIds(ids: kept, songsById: app.songsById) : kept
+    }
+
     /// A pocket (or any ordered id list): resolve each id against the catalog (or the studio store
     /// for a performance item), keep loadables.
     /// The deck-loadable subset of arbitrary song ids, in order (a Pocket Wheel Mix run, W7).
     func loadables(forSongIds ids: [String]) -> [MixLoadable] {
         // Black artists only (session switch; a Wheel run has no crate flag): refused songs never load.
-        let keep = Set(collections.blackOnlyFiltered(ids, on: false))
-        return loadables(songIds: ids).filter { keep.contains($0.songId) }
+        // The filter reads the BASE song: a `<base>_clean` id is not in the catalog on its own.
+        let keep = Set(collections.blackOnlyFiltered(ids.map { SongVariant.baseId($0) }, on: false))
+        return loadables(songIds: ids).filter { keep.contains(SongVariant.baseId($0.songId)) }
     }
 
     private func loadables(songIds: [String]) -> [MixLoadable] {

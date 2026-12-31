@@ -4593,7 +4593,9 @@ final class MixEngine {
         let start = min(max(0, autoLivePos), autoQueue.count - 1)
         for offset in 0..<autoQueue.count {
             for i in [start + offset, start - offset] where i >= 0 && i < autoQueue.count {
-                if autoQueue[i].loadable.songId == songId { return autoQueue[i].originCollectionId }
+                if SongVariant.baseId(autoQueue[i].loadable.songId) == SongVariant.baseId(songId) {
+                    return autoQueue[i].originCollectionId
+                }
             }
         }
         return nil

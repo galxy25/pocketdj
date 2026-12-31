@@ -314,4 +314,15 @@ final class MixDeckOutcomeHookTests: XCTestCase {
         e.stopAutoMix()
         e.teardown()
     }
+
+    /// A clean-only deck plays `<base>_clean`: its skip counts against the BASE song, the same as a
+    /// base-id play, so the cumulative count and the play history agree with every other surface.
+    func testCleanVariantSkipCountsAgainstTheBaseSong() {
+        let history = makeHistory()
+        let bridge = makeBridge(history)
+        let ev = mixPlay(history, bridge, "sng_a_clean")!
+        bridge.noteTrackEnded(deck: .a, songId: "sng_a_clean", played: 40, duration: 200, reason: .skip)
+        XCTAssertEqual(row(history, ev.id)?.wasSkipped, true)
+        XCTAssertEqual(skips, ["sng_a"], "the per-song skip counter is keyed by the base id")
+    }
 }

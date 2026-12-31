@@ -573,7 +573,8 @@ struct PocketDJApp: App {
         // (title/artist-only when nothing resolves). The fallback is what puts art on the card and
         // in CarPlay for the "Apple Music (Local)" catalog, whose albums ship NO artCandidates.
         let artworkURLsProvider: @MainActor (String) async -> [URL] = { [weak app, weak albumArt] songId in
-            guard let app, let album = app.album(forSongId: songId) else { return [] }
+            // A clean-only Mix deck plays `<base>_clean`: its art is the base song's album.
+            guard let app, let album = app.album(forSongId: SongVariant.baseId(songId)) else { return [] }
             guard let albumArt else { return album.artCandidates }
             // priority: the card shows what's PLAYING — it must never queue behind a
             // car-connect stampede of browse-row resolves.
@@ -1186,7 +1187,10 @@ struct PocketDJApp: App {
         // why its track ended (CarPlay ⏭ during an auto mix is `remoteSkip` → `.skip`).
         let mixOutcome = MixPlayOutcomeBridge(history: playHistory)
         mixOutcome.noteSkip = { [weak playCounts] id in playCounts?.noteSkipped(id) }
-        mix.onSongPlayed = { [weak playCounts, weak playHistory, weak mix, weak mixSessions, weak app] songId, deck in
+        mix.onSongPlayed = { [weak playCounts, weak playHistory, weak mix, weak mixSessions, weak app] playedId, deck in
+            // A clean-only crate's deck loads `<base>_clean`. Counts, history, the song's title/artist
+            // and the run tag are all keyed to the BASE song, so every surface agrees with the rip path.
+            let songId = SongVariant.baseId(playedId)
             // The Mix decks play LOCAL files only — never Apple Music.
             playCounts?.notePlayed(songId, backend: .ripServer)
             guard let playHistory else { return }
@@ -1203,7 +1207,8 @@ struct PocketDJApp: App {
             mixOutcome.notePlayed(deck: deck, songId: songId, event: event)
         }
         mix.onDeckTrackEnded = { songId, played, duration, reason, deck in
-            mixOutcome.noteTrackEnded(deck: deck, songId: songId, played: played, duration: duration, reason: reason)
+            mixOutcome.noteTrackEnded(deck: deck, songId: SongVariant.baseId(songId), played: played,
+                                      duration: duration, reason: reason)
         }
         // The prune must never delete a file an engine holds OPEN: both Mix decks, the
         // inline/now-playing track, and the sequencer's current queue item are off-limits.
@@ -1777,7 +1782,12 @@ struct PocketDJApp: App {
         let mixSync = MixSync(remote: remote, engine: mix,
                               resolve: MixSync.liveResolver(app: app, collections: collections, burns: burns,
                                                             studio: studio, engine: mix))
-        mixSync.appleMusicIdForSong = { [weak app] id in app?.songsById[id]?.appleMusicId }
+        // A variant deck (`<base>_clean`) is the clean cut: its Apple Music id is the clean id, not the primary.
+        mixSync.appleMusicIdForSong = { [weak app] id in
+            guard let song = app?.songsById[SongVariant.baseId(id)] else { return nil }
+            if let parsed = SongVariant.parse(fromSongId: id) { return song.appleMusicId(for: parsed.variant) }
+            return song.appleMusicId
+        }
         _mixSync = State(initialValue: mixSync)
 
         // ── Games tab: scoreboard + Collectors Puzzle + Music with Friends ─────
@@ -2134,12 +2144,19 @@ struct PocketDJApp: App {
                 DiagLog.shared.log("mix", "pocket run '\(label)' not through Mix: \(why)")
                 return 0
             }
+            // A row from a clean-only crate plays its clean variant (or drops), as its rip does.
+            let ids = rows.flatMap { row -> [String] in
+                let cleanOnly = row.collectionId.map { c in
+                    collections.playlist(c)?.cleanOnly == true || collections.pocket(c)?.cleanOnly == true
+                } ?? false
+                return cleanOnly ? CleanOnly.ripIds(ids: [row.songId], songsById: app.songsById) : [row.songId]
+            }
             let resolver = MixResolver(app: app, collections: collections, burns: burns, studio: studio, streamable: mix.canStream)
-            let loadables = resolver.loadables(forSongIds: rows.map(\.songId))
+            let loadables = resolver.loadables(forSongIds: ids)
             let byId = Dictionary(rows.map { ($0.songId, $0) }, uniquingKeysWith: { a, _ in a })
             let items = loadables.map {
                 MixEngine.AutoMixItem(loadable: $0, durationMs: $0.lengthMs ?? 180_000, sourceLabel: label,
-                                      originCollectionId: byId[$0.songId]?.collectionId)
+                                      originCollectionId: byId[SongVariant.baseId($0.songId)]?.collectionId)
             }
             guard items.count >= 10 else { return items.count }
             mix.startAutoMix(items, shuffled: false, lead: settings.autoMixLeadSeconds, fade: settings.autoMixFadeSeconds,
