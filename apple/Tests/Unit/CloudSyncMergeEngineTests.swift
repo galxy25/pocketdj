@@ -798,7 +798,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             _ = await held.next()
         }
         let restore = Task { await dev.svc.restoreForOnboarding() }
-        XCTAssertTrue(await fetchReached(enteredStream), "the fetch was never reached")
+        let reached = await fetchReached(enteredStream)
+        XCTAssertTrue(reached, "the fetch was never reached")
         let quiet = await dev.svc.pauseForErase(timeout: 0.01)
         XCTAssertFalse(quiet, "the pause gives up: the restore is still held in its fetch")
         erase.bump()                                    // the erase completes: the counter moves
@@ -827,7 +828,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             _ = await held.next()
         }
         let pass = Task { await dev.svc.syncNow() }
-        XCTAssertTrue(await fetchReached(enteredStream), "the fetch was never reached")
+        let reached = await fetchReached(enteredStream)
+        XCTAssertTrue(reached, "the fetch was never reached")
         _ = await dev.svc.pauseForErase(timeout: 0.01)
         erase.bump()
         dev.svc.resumeAfterErase()
@@ -838,9 +840,9 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
     /// A document with no merge seam (the profile), fetched while an erase starts AND finishes: the copy is from before the erase, so
     /// nothing is applied. The erase also deletes the cloud copy and clears local sync state (the account-deletion flow: its
-    /// steps 2 and 6), and the next pass then finds no copy: it neither applies the stale copy nor uploads it. Removing the
-    /// generation check after the fetch makes applyPull write the file with no watermark left, so the next pass uploads it,
-    /// and the upload assertion fails.
+    /// steps 2 and 6). Removing the generation check after the fetch makes applyPull write the file, and the "stale copy is not
+    /// applied" assertion fails. The next-pass assertions below do not catch that on their own: applyPull sets the watermark
+    /// after the clear, so the next pass would not upload. They hold the state after an erase: nothing to apply, nothing to save.
     func testEraseDuringAPlainEntryFetchOnARestoreAppliesNothing() async {
         await assertPlainEntryEraseDuringFetch(restore: true)
     }
@@ -865,7 +867,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             _ = await held.next()
         }
         let work = Task { if restore { _ = await svc.restoreForOnboarding() } else { await svc.syncNow() } }
-        XCTAssertTrue(await fetchReached(enteredStream), "the fetch was never reached")
+        let reached = await fetchReached(enteredStream)
+        XCTAssertTrue(reached, "the fetch was never reached")
         _ = await svc.pauseForErase(timeout: 0.01)      // the erase starts while the fetch is held
         try? await cloud.delete("profile")              // account deletion removes the cloud copy
         svc.clearLocalSyncState()                       // and clears local sync state (its step 6)
