@@ -27,10 +27,8 @@ extension CollectionsStore {
     @discardableResult
     func importCollectionFile(data: Data, keepBoth: Bool = false) throws -> CollectionImportOutcome {
         // A native collections `.json`: id-preserving and idempotent, so it keeps its own merge path.
-        if CollectionsStore.detectKind(data: data) == .collectionsJSON {
-            let before = (playlists.count, pockets.count)
-            do { try importCollection(data: data) } catch { throw CollectionImportError.notPocketDJFile }
-            return .mergedCollectionsFile(playlists: playlists.count - before.0, pockets: pockets.count - before.1)
+        if CollectionFileKind.of(data) == .collectionsJSON {
+            return try importNativeCollections(data: data)
         }
 
         let parsed = try CollectionImportParser.parse(data: data)
@@ -53,6 +51,36 @@ extension CollectionsStore {
             unresolvedCount: unresolved.count,
             unresolved: Array(unresolved.prefix(CollectionImportPlanner.listLimit)),
             keptBoth: keptBoth))
+    }
+
+    /// A native collections `.json`: refused when it holds no playlists, pockets or folders (a JSON object
+    /// is not enough); merged by id; writes nothing when the merge changes nothing.
+    private func importNativeCollections(data: Data) throws -> CollectionImportOutcome {
+        let doc: CollectionsDocument
+        do { doc = try CollectionsCodec.decode(data) } catch { throw CollectionImportError.notPocketDJFile }
+        guard !doc.playlists.isEmpty || !doc.pockets.isEmpty || !doc.folders.isEmpty else {
+            throw CollectionImportError.notPocketDJFile
+        }
+        let beforePlaylists = Set(playlists.map(\.id))
+        let beforePockets = Set(pockets.map(\.id))
+        try importCollection(data: data)
+        let newPlaylists = playlists.filter { !beforePlaylists.contains($0.id) }
+        let newPockets = pockets.filter { !beforePockets.contains($0.id) }
+        let opened = newPlaylists.first.map { CollectionRef(id: $0.id, kind: .playlist, name: $0.name) }
+            ?? newPockets.first.map { CollectionRef(id: $0.id, kind: .pocket, name: $0.name) }
+        return .mergedCollectionsFile(playlists: newPlaylists.count, pockets: newPockets.count, opened: opened)
+    }
+
+    /// The collections' content as bytes, for "did this merge change anything". `updatedAt` is left out:
+    /// a merge stamps it on existing items even when nothing else changed.
+    func collectionsContentSignature() -> Data {
+        let e = JSONEncoder()
+        e.outputFormatting = [.sortedKeys]
+        var out = Data()
+        for var p in pockets { p.updatedAt = 0; out += (try? e.encode(p)) ?? Data() }
+        for var pl in playlists { pl.updatedAt = 0; out += (try? e.encode(pl)) ?? Data() }
+        for f in folders { out += (try? e.encode(f)) ?? Data() }
+        return out
     }
 
     /// Insert a parsed (already reminted and stamped) import. The only write in the import path.

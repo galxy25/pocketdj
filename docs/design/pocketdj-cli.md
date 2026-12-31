@@ -287,38 +287,52 @@ uses (`CollectionsStore.importCollectionFile`), so the two cannot disagree.
 The tool is sandboxed and may not open an arbitrary path. When it can't, the error names the exact form:
 `pocketdj collections import - < FILE`. Over MCP the tool takes `file` (a path) or `content` (the bytes as
 base64). The file goes over the socket as base64 inside the 4 MiB frame limit, which is not raised. A file over
-the budget (about 3 MB) is refused with a hint to import it in the app. A full `.pocketdj.zip` backup is refused:
+the budget (about 3 MB) is refused with a hint to import it in the app. The frame encoder does not escape `/`, which base64 uses heavily, so the budget holds in the worst case; a test encodes a real frame at the limit. A full `.pocketdj.zip` backup is refused:
 it carries settings and edits, which the command line does not import.
 
 **Identity.** Playlists and pockets carry two additive, optional fields: `importSourceId` (the id the collection
 had in the file it came from; a copy of a copy keeps the first id) and `importFingerprint` (a SHA-256 of the
 file's content, computed before any id is minted). Both are nil on data written before they existed. The
-fingerprint covers names, chapter names and order, every node in order, and pocket contents. It excludes
-timestamps, node ids, JSON key order and Apple Music links. Exports stamp both, and the PWA ignores the extra keys.
+fingerprint covers names, chapter names and order, every node in order, and pockets BY CONTENT: a pocket's songs,
+albums, notes, repeats and child pockets, recursively. Pocket ids are minted per device, so they are not hashed.
+It excludes timestamps, node ids, JSON key order and Apple Music links. Exports stamp both, and the PWA ignores
+the extra keys.
 
 **Decision (`CollectionImportPlanner`).**
 
 | Situation | Outcome | Writes |
 |---|---|---|
-| Same source id, same fingerprint | `already_imported` | nothing (no `save()`, so the document's mtime does not move) |
-| Same source id, different fingerprint | `conflict` (`changed_since_import`) | nothing |
-| No source match; an un-stamped collection (older import or native) with the same id or the same name (trimmed, case-insensitive) and identical ordered songs | `already_imported` | nothing |
-| Same as above, different songs | `conflict` (`different_content`) | nothing |
+| Some copy with the same source id has the file's fingerprint, stored at import or CURRENT (its content now fingerprints the same) | `already_imported` | nothing (no `save()`, so the document's mtime does not move) |
+| Same source id, no copy matches | `conflict` (`changed_since_import`) against the first copy | nothing |
+| No source match; an un-stamped collection (older import or native) with the same id or the same name (trimmed, case-insensitive) whose current content fingerprints the same | `already_imported` | nothing |
+| Same as above, content differs | `conflict` (`different_content`) | nothing |
 | Anything else (including two different sources with the same name) | `imported` | one insert |
 
-A user's edits to an imported copy do not change its stored fingerprint, so re-importing the file is still
-`already_imported`. `--keep-both` imports a separate copy on a conflict, with fresh ids. Merge and replace are
-not built; they belong with a UI.
+Every copy from the same source is checked, not only the first, so a copy kept by `--keep-both` is recognised when
+its file comes back. A user's edits to an imported copy do not change its stored fingerprint, and the current
+content is checked too, so re-importing the file is still `already_imported`. `--keep-both` imports a separate copy
+on a conflict, with fresh ids. Merge and replace are not built; they belong with a UI.
+
+**Conflict detail.** Song lists are the songs the collection plays, including the songs of its pockets. Albums
+and pockets are compared by content and counted. When the songs match but the order, pockets or notes do not, the
+message says so; it never says "different songs" unless songs differ.
+
+**What counts as a PocketDJ file.** A zip is a backup only if it has one of the backup's entries (`sources.json`,
+`pockets.json`, ...) or a manifest with `app: "pocketdj"`; a PWA backup has no `kind`, but it has those entries.
+Any other zip is `not a PocketDJ file`. A JSON object with no playlists, pockets or folders is refused the same way.
 
 **Outcome JSON** (`data`): `outcome` is one of `imported` (`collection`, `kind`, `name`, `songCount`, `keptBoth`,
 `unresolved:{count, songs:[{id,title}]}`), `already_imported` (`collection`, `name`), `conflict` (`reason`,
 `collection`, `name`, `fileSongCount`, `librarySongCount`, `onlyInFile:{count,songs}`, `onlyInLibrary:{count,songs}`),
-or `merged_collections` (a native collections `.json`, merged by id as before). `collection` is `playlist:ID` or
+or `merged_collections` (a native collections `.json`, merged by id as before; `playlists` and `pockets` count what
+was added, and `collection` and `name` are present when something new opened). `collection` is `playlist:ID` or
 `pocket:ID`, the form `collections add` takes. Lists are capped at 20 songs; `count` is the full number.
 
 **Unresolved songs.** A song the live catalog cannot supply and the file's own `items.json` snapshot does not
-contain. The file is still imported, the exit code is `1` (partial), and up to 20 ids and titles are listed.
-Slim files (no snapshot) resolve only through the live catalog.
+contain. The file is still imported, the exit code is `1` (partial), and up to 20 ids and titles are listed. The
+report says these songs are "in the playlist but not available in your library yet", because they are in it.
+Slim files (no snapshot) resolve only through the live catalog. The catalog is loaded before the import runs,
+since a cold launch from the command line can arrive first.
 
 **Errors** (exit `2`, plain message): unreadable, not a PocketDJ file, empty (no songs), full backup, too large,
 and a sandbox permission error (with the `< FILE` form).

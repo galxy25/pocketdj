@@ -1,4 +1,5 @@
 import Foundation
+import ZIPFoundation
 
 // ============================================================================
 // MARK: - Importing a playlist or pocket file (pure: parse, compare, decide)
@@ -12,14 +13,16 @@ import Foundation
 //
 // Nothing here touches a store, so every decision is unit-tested with plain values.
 //
-// THE RULES (see docs/design/pocketdj-cli.md "Import"):
-//   • Same source id, same fingerprint      → alreadyImported (nothing written, no save()).
-//   • Same source id, different fingerprint → conflict (the file changed since it was imported).
-//   • No source match, an un-stamped collection (an older import, or a native one) with the same id
-//     or the same name (trimmed, case-insensitive) → identical ordered songs: alreadyImported;
-//     otherwise conflict.
-//   • Anything else → create. Two different playlists with the same name, from different sources,
-//     are both kept: a stamped collection with another source id is a different collection.
+// THE RULES (see docs/design/pocketdj-cli.md "collections import"):
+//   • A copy with the same source id as the file (any of them, including copies made by --keep-both):
+//       - the file's fingerprint equals the one stored at import, or equals the copy's CURRENT content
+//         (edits to the copy, re-exports, re-imports on the same device)  → alreadyImported, nothing written;
+//       - otherwise → conflict (the file changed since it was imported).
+//   • No same-source copy, an un-stamped collection (an older import, or a native one) with the same id or
+//     the same name (trimmed, case-insensitive): its CURRENT content has the file's fingerprint → already
+//     imported; otherwise → conflict.
+//   • Anything else → create. Two different playlists with the same name, from different sources, are both
+//     kept: a stamped collection with another source id is a different collection.
 
 /// A playlist or a pocket (the two kinds the import path handles).
 enum CollectionImportKind: String, Equatable, Sendable {
@@ -39,11 +42,39 @@ struct CollectionSongRef: Equatable, Sendable {
     var title: String
 }
 
+/// What a file is, for the import path. A zip with no PocketDJ marker is `.notPocketDJ`, never a backup.
+enum CollectionFileKind: Equatable {
+    case playlist, pocket, backup, collectionsJSON, notPocketDJ
+
+    static func of(_ data: Data) -> CollectionFileKind {
+        switch CollectionsStore.detectKind(data: data) {
+        case .playlist: return .playlist
+        case .pocket: return .pocket
+        case .collectionsJSON: return .collectionsJSON
+        case .backup: return isBackup(data) ? .backup : .notPocketDJ
+        }
+    }
+
+    /// A backup carries one of the backup's own entries, or a manifest that says it is PocketDJ's. (A PWA
+    /// backup has no `kind`, but it has these entries.)
+    private static func isBackup(_ data: Data) -> Bool {
+        guard let archive = try? Archive(data: data, accessMode: .read) else { return false }
+        let known = ["sources.json", "pockets.json", "playlists.json", "setlists.json", "folders.json",
+                     "edits.json", "favorites.json", "items.json"]
+        if known.contains(where: { archive[$0] != nil }) { return true }
+        guard let entry = archive["manifest.json"] else { return false }
+        var raw = Data()
+        _ = try? archive.extract(entry, skipCRC32: true) { raw.append($0) }
+        let obj = try? JSONSerialization.jsonObject(with: raw) as? [String: Any]
+        return (obj?["app"] as? String) == "pocketdj"
+    }
+}
+
 /// Why a file is refused before anything is compared. Messages are plain and short (the app shows them).
 enum CollectionImportError: Error, Equatable, LocalizedError {
     /// Not a zip we can read, or a file we cannot open at all.
     case unreadable
-    /// A zip, but not a PocketDJ playlist or pocket export.
+    /// A zip or JSON, but not a PocketDJ playlist, pocket or collections export.
     case notPocketDJFile
     /// No songs, albums or pockets in it.
     case empty
@@ -72,9 +103,9 @@ struct ParsedCollectionImport: Equatable {
     var sourceId: String
     /// Hash of the file's content, computed before any id was minted.
     var fingerprint: String
-    /// Ordered song ids the file references (duplicates collapsed, first occurrence kept).
+    /// Distinct song ids the collection plays, in order: its own songs, then the songs of its pockets.
     var songIds: [String]
-    /// Ordered member keys (`song:`, `album:`, `pocket:`) of the file, for the exact-match check.
+    /// Members in playback order as content keys (`song:`, `album:`, `pocket:HASH`), for comparison.
     var memberKeys: [String]
     var playlist: Playlist?
     var pocket: Pocket?
@@ -90,10 +121,11 @@ struct ParsedCollectionImport: Equatable {
 enum CollectionImportParser {
 
     static func parse(data: Data) throws -> ParsedCollectionImport {
-        switch CollectionsStore.detectKind(data: data) {
+        switch CollectionFileKind.of(data) {
         case .playlist: return try parsePlaylist(data: data)
         case .pocket: return try parsePocket(data: data)
         case .backup: throw CollectionImportError.fullBackup
+        case .notPocketDJ: throw CollectionImportError.notPocketDJFile
         case .collectionsJSON: throw CollectionImportError.unsupported("This is a collections file, not a playlist or pocket.")
         }
     }
@@ -107,7 +139,7 @@ enum CollectionImportParser {
 
         let sourceId = src.playlist.importSourceId ?? src.playlist.id
         let fingerprint = CollectionFingerprint.playlist(src.playlist, pockets: src.pockets)
-        let memberKeys = src.playlist.orderedMemberKeys
+        let memberKeys = CollectionFingerprint.memberKeys(playlist: src.playlist, pockets: src.pockets)
         guard !memberKeys.isEmpty else { throw CollectionImportError.empty }
 
         // Remint, then stamp the copy with what the file said about itself.
@@ -118,7 +150,8 @@ enum CollectionImportParser {
 
         return ParsedCollectionImport(
             kind: .playlist, name: src.playlist.name, sourceId: sourceId, fingerprint: fingerprint,
-            songIds: uniqueSongIds(src.playlist.orderedSongIds), memberKeys: memberKeys,
+            songIds: uniqueSongIds(CollectionFingerprint.songIds(playlist: src.playlist, pockets: src.pockets)),
+            memberKeys: memberKeys,
             playlist: pl, pocket: nil, pockets: bundle.pockets, items: src.items)
     }
 
@@ -131,7 +164,7 @@ enum CollectionImportParser {
 
         let sourceId = src.pocket.importSourceId ?? src.pocket.id
         let fingerprint = CollectionFingerprint.pocket(src.pocket, children: src.children)
-        let memberKeys = src.pocket.orderedMemberKeys
+        let memberKeys = CollectionFingerprint.memberKeys(pocket: src.pocket, children: src.children)
         guard !memberKeys.isEmpty else { throw CollectionImportError.empty }
 
         let bundle = PocketZip.remintBundle(root: src.pocket, children: src.children)
@@ -141,7 +174,8 @@ enum CollectionImportParser {
 
         return ParsedCollectionImport(
             kind: .pocket, name: src.pocket.name, sourceId: sourceId, fingerprint: fingerprint,
-            songIds: uniqueSongIds(src.pocket.songIds), memberKeys: memberKeys,
+            songIds: uniqueSongIds(CollectionFingerprint.songIds(pocket: src.pocket, children: src.children)),
+            memberKeys: memberKeys,
             playlist: nil, pocket: root, pockets: bundle.children, items: src.items)
     }
 
@@ -172,9 +206,9 @@ enum CollectionImportPlan: Equatable {
 }
 
 enum CollectionConflictReason: String, Equatable, Sendable {
-    /// Same source id as an existing collection, but the file's content differs from what was imported.
+    /// Same source as an existing copy, but the file's content differs from what that copy has.
     case changedSinceImport = "changed_since_import"
-    /// No source match; an existing collection with the same name or id has different songs.
+    /// No source match; an existing collection with the same name or id has different content.
     case differentContent = "different_content"
 }
 
@@ -184,12 +218,17 @@ struct CollectionImportConflict: Equatable {
     var existing: CollectionRef
     var fileSongCount: Int
     var librarySongCount: Int
-    /// Songs the file has that the existing collection does not (up to the planner's cap of 20 shown).
+    /// Songs the file has that the existing collection does not (up to the planner's cap shown).
     var onlyInFile: [CollectionSongRef]
     var onlyInFileCount: Int
     /// Songs the existing collection has that the file does not.
     var onlyInLibrary: [CollectionSongRef]
     var onlyInLibraryCount: Int
+    /// Albums and pockets the file has that the existing collection does not, and the reverse.
+    var albumsOrPocketsOnlyInFile: Int
+    var albumsOrPocketsOnlyInLibrary: Int
+    /// Same songs and same albums and pockets, but in a different order.
+    var orderDiffers: Bool
 }
 
 /// The result of an import, after the commit (or the decision not to write).
@@ -197,8 +236,8 @@ enum CollectionImportOutcome: Equatable {
     case imported(CollectionImported)
     case alreadyImported(CollectionRef)
     case conflict(CollectionImportConflict)
-    /// A native collections `.json` merged (id-preserving; no new identity applies).
-    case mergedCollectionsFile(playlists: Int, pockets: Int)
+    /// A native collections `.json`, merged by id. `opened` is the first new playlist or pocket, if any.
+    case mergedCollectionsFile(playlists: Int, pockets: Int, opened: CollectionRef?)
 }
 
 struct CollectionImported: Equatable {
@@ -221,23 +260,29 @@ enum CollectionImportPlanner {
     static func plan(_ parsed: ParsedCollectionImport, in lib: CollectionLibrarySnapshot) -> CollectionImportPlan {
         let existing = candidates(of: parsed.kind, in: lib)
 
-        // 1. A stamped collection from the same source.
-        if let m = existing.first(where: { $0.importSourceId == parsed.sourceId }) {
-            if m.importFingerprint == parsed.fingerprint { return .alreadyImported(m.ref) }
-            return .conflict(conflict(.changedSinceImport, existing: m, parsed: parsed, lib: lib))
+        // 1. Every copy from the same source. Any of them that has this content settles it.
+        let sameSource = existing.filter { $0.importSourceId == parsed.sourceId }
+        if !sameSource.isEmpty {
+            if let m = sameSource.first(where: { matches($0, parsed) }) { return .alreadyImported(m.ref) }
+            return .conflict(conflict(.changedSinceImport, existing: sameSource[0], parsed: parsed, snapshot: lib))
         }
 
         // 2. Un-stamped collections (older imports, or native ones): same id, or same name.
         let wantedName = normalizedName(parsed.name)
-        let legacy = existing.filter { $0.importSourceId == nil && ($0.id == parsed.sourceId || normalizedName($0.name) == wantedName) }
-        if let same = legacy.first(where: { $0.memberKeys == parsed.memberKeys }) {
-            return .alreadyImported(same.ref)
+        let legacy = existing.filter {
+            $0.importSourceId == nil && ($0.id == parsed.sourceId || normalizedName($0.name) == wantedName)
         }
-        if let other = legacy.first {
-            return .conflict(conflict(.differentContent, existing: other, parsed: parsed, lib: lib))
-        }
+        if let same = legacy.first(where: { matches($0, parsed) }) { return .alreadyImported(same.ref) }
+        if let other = legacy.first { return .conflict(conflict(.differentContent, existing: other, parsed: parsed, snapshot: lib)) }
 
         return .create
+    }
+
+    /// A copy matches when the file's fingerprint is the one stored at import, or the copy's content
+    /// fingerprints the same NOW (so edits, exports and re-imports on this device still match).
+    private static func matches(_ c: Candidate, _ parsed: ParsedCollectionImport) -> Bool {
+        if c.importFingerprint == parsed.fingerprint { return true }
+        return c.contents().fingerprint == parsed.fingerprint
     }
 
     /// Unresolved songs of a parsed file: referenced but not in the live catalog nor the file's own items.
@@ -255,49 +300,72 @@ enum CollectionImportPlanner {
 
     // MARK: Helpers
 
-    /// One comparable view of an existing collection.
-    private struct Existing {
-        var id: String
-        var name: String
+    /// One existing collection. Its current content is computed only when it is a candidate for a match.
+    private struct Candidate {
+        var ref: CollectionRef
         var importSourceId: String?
         var importFingerprint: String?
-        var memberKeys: [String]
-        var songIds: [String]
-        var ref: CollectionRef
+        var contents: () -> Contents
     }
 
-    private static func candidates(of kind: CollectionImportKind, in lib: CollectionLibrarySnapshot) -> [Existing] {
+    /// The current content of a collection, as the comparison needs it.
+    private struct Contents {
+        var fingerprint: String
+        var keys: [String]
+        var songIds: [String]
+    }
+
+    private static func candidates(of kind: CollectionImportKind, in lib: CollectionLibrarySnapshot) -> [Candidate] {
         switch kind {
         case .playlist:
-            return lib.playlists.map {
-                Existing(id: $0.id, name: $0.name, importSourceId: $0.importSourceId, importFingerprint: $0.importFingerprint,
-                         memberKeys: $0.orderedMemberKeys, songIds: $0.orderedSongIds,
-                         ref: CollectionRef(id: $0.id, kind: .playlist, name: $0.name))
+            return lib.playlists.map { pl in
+                Candidate(ref: CollectionRef(id: pl.id, kind: .playlist, name: pl.name),
+                          importSourceId: pl.importSourceId, importFingerprint: pl.importFingerprint,
+                          contents: {
+                              Contents(fingerprint: CollectionFingerprint.playlist(pl, pockets: lib.pockets),
+                                       keys: CollectionFingerprint.memberKeys(playlist: pl, pockets: lib.pockets),
+                                       songIds: CollectionFingerprint.songIds(playlist: pl, pockets: lib.pockets))
+                          })
             }
         case .pocket:
-            return lib.pockets.map {
-                Existing(id: $0.id, name: $0.name, importSourceId: $0.importSourceId, importFingerprint: $0.importFingerprint,
-                         memberKeys: $0.orderedMemberKeys, songIds: $0.orderedSongIds,
-                         ref: CollectionRef(id: $0.id, kind: .pocket, name: $0.name))
+            return lib.pockets.map { p in
+                let children = lib.pockets.filter { $0.id != p.id }
+                return Candidate(ref: CollectionRef(id: p.id, kind: .pocket, name: p.name),
+                                 importSourceId: p.importSourceId, importFingerprint: p.importFingerprint,
+                                 contents: {
+                                     Contents(fingerprint: CollectionFingerprint.pocket(p, children: children),
+                                              keys: CollectionFingerprint.memberKeys(pocket: p, children: children),
+                                              songIds: CollectionFingerprint.songIds(pocket: p, children: children))
+                                 })
             }
         }
     }
 
-    private static func conflict(_ reason: CollectionConflictReason, existing m: Existing,
-                                 parsed: ParsedCollectionImport, lib: CollectionLibrarySnapshot) -> CollectionImportConflict {
-        let fileSet = Set(parsed.songIds)
-        let libSet = Set(m.songIds)
-        let onlyFile = parsed.songIds.filter { !libSet.contains($0) }
-        let onlyLib = uniqueSongIds(m.songIds).filter { !fileSet.contains($0) }
+    private static func conflict(_ reason: CollectionConflictReason, existing m: Candidate,
+                                 parsed: ParsedCollectionImport, snapshot: CollectionLibrarySnapshot) -> CollectionImportConflict {
+        let current = m.contents()
+        let fileSongs = parsed.songIds
+        let libSongs = uniqueSongIds(current.songIds)
+        let fileSet = Set(fileSongs), libSet = Set(libSongs)
+        let onlyFile = fileSongs.filter { !libSet.contains($0) }
+        let onlyLib = libSongs.filter { !fileSet.contains($0) }
+
+        let fileOther = Set(parsed.memberKeys.filter { !$0.hasPrefix("song:") })
+        let libOther = Set(current.keys.filter { !$0.hasPrefix("song:") })
+        let sameSets = Set(parsed.memberKeys) == Set(current.keys)
+
         return CollectionImportConflict(
             reason: reason,
             existing: m.ref,
-            fileSongCount: parsed.songIds.count,
-            librarySongCount: uniqueSongIds(m.songIds).count,
-            onlyInFile: onlyFile.prefix(listLimit).map { CollectionSongRef(id: $0, title: title($0, parsed: parsed, lib: lib)) },
+            fileSongCount: fileSongs.count,
+            librarySongCount: libSongs.count,
+            onlyInFile: onlyFile.prefix(listLimit).map { CollectionSongRef(id: $0, title: title($0, parsed: parsed, lib: snapshot)) },
             onlyInFileCount: onlyFile.count,
-            onlyInLibrary: onlyLib.prefix(listLimit).map { CollectionSongRef(id: $0, title: lib.catalogTitle($0) ?? $0) },
-            onlyInLibraryCount: onlyLib.count)
+            onlyInLibrary: onlyLib.prefix(listLimit).map { CollectionSongRef(id: $0, title: snapshot.catalogTitle($0) ?? $0) },
+            onlyInLibraryCount: onlyLib.count,
+            albumsOrPocketsOnlyInFile: fileOther.subtracting(libOther).count,
+            albumsOrPocketsOnlyInLibrary: libOther.subtracting(fileOther).count,
+            orderDiffers: sameSets && parsed.memberKeys != current.keys)
     }
 
     private static func uniqueSongIds(_ ids: [String]) -> [String] {
