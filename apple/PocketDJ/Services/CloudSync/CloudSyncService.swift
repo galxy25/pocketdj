@@ -533,7 +533,8 @@ final class CloudSyncService {
             // The store changed while the merge ran: the result is stale. Discard it and rerun once on the
             // edited copy; a second change defers to the next pass. The file bytes are checked too, for
             // stores that have no version (the imported-songs store writes its file on every mutation).
-            let storeChanged = (seam.version?().map { $0 != version } ?? false)
+            // Both nil (no version counter) compares equal, so the byte check alone decides for those stores.
+            let storeChanged = seam.version?() != version
                 || (try? Data(contentsOf: entry.fileURL)) != localData
             if storeChanged {
                 editRetries += 1
