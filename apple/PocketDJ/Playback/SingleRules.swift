@@ -150,3 +150,24 @@ extension SingleRules {
         sounded && !timedOut
     }
 }
+
+extension SingleRules {
+    /// What to do with a SUPERSEDED play that already won its lane (the late single / late row that started audio after a newer
+    /// play took over). `leave`: the newest play is this same recording on this lane, so the audio is the one the app expects.
+    /// `stop`: the lane plays the stale song and nothing newer owns it. `stopAndRestart`: the stale audio replaced a DIFFERENT song
+    /// the newest play had started on this lane, so after stopping it the newest play restarts once.
+    enum StaleWinAction: Equatable { case leave, stop, stopAndRestart }
+
+    /// Pure: decides from the lane's current song, the stale song, and the newest play's lane and song.
+    static func staleWinAction(lane: PlaybackBackend, staleSongId: String, laneSongId: String?,
+                               currentLane: PlaybackBackend?, currentSongId: String?) -> StaleWinAction {
+        // The lane no longer plays the stale song: whatever is there is not the stale win's audio, so nothing is stopped.
+        guard laneSongId == staleSongId else { return .leave }
+        // Nothing newer is on this lane: the stale win is the audio, and it goes.
+        guard currentLane == lane, let current = currentSongId else { return .stop }
+        // The newest play is this same recording on this lane: leave it, it is the audio the app expects.
+        if current == staleSongId { return .leave }
+        // The newest play is another song on this lane: stop the stale audio and restart the newest play once.
+        return .stopAndRestart
+    }
+}

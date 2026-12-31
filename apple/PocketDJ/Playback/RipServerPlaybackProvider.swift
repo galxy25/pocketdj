@@ -28,6 +28,9 @@ final class RipServerPlaybackProvider: TrackPlaybackProvider {
         player.stop()
     }
 
+    /// The song the rip lane plays right now (nil when none).
+    var nowPlayingSongId: String? { rips.nowPlaying?.songId }
+
     init(rips: RipsStore, player: PlayerEngine) {
         self.rips = rips
         self.player = player
@@ -54,6 +57,12 @@ final class RipServerPlaybackProvider: TrackPlaybackProvider {
     /// the cue is dropped there and `lastCueDropped` records the fact (CuesView disables
     /// those cues up front via `canCueSeek`; this is the after-the-fact backstop).
     func tryPlay(_ song: IndexSong, atMs: Int?) async -> Bool {
+        await tryPlay(song, atMs: atMs, continuing: false)
+    }
+
+    /// `continuing` (see `TrackPlaybackProvider.tryPlay(_:atMs:continuing:)`): the rip is played, but `rips.play` does not
+    /// announce it, so a single's return to a counted row is not counted twice through `RipsStore.onPlay`.
+    func tryPlay(_ song: IndexSong, atMs: Int?, continuing: Bool) async -> Bool {
         lastCueDropped = false
         // SILENT-PARK INSTRUMENTATION (2026-09-13): the outermost bracket around the whole
         // resolve. Field signature to look for in the `ripreq` lane: a `tryPlay start` with
@@ -76,7 +85,7 @@ final class RipServerPlaybackProvider: TrackPlaybackProvider {
             singleWaitSongId = nil
             let now = try await rips.play((id: song.id, title: song.name, artist: song.artist),
                                           startMs: nil, atMs: atMs, playback: true, leadIn: leadIn,
-                                          maxWaitSeconds: singleWait)
+                                          maxWaitSeconds: singleWait, countPlay: !continuing)
             failingSingleSongId = nil
             // …and a CANCELLED one (the set hopped off this row) must not load it either.
             guard ticket == tryPlayGeneration, !Task.isCancelled else {

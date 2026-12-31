@@ -390,10 +390,16 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 - **Captures use the row uid** (`SingleCapture.rowUid: UUID`) and `followingUids`, resolved at exit time. Two rows of the
   same song have different uids, so they are told apart.
 - **History:** a single counts once, under its base id, on every lane (burned via `setNowPlaying`; cloud via `coordinator.onPlay`).
-  Going back to the interrupted row does not count again when the row had already started: `applySingleOutcome` sets
-  `coordinator.suppressCountForNextPlay`, and `PlaybackCoordinator.play` skips `onPlay` for that play. A row interrupted
-  before it started has not been counted, so its return counts once. Built for the cloud lane only; the rip and burned
-  lanes still count through their own hooks (RipsStore.onPlay, burned setNowPlaying) and are NOT suppressed yet.
+  Going back to the interrupted row does not count again when that row's play really counted. The set records the counted
+  row (`countedRowUid`) when a counted start really lands: the coordinator's win for cloud rows, `startedLocal` for local
+  lanes. `applySingleOutcome` then starts the return with `continuing: true` only when `countedRowUid == capture.rowUid`.
+  `continuing` is a parameter of that one start, not a flag: it travels into `PlaybackCoordinator.play(continuing:)`
+  (`onPlay` skipped), `TrackPlaybackProvider.tryPlay(_:atMs:continuing:)` → `RipsStore.play(countPlay:)` (rips.onPlay
+  skipped), and `playLocalFile(countPlay:)` → `setNowPlaying(announce:)` (burned, studio, profile, stem cut). A held return
+  keeps its mark in `pendingContinuingUid` until ▶. A row interrupted before its play counted counts once on return.
+  DeadAirMeter and the track-start log are NOT counts: a return is a real start and is still measured.
+- **Superseded wins:** a superseded play that already won its lane is settled by `SingleRules.staleWinAction` (leave, stop,
+  or stop and restart the newest play once). Restart uses the requested cue position, not the live playhead.
 - **Studio and profile ids:** no listed caller is known to pass them. The loader refuses such a play with a log line until
   a caller is shown to reach it.
 - **Callers keep their chain:** Browse and Discover stay burned-then-rip (no Apple Music). Collection rows and YouTube search

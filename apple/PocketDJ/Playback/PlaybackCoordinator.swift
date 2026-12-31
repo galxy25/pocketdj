@@ -34,7 +34,7 @@ import Observation
 func playLocalFile(_ url: URL, songId: String, title: String, artist: String,
                    startMs: Int?, rips: RipsStore, player: PlayerEngine,
                    endBoundaryMs: Int? = nil, atMs: Int? = nil, release: (() -> Void)? = nil,
-                   deferPlayUntilSeeked: Bool = false, leadIn: Bool = false) {
+                   deferPlayUntilSeeked: Bool = false, leadIn: Bool = false, countPlay: Bool = true) {
     // `leadIn`: an album started from its top begins at the shared file's 0:00 (the lead-in
     // groove) — never with a cue, never for a per-song file.
     let seekMs = leadIn && atMs == nil && startMs != nil
@@ -42,7 +42,7 @@ func playLocalFile(_ url: URL, songId: String, title: String, artist: String,
     let np = RipsStore.NowPlaying(songId: songId, title: title, artist: artist,
                                   url: url, live: false, startMs: startMs, seekMs: seekMs,
                                   waveform: nil)
-    rips.setNowPlaying(np)
+    rips.setNowPlaying(np, announce: countPlay)   // a continuing return passes countPlay: false — the same play, not counted again
     player.load(url: url, live: false, startMs: seekMs, title: title, artist: artist,
                 songId: songId, endBoundaryMs: endBoundaryMs, songStartMs: startMs, scopeRelease: release,
                 deferPlayUntilSeeked: deferPlayUntilSeeked)
@@ -109,8 +109,9 @@ final class PlaybackCoordinator {
     /// `AMPlayBaselineStore` snapshot and must be recorded provisionally rather than added to a
     /// lifetime total twice. Every other backend is ours alone and accumulates permanently.
     @ObservationIgnored var onPlay: ((String, PlaybackBackend) -> Void)?
-    /// Set by a Now Playing single's return to the row it interrupted: that play is the same play, so it is not counted again.
-    @ObservationIgnored var suppressCountForNextPlay = false
+    /// The newest `play` request, so a superseded win can restart the current play once (see `restartCurrentPlay`).
+    @ObservationIgnored private var lastRequest: (song: IndexSong, atMs: Int?, statsId: String?,
+                                                  preferLocalAudio: Bool, ripFirst: Bool)?
 
     /// Bumped by every `play` — see its SUPERSEDE TOKEN.
     @ObservationIgnored private var playToken = 0
@@ -262,10 +263,15 @@ final class PlaybackCoordinator {
     /// the resolving id: a variant play resolves under "<baseId>_clean" but history/stats/
     /// favorites must key the BASE song (the real catalog identity). Callers other than the
     /// id-convenience below pass nothing.
+    ///
+    /// `continuing` = this play is the SAME play a Now Playing single interrupted (the row's return), already counted, so it
+    /// is not counted again. It rides on THIS request, not on a coordinator flag: a return that is cancelled, superseded or
+    /// burned cannot leak it onto the next song. Returns whether this play was counted.
+    @discardableResult
     func play(_ song: IndexSong, atMs: Int? = nil, statsId: String? = nil, preferLocalAudio: Bool = false,
-              ripFirst: Bool = false) async {
-        let countThisPlay = !suppressCountForNextPlay
-        suppressCountForNextPlay = false
+              ripFirst: Bool = false, continuing: Bool = false) async -> Bool {
+        let countThisPlay = !continuing
+        lastRequest = (song, atMs, statsId, preferLocalAudio, ripFirst)
         // SUPERSEDE TOKEN: a skip storm overlaps plays. A superseded play must not touch the
         // shared state the NEWER one owns — before, an older resolve's late failure wrote
         // `lastErrorMessage` after the newer play cleared it, and the sequencer read that as
@@ -289,26 +295,26 @@ final class PlaybackCoordinator {
             // `play`, so the token alone didn't catch it.
             guard token == playToken, !Task.isCancelled else {
                 NPLog.trace("coordinator: play \(song.id) cancelled/superseded before \(provider.backend) — standing down")
-                return
+                return false
             }
             // Switching backends: stop the previously-active one so two engines don't both
             // play (e.g. Apple Music wins after a prior rip, or vice-versa).
             if let active = activeBackend, active != provider.backend {
                 providerFor(active)?.stop()
             }
-            let won = await provider.tryPlay(song, atMs: atMs)
+            let won = await provider.tryPlay(song, atMs: atMs, continuing: continuing)
             guard token == playToken else {
                 NPLog.trace("coordinator: play \(song.id) superseded — standing down (won=\(won))")
-                // A superseded play that already won its lane is stopped here: it is the only place that knows the lane
-                // started. Only while the lane still plays THIS song, so a newer play on the same lane is never touched.
-                if won { stopStaleWin(provider.backend, songId: song.id) }
+                // A superseded play that won its lane must not keep it: this is the only place that knows the lane started.
+                // What happens depends on the lane's song and on the newest play (see settleStaleWin).
+                if won { settleStaleWin(provider.backend, songId: song.id) }
                 if !won, provider.backend == .ripServer { _ = ripProvider.takeLastError() }   // stale — never the newer play's
-                return
+                return false
             }
             if !won, Task.isCancelled {
                 if provider.backend == .ripServer { _ = ripProvider.takeLastError() }   // the cancel, not a dead source
                 NPLog.trace("coordinator: play \(song.id) cancelled — standing down")
-                return
+                return false
             }
             if won {
                 activeBackend = provider.backend
@@ -351,7 +357,7 @@ final class PlaybackCoordinator {
                 if owner, provider.backend == .appleMusic, !catalogOnly {
                     Task { await self.ripProvider.requestAsyncRip(song.id) }
                 }
-                return
+                return countThisPlay
             }
         }
         // No provider claimed the song — surface the rip server's error if it had one.
@@ -360,6 +366,7 @@ final class PlaybackCoordinator {
         } else {
             lastErrorMessage = "Couldn’t play this track."
         }
+        return false
     }
 
     /// Invalidate any `play` still in flight (its next provider / its error write stand down).
@@ -368,6 +375,39 @@ final class PlaybackCoordinator {
     /// with nothing newer to be superseded by.
     /// Bumps the token only. It stops nothing: a play that already started a lane is stopped by `stopStaleWin`.
     func supersedePendingPlay() { playToken &+= 1 }
+
+    /// A superseded play won its lane. `SingleRules.staleWinAction` decides from the lane's song and the newest play's lane
+    /// and song: leave it (the newest play is this recording on this lane), stop it, or stop it and restart the newest play
+    /// once (the stale audio took the lane from a different song the newest play had started).
+    private func settleStaleWin(_ backend: PlaybackBackend, songId: String) {
+        let action = SingleRules.staleWinAction(lane: backend, staleSongId: songId, laneSongId: laneSongId(backend),
+                                                currentLane: activeBackend, currentSongId: lastRequest?.song.id)
+        switch action {
+        case .leave: return
+        case .stop: stopStaleWin(backend, songId: songId)
+        case .stopAndRestart:
+            stopStaleWin(backend, songId: songId)
+            restartCurrentPlay()
+        }
+    }
+
+    /// The song this lane plays right now (nil when silent).
+    private func laneSongId(_ backend: PlaybackBackend) -> String? {
+        switch backend {
+        case .appleMusic: return appleMusic.nowPlaying?.songId
+        case .youtube: return youtube?.songId
+        case .ripServer: return ripProvider.nowPlayingSongId
+        default: return nil
+        }
+    }
+
+    /// Restart the newest play once, from the position it asked for (the requested cue, not the live playhead). It is
+    /// continuing: the lane that restarts it was taken by that play's own win, which already counted it.
+    private func restartCurrentPlay() {
+        guard let req = lastRequest else { return }
+        Task { _ = await self.play(req.song, atMs: req.atMs, statsId: req.statsId, preferLocalAudio: req.preferLocalAudio,
+                                   ripFirst: req.ripFirst, continuing: true) }
+    }
 
     /// Stop a superseded win only while its lane still plays `songId`. A newer play that took the lane is left alone.
     private func stopStaleWin(_ backend: PlaybackBackend, songId: String) {
@@ -386,13 +426,15 @@ final class PlaybackCoordinator {
     /// substitution) plays the song UNDER ITS VARIANT identity — the minimal song's id
     /// becomes "<id>_clean|_explicit" and its `appleMusicId` the edition's catalog id —
     /// while `statsId` keeps history/stats keyed on the base song.
+    @discardableResult
     func play(id: String, title: String, artist: String, atMs: Int? = nil,
-              variant: SongVariant? = nil, preferLocalAudio: Bool = false, ripFirst: Bool = false) async {
+              variant: SongVariant? = nil, preferLocalAudio: Bool = false, ripFirst: Bool = false,
+              continuing: Bool = false) async -> Bool {
         let song = projectedSong(id: id, title: title, artist: artist, variant: variant)
         // A variant play resolves under its variant identity but must still SCORE as the
         // base song, so history/stats/favorites key the real catalog identity.
-        await play(song, atMs: atMs, statsId: variant == nil ? nil : id, preferLocalAudio: preferLocalAudio,
-                   ripFirst: ripFirst)
+        return await play(song, atMs: atMs, statsId: variant == nil ? nil : id, preferLocalAudio: preferLocalAudio,
+                          ripFirst: ripFirst, continuing: continuing)
     }
 
     /// The EXACT `IndexSong` the row-▶ path hands to the provider chain for `id`. Split out

@@ -708,6 +708,132 @@ final class SingleStateTests: XCTestCase {
         XCTAssertFalse(later.contains("start:single"), "the late load did not start the single again")
     }
 
+    // MARK: Counting the return (the same play is not counted again; every other play counts)
+
+    /// Interrupt a row with a single and return to it with `state`. The set's next start reports its flag through `lastStartContinuingForTests`.
+    private func returnToRow(counted: Bool, state: SetPlayState, rig: Rig, items: [SetlistPlayer.Item]) {
+        rig.seq.seedRunningSetForTests(items, index: 1)
+        rig.seq.setCountedRowForTests(counted ? items[1].uid : nil)
+        let capture = rig.seq.captureForSingleForTests()
+        rig.seq.setSingleForTests(item("x"), capture: capture)
+        rig.seq.endSingleForTests()
+        rig.seq.applySingleOutcomeForTests(SingleOutcome(target: .interruptedRow(positionMs: 0), state: state),
+                                           located: SingleLocation(rowStillInQueue: true, continueFrom: nil),
+                                           capture: capture!)
+    }
+
+    func testAHeldReturnToACountedRowStartsAsTheSamePlay() async {
+        // The row counted, the single interrupted it, and it came back HELD. Its ▶ start is the same play: no second count.
+        let rig = makeRig()
+        rig.seq.suppressStartsForTests = true
+        let items = [item("s1"), item("s2"), item("s3")]
+        returnToRow(counted: true, state: .held, rig: rig, items: items)
+        XCTAssertNil(rig.seq.lastStartContinuingForTests, "the held return starts nothing until ▶")
+        rig.seq.resumeFromHold()
+        for _ in 0..<100 where rig.seq.lastStartContinuingForTests == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(rig.seq.lastStartContinuingForTests, true, "▶ on the held return is the same play")
+    }
+
+    func testAnUnrelatedSongAfterACancelledReturnIsCounted() async {
+        // The return starts, and a skip cancels it before it runs. The next row is a different song: it must count.
+        let rig = makeRig()
+        rig.seq.suppressStartsForTests = true
+        let items = [item("s1"), item("s2"), item("s3")]
+        returnToRow(counted: true, state: .playing, rig: rig, items: items)
+        rig.seq.skipNextForTests()
+        for _ in 0..<100 where rig.seq.lastStartContinuingForTests == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(rig.seq.lastStartContinuingForTests, false, "the unrelated song is counted")
+    }
+
+    func testAReturnToARowThatWasNeverCountedStillCounts() async {
+        // The row was interrupted before its play counted: its return is the first count.
+        let rig = makeRig()
+        rig.seq.suppressStartsForTests = true
+        let items = [item("s1"), item("s2"), item("s3")]
+        returnToRow(counted: false, state: .playing, rig: rig, items: items)
+        for _ in 0..<100 where rig.seq.lastStartContinuingForTests == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(rig.seq.lastStartContinuingForTests, false, "a row that never counted counts on its return")
+    }
+
+    /// A set over burned local files (no network: the burn runs through a stub session). Returns the set and its rips store.
+    private func burnedSet() async -> (SetlistPlayer, RipsStore) {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SingleStubURLProtocol.self]
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: config))
+        let settings = SettingsStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
+        settings.ripServerURL = "https://imac.test"
+        settings.ripToken = ""
+        rips.settings = settings
+        let burnURL = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-single-return-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: burnURL) }
+        let burns = BurnStore(rips: rips, fileURL: burnURL)
+        rips.setManifest(["lr_1": .init(key: "rips/lr_1.mp3", source: "digital"),
+                          "lr_2": .init(key: "rips/lr_2.mp3", source: "digital"),
+                          "lr_x": .init(key: "rips/lr_x.mp3", source: "digital")])
+        SingleStubURLProtocol.body = Data("BURNT-MP3".utf8)
+        _ = await burns.burn([(id: "lr_1", title: "lr_1", artist: "A"), (id: "lr_2", title: "lr_2", artist: "A"),
+                              (id: "lr_x", title: "lr_x", artist: "A")])
+        let player = PlayerEngine()
+        let coord = PlaybackCoordinator(
+            ripProvider: RipServerPlaybackProvider(rips: rips, player: player),
+            appleMusic: AppleMusicPlaybackProvider(provider: AppleMusicProvider()))
+        return (SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord), rips)
+    }
+
+    /// Final tally of the rips store's count hook (the burned lane counts through `setNowPlaying`).
+    private final class CountTally { var ids: [String] = [] }
+
+    /// Return a burned row to the set and report the count the burned lane made.
+    private func burnedReturn(counted: Bool) async -> (continuing: Bool?, counted: [String]) {
+        let (seq, rips) = await burnedSet()
+        let tally = CountTally()
+        rips.onPlay = { tally.ids.append($0) }
+        let items = [item("lr_1"), item("lr_2"), item("lr_3")]
+        seq.seedRunningSetForTests(items, index: 1)
+        seq.setCountedRowForTests(counted ? items[1].uid : nil)
+        let capture = seq.captureForSingleForTests()
+        seq.setSingleForTests(item("lr_x"), capture: capture)
+        seq.endSingleForTests()
+        seq.applySingleOutcomeForTests(SingleOutcome(target: .interruptedRow(positionMs: 0), state: .playing),
+                                       located: SingleLocation(rowStillInQueue: true, continueFrom: nil),
+                                       capture: capture!)
+        for _ in 0..<100 where seq.lastStartContinuingForTests == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        try? await Task.sleep(nanoseconds: 200_000_000)   // the burned start reaches its lane
+        return (seq.lastStartContinuingForTests, tally.ids)
+    }
+
+    func testABurnedReturnToACountedRowIsNotCountedAgain() async {
+        let result = await burnedReturn(counted: true)
+        XCTAssertEqual(result.continuing, true, "the burned return is the same play")
+        XCTAssertFalse(result.counted.contains("lr_2"), "the burned lane does not count the return again: \(result.counted)")
+    }
+
+    func testABurnedReturnToAnUncountedRowCountsOnce() async {
+        let result = await burnedReturn(counted: false)
+        XCTAssertEqual(result.continuing, false, "a row that never counted is a fresh play")
+        XCTAssertEqual(result.counted.filter { $0 == "lr_2" }.count, 1, "the burned lane counts it once: \(result.counted)")
+    }
+
+    // MARK: The stale win (a superseded play that already started audio)
+
+    func testAStaleWinIsSettledByWhatTheLaneAndTheNewestPlayAreDoing() {
+        // Nothing newer owns the lane: the stale audio goes.
+        XCTAssertEqual(SingleRules.staleWinAction(lane: .appleMusic, staleSongId: "x", laneSongId: "x",
+                                                  currentLane: nil, currentSongId: nil), .stop)
+        // The lane has moved on to other audio: nothing here is stopped.
+        XCTAssertEqual(SingleRules.staleWinAction(lane: .appleMusic, staleSongId: "x", laneSongId: "y",
+                                                  currentLane: .appleMusic, currentSongId: "y"), .leave)
+        // The newest play is this same recording on this lane: it is the audio the app expects, so it stays.
+        XCTAssertEqual(SingleRules.staleWinAction(lane: .appleMusic, staleSongId: "x", laneSongId: "x",
+                                                  currentLane: .appleMusic, currentSongId: "x"), .leave)
+        // The newest play is another song on this lane: the stale audio replaced it, so stop it and restart the newest play once.
+        XCTAssertEqual(SingleRules.staleWinAction(lane: .appleMusic, staleSongId: "x", laneSongId: "x",
+                                                  currentLane: .appleMusic, currentSongId: "row"), .stopAndRestart)
+        // The newest play is on another lane: the stale audio is alone on this one, so it goes.
+        XCTAssertEqual(SingleRules.staleWinAction(lane: .appleMusic, staleSongId: "x", laneSongId: "x",
+                                                  currentLane: .ripServer, currentSongId: "row"), .stop)
+    }
+
     func testTheTrimStaysAtZeroDuringASingle() {
         // The gain decision, headless: a single is never leveled, DJ on or off. The set's row
         // is leveled again only once the single has ended.

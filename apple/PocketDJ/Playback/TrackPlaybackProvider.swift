@@ -46,6 +46,10 @@ protocol TrackPlaybackProvider: AnyObject {
     ///     (documented ~<1 s imprecision).
     func tryPlay(_ song: IndexSong, atMs: Int?) async -> Bool
 
+    /// `continuing` = the same play a Now Playing single returned to, already counted: play it, but do not count it again.
+    /// Only a provider that counts its own starts needs to honour it; the default below is the plain start.
+    func tryPlay(_ song: IndexSong, atMs: Int?, continuing: Bool) async -> Bool
+
     /// Pause if playing, resume if paused (the now-playing ▶ toggle).
     func togglePlayPause()
 
@@ -58,6 +62,9 @@ extension TrackPlaybackProvider {
     /// can't carry a default argument, so the `atMs: Int? = nil` default lives here: every
     /// existing `tryPlay(song)` call compiles unchanged and means "no cue" (spec §9).
     func tryPlay(_ song: IndexSong) async -> Bool { await tryPlay(song, atMs: nil) }
+
+    /// Default for providers that count nothing themselves (the coordinator counts their win): the plain start.
+    func tryPlay(_ song: IndexSong, atMs: Int?, continuing: Bool) async -> Bool { await tryPlay(song, atMs: atMs) }
 }
 
 /// Which backend is driving playback — used to record the winner and to branch the
