@@ -507,7 +507,13 @@ final class CollectionsSyncMergeTests: XCTestCase {
             }
         }
 
+        // Operation numbers: a removal made before a NEW build deleted its playlist may come back if the playlist survives
+        // because someone else edited it after the delete (the delete-then-edited exception, narrow: that playlist only).
+        var opNo = 0
+        var removedAt: [String: Int] = [:]
+        var deletedPlaylistAt: [String: Int] = [:]
         for _ in 0..<60 {
+            opNo += 1
             now += Double(rng.next(120_000))
             let d = devices[rng.next(3)]
             let stamp = now + d.clockOffset
@@ -534,7 +540,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     let pick = rng.next(d.playlists[id]!.members.count)
                     let m = d.playlists[id]!.members.remove(at: pick)
                     removed.insert(pairKey(id, m.song))
-                    if !d.isOld { removedByNewBuild.insert(pairKey(id, m.song)) }
+                    if !d.isOld { removedByNewBuild.insert(pairKey(id, m.song)); removedAt[pairKey(id, m.song)] = opNo }
                     d.playlists[id]?.updatedAt = stamp
                 }
             case 5:
@@ -547,13 +553,11 @@ final class CollectionsSyncMergeTests: XCTestCase {
                         d.tombstones[id] = stamp
                         // A deleted playlist is a whole-playlist decision (the tombstone rule): if the other side edited it
                         // meanwhile, the playlist and its members survive by design. So its members are not a member removal.
-                        // A whole-playlist delete takes every member the playlist has, including one the shared copy holds
-                        // that this device never saw (a whole-playlist decision, not a member removal). Judgment call, flagged in the design doc.
-                        let onShared = cloud.map { simDecode($0).playlists[id]?.members ?? [] } ?? []
-                        for m in p.members + onShared {
+                        for m in p.members {
                             removed.insert(pairKey(id, m.song))
                             if !d.isOld { deletedByNewBuild.insert(pairKey(id, m.song)) }
                         }
+                        if !d.isOld { deletedPlaylistAt[id] = opNo }
                     }
                 }
             case 7:
@@ -598,6 +602,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
         for key in removedByNewBuild where !reAdded.contains(key) && !deletedByNewBuild.contains(key) {
             let parts = key.split(separator: "|").map(String.init)
             guard let pl = finalPairs[parts[0]] else { continue }
+            if let dAt = deletedPlaylistAt[parts[0]], let rAt = removedAt[key], rAt < dAt { continue }
             XCTAssertFalse(pl.members.contains { $0.song == parts[1] }, "seed \(seed): \(parts[1]) came back to \(parts[0]) after a new-build removal")
         }
     }
