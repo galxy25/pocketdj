@@ -145,4 +145,17 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         XCTAssertEqual(entry(merged.document, "p1")?["name"]?.stringValue, "Mix v2")
         XCTAssertEqual(conflictCount(merged.document), 1)
     }
+
+    // MARK: Nothing is dropped on the way into the merge
+
+    func testCanonicalBytesKeepsFieldsAndNodeKindsThisBuildDoesNotKnow() {
+        // A newer build's copy: an unknown top-level field, an unknown playlist field, and a node kind this build
+        // has never heard of. The merge must carry all of them through, not strip them on normalize.
+        let raw = Data(#"{"schemaVersion":99,"newTop":1,"playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"newField":"keep","sequences":[{"nodeId":"n","kind":"hologram"}]}]}"#.utf8)
+        let out = M.canonicalBytes(raw).flatMap { try? SyncJSON.parse($0) }
+        XCTAssertEqual(out?.objectValue?["newTop"]?.numberValue, 1)
+        let p = out?.objectValue?["playlists"]?.arrayValue?.first?.objectValue
+        XCTAssertEqual(p?["newField"]?.stringValue, "keep")
+        XCTAssertEqual(p?["sequences"]?.arrayValue?.first?.objectValue?["kind"]?.stringValue, "hologram")
+    }
 }

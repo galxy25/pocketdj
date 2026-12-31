@@ -3435,11 +3435,10 @@ final class CollectionsStore {
     /// The merge base snapshot for this document (a sibling file, so it never syncs).
     var syncBaseURL: URL { fileURL.appendingPathExtension("sync-base") }
 
-    /// The store's canonical bytes for a document copy (decode + re-encode). The cloud merge runs
-    /// every copy through this first, so an older build's bytes do not look like edits everywhere.
+    /// The canonical bytes for a document copy (parse + re-serialize, nothing dropped). The cloud merge runs
+    /// every copy through this first, so key order and formatting do not look like edits.
     nonisolated static func canonicalCloudBytes(_ data: Data) -> Data? {
-        guard let doc = try? CollectionsCodec.decode(data) else { return nil }
-        return try? CollectionsCodec.encode(doc)
+        CollectionsSyncMerge.canonicalBytes(data)
     }
 
     /// Adopt a MERGED document from the cloud merge (CloudSyncService's `applyMerged`). Every family

@@ -276,6 +276,13 @@ enum CollectionsSyncMerge {
         return Output(document: merged, newConflicts: newConflicts, differsFromCloud: differs)
     }
 
+    /// Canonical bytes of one cloud or local copy for the merge. Parsed and re-serialized (key order and
+    /// formatting never count as edits), but nothing is dropped: fields and node kinds this build does not
+    /// recognize survive the merge. A typed decode/encode here would strip them.
+    static func canonicalBytes(_ data: Data) -> Data? {
+        (try? SyncJSON.parse(data))?.canonicalData
+    }
+
     // MARK: - Per-entity resolution
 
     /// Both sides have the id. Returns the in-place winner (nil only if nothing to keep), the
