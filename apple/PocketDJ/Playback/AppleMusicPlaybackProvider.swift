@@ -39,10 +39,9 @@ final class AppleMusicPlaybackProvider: TrackPlaybackProvider {
     private(set) var nowPlaying: NowPlaying?
     /// Told each time a streamed song reports its artwork URL, so the app can keep the cover for
     /// that song's album on the device (History and song details show it later).
-    /// Reports a played song's catalog artwork. `certain` is true only when the played catalog
-    /// track is certainly this song (its own catalog id, or the strict match): only then may the
-    /// artwork be saved for the album. A loose first-search hit is shown but never saved.
-    @ObservationIgnored var onArtwork: ((_ songId: String, _ url: URL, _ certain: Bool) -> Void)?
+    /// Reports a played song's catalog artwork with how certain the played track is. The app
+    /// saves it for the album only when `certainty.mayStoreAlbumCover` allows (it knows our album).
+    @ObservationIgnored var onArtwork: ((_ songId: String, _ url: URL, _ certainty: ArtworkCertainty) -> Void)?
 
     #if DEBUG
     /// Test seam — unit tests can't drive MusicKit (no entitlement/authorization headless),
@@ -794,11 +793,12 @@ extension AppleMusicPlaybackProvider {
             nowPlaying = NowPlaying(songId: song.id, title: song.name, artist: song.artist,
                                     artworkURL: artURL)
             if let artURL {
-                let certain = Self.isCertainCatalogMatch(
+                let certainty = Self.artworkCertainty(
                     ownStoreID: Self.ownStoreID(for: song), playedStoreID: catalogSong.id.rawValue,
                     songTitle: song.name, songArtist: song.artist,
-                    playedTitle: catalogSong.title, playedArtist: catalogSong.artistName)
-                onArtwork?(song.id, artURL, certain)
+                    playedTitle: catalogSong.title, playedArtist: catalogSong.artistName,
+                    playedAlbumTitle: catalogSong.albumTitle)
+                onArtwork?(song.id, artURL, certainty)
             }
             // 4) Arm the end-of-track monitor so the setlist advances when this streaming song
             //    finishes (nothing else observes MusicKit's player).
@@ -831,15 +831,19 @@ extension AppleMusicPlaybackProvider {
         return AppleMusicCatalog.storeID(fromSongID: song.id).flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// True when the catalog track that played is certainly the on-device song: it is the song's
-    /// own catalog id, or it passes the strict title + artist match (`TightCoverMatch`). Anything
-    /// else is a loose first-search result: it may play and show, but its cover is never saved.
-    static func isCertainCatalogMatch(ownStoreID: String?, playedStoreID: String,
-                                      songTitle: String, songArtist: String,
-                                      playedTitle: String, playedArtist: String) -> Bool {
-        if let ownStoreID, !ownStoreID.isEmpty, ownStoreID == playedStoreID { return true }
-        return TightCoverMatch.matches(title: songTitle, artist: songArtist,
-                                       candidateTitle: playedTitle, candidateArtist: playedArtist)
+    /// How certain the played catalog track is the on-device song. Its own catalog id is certain
+    /// outright; a strict title + artist match is certain enough to be checked against our album;
+    /// anything else is a loose first-search result that is shown but never saved.
+    static func artworkCertainty(ownStoreID: String?, playedStoreID: String,
+                                 songTitle: String, songArtist: String,
+                                 playedTitle: String, playedArtist: String,
+                                 playedAlbumTitle: String?) -> ArtworkCertainty {
+        if let ownStoreID, !ownStoreID.isEmpty, ownStoreID == playedStoreID { return .ownCatalogId }
+        guard TightCoverMatch.matches(title: songTitle, artist: songArtist,
+                                      candidateTitle: playedTitle, candidateArtist: playedArtist) else {
+            return .loose
+        }
+        return .strictSongMatch(catalogAlbumTitle: playedAlbumTitle)
     }
 
     private func fetchCatalogSong(_ song: IndexSong, ticket: Int? = nil) async throws -> MusicKit.Song? {

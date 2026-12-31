@@ -86,35 +86,61 @@ final class TightCoverMatchTests: XCTestCase {
     }
 }
 
-/// Which played catalog track may save its artwork for the album (`onArtwork` certain flag).
+/// Which played catalog track may save its cover for OUR album (`ArtworkCertainty`).
 final class CertainCatalogMatchTests: XCTestCase {
 
     @MainActor
-    func testOwnCatalogIdIsCertainEvenWhenTitlesDiffer() {
-        XCTAssertTrue(AppleMusicPlaybackProvider.isCertainCatalogMatch(
-            ownStoreID: "111", playedStoreID: "111",
-            songTitle: "Song", songArtist: "A", playedTitle: "Other", playedArtist: "B"))
+    private func certainty(ownID: String? = nil, playedID: String = "999",
+                           songTitle: String = "Song X", playedTitle: String = "Song X",
+                           playedAlbum: String?) -> ArtworkCertainty {
+        AppleMusicPlaybackProvider.artworkCertainty(
+            ownStoreID: ownID, playedStoreID: playedID,
+            songTitle: songTitle, songArtist: "Artist",
+            playedTitle: playedTitle, playedArtist: "Artist",
+            playedAlbumTitle: playedAlbum)
     }
 
     @MainActor
-    func testLooseFirstSearchHitIsNotCertain() {
-        // The search returned a different song's track (a different id, a different title).
-        XCTAssertFalse(AppleMusicPlaybackProvider.isCertainCatalogMatch(
-            ownStoreID: "111", playedStoreID: "222",
-            songTitle: "Song", songArtist: "A", playedTitle: "Song Two", playedArtist: "A"))
+    func testOwnCatalogIdIsCertainRegardlessOfAlbum() {
+        // The song's own catalog id: certain even when the album title is missing or different.
+        let c = certainty(ownID: "111", playedID: "111", playedAlbum: nil)
+        XCTAssertEqual(c, .ownCatalogId)
+        XCTAssertTrue(c.mayStoreAlbumCover(ourAlbumTitle: "Abbey Road"))
     }
 
     @MainActor
-    func testStrictMatchWithADifferentIdIsCertain() {
-        XCTAssertTrue(AppleMusicPlaybackProvider.isCertainCatalogMatch(
-            ownStoreID: nil, playedStoreID: "333",
-            songTitle: "Café Blues", songArtist: "Ray Charles", playedTitle: "Cafe Blues", playedArtist: "Ray Charles"))
+    func testSameTitleAndArtistOnGreatestHitsIsNotCertainForOurAlbum() {
+        // "Song X" by the same artist, but the played track is from a compilation.
+        let c = certainty(playedAlbum: "Greatest Hits")
+        XCTAssertFalse(c.mayStoreAlbumCover(ourAlbumTitle: "Abbey Road"))
     }
 
     @MainActor
-    func testWrongVersionFromSearchIsNotCertain() {
-        XCTAssertFalse(AppleMusicPlaybackProvider.isCertainCatalogMatch(
-            ownStoreID: nil, playedStoreID: "444",
-            songTitle: "Song", songArtist: "A", playedTitle: "Song (Live)", playedArtist: "A"))
+    func testSameAlbumWithDeluxeEditionIsCertain() {
+        let c1 = certainty(playedAlbum: "Album")
+        XCTAssertTrue(c1.mayStoreAlbumCover(ourAlbumTitle: "Album (Deluxe Edition)"))
+        let c2 = certainty(playedAlbum: "Album (Deluxe Edition)")
+        XCTAssertTrue(c2.mayStoreAlbumCover(ourAlbumTitle: "Album"))
+    }
+
+    @MainActor
+    func testMissingAlbumTitleIsNotCertain() {
+        XCTAssertFalse(certainty(playedAlbum: nil).mayStoreAlbumCover(ourAlbumTitle: "Album"))
+        XCTAssertFalse(certainty(playedAlbum: "").mayStoreAlbumCover(ourAlbumTitle: "Album"))
+    }
+
+    @MainActor
+    func testLooseFirstSearchHitIsNeverCertain() {
+        // Different id and a different title: a loose first-search result.
+        let c = certainty(ownID: "111", playedID: "222", playedTitle: "Song Two", playedAlbum: "Album")
+        XCTAssertEqual(c, .loose)
+        XCTAssertFalse(c.mayStoreAlbumCover(ourAlbumTitle: "Album"))
+    }
+
+    @MainActor
+    func testDifferentParentheticalAlbumIsNotTheSameAlbum() {
+        // "(Blue Album)" must not be saved as "(Green Album)".
+        let c = certainty(playedAlbum: "Weezer (Green Album)")
+        XCTAssertFalse(c.mayStoreAlbumCover(ourAlbumTitle: "Weezer (Blue Album)"))
     }
 }

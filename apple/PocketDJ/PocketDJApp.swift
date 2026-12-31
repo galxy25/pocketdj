@@ -608,8 +608,9 @@ struct PocketDJApp: App {
         coordinator.appleMusic.onWedgeReset = { [weak player] in player?.rearmSessionForAppleMusicReset() }
         // A streamed song reports its cover: keep it for that song's album on the device, so
         // History and song details can show the cover when the catalog lookup isn't available.
-        coordinator.appleMusic.onArtwork = { [weak app, weak albumArt] songId, url, certain in
-            guard certain, let app, let album = app.album(forSongId: songId) else { return }
+        coordinator.appleMusic.onArtwork = { [weak app, weak albumArt] songId, url, certainty in
+            guard let app, let album = app.album(forSongId: songId),
+                  certainty.mayStoreAlbumCover(ourAlbumTitle: album.name) else { return }
             albumArt?.remember(albumId: album.id, url: url)
         }
         _app = State(initialValue: app)

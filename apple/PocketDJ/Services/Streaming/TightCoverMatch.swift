@@ -117,3 +117,38 @@ enum TightCoverMatch {
         return versionMarkers(title) == versionMarkers(candidateTitle)
     }
 }
+
+extension TightCoverMatch {
+    /// True when our album and a catalog album are the same album, by the cover-only key (so a
+    /// "(Deluxe Edition)" on either side still matches, but "(Live)" or "Greatest Hits" does not).
+    /// A missing or empty catalog album title is never the same album.
+    static func isSameAlbum(ourAlbumTitle: String, catalogAlbumTitle: String?) -> Bool {
+        guard let catalogAlbumTitle else { return false }
+        let ours = key(ourAlbumTitle)
+        return !ours.isEmpty && ours == key(catalogAlbumTitle)
+    }
+}
+
+/// How sure a played catalog track is the on-device song, and so may speak for its ALBUM's cover.
+enum ArtworkCertainty: Equatable {
+    /// The played track is the song's own catalog id, so its album is the one we index.
+    case ownCatalogId
+    /// Title and artist match strictly. The played track's album title must also match ours
+    /// before its cover is saved (a single, a compilation or a soundtrack can share the title).
+    case strictSongMatch(catalogAlbumTitle: String?)
+    /// A loose first-search hit: it may be shown for that play, never saved.
+    case loose
+
+    /// May this play's cover be saved as the cover of our album `ourAlbumTitle`?
+    func mayStoreAlbumCover(ourAlbumTitle: String) -> Bool {
+        switch self {
+        case .ownCatalogId:
+            return true
+        case .strictSongMatch(let catalogAlbumTitle):
+            return TightCoverMatch.isSameAlbum(ourAlbumTitle: ourAlbumTitle,
+                                               catalogAlbumTitle: catalogAlbumTitle)
+        case .loose:
+            return false
+        }
+    }
+}
