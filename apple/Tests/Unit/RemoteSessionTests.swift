@@ -131,7 +131,7 @@ final class RemoteSessionTests: XCTestCase {
         let a = device("A"), b = device("B")
         attachHost(a, seed: seed(["s1", "s2", "s3", "s4"], index: 0))
         attachGuest(b)
-        await RemoteTestSupport.waitUntil { b.target.queueIds.count == 4 }
+        await RemoteTestSupport.waitUntil { b.queueIds.count == 4 }
         let held = b.target.item(at: 2)                        // s3: the speaker's Black chip holds it back
         b.target.replaceUpcoming(first: 2, with: [b.target.item(at: 1)])   // queue: s1, s2, s4
         b.target.hidden = [held]
