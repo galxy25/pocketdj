@@ -811,8 +811,9 @@ struct RowTransport: View {
         // ladder: the wanted edition, then (preference only) the legacy burn, then the other
         // edition. Only when there's NO local file does cloud stream / device fall back to
         // cloud for this single tap.
-        if let res = burns.localURLForPlayback(forSong: song.id, decision: decision), !res.isWanted {
-            lazyRipWantedEdition(decision)
+        if let res = burns.localURLForPlayback(forSong: song.id, decision: decision) {
+            if !res.isWanted { lazyRipWantedEdition(decision) }
+            res.release?()   // this lookup only decides the rip; the single's own lookup takes its own access
         }
         // The tap is a single (its own play in the ledger). The single loader picks the burned file, else the cloud
         // chain, and carries the edition decision on the row (variant, lock, catalog id).

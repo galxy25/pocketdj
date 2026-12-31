@@ -5621,6 +5621,22 @@ final class SetlistPlayer {
         return 12_000_000_000
     }
 
+    /// A caller's tap on the song already on (Browse, Discover): pause or resume it through the lane it plays on, as the
+    /// collection row does. False when that song is not the one on, so the caller starts it.
+    func toggleCallerSongIfOn(_ songId: String) -> Bool {
+        if coordinator.isAppleMusicNowPlaying(songId) {
+            coordinator.togglePlayPause()
+            return true
+        }
+        // A local file only when no Apple Music lane is on: rips.nowPlaying can still name the previous local song.
+        if coordinator.activeBackend != .appleMusic, rips.nowPlaying?.songId == songId {
+            if player.routeInAppToggle() { return true }
+            player.toggle()
+            return true
+        }
+        return false
+    }
+
     /// Start a song over the running set as a single (design "Design" steps 1–7). A refused play changes nothing.
     /// With no set running, the song plays as a one-song set.
     func playSingle(_ it: Item, startMs: Int? = nil, notify: Bool = false) {
@@ -5634,7 +5650,8 @@ final class SetlistPlayer {
             guard let self else { return }
             self.playSingle(it, startMs: startMs, notify: notify)
         }) else { return }
-        guard isRunning else { play([it]); return }
+        // No set running: the song is a one-song set. A caller's row (a variant) is final: keep its edition, do not restamp.
+        guard isRunning else { play([it], preStamped: it.variant != nil); return }
         singleFailure = nil                 // the next single start clears the last failure
         singleFailureNotices = notify
         // Step 1: capture before anything is cancelled (the first capture is kept across successive singles).

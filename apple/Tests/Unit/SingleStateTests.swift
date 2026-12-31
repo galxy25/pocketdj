@@ -861,6 +861,13 @@ final class SingleStateTests: XCTestCase {
         rig.seq.stop()
     }
 
+    func testACallerTapOnTheSongOnIsAToggleAndAnotherSongIsNot() {
+        let rig = makeRig()
+        rig.rips.setNowPlaying(Self.nowPlaying("x"))
+        XCTAssertTrue(rig.seq.toggleCallerSongIfOn("x"), "a tap on the song already on pauses or resumes it")
+        XCTAssertFalse(rig.seq.toggleCallerSongIfOn("y"), "a tap on another song is not a toggle: the caller starts it")
+    }
+
     func testAFailedCallerSingleWithNoticeShowsTheDeckNotice() async {
         let rig = makeRig()
         rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 1)

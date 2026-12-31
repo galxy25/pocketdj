@@ -395,10 +395,7 @@ struct BrowseView: View {
     /// The single-song play (row ▶ and ⌘P). Reached only once the black-only gate allows it.
     private func playSingleSong(id: String) {
         guard let song = app.songsById[id] else { return }
-        if rips.nowPlaying?.songId == id {
-            if player.routeInAppToggle() { return }   // a Backseat controller: to the session
-            player.toggle(); return
-        }
+        if sequencer.toggleCallerSongIfOn(id) { return }   // the song already on pauses or resumes, on its own lane
         // The single loader picks the burned file first (offline-first), then the rip chain, and is its own play
         // in the ledger, so no foreign-play hook is needed here.
         sequencer.startFromCaller(SetlistPlayer.Item(id: id, title: song.name, artist: song.artist, lengthMs: song.length))
