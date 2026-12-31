@@ -32,13 +32,6 @@ final class PerformanceLogTests: XCTestCase {
         return NowPlayingDSP(burns: BurnStore(rips: rips, fileURL: url))
     }
 
-    private func tempURL(_ name: String) -> URL {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-perf-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
-        return dir.appendingPathComponent(name)
-    }
-
     private func settingsWithRate(_ r: Double) -> PerformanceSettings {
         PerformanceSettings(rate: r)
     }
@@ -148,8 +141,7 @@ final class PerformanceLogTests: XCTestCase {
         acc.settle(songMs: 10_000, settings: neutral, automated: false)
         clock.ms += 5_000                                                     // resume and play 5 s
         acc.settle(songMs: 15_000, settings: neutral, automated: false)
-        clock.ms += 0                                                         // seek to 60 s, no wall time
-        acc.settle(songMs: 60_000, settings: neutral, automated: false)
+        acc.seek(from: 15_000, to: 60_000, settings: neutral, automated: false)   // reported seek to 60 s
         clock.ms += 2_000
         acc.settle(songMs: 62_000, settings: neutral, automated: false)       // 2 s after the seek
         clock.ms += 1
@@ -198,13 +190,50 @@ final class PerformanceLogTests: XCTestCase {
     func testAutomatedSpansAreMarked() {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
-        _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: true)
+        _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
         clock.ms += 5_000
-        acc.move(ListenerMove(kind: .volume, param: nil, value: 0.9, flag: nil), songMs: 5_000,
-                 settings: .neutral, automated: false)
-        clock.ms += 1
-        let play = acc.end(reason: .ended, songMs: 5_000, settings: .neutral, automated: false, transition: .natural)
-        XCTAssertEqual(play?.heard.first?.automated, true, "the stretch under DJ automation is marked automated")
+        acc.settle(songMs: 5_000, settings: .neutral, automated: true)    // automation starts at 5 s
+        clock.ms += 4_000
+        acc.settle(songMs: 9_000, settings: .neutral, automated: false)   // automation ends at 9 s
+        clock.ms += 3_000
+        let play = acc.end(reason: .ended, songMs: 12_000, settings: .neutral, automated: false, transition: .skip)
+        XCTAssertEqual(play?.heard.map { $0.automated }, [false, true, false])
+        XCTAssertEqual(play?.heard.map { $0.durationMs }, [5_000, 4_000, 3_000])
+        XCTAssertEqual(play?.untouchedMs, 8_000, "automated time never counts as untouched listening")
+    }
+
+    /// A stretch shorter than 400 ms is merged into the next stretch, so nothing is lost and no sliver is kept.
+    func testShortStretchMergesIntoTheNextOne() {
+        let clock = FakeClock()
+        var acc = makeAccumulator(clock)
+        let neutral = PerformanceSettings.neutral
+        let loud = PerformanceSettings(volume: 0.5)
+        _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: neutral, automated: false)
+        clock.ms += 1_000
+        acc.settle(songMs: 1_000, settings: neutral, automated: false)
+        clock.ms += 100
+        acc.move(ListenerMove(kind: .volume, param: nil, value: 0.5, flag: nil), songMs: 1_100,
+                 settings: loud, automated: false)          // 100 ms of neutral: a sliver
+        clock.ms += 1_000
+        let play = acc.end(reason: .skipped, songMs: 2_100, settings: loud, automated: false, transition: .skip)
+        XCTAssertEqual(play?.heard.count, 2, "the sliver joins the stretch after it")
+        XCTAssertEqual(play?.heard.last?.fromMs, 1_000)
+        XCTAssertEqual(play?.heard.last?.toMs, 2_100)
+        XCTAssertEqual(play?.heard.last?.settings, loud)
+    }
+
+    /// A forward jump nobody reported is not heard: a small one (1.5 s with no wall time) is dropped too.
+    func testSmallUnreportedForwardJumpIsNotHeard() {
+        let clock = FakeClock()
+        var acc = makeAccumulator(clock)
+        let neutral = PerformanceSettings.neutral
+        _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: neutral, automated: false)
+        clock.ms += 1_000
+        acc.settle(songMs: 1_000, settings: neutral, automated: false)
+        acc.settle(songMs: 2_500, settings: neutral, automated: false)     // +1.5 s of song in 0 ms of wall time
+        clock.ms += 1_000
+        let play = acc.end(reason: .skipped, songMs: 3_500, settings: neutral, automated: false, transition: .skip)
+        XCTAssertEqual(play?.heard.reduce(0) { $0 + $1.durationMs }, 2_000, "only the 2 s that really played")
     }
 
     // MARK: - Lifecycle: handover, crossfade, untouched, browsing
@@ -235,7 +264,7 @@ final class PerformanceLogTests: XCTestCase {
         clock.ms += 5_000
         acc.move(ListenerMove(kind: .effectToggle, param: "reverb", value: nil, flag: true), songMs: 5_000,
                  settings: .neutral, automated: false)
-        clock.ms += 1
+        clock.ms += 1_000
         let outgoing = acc.end(reason: .mixed, songMs: 6_000, settings: .neutral, automated: false,
                                transition: .djMix, toSongId: "b")
         XCTAssertEqual(outgoing?.songId, "a")
@@ -247,15 +276,16 @@ final class PerformanceLogTests: XCTestCase {
         XCTAssertEqual(acc.openBaseSongId, "b", "the incoming play is open from the fade start")
     }
 
-    /// A play with no listener event and no manual transition is not stored.
-    func testUntouchedPlayIsNotStored() {
+    /// A play with no listener event and no manual transition is closed and returned, but is not worth keeping.
+    func testUntouchedPlayIsNotWorthKeeping() {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
         clock.ms += 200_000
         acc.settle(songMs: 200_000, settings: .neutral, automated: false)
         let play = acc.end(reason: .ended, songMs: 200_000, settings: .neutral, automated: false, transition: .natural)
-        XCTAssertNil(play)
+        XCTAssertEqual(play?.isWorthKeeping, false)
+        XCTAssertEqual(play?.untouchedMs, 200_000, "the tally still counts it")
         XCTAssertFalse(acc.isOpen, "the play is closed even when not stored")
     }
 
@@ -322,82 +352,213 @@ final class PerformanceLogTests: XCTestCase {
         XCTAssertEqual(play?.events.count, PerformanceAccumulator.maxEventsPerPlay)
     }
 
-    func testSpansCappedPerPlay() {
+    /// At the cap the SHORTEST stretch is merged into a neighbour: the count stays at the cap, the latest
+    /// stretch is kept, and no song time is lost.
+    func testSpansCappedPerPlayMergesTheShortestInsteadOfDropping() {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let n = PerformanceSettings.neutral
         _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: n, automated: false)
-        for i in 1...(PerformanceAccumulator.maxSpansPerPlay + 50) {
-            clock.ms += 10
-            // Alternate the settings so no two spans merge.
-            let s = PerformanceSettings(rate: i % 2 == 0 ? 1.0 : 1.01)
-            acc.settle(songMs: i * 10, settings: s, automated: false)
+        let total = PerformanceAccumulator.maxSpansPerPlay + 50
+        for i in 1...total {
+            clock.ms += 500
+            // Alternate the settings so no two spans merge; each stretch is 500 ms, above the short-span floor.
+            acc.settle(songMs: i * 500, settings: PerformanceSettings(rate: i % 2 == 0 ? 1.0 : 1.01),
+                       automated: false)
         }
-        clock.ms += 1
-        acc.move(ListenerMove(kind: .volume, param: nil, value: 0.9, flag: nil), songMs: 1_000_000,
-                 settings: n, automated: false)
-        clock.ms += 1
-        let play = acc.end(reason: .ended, songMs: 1_000_000, settings: n, automated: false, transition: .natural)
+        clock.ms += 500
+        let play = acc.end(reason: .skipped, songMs: (total + 1) * 500, settings: n, automated: false,
+                           transition: .skip)
         XCTAssertEqual(play?.heard.count, PerformanceAccumulator.maxSpansPerPlay)
+        XCTAssertEqual(play?.heard.last?.toMs, (total + 1) * 500, "the latest stretch is kept")
+        XCTAssertEqual(play?.heard.reduce(0) { $0 + $1.durationMs }, (total + 1) * 500, "no song time is lost")
     }
 
-    // MARK: - Store: persistence, corrupt file, forward-tolerant decode, newest-5000
+    // MARK: - Store: persistence, monthly files, corrupt data, read errors, tally, clear
 
+    private func tempDir() -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-perf-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        return dir
+    }
+
+    private func skipPlay(id: String, startedAt: Int64 = 1, songId: String = "s") -> PerformancePlay {
+        PerformancePlay(id: id, songId: songId, baseSongId: songId, startedAt: startedAt, sessionId: "x",
+                        endReason: .skipped, events: [], heard: [HeardSpan(fromMs: 0, toMs: 5_000, settings: .neutral)],
+                        transition: TransitionRecord(kind: .skip, atMs: 5_000, settingsAtExit: .neutral))
+    }
+
+    /// A corrupt file (every line fails to decode) is moved aside under a name that is never read as a
+    /// play file, and it is never saved over.
     @MainActor
-    func testCorruptFileIsRenamedAsideNeverOverwritten() throws {
-        let url = tempURL("pocketdj-performance.json")
-        try Data("not json at all {".utf8).write(to: url)
-        let store = PerformanceStore(fileURL: url)
+    func testCorruptMonthFileIsMovedAsideNeverOverwritten() throws {
+        let dir = tempDir()
+        let file = dir.appendingPathComponent("plays-2026-01.jsonl")
+        try Data("not json at all {\n".utf8).write(to: file)
+        let store = PerformanceStore(directory: dir)
         store.loadNow()
         XCTAssertTrue(store.plays.isEmpty)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "the bad file is moved, not left in place")
-        let siblings = try FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)
-        XCTAssertTrue(siblings.contains { $0.hasPrefix("pocketdj-performance.corrupt-") },
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the bad file is moved, not left in place")
+        let names = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+        XCTAssertTrue(names.contains { $0.hasPrefix("corrupt-") && $0.hasSuffix("plays-2026-01.jsonl") },
                       "the bad file is kept aside under a corrupt- name")
+        XCTAssertFalse(names.contains { PerformanceFiles.isPlayFile($0) }, "a moved-aside copy is never read as a play file")
+    }
+
+    /// A line that does not decode costs only that line: the good plays around it still load.
+    @MainActor
+    func testOneBadLineCostsOnlyThatLine() throws {
+        let dir = tempDir()
+        let good = try JSONEncoder().encode(skipPlay(id: "good"))
+        var data = good + Data("\n".utf8) + Data("{ broken\n".utf8) + good + Data("\n".utf8)
+        data.append(Data())
+        try data.write(to: dir.appendingPathComponent("plays-2026-01.jsonl"))
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        XCTAssertEqual(store.plays.map { $0.id }, ["good", "good"])
+    }
+
+    /// A READ failure (protected data unavailable, permissions) is never treated as corruption: nothing is
+    /// moved aside, and nothing is saved over the file.
+    @MainActor
+    func testReadErrorNeverMovesOrOverwrites() throws {
+        let dir = tempDir()
+        let file = dir.appendingPathComponent("plays-2026-01.jsonl")
+        let line = try JSONEncoder().encode(skipPlay(id: "keep")) + Data("\n".utf8)
+        try line.write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        addTeardownBlock { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path) }
+
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        XCTAssertTrue(store.loadFailed)
+        store.add(skipPlay(id: "new"))
+        store.flushSynchronously()
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        XCTAssertEqual(try Data(contentsOf: file), line, "the unreadable file is untouched")
+        let names = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+        XCTAssertFalse(names.contains { $0.hasPrefix("corrupt-") }, "a read error is never treated as corruption")
+    }
+
+    /// Each play is appended to the file of the month it started in. Nothing is rewritten.
+    @MainActor
+    func testPlaysAppendToTheirMonthFile() throws {
+        let dir = tempDir()
+        let cal = Calendar(identifier: .gregorian)
+        func ms(_ y: Int, _ m: Int) -> Int64 {
+            Int64(cal.date(from: DateComponents(year: y, month: m, day: 15, hour: 12))!.timeIntervalSince1970 * 1000)
+        }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        store.add(skipPlay(id: "jan", startedAt: ms(2026, 1)))
+        store.add(skipPlay(id: "feb", startedAt: ms(2026, 2)))
+        store.flushSynchronously()
+        store.add(skipPlay(id: "feb2", startedAt: ms(2026, 2)))
+        store.flushSynchronously()
+        let loaded = PerformanceFiles.read(in: dir).plays.map { $0.id }
+        XCTAssertEqual(Set(loaded), ["jan", "feb", "feb2"])
+        let names = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter(PerformanceFiles.isPlayFile)
+        XCTAssertEqual(names.count, 2, "one file per month")
     }
 
     @MainActor
     func testStoreRoundTripsThroughDisk() {
-        let url = tempURL("pocketdj-performance.json")
-        let store = PerformanceStore(fileURL: url)
+        let dir = tempDir()
+        let store = PerformanceStore(directory: dir)
         store.loadNow()
-        let play = PerformancePlay(id: "p1", songId: "s", baseSongId: "s", startedAt: 1, sessionId: "x",
-                                   endReason: .skipped, events: [], heard: [HeardSpan(fromMs: 0, toMs: 5, settings: .neutral)],
-                                   transition: TransitionRecord(kind: .skip, atMs: 5, settingsAtExit: .neutral))
+        let play = skipPlay(id: "p1")
         store.add(play)
         store.flushSynchronously()
-        XCTAssertEqual(PerformanceStore.readFile(url).plays, [play])
+        XCTAssertEqual(PerformanceFiles.read(in: dir).plays, [play])
+    }
+
+    /// Untouched plays feed the per-song, per-profile tally only; they are never stored as plays.
+    @MainActor
+    func testUntouchedListensFeedTheTallyOnly() {
+        let dir = tempDir()
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        let quiet = PerformancePlay(id: "q", songId: "s", baseSongId: "s", startedAt: 1, sessionId: "x",
+                                    endReason: .ended,
+                                    events: [], heard: [HeardSpan(fromMs: 0, toMs: 30_000, settings: .neutral)],
+                                    transition: nil, profileId: "me")
+        XCTAssertFalse(quiet.isWorthKeeping)
+        store.add(quiet)
+        store.add(quiet)
+        store.flushSynchronously()
+        XCTAssertTrue(store.plays.isEmpty)
+        let t = store.tally[PerformanceFiles.tallyKey(songId: "s", profileId: "me")]
+        XCTAssertEqual(t?.plays, 2)
+        XCTAssertEqual(t?.untouchedMs, 60_000)
+    }
+
+    /// A checkpoint is recovered at the next launch as a play that ended `.recovered`, once.
+    @MainActor
+    func testCheckpointRecoversAfterKillOnce() throws {
+        let dir = tempDir()
+        let open = skipPlay(id: "open-1")
+        PerformanceFiles.writeCheckpoint(open, in: dir)
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        let recovered = store.plays.first { $0.id == "open-1" }
+        XCTAssertEqual(recovered?.endReason, .recovered)
+        store.flushSynchronously()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent("open-play.json").path),
+                       "the checkpoint is cleared once the play is in the log")
+
+        let again = PerformanceStore(directory: dir)
+        again.loadNow()
+        XCTAssertEqual(again.plays.filter { $0.id == "open-1" }.count, 1, "recovered exactly once")
+    }
+
+    /// Erase: memory, the checkpoint, the tally, the monthly files and every moved-aside copy are gone.
+    @MainActor
+    func testClearErasesEverything() async throws {
+        let dir = tempDir()
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        store.add(skipPlay(id: "gone"))
+        store.flushSynchronously()
+        try Data("junk".utf8).write(to: dir.appendingPathComponent("corrupt-1-plays-2026-01.jsonl"))
+        PerformanceFiles.writeCheckpoint(skipPlay(id: "open"), in: dir)
+        await store.clear()
+        XCTAssertTrue(store.plays.isEmpty)
+        XCTAssertTrue(store.tally.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.path))
     }
 
     @MainActor
     func testStoreKeepsNewestFiveThousand() {
-        let url = tempURL("pocketdj-performance.json")
-        let store = PerformanceStore(fileURL: url)
+        let dir = tempDir()
+        let store = PerformanceStore(directory: dir)
         store.loadNow()
         for i in 0..<(PerformanceStore.maxPlays + 3) {
-            store.add(PerformancePlay(id: "p\(i)", songId: "s", baseSongId: "s", startedAt: Int64(i),
-                                      sessionId: "x", endReason: .skipped, events: [], heard: []))
+            store.add(skipPlay(id: "p\(i)", startedAt: Int64(i)))
         }
         XCTAssertEqual(store.plays.count, PerformanceStore.maxPlays)
         XCTAssertEqual(store.plays.first?.id, "p3", "the oldest plays go first")
         XCTAssertEqual(store.plays.last?.id, "p\(PerformanceStore.maxPlays + 2)")
     }
 
-    /// Forward-tolerant: a missing key takes its default, and an unknown event kind round-trips.
+    /// Forward-tolerant: a missing key takes its default, an unknown event kind round-trips, and an
+    /// unknown enum value decodes as `.unrecognized` instead of failing the play.
     func testDecodingIsForwardTolerant() throws {
         let json = """
         {"schemaVersion": 9, "plays": [{
            "id": "p9", "songId": "s", "startedAt": 5, "sessionId": "x",
-           "endReason": "ended",
+           "endReason": "futureEnd",
            "events": [{"id": "e1", "tMs": 3, "kind": "futureThing", "param": "x", "posMs": 7}],
+           "transition": {"kind": "futureKind", "atMs": 3, "settingsAtExit": {}},
            "someNewKey": {"a": 1}
         }]}
         """
         let doc = try JSONDecoder().decode(PerformanceDocument.self, from: Data(json.utf8))
         let play = try XCTUnwrap(doc.plays.first)
         XCTAssertEqual(play.baseSongId, "s", "a missing baseSongId falls back to the songId")
+        XCTAssertEqual(play.endReason, .unrecognized)
+        XCTAssertEqual(play.transition?.kind, .unrecognized)
         XCTAssertTrue(play.heard.isEmpty)
-        XCTAssertNil(play.transition)
         XCTAssertNil(play.preset, "Stage A never sets a preset")
         let encoded = try String(data: JSONEncoder().encode(doc), encoding: .utf8) ?? ""
         XCTAssertTrue(encoded.contains("futureThing"), "an unknown event kind survives a re-save")
@@ -467,12 +628,12 @@ final class PerformanceLogTests: XCTestCase {
             return XCTFail("a play with events is stored")
         }
 
-        let url = tempURL("pocketdj-performance.json")
-        let store = PerformanceStore(fileURL: url)
+        let dir = tempDir()
+        let store = PerformanceStore(directory: dir)
         store.loadNow()
         store.add(play)
         store.flushSynchronously()
-        let loaded = PerformanceStore.readFile(url).plays.first
+        let loaded = PerformanceFiles.read(in: dir).plays.first
         let events = loaded?.events ?? []
         XCTAssertEqual(events.map { $0.kind }, [.stemMute, .stemMute, .stemMute, .stemMute])
         XCTAssertEqual(events.map { $0.param }, ["drums", "bass", "drums", "bass"])

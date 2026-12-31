@@ -1080,6 +1080,8 @@ struct SettingsView: View {
                                 isPresented: $confirmingReset, titleVisibility: .visible) {
                 Button("Reset everything", role: .destructive) {
                     mix.ejectAll()   // stop any auto-DJ + eject both decks → durable session cleared
+                    let performanceLog = setlistPlayer.performance   // shadow-DJ: the listener's performance log goes too
+                    Task { await performanceLog?.clear() }
                     settings.resetEverything()
                     Task { await app.reload() }
                     nuking = true   // the nuclear option gets a nuclear send-off

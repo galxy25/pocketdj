@@ -67,14 +67,17 @@ struct HeardSpan: Codable, Hashable, Sendable {
     var toMs: Int
     var settings: PerformanceSettings
     var automated: Bool = false
+    /// True when these values were carried in from an earlier play or a stem/FX lock, not set in this play.
+    var carried: Bool = false
 
     var durationMs: Int { max(0, toMs - fromMs) }
 
-    init(fromMs: Int, toMs: Int, settings: PerformanceSettings, automated: Bool = false) {
+    init(fromMs: Int, toMs: Int, settings: PerformanceSettings, automated: Bool = false, carried: Bool = false) {
         self.fromMs = fromMs
         self.toMs = toMs
         self.settings = settings
         self.automated = automated
+        self.carried = carried
     }
 
     init(from decoder: Decoder) throws {
@@ -83,8 +86,9 @@ struct HeardSpan: Codable, Hashable, Sendable {
         toMs = try c.decodeIfPresent(Int.self, forKey: .toMs) ?? 0
         settings = try c.decodeIfPresent(PerformanceSettings.self, forKey: .settings) ?? .neutral
         automated = try c.decodeIfPresent(Bool.self, forKey: .automated) ?? false
+        carried = try c.decodeIfPresent(Bool.self, forKey: .carried) ?? false
     }
-    private enum Keys: String, CodingKey { case fromMs, toMs, settings, automated }
+    private enum Keys: String, CodingKey { case fromMs, toMs, settings, automated, carried }
 }
 
 // MARK: - Listener moves (the DSP seam)
@@ -106,6 +110,12 @@ enum PerformanceTransitionKind: String, Codable, Hashable, Sendable {
     /// A kind this build does not know. Never learned from.
     case unrecognized
 
+    /// Unknown strings decode as `.unrecognized`, so one unknown value never drops a play.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = PerformanceTransitionKind(rawValue: raw) ?? .unrecognized
+    }
+
     /// A manual transition is one the listener or the DJ chose. Only these keep a play with no events.
     var isManual: Bool {
         switch self {
@@ -117,7 +127,14 @@ enum PerformanceTransitionKind: String, Codable, Hashable, Sendable {
 
 enum PerformanceEndReason: String, Codable, Hashable, Sendable {
     case ended, skipped, mixed, stopped
+    /// Written when a play was recovered from a checkpoint after the app was killed.
+    case recovered
     case unrecognized
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = PerformanceEndReason(rawValue: raw) ?? .unrecognized
+    }
 }
 
 struct TransitionRecord: Codable, Hashable, Sendable {
@@ -192,11 +209,21 @@ struct PerformancePlay: Codable, Identifiable, Hashable, Sendable {
     var heard: [HeardSpan]
     var transition: TransitionRecord?
     var preset: PresetRef?
+    /// The active profile, and the DJ Mode and lock switches, at the start of the play.
+    var profileId: String?
+    var djMode: Bool?
+    var fxLock: Bool?
+    var stemLock: Bool?
 
     init(id: String, songId: String, baseSongId: String, startedAt: Int64, sessionId: String,
          bpm: Double? = nil, camelot: String? = nil, genre: String? = nil, lengthMs: Int? = nil,
          prevSongId: String? = nil, endReason: PerformanceEndReason, events: [MixSessionEvent],
-         heard: [HeardSpan], transition: TransitionRecord? = nil, preset: PresetRef? = nil) {
+         heard: [HeardSpan], transition: TransitionRecord? = nil, preset: PresetRef? = nil,
+         profileId: String? = nil, djMode: Bool? = nil, fxLock: Bool? = nil, stemLock: Bool? = nil) {
+        self.profileId = profileId
+        self.djMode = djMode
+        self.fxLock = fxLock
+        self.stemLock = stemLock
         self.id = id
         self.songId = songId
         self.baseSongId = baseSongId
@@ -233,10 +260,24 @@ struct PerformancePlay: Codable, Identifiable, Hashable, Sendable {
         heard = try c.decodeIfPresent([HeardSpan].self, forKey: .heard) ?? []
         transition = try c.decodeIfPresent(TransitionRecord.self, forKey: .transition)
         preset = try c.decodeIfPresent(PresetRef.self, forKey: .preset)
+        profileId = try c.decodeIfPresent(String.self, forKey: .profileId)
+        djMode = try c.decodeIfPresent(Bool.self, forKey: .djMode)
+        fxLock = try c.decodeIfPresent(Bool.self, forKey: .fxLock)
+        stemLock = try c.decodeIfPresent(Bool.self, forKey: .stemLock)
     }
     private enum Keys: String, CodingKey {
         case id, songId, baseSongId, startedAt, sessionId, bpm, camelot, genre, lengthMs
-        case prevSongId, endReason, events, heard, transition, preset
+        case prevSongId, endReason, events, heard, transition, preset, profileId, djMode, fxLock, stemLock
+    }
+
+    /// Time the listener heard untouched: the settings were the defaults and no DJ automation ran.
+    var untouchedMs: Int {
+        heard.reduce(0) { $0 + ((!$1.automated && $1.settings == .neutral) ? $1.durationMs : 0) }
+    }
+
+    /// Only a play with a listener move, or a manual transition, is kept. Untouched plays feed the tally only.
+    var isWorthKeeping: Bool {
+        !events.isEmpty || (transition?.kind.isManual ?? false)
     }
 }
 
@@ -267,6 +308,10 @@ struct PerformanceContext: Equatable, Sendable {
     var genre: String? = nil
     var lengthMs: Int? = nil
     var prevSongId: String? = nil
+    var profileId: String? = nil
+    var djMode: Bool? = nil
+    var fxLock: Bool? = nil
+    var stemLock: Bool? = nil
 }
 
 // MARK: - Pure accumulator
@@ -274,17 +319,20 @@ struct PerformanceContext: Equatable, Sendable {
 /// Turns timed inputs into plays. It owns no timers and no audio: the caller supplies the song
 /// position and the settings in force at each point it knows about, and the clock supplies wall time.
 ///
-/// Heard time is song time. A stretch is heard from one settle point to the next, and only the
-/// song milliseconds that moved are counted. Paused time adds nothing, because the playhead stops.
-/// Buffering adds nothing for the same reason. A seek is recognised when the song moved more than
-/// wall time allows (at most 2x playback speed, plus a second of slack), and that jump is dropped.
+/// Heard time is song time. A stretch is heard from one settle point to the next, and only the song
+/// milliseconds that moved are counted. Paused time adds nothing, because the playhead stops.
+/// Buffering adds nothing for the same reason. A seek is an explicit `seek(from:to:)` from the caller;
+/// the wall-clock guard (at most 2x playback speed plus a second of slack) is the backstop for a jump
+/// nobody reported, and that jump is dropped.
 struct PerformanceAccumulator {
     /// Limits from design section 3.
     static let maxEventsPerPlay = 2_000
-    /// Per-play cap on heard spans. A long drag makes many spans; past this the rest are counted, not stored.
+    /// Per-play cap on heard spans. At the cap the shortest span is merged into a neighbour.
     static let maxSpansPerPlay = 8_000
     /// Continuous moves coalesce into one event per bucket.
     static let coalesceWindowMs = 120
+    /// A stretch shorter than this is merged into the next stretch (design 3.2).
+    static let shortSpanMs = 400
     /// A skip inside the first 20 s of a song is browsing.
     static let browsingLeadMs = 20_000
     /// A skip within 5 s of the previous skip is browsing.
@@ -302,13 +350,15 @@ struct PerformanceAccumulator {
         var events: [MixSessionEvent] = []
         var droppedMoves = 0
         var heard: [HeardSpan] = []
-        var droppedSpans = 0
-        /// Start of the stretch now being heard, in song ms, and the wall clock at that point.
+        /// Start of the stretch now being heard, in song ms, and the wall clock at the last settle.
         var spanFromMs: Int
         var spanWall: Int64
+        /// Start of a short stretch waiting to be merged into the next one.
+        var pendingFromMs: Int? = nil
         /// The settings and automation state in force since `spanFromMs`.
         var settings: PerformanceSettings
         var automated: Bool
+        var carried: Bool
     }
 
     private let clock: () -> Int64
@@ -330,78 +380,93 @@ struct PerformanceAccumulator {
 
     /// Open a play, or keep the open one when it is the same song (a handover: stream to local,
     /// Apple Music to local, a retarget in place). A DIFFERENT song still open is closed first, at
-    /// the spot it was last heard; that closed play is returned so the caller can store it.
+    /// the last position it was sampled at; that closed play is returned so the caller can store it.
     @discardableResult
     mutating func begin(songId: String, baseSongId: String, songMs: Int, settings: PerformanceSettings,
-                        automated: Bool, context: PerformanceContext = PerformanceContext()) -> PerformancePlay? {
+                        automated: Bool, carried: Bool = false,
+                        context: PerformanceContext = PerformanceContext()) -> PerformancePlay? {
         if let o = open {
             if o.baseSongId == baseSongId {
-                settle(songMs: songMs, settings: settings, automated: automated)
+                settle(songMs: songMs, settings: settings, automated: automated, carried: carried)
                 return nil
             }
-            let closed = end(reason: .stopped, songMs: o.spanFromMs, settings: o.settings, automated: o.automated)
+            let closed = end(reason: .stopped, songMs: o.spanFromMs, settings: o.settings,
+                             automated: o.automated, carried: o.carried)
             open = makeOpen(songId: songId, baseSongId: baseSongId, songMs: songMs, settings: settings,
-                            automated: automated, context: context)
+                            automated: automated, carried: carried, context: context)
             return closed
         }
         open = makeOpen(songId: songId, baseSongId: baseSongId, songMs: songMs, settings: settings,
-                        automated: automated, context: context)
+                        automated: automated, carried: carried, context: context)
         return nil
     }
 
-    /// Close the play in flight. Returns it when it is worth keeping (a listener move, or a manual
-    /// transition); nil for an untouched play. A skip is classified as `browsing` here.
+    /// Close the play in flight and return it. The caller keeps it when `isWorthKeeping`. A skip is
+    /// classified as `browsing` here, and so is a DJ-mode skip that is as quick.
     @discardableResult
     mutating func end(reason: PerformanceEndReason, songMs: Int, settings: PerformanceSettings,
-                       automated: Bool, transition: PerformanceTransitionKind? = nil,
+                       automated: Bool, carried: Bool = false, transition: PerformanceTransitionKind? = nil,
                        toSongId: String? = nil, toBpm: Double? = nil, toCamelot: String? = nil,
                        fadeMs: Int? = nil, texture: String? = nil) -> PerformancePlay? {
         guard var o = open else { return nil }
         closeSpan(&o, at: songMs)
         o.settings = settings
         o.automated = automated
+        o.carried = carried
+        Self.finalize(&o, songMs: songMs)
         open = nil
 
         let wall = clock()
         var kind = transition
-        if transition == .skip {
+        if transition == .skip || transition == .djSkip {
             let rapid = lastSkipWall.map { wall - $0 <= Int64(Self.browsingRepeatMs) } ?? false
             if songMs < Self.browsingLeadMs || rapid { kind = .browsing }
             lastSkipWall = wall
         }
-        let manual = kind?.isManual ?? false
-        guard !o.events.isEmpty || o.droppedMoves > 0 || manual else { return nil }
+        return makePlay(o, reason: reason, songMs: songMs, kind: kind, settings: settings, toSongId: toSongId,
+                        toBpm: toBpm, toCamelot: toCamelot, fadeMs: fadeMs, texture: texture)
+    }
 
-        var record: TransitionRecord?
-        if let kind {
-            let secondsLeft = o.context.lengthMs.map { Double(max(0, $0 - songMs)) / 1000 }
-            record = TransitionRecord(kind: kind, atMs: songMs, secondsLeft: secondsLeft, fadeMs: fadeMs,
-                                      texture: texture, toSongId: toSongId, toBpm: toBpm,
-                                      toCamelot: toCamelot, settingsAtExit: settings)
-        }
-        return PerformancePlay(id: o.id, songId: o.songId, baseSongId: o.baseSongId, startedAt: o.startedAt,
-                               sessionId: o.context.sessionId, bpm: o.context.bpm, camelot: o.context.camelot,
-                               genre: o.context.genre, lengthMs: o.context.lengthMs,
-                               prevSongId: o.context.prevSongId, endReason: reason, events: o.events,
-                               heard: o.heard, transition: record, preset: nil)
+    /// The play as it stands, without ending it: for a checkpoint. Nil when nothing is open.
+    func snapshot(songMs: Int, settings: PerformanceSettings, automated: Bool, carried: Bool = false) -> PerformancePlay? {
+        var copy = self
+        copy.settle(songMs: songMs, settings: settings, automated: automated, carried: carried)
+        guard var o = copy.open else { return nil }
+        Self.finalize(&o, songMs: songMs)
+        return makePlay(o, reason: .stopped, songMs: songMs, kind: nil, settings: settings, toSongId: nil,
+                        toBpm: nil, toCamelot: nil, fadeMs: nil, texture: nil)
     }
 
     // MARK: Inputs during a play
 
-    /// A settle point: the playhead and settings at `songMs`. Closes the stretch in progress and
-    /// starts a new one. Call it when a setting changes, the play state changes, or a seek happens.
-    mutating func settle(songMs: Int, settings: PerformanceSettings, automated: Bool) {
+    /// A settle point: the playhead and settings at `songMs`. Closes the stretch in progress and starts
+    /// a new one. Call it when a setting changes, the play state changes, or the playhead is sampled.
+    mutating func settle(songMs: Int, settings: PerformanceSettings, automated: Bool, carried: Bool = false) {
         guard var o = open else { return }
         closeSpan(&o, at: songMs)
         o.settings = settings
         o.automated = automated
+        o.carried = carried
         open = o
     }
 
-    /// A listener move. Settles first, so the old value is heard up to this point and the new one
-    /// from here. Then records the event (continuous moves coalesce, keeping the last value).
-    mutating func move(_ m: ListenerMove, songMs: Int, settings: PerformanceSettings, automated: Bool) {
-        settle(songMs: songMs, settings: settings, automated: automated)
+    /// The listener (or the DJ) moved the playhead: `songMs` is where it landed, `from` is where it was.
+    /// Everything up to `from` is heard with the old settings; nothing between the two is heard.
+    mutating func seek(from: Int, to: Int, settings: PerformanceSettings, automated: Bool, carried: Bool = false) {
+        settle(songMs: from, settings: settings, automated: automated, carried: carried)
+        guard var o = open else { return }
+        o.spanFromMs = to
+        o.spanWall = clock()
+        o.pendingFromMs = nil
+        open = o
+    }
+
+    /// A listener move. Settles first, so the old value is heard up to this point and the new one from
+    /// here. Then records the event: continuous moves coalesce (keeping the last value), discrete moves
+    /// never do, so every stem mute and unmute is its own event at the position it was pressed.
+    mutating func move(_ m: ListenerMove, songMs: Int, settings: PerformanceSettings, automated: Bool,
+                       carried: Bool = false) {
+        settle(songMs: songMs, settings: settings, automated: automated, carried: carried)
         guard var o = open else { return }
         defer { open = o }
         let tMs = Int(clock() - o.startedAt)
@@ -427,32 +492,88 @@ struct PerformanceAccumulator {
     // MARK: Internals
 
     private func makeOpen(songId: String, baseSongId: String, songMs: Int, settings: PerformanceSettings,
-                          automated: Bool, context: PerformanceContext) -> OpenPlay {
+                          automated: Bool, carried: Bool, context: PerformanceContext) -> OpenPlay {
         let now = clock()
         return OpenPlay(id: makeId(), songId: songId, baseSongId: baseSongId, startedAt: now,
                         context: context, spanFromMs: songMs, spanWall: now,
-                        settings: settings, automated: automated)
+                        settings: settings, automated: automated, carried: carried)
     }
 
-    /// Record the stretch from the open span to `songMs`, if the song really moved forward by an
-    /// amount the wall clock allows. Then the span starts at `songMs`.
+    private func makePlay(_ o: OpenPlay, reason: PerformanceEndReason, songMs: Int, kind: PerformanceTransitionKind?,
+                          settings: PerformanceSettings, toSongId: String?, toBpm: Double?, toCamelot: String?,
+                          fadeMs: Int?, texture: String?) -> PerformancePlay {
+        var record: TransitionRecord?
+        if let kind {
+            let secondsLeft = o.context.lengthMs.map { Double(max(0, $0 - songMs)) / 1000 }
+            record = TransitionRecord(kind: kind, atMs: songMs, secondsLeft: secondsLeft, fadeMs: fadeMs,
+                                      texture: texture, toSongId: toSongId, toBpm: toBpm,
+                                      toCamelot: toCamelot, settingsAtExit: settings)
+        }
+        return PerformancePlay(id: o.id, songId: o.songId, baseSongId: o.baseSongId, startedAt: o.startedAt,
+                               sessionId: o.context.sessionId, bpm: o.context.bpm, camelot: o.context.camelot,
+                               genre: o.context.genre, lengthMs: o.context.lengthMs,
+                               prevSongId: o.context.prevSongId, endReason: reason, events: o.events,
+                               heard: o.heard, transition: record, preset: nil,
+                               profileId: o.context.profileId, djMode: o.context.djMode,
+                               fxLock: o.context.fxLock, stemLock: o.context.stemLock)
+    }
+
+    /// Record the stretch from the open span to `songMs` when the song really moved forward by an amount
+    /// the wall clock allows. A short stretch is held back and merged into the next one. Either way the
+    /// span starts at `songMs` from now on.
     private mutating func closeSpan(_ o: inout OpenPlay, at songMs: Int) {
         let wall = clock()
         let dSong = songMs - o.spanFromMs
         let dWall = Int(wall - o.spanWall)
-        let plausible = dSong > 0 && dSong <= 2 * max(0, dWall) + Self.seekSlackMs
-        if plausible {
-            let span = HeardSpan(fromMs: o.spanFromMs, toMs: songMs, settings: o.settings, automated: o.automated)
-            if let last = o.heard.last, last.toMs == span.fromMs, last.settings == span.settings,
-               last.automated == span.automated {
-                o.heard[o.heard.count - 1].toMs = span.toMs
-            } else if o.heard.count < Self.maxSpansPerPlay {
-                o.heard.append(span)
+        if dSong != 0 {
+            let plausible = dSong > 0 && dSong <= 2 * max(0, dWall) + Self.seekSlackMs
+            if plausible {
+                let from = o.pendingFromMs ?? o.spanFromMs
+                o.pendingFromMs = nil
+                if songMs - from < Self.shortSpanMs {
+                    o.pendingFromMs = from
+                } else {
+                    Self.commit(HeardSpan(fromMs: from, toMs: songMs, settings: o.settings,
+                                          automated: o.automated, carried: o.carried), into: &o)
+                }
             } else {
-                o.droppedSpans += 1
+                o.pendingFromMs = nil
             }
+            o.spanFromMs = songMs
         }
-        o.spanFromMs = songMs
         o.spanWall = wall
+    }
+
+    /// The last held-back stretch, at the end of a play: it joins the stretch before it, or stands alone.
+    private static func finalize(_ o: inout OpenPlay, songMs: Int) {
+        guard let from = o.pendingFromMs else { return }
+        o.pendingFromMs = nil
+        guard songMs > from else { return }
+        if let last = o.heard.last, last.toMs == from {
+            o.heard[o.heard.count - 1].toMs = songMs
+        } else {
+            commit(HeardSpan(fromMs: from, toMs: songMs, settings: o.settings,
+                             automated: o.automated, carried: o.carried), into: &o)
+        }
+    }
+
+    /// Append a span, or extend the last one when it is the same stretch. At the cap, the SHORTEST span
+    /// is merged into a neighbour, so the latest stretch is never the one lost.
+    private static func commit(_ span: HeardSpan, into o: inout OpenPlay) {
+        if let last = o.heard.last, last.toMs == span.fromMs, last.settings == span.settings,
+           last.automated == span.automated, last.carried == span.carried {
+            o.heard[o.heard.count - 1].toMs = span.toMs
+            return
+        }
+        if o.heard.count >= maxSpansPerPlay, o.heard.count >= 2,
+           let i = o.heard.indices.min(by: { o.heard[$0].durationMs < o.heard[$1].durationMs }) {
+            if i > 0 {
+                o.heard[i - 1].toMs = o.heard[i].toMs
+            } else {
+                o.heard[1].fromMs = o.heard[0].fromMs
+            }
+            o.heard.remove(at: i)
+        }
+        o.heard.append(span)
     }
 }

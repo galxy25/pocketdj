@@ -221,6 +221,8 @@ final class AccountDeletionService {
         setlistPlayer.stop()
         mix.ejectAll()
         cancelTransfers()
+        // Shadow DJ: the performance log is the listener's own data. Erase it with the account.
+        await setlistPlayer.performance?.clear()
 
         // ── 2) DELETE THE CLOUD COPIES (before the local wipe) ───────────────
         // Every private-CloudKit PDJDoc record. Best-effort: no account / iCloud offline

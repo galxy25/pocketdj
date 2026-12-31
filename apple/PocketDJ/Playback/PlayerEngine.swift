@@ -39,6 +39,9 @@ final class PlayerClock {
 final class PlayerEngine {
     /// The fast (non-observable) time source. Sampled by the scrubber via TimelineView.
     @ObservationIgnored let clock = PlayerClock()
+    /// SHADOW DJ (stage A): fires before any seek moves the playhead (ms: from, to). Every seek path
+    /// (the scrubber, the card, a restore, a row jump) goes through `seek(to:)`, so this one hook covers them.
+    @ObservationIgnored var onWillSeek: ((Int, Int) -> Void)?
     /// Track duration — observable (changes once per track), drives the scrubber range.
     private(set) var duration: Double = 0
     private(set) var isPlaying: Bool = false
@@ -966,6 +969,7 @@ final class PlayerEngine {
 
     /// Seek to an absolute time (seconds). No-op for a live stream beyond its buffer.
     func seek(to seconds: Double) {
+        onWillSeek?(Int(clock.currentTime * 1000), Int(max(0, seconds) * 1000))
         if externalActive {
             // An external source that can scrub (the Now Playing DSP) takes the SONG-relative
             // target (the external card timeline is song-relative: `cardOffsetSec` is 0).

@@ -278,6 +278,12 @@ final class NowPlayingDSP {
     /// (`applyCarriedEffects`, `applyCarriedStemControls`, `applyStemMode`, `resetControls`, the DJ
     /// overlays). It fires AFTER the value is set, so the handler reads the new settings.
     @ObservationIgnored var onListenerMove: ((ListenerMove) -> Void)?
+    /// SHADOW DJ (stage A): fires when a seek is about to move the playhead (song ms: from, to). Recording
+    /// settles the heard time up to `from` and restarts at `to`, so a jump is never counted as heard.
+    @ObservationIgnored var onWillSeek: ((Int, Int) -> Void)?
+    /// SHADOW DJ (stage A): fires when DJ automation starts (true) or ends (false): a fade, an ease, a hand-back.
+    @ObservationIgnored var onAutomationChanged: ((Bool) -> Void)?
+    @ObservationIgnored private var lastAutomating = false
 
     init(burns: BurnStore) {
         self.burns = burns
@@ -777,6 +783,7 @@ final class NowPlayingDSP {
     /// frontier, never from 0:00). Paused: the target is where ▶ resumes.
     func seek(toSongSeconds t: Double) {
         guard isEngaged else { return }
+        onWillSeek?(Int(currentTime * 1000), Int(max(0, t) * 1000))
         cancelScratch()                                  // a seek ends a scratch (the caller names the position)
         if djReturn != nil { settleDJReturn() }
         if djPhase != .idle { djCut(reason: "seek") }   // a seek cuts the tail (np-dj-mode §3)
@@ -2657,14 +2664,14 @@ final class NowPlayingDSP {
     /// Tails past their job, still attached while they ring out / ramp out (detached by their
     /// own task, or at once by `flushRetiringTails`).
     @ObservationIgnored private var retiringTails: [TailDeck] = []
-    @ObservationIgnored private var djRun: DJRun?
+    @ObservationIgnored private var djRun: DJRun? { didSet { automationMayHaveChanged() } }
     @ObservationIgnored private var djRunSeq = 0
     @ObservationIgnored private var djConductor: Task<Void, Never>?
     @ObservationIgnored private var djHandoverTask: Task<Void, Never>?
     /// The hand-BACK of a cut transition in flight (the tail → main 60 ms cross).
-    @ObservationIgnored private var djReturn: (id: Int, task: Task<Void, Never>)?
+    @ObservationIgnored private var djReturn: (id: Int, task: Task<Void, Never>)? { didSet { automationMayHaveChanged() } }
     /// The glide overlays easing back to identity after a hand-back.
-    @ObservationIgnored private var djEase: Task<Void, Never>?
+    @ObservationIgnored private var djEase: Task<Void, Never>? { didSet { automationMayHaveChanged() } }
     /// The incoming's glide overlays on the main chain (identity outside a transition).
     @ObservationIgnored private var djRateMul = 1.0
     @ObservationIgnored private var djPitchAdd = 0.0
@@ -2740,6 +2747,14 @@ final class NowPlayingDSP {
     /// SHADOW DJ (stage A): true while DJ automation alters the sound. Spans recorded under it are
     /// marked `automated` and never learned from.
     var performanceAutomated: Bool { djAutomating }
+
+    /// Called whenever a DJ automation slot changes; reports only a real flip of `djAutomating`.
+    private func automationMayHaveChanged() {
+        let now = djAutomating
+        guard now != lastAutomating else { return }
+        lastAutomating = now
+        onAutomationChanged?(now)
+    }
 
     /// Publish the display NOW from the live state (phase changes, ends, listener touches), and
     /// keep publishing at `djDisplayInterval` while automation runs.
