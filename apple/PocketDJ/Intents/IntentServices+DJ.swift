@@ -18,11 +18,15 @@ enum DJPlayResult: Equatable {
 /// The "nothing matched" door. Spoken as a short sentence; never plays a guess.
 enum DJRequestError: Error, CustomLocalizedStringResourceConvertible {
     case noMatch
+    /// Matched, but the Black-only or clean-only setting leaves nothing to play. Nothing is changed.
+    case skippedByFilter
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .noMatch:
             return "I couldn't find that in your PocketDJ library. Try the album or artist name."
+        case .skippedByFilter:
+            return "That's left out by your Black-only or clean-only setting, so I didn't play it."
         }
     }
 }
@@ -42,20 +46,44 @@ extension IntentServices {
         case .ask(let choices):
             return .asked(Self.djAskLine(choices))
         case .none:
+            // Nothing left after the session switches, but the catalog has it: say why, play nothing.
+            let unfiltered = resolveDJ(text, now: now, calendar: calendar, allowed: { _ in true })
+            if unfiltered != .none { throw DJRequestError.skippedByFilter }
             throw DJRequestError.noMatch
         }
     }
 
+    /// The session switches, as the play path applies them: Black-only (the session switch) and clean-only
+    /// (explicit songs with no clean cut). A song they refuse never becomes a DJ candidate.
+    func djAllowed() -> (String) -> Bool {
+        let keep = setlistPlayer.blackOnlyKeepPredicate(sourceSetlistId: nil)
+        let drop = setlistPlayer.cleanOnlyDrop
+        return { id in
+            if let keep, !keep(id) { return false }
+            if let drop, drop(id) { return false }
+            return true
+        }
+    }
+
+    /// True unless the resolver itself picks this exact target for its own title, i.e. the schema entity came
+    /// from the fallback search. Such an entity is confirmed with the user before it plays.
+    func djNeedsConfirmation(_ target: DJRequestResolver.Target, title: String) -> Bool {
+        if case .play(let t) = resolveDJ(title), t == target { return false }
+        return true
+    }
+
     /// The resolver over the live catalog, collections and add dates. Pure decision; plays nothing.
     /// Shared by the Ask the DJ intent, the Siri album/artist schema queries and the Browse button.
-    func resolveDJ(_ text: String, now: Date = Date(), calendar: Calendar = .current) -> DJRequestResolver.Outcome {
-        DJRequestResolver.resolve(text,
-                                  albums: djAlbumRows(),
-                                  songs: djSongRows(),
-                                  collections: djCollectionRows(),
-                                  dates: app.addedAtBySongId(),
-                                  now: now,
-                                  calendar: calendar)
+    func resolveDJ(_ text: String, now: Date = Date(), calendar: Calendar = .current,
+                   allowed: ((String) -> Bool)? = nil) -> DJRequestResolver.Outcome {
+        let ok = allowed ?? djAllowed()
+        return DJRequestResolver.resolve(text,
+                                         albums: djAlbumRows(allowed: ok),
+                                         songs: djSongRows(allowed: ok),
+                                         collections: djCollectionRows(),
+                                         dates: app.addedAtBySongId(),
+                                         now: now,
+                                         calendar: calendar)
     }
 
     /// The spoken "which one?" line. At most five choices, nearest first, each with its add date.
@@ -75,11 +103,21 @@ extension IntentServices {
         return "I'm not sure which one you mean. Did you mean " + parts.joined(separator: "; ") + "?"
     }
 
+    /// Plays one resolver target through the existing play operations. The session switches filter the
+    /// tracks first; a target with nothing left throws `skippedByFilter` and the running set is untouched.
     func playDJTarget(_ target: DJRequestResolver.Target, shuffle: Bool) async throws -> String {
+        try vetoDuringOnboarding()
+        await ensureReady()
+        let allowed = djAllowed()
         switch target {
         case .album(let id):
-            return try await playAlbum(id: id, shuffle: shuffle)
+            guard let album = app.albumsById[id] else { throw DJRequestError.noMatch }
+            let ids = Self.uniqued(album.trackList.filter(allowed))
+            if ids.count == album.trackList.count { return try await playAlbum(id: id, shuffle: shuffle) }
+            guard !ids.isEmpty else { throw DJRequestError.skippedByFilter }
+            return try await playSongIds(ids, name: album.name, shuffle: shuffle, source: .browser)
         case .song(let id):
+            guard allowed(id) else { throw DJRequestError.skippedByFilter }
             return try await playSong(id: id)
         case .collection(let id):
             if collections.playlist(id) != nil {
@@ -87,27 +125,47 @@ extension IntentServices {
             }
             return try await playPocket(id: id, shuffle: shuffle)
         case .artist(let name):
-            // The artist's albums in release-year order, one Now Playing set.
-            let key = IntentSongMatcher.compact(name)
+            // The artist's albums in release-year order (collaborations count under their lead name). When no album
+            // credits them, their songs play instead. Duplicates across sources are queued once.
+            let key = IntentSongMatcher.compact(DJRequestResolver.leadArtist(name))
             let albums = app.albums
-                .filter { IntentSongMatcher.compact($0.artist) == key }
+                .filter { IntentSongMatcher.compact(DJRequestResolver.leadArtist($0.artist)) == key }
                 .sorted { ($0.year ?? 0, $0.name) < ($1.year ?? 0, $1.name) }
-            let ids = albums.flatMap(\.trackList)
-            guard !ids.isEmpty else { throw DJRequestError.noMatch }
-            return try await playSongIds(ids, name: name, shuffle: shuffle, source: .browser)
+            var ids = albums.flatMap(\.trackList)
+            if ids.isEmpty {
+                ids = app.songs
+                    .filter { IntentSongMatcher.compact(DJRequestResolver.leadArtist($0.artist)) == key }
+                    .map(\.id)
+            }
+            let kept = Self.uniqued(ids.filter(allowed))
+            guard !kept.isEmpty else {
+                throw ids.isEmpty ? DJRequestError.noMatch : DJRequestError.skippedByFilter
+            }
+            return try await playSongIds(kept, name: name, shuffle: shuffle, source: .browser)
         }
     }
 
     // MARK: Resolver inputs (catalog + collections, as plain rows)
 
-    func djAlbumRows() -> [DJRequestResolver.AlbumRow] {
-        app.albums.map {
-            DJRequestResolver.AlbumRow(id: $0.id, name: $0.name, artist: $0.artist, songIds: $0.trackList)
+    /// Albums with only the tracks the session switches allow. An album whose every track is refused is dropped.
+    func djAlbumRows(allowed: (String) -> Bool) -> [DJRequestResolver.AlbumRow] {
+        app.albums.compactMap { al in
+            let ids = al.trackList.filter(allowed)
+            if !al.trackList.isEmpty && ids.isEmpty { return nil }
+            return DJRequestResolver.AlbumRow(id: al.id, name: al.name, artist: al.artist, songIds: ids)
         }
     }
 
-    func djSongRows() -> [DJRequestResolver.SongRow] {
-        app.songs.map { DJRequestResolver.SongRow(id: $0.id, name: $0.name, artist: $0.artist) }
+    func djSongRows(allowed: (String) -> Bool) -> [DJRequestResolver.SongRow] {
+        app.songs.compactMap { s in
+            allowed(s.id) ? DJRequestResolver.SongRow(id: s.id, name: s.name, artist: s.artist) : nil
+        }
+    }
+
+    /// First occurrence of each id, in order.
+    static func uniqued(_ ids: [String]) -> [String] {
+        var seen = Set<String>()
+        return ids.filter { seen.insert($0).inserted }
     }
 
     func djCollectionRows() -> [DJRequestResolver.CollectionRow] {

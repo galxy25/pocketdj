@@ -152,12 +152,13 @@ final class DJRequestResolverTests: XCTestCase {
         XCTAssertEqual(resolve("play mozart"), .none)
     }
 
+    /// With the song titled "Charlie Wilson" removed, nothing in the catalog is Charlie Wilson. Keri Hilson
+    /// shares his sound key but is six edits away, beyond the weak tier, so the answer is none (not a play,
+    /// and not an offer of Keri). Removing the distance cap on weak artists would make this ask.
     func testCharlieWilsonNeverPlaysKeriHilson() {
-        let o = resolve("play charlie wilson")
-        if case .play(let t) = o {
-            XCTAssertNotEqual(t, .album(id: "alb-keri"))
-            XCTAssertNotEqual(t, .song(id: "t-keri"))
-        }
+        let withoutCharlie = songs.filter { $0.id != "t-charlie" }
+        XCTAssertEqual(resolveWith("play charlie wilson", albums: albums, songs: withoutCharlie,
+                                   collections: collections, dates: dates), .none)
     }
 
     func testHeyDJAloneOrSilenceNeverPlays() {
@@ -242,11 +243,11 @@ final class DJRequestResolverTests: XCTestCase {
         XCTAssertEqual(DJRequestResolver.artistTier("kaylee maestro", keys: keys), .strong)
     }
 
+    /// "bracklane" is a WEAK artist match for "Brakeline" (same sound key, three edits, past the budget of two).
+    /// A one-word request never gets a weak match, so it is none. Removing the one-word rule would offer Brakeline.
     func testOneWordOnlyExactOrStrong() {
-        // A single-word artist query may not match on sound alone.
-        let rows = [DJRequestResolver.AlbumRow(id: "alb-c", name: "Gold", artist: "Kolo", songIds: []),
-                    DJRequestResolver.AlbumRow(id: "alb-g", name: "Gold Rush", artist: "Keyla", songIds: [])]
-        XCTAssertEqual(resolve("play kolo", albums: rows), .play(.album(id: "alb-c")))
+        let rows = [DJRequestResolver.AlbumRow(id: "alb-fog", name: "Fog", artist: "Brakeline", songIds: [])]
+        XCTAssertEqual(resolve("play bracklane", albums: rows), .none)
     }
 
     func testSongKindPlaysOneSong() {
@@ -254,8 +255,9 @@ final class DJRequestResolverTests: XCTestCase {
         XCTAssertEqual(o, .play(.song(id: "t-keri")))
     }
 
+    /// "Gym Mix" is an exact name; "Gym Mixer" only starts with it. The playlist plays, with no question.
     func testCollectionKind() {
-        isAskOrPlayCollection(resolve("play the playlist gym mix"), id: "pl-gym")
+        XCTAssertEqual(resolve("play the playlist gym mix"), .play(.collection(id: "pl-gym")))
     }
 
     private func isAskOrPlayCollection(_ o: DJRequestResolver.Outcome, id: String) {
@@ -264,5 +266,76 @@ final class DJRequestResolverTests: XCTestCase {
         case .ask(let c): XCTAssertTrue(c.map(\.target).contains(.collection(id: id)))
         case .none: XCTFail("expected a collection match")
         }
+    }
+
+    // MARK: Matching rules from the Siri review (each fails without its fix)
+
+    private func resolveWith(_ text: String, albums a: [DJRequestResolver.AlbumRow] = [],
+                             songs sg: [DJRequestResolver.SongRow] = [],
+                             collections c: [DJRequestResolver.CollectionRow] = [],
+                             dates d: [String: Double] = [:]) -> DJRequestResolver.Outcome {
+        DJRequestResolver.resolve(text, albums: a, songs: sg, collections: c, dates: d, now: now, calendar: cal)
+    }
+
+    /// "play yesterday" is a title first. Two songs were added yesterday; the title "Yesterday" wins over the
+    /// date. Without the title-first step both songs are candidates and the answer asks.
+    func testPlayYesterdayIsTheTitleNotTheDate() {
+        let sg = [DJRequestResolver.SongRow(id: "sng_1a2b3c4d5e6f", name: "Yesterday", artist: "Kovacs"),
+                  DJRequestResolver.SongRow(id: "sng_2b3c4d5e6f70", name: "Sunrise", artist: "Ibe Marsh")]
+        let d = ["sng_1a2b3c4d5e6f": ms(daysAgo: 1), "sng_2b3c4d5e6f70": ms(daysAgo: 1)]
+        XCTAssertEqual(resolveWith("play yesterday", songs: sg, dates: d), .play(.song(id: "sng_1a2b3c4d5e6f")))
+    }
+
+    /// "play On My Mama" keeps its leading "on" and "my". The song "Mama" is also in the catalog; without the
+    /// longest-first literal that keeps "on", the request plays Mama.
+    func testPlayOnMyMamaKeepsItsLeadingWords() {
+        let sg = [DJRequestResolver.SongRow(id: "sng_3c4d5e6f7081", name: "On My Mama", artist: "Lena Dove"),
+                  DJRequestResolver.SongRow(id: "sng_4d5e6f708192", name: "Mama", artist: "Vio Reyes")]
+        XCTAssertEqual(resolveWith("play On My Mama", songs: sg), .play(.song(id: "sng_3c4d5e6f7081")))
+    }
+
+    /// "home by Drake": the song "Home" by Drake is an exact title; the album "Homecoming" only starts with
+    /// "home". The exact song wins. Without quality ranking across kinds, the loose album plays.
+    func testExactSongBeatsLooseAlbum() {
+        let al = [DJRequestResolver.AlbumRow(id: "alb-home", name: "Homecoming", artist: "Drake", songIds: [])]
+        let sg = [DJRequestResolver.SongRow(id: "sng_5e6f70819203", name: "Home", artist: "Drake")]
+        XCTAssertEqual(resolveWith("play home by Drake", albums: al, songs: sg),
+                       .play(.song(id: "sng_5e6f70819203")))
+    }
+
+    /// "Jolene" the song beats the artist Joleen (a strong artist match). Artists now compete with albums and
+    /// songs on one scale, so without that the artist's album would win.
+    func testExactSongBeatsStrongArtist() {
+        let al = [DJRequestResolver.AlbumRow(id: "alb-hits", name: "Hits", artist: "Joleen", songIds: [])]
+        let sg = [DJRequestResolver.SongRow(id: "sng_6f708192a3b4", name: "Jolene", artist: "Dolly Parton")]
+        XCTAssertEqual(resolveWith("play Jolene", albums: al, songs: sg), .play(.song(id: "sng_6f708192a3b4")))
+    }
+
+    /// "play Gym Mix" with no "playlist" word still finds the playlist.
+    func testPlayGymMixWithoutTheWordPlaylist() {
+        XCTAssertEqual(resolveWith("play Gym Mix", collections: collections), .play(.collection(id: "pl-gym")))
+    }
+
+    /// "something by Drake": "Drake" and "Drake feat. Future" are one artist under the lead name. Without grouping
+    /// by lead, the two exact matches ask forever.
+    func testSomethingByDrakeGroupsCollaborationsUnderTheLead() {
+        let al = [DJRequestResolver.AlbumRow(id: "alb-h", name: "Homecoming", artist: "Drake", songIds: []),
+                  DJRequestResolver.AlbumRow(id: "alb-hl", name: "Hotline", artist: "Drake feat. Future", songIds: [])]
+        XCTAssertEqual(resolveWith("something by Drake", albums: al), .play(.artist(name: "Drake")))
+    }
+
+    /// "Pocket Change" and "Track Star" are titles: the kind word inside the title does not narrow the search.
+    /// Without the title-first step, "pocket" reads as a playlist kind and "track" as a song kind, and both fail.
+    func testKindWordInsideATitleIsNotAKind() {
+        let sg = [DJRequestResolver.SongRow(id: "sng_7081929304a5", name: "Pocket Change", artist: "Ivo Lane"),
+                  DJRequestResolver.SongRow(id: "sng_8192a3b4c5d6", name: "Track Star", artist: "Ivo Lane")]
+        XCTAssertEqual(resolveWith("play Pocket Change", songs: sg), .play(.song(id: "sng_7081929304a5")))
+        XCTAssertEqual(resolveWith("play Track Star", songs: sg), .play(.song(id: "sng_8192a3b4c5d6")))
+    }
+
+    /// "the playlist Gym Mix" plays Gym Mix. "Gym Mixer" only starts with the request, so it is strong, not exact.
+    func testExactPlaylistNameWinsOverLongerName() {
+        XCTAssertEqual(resolveWith("the playlist Gym Mix", collections: collections),
+                       .play(.collection(id: "pl-gym")))
     }
 }

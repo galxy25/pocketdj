@@ -211,11 +211,18 @@ extension AudioAlbumQuery: EntityStringQuery {
         await services.ensureReady()
         let needle = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return [] }
-        // The resolver is the only door: no match means no album, never a substring guess.
-        return (services.djAudioEntities(for: needle) ?? []).compactMap {
-            if case let .album(album) = $0 { return album }
+        // The resolver answers first. Only when it finds nothing does the old substring search offer
+        // candidates; those are choices, and PlayAudioIntent confirms a single one before it plays.
+        let resolved = (services.djAudioEntities(for: needle) ?? []).compactMap { entity -> AudioAlbumEntity? in
+            if case let .album(album) = entity { return album }
             return nil
         }
+        if !resolved.isEmpty { return resolved }
+        return services.app.albums
+            .filter { $0.name.localizedCaseInsensitiveContains(needle)
+                   || $0.artist.localizedCaseInsensitiveContains(needle) }
+            .prefix(AudioSchemaSearch.resultCap)
+            .map { AudioAlbumEntity(album: $0, app: services.app, loadRelations: false) }
     }
 }
 
@@ -482,19 +489,28 @@ struct PlayAudioIntent: AudioPlaybackIntent {
         let shuffle = playbackAttributes.contains(.shuffle)
         switch audioEntity {
         case .song(let song):
-            try await services.playSong(id: song.id)
+            try await confirmUnlessResolved(.song(id: song.id), title: song.title)
+            _ = try await services.playDJTarget(.song(id: song.id), shuffle: shuffle)
         case .playlist(let playlist) where playlist.id.hasPrefix("pkt_"):
             try await services.playPocket(id: playlist.id, shuffle: shuffle)
         case .playlist(let playlist):
+            try await confirmUnlessResolved(.collection(id: playlist.id), title: playlist.title)
             try await services.playPlaylist(id: playlist.id, shuffle: shuffle)
         case .album(let album):
-            try await services.playAlbum(id: album.id, shuffle: shuffle)
+            try await confirmUnlessResolved(.album(id: album.id), title: album.title)
+            _ = try await services.playDJTarget(.album(id: album.id), shuffle: shuffle)
         case .artist(let artist):
-            // "Something by <artist>": the resolver picks the artist's set, or asks when unsure.
-            // The resolver already chose this artist; play their set directly, so no second "which one?" is dropped.
+            try await confirmUnlessResolved(.artist(name: artist.name), title: artist.name)
             _ = try await services.playDJTarget(.artist(name: artist.name), shuffle: shuffle)
         }
         return .result()
+    }
+
+    /// An entity the resolver did not pick itself (the fallback search) is confirmed before it plays.
+    @MainActor
+    private func confirmUnlessResolved(_ target: DJRequestResolver.Target, title: String) async throws {
+        guard services.djNeedsConfirmation(target, title: title) else { return }
+        try await requestConfirmation(actionName: .play, dialog: "Play \(title)?")
     }
 }
 
@@ -540,12 +556,17 @@ extension PocketDJAudioEntity.AudioValueQuery: IntentValueQuery {
         await services.ensureReady()
         switch input.criteria {
         case .searchQuery(let query):
-            // Resolver answer for songs, albums and artists. Empty = no match (no guessing).
-            // nil = only a collection matched, which has no resolver entity: use the playlist name search.
-            if let dj = services.djAudioEntities(for: query) { return dj }
-            return AudioPlaylistEntity.all(in: services.collections)
+            // Resolver answer first. With no resolver match, the old song search offers candidates (confirmed
+            // before play). Playlist name matches are always included.
+            var out = services.djAudioEntities(for: query) ?? []
+            if out.isEmpty {
+                out = AudioSchemaSearch.songs(matching: query, app: services.app)
+                    .map { PocketDJAudioEntity.song(AudioSongEntity(song: $0, app: services.app)) }
+            }
+            let playlists = AudioPlaylistEntity.all(in: services.collections)
                 .filter { $0.title.localizedCaseInsensitiveContains(query) }
                 .map(PocketDJAudioEntity.playlist)
+            return out + playlists
         case .unspecified:
             // "Play something": offer the user's own collections (Siri ranks/picks).
             return AudioPlaylistEntity.all(in: services.collections).map(PocketDJAudioEntity.playlist)

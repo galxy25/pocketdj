@@ -159,33 +159,31 @@ enum DJRequestResolver {
                         dates: [String: Double],
                         now: Date,
                         calendar: Calendar) -> Outcome {
+        // The whole request as a title comes first: "play yesterday", "play On My Mama", "play Pocket Change".
+        // A title hit ignores time words and kind words, and never pools artists (the title is the request).
+        if let title = titleReading(raw, albums: albums, songs: songs, collections: collections) {
+            var p = Parsed()
+            p.text = title
+            p.literal = [title]
+            return decideAny(p, albums: albums, songs: songs, collections: collections, dates: dates,
+                             now: now, calendar: calendar, oneWord: false, artists: false)
+        }
         let p = parse(raw)
         let oneWord = p.text.split(separator: " ").count <= 1
-        let textEmpty = p.text.isEmpty
-        if textEmpty && !p.hasTimeWords && p.kind != .collection { return .none }
+        if p.text.isEmpty && !p.hasTimeWords && p.kind != .collection { return .none }
 
         switch p.kind {
         case .collection:
-            return collectionOutcome(p, collections: collections)
+            return decideNoTime(collectionCands(p, collections: collections))
         case .artist:
-            return artistOutcome(p, albums: albums, songs: songs)
+            return decideNoTime(artistCands(p, albums: albums, songs: songs), oneWord: oneWord)
         case .album:
-            return albumOutcome(p, albums: albums, dates: dates, now: now, calendar: calendar, oneWord: oneWord)
+            return decide(albumCands(p, albums: albums, dates: dates, now: now, calendar: calendar), p: p, oneWord: oneWord)
         case .song:
-            return songOutcome(p, songs: songs, dates: dates, now: now, calendar: calendar, oneWord: oneWord)
+            return decide(songCands(p, songs: songs, dates: dates, now: now, calendar: calendar), p: p, oneWord: oneWord)
         case .any:
-            // Albums and songs both count. An exact play from either wins (album first); otherwise the
-            // asks are pooled, so a weak album match can never hide an exact song match.
-            let a = albumOutcome(p, albums: albums, dates: dates, now: now, calendar: calendar, oneWord: oneWord)
-            if case .play = a { return a }
-            let s = songOutcome(p, songs: songs, dates: dates, now: now, calendar: calendar, oneWord: oneWord)
-            switch (a, s) {
-            case (_, .play): return s
-            case (.none, _): return s
-            case (_, .none): return a
-            case let (.ask(x), .ask(y)): return .ask(Array((x + y).prefix(5)))
-            default: return a
-            }
+            return decideAny(p, albums: albums, songs: songs, collections: collections, dates: dates,
+                             now: now, calendar: calendar, oneWord: oneWord, artists: true)
         }
     }
 
@@ -205,61 +203,115 @@ enum DJRequestResolver {
         static func < (a: Tier, b: Tier) -> Bool { a.rawValue < b.rawValue }
     }
 
-    private static func albumOutcome(_ p: Parsed, albums: [AlbumRow], dates: [String: Double],
-                                     now: Date, calendar: Calendar, oneWord: Bool) -> Outcome {
+    /// No kind word: albums, songs, playlists/pockets and artists all compete on ONE quality scale, so an
+    /// exact song beats a loose album and an exact playlist name beats a longer one. Several at the best
+    /// quality ask. Time words only narrow albums and songs (collections and artists have no add date).
+    private static func decideAny(_ p: Parsed, albums: [AlbumRow], songs: [SongRow], collections: [CollectionRow],
+                                  dates: [String: Double], now: Date, calendar: Calendar,
+                                  oneWord: Bool, artists: Bool) -> Outcome {
+        var pool = dedupe(albumCands(p, albums: albums, dates: dates, now: now, calendar: calendar)
+                          + songCands(p, songs: songs, dates: dates, now: now, calendar: calendar)) {
+            IntentSongDedupeKey.key($0.title, $0.artist)
+        }
+        if !p.hasTimeWords {
+            pool += collectionCands(p, collections: collections)
+            if artists { pool += artistCands(p, albums: albums, songs: songs) }
+        }
+        return decide(pool, p: p, oneWord: oneWord)
+    }
+
+    private static func albumCands(_ p: Parsed, albums: [AlbumRow], dates: [String: Double],
+                                   now: Date, calendar: Calendar) -> [Cand] {
         let keys = albums.map { keysFor(name: $0.name, artist: $0.artist) }
-        let hits = hitsFor(p, keys: keys)
-        var cands: [Cand] = hits.map { i, tier in
+        let cands: [Cand] = hitsFor(p, keys: keys).map { hit -> Cand in
+            let (i, tier) = hit
             let al = albums[i]
             return Cand(target: .album(id: al.id), title: al.name, artist: al.artist, tier: tier,
                         days: albumDays(al.songIds, dates: dates, now: now, calendar: calendar),
                         single: IntentSongMatcher.fold(al.name).hasSuffix("- single"))
         }
-        cands = dedupe(cands) { IntentSongDedupeKey.key($0.title, $0.artist) }
-        return decide(cands, p: p, oneWord: oneWord)
+        return dedupe(cands) { IntentSongDedupeKey.key($0.title, $0.artist) }
     }
 
-    private static func songOutcome(_ p: Parsed, songs: [SongRow], dates: [String: Double],
-                                    now: Date, calendar: Calendar, oneWord: Bool) -> Outcome {
+    private static func songCands(_ p: Parsed, songs: [SongRow], dates: [String: Double],
+                                  now: Date, calendar: Calendar) -> [Cand] {
         let keys = songs.map { keysFor(name: $0.name, artist: $0.artist) }
-        let hits = hitsFor(p, keys: keys)
-        var cands: [Cand] = hits.map { i, tier in
+        let cands: [Cand] = hitsFor(p, keys: keys).map { hit -> Cand in
+            let (i, tier) = hit
             let s = songs[i]
             let days = dates[s.id].flatMap { ms -> Int? in ms > 0 ? daysAgo(ms, now: now, calendar: calendar) : nil }
             return Cand(target: .song(id: s.id), title: s.name, artist: s.artist, tier: tier,
                         days: days, single: false)
         }
-        cands = dedupe(cands) { IntentSongDedupeKey.key($0.title, $0.artist) }
-        return decide(cands, p: p, oneWord: oneWord)
+        return dedupe(cands) { IntentSongDedupeKey.key($0.title, $0.artist) }
     }
 
-    private static func collectionOutcome(_ p: Parsed, collections: [CollectionRow]) -> Outcome {
-        guard !p.text.isEmpty else { return .none }
+    /// A playlist or pocket by name: exact name is exact; a longer name that starts with the request is strong,
+    /// so "the playlist Gym Mix" plays Gym Mix and does not ask because "Gym Mixer" exists.
+    private static func collectionCands(_ p: Parsed, collections: [CollectionRow]) -> [Cand] {
+        guard !p.text.isEmpty else { return [] }
         let q = IntentSongMatcher.compact(p.text)
         var out: [Cand] = []
         for c in collections {
             let n = IntentSongMatcher.compact(c.name)
-            if n == q || (q.count >= 3 && n.hasPrefix(q)) {
+            if n == q {
                 out.append(Cand(target: .collection(id: c.id), title: c.name, artist: "", tier: .exact,
+                                days: nil, single: false))
+            } else if q.count >= 3 && n.hasPrefix(q) {
+                out.append(Cand(target: .collection(id: c.id), title: c.name, artist: "", tier: .strong,
                                 days: nil, single: false))
             }
         }
-        return decideNoTime(out)
+        return out
     }
 
-    private static func artistOutcome(_ p: Parsed, albums: [AlbumRow], songs: [SongRow]) -> Outcome {
-        guard !p.text.isEmpty else { return .none }
+    /// Artists grouped under their LEAD name, so "Drake" and "Drake feat. Future" are one artist. The exact
+    /// credit wins as the name to play; a collaboration alone plays under its lead.
+    private static func artistCands(_ p: Parsed, albums: [AlbumRow], songs: [SongRow]) -> [Cand] {
+        guard !p.text.isEmpty else { return [] }
         let q = IntentSongMatcher.compact(p.text)
-        var names: [String: String] = [:]          // compact artist → display name
-        for a in albums where names[IntentSongMatcher.compact(a.artist)] == nil { names[IntentSongMatcher.compact(a.artist)] = a.artist }
-        for s in songs where names[IntentSongMatcher.compact(s.artist)] == nil { names[IntentSongMatcher.compact(s.artist)] = s.artist }
+        var groups: [String: [String]] = [:]           // compact lead → every credit that leads to it
+        for name in Array(Set(albums.map(\.artist) + songs.map(\.artist))).sorted() {
+            groups[IntentSongMatcher.compact(leadArtist(name)), default: []].append(name)
+        }
         var out: [Cand] = []
-        for (_, display) in names.sorted(by: { $0.value < $1.value }) {
-            guard let tier = artistTier(q, keys: artistKeys(display)) else { continue }
+        for (key, names) in groups.sorted(by: { $0.key < $1.key }) {
+            var best: Tier?
+            for n in names {
+                if let t = artistTier(q, keys: artistKeys(n)) { best = min(best ?? t, t) }
+            }
+            guard let tier = best else { continue }
+            let display = names.first { IntentSongMatcher.compact($0) == key } ?? leadArtist(names[0])
             out.append(Cand(target: .artist(name: display), title: display, artist: "", tier: tier,
                             days: nil, single: false))
         }
-        return decideNoTime(out, oneWord: p.text.split(separator: " ").count <= 1)
+        return out
+    }
+
+    /// The request as one literal title, if it is one. Candidates: the words after the wake word and one verb,
+    /// with and without leading determiners, and with a leading kind word dropped. Longest first, so
+    /// "On My Mama" keeps its "on". Nil when nothing in the catalog has that exact title.
+    private static func titleReading(_ raw: String, albums: [AlbumRow], songs: [SongRow],
+                                     collections: [CollectionRow]) -> String? {
+        var scratch = Parsed()
+        var w = stripLeading(words(raw), filler: wakeWords, parsed: &scratch)
+        if let f = w.first, verbWords.contains(f) { w.removeFirst() }
+        var forms: [[String]] = [w, stripLeading(w, filler: determiners, parsed: &scratch)]
+        for f in forms where f.first.map({ kindWords[$0] != nil }) == true {
+            forms.append(Array(f.dropFirst()))
+        }
+        let readings = Array(Set(forms.map { IntentSongMatcher.compact($0.joined(separator: " ")) }))
+            .filter { !$0.isEmpty }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0 < $1 }
+        return readings.first { isExactTitle($0, albums: albums, songs: songs, collections: collections) }
+    }
+
+    private static func isExactTitle(_ c: String, albums: [AlbumRow], songs: [SongRow],
+                                     collections: [CollectionRow]) -> Bool {
+        albums.contains { IntentSongMatcher.compact($0.name) == c
+            || IntentSongMatcher.compact(IntentSongMatcher.stripVersion($0.name)) == c }
+            || songs.contains { IntentSongMatcher.compact($0.name) == c }
+            || collections.contains { IntentSongMatcher.compact($0.name) == c }
     }
 
     // MARK: Decision
@@ -357,8 +409,10 @@ enum DJRequestResolver {
             for (i, k) in keys.enumerated() {
                 switch (qT, qA) {
                 case let (t?, a?):
-                    guard titleLoose(t, qW ?? "", k), let tier = artistTier(a, keys: k.artistKeys) else { continue }
-                    put(i, tier)
+                    guard titleLoose(t, qW ?? "", k), let at = artistTier(a, keys: k.artistKeys) else { continue }
+                    // Quality is the WORSE of the title (exact, or loose = strong) and the artist.
+                    let tt: Tier = (k.title == t || k.base == t) ? .exact : .strong
+                    put(i, max(tt, at))
                 case let (t?, nil):
                     if k.title == t || k.base == t { put(i, .exact) }
                 case let (nil, a?):
