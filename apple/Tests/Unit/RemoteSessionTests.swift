@@ -123,6 +123,29 @@ final class RemoteSessionTests: XCTestCase {
         XCTAssertEqual(b.controller.state?.revision, rev)
     }
 
+    /// np-filters order/duplicates fix: a row a listening filter holds back on the speaker is part of the session,
+    /// so a re-sync of the same state must not send it again. Without the `held` skip in `syncTail`, the replace
+    /// branch puts the held row back in the queue (here `InMemoryRemoteTarget` keeps no set-aside list, so the
+    /// row would reappear as a plain upcoming row, and with a real player it would be set aside a second time).
+    func testAHeldRowIsNotSentAgainOnAResync() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3", "s4"], index: 0))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.queueIds.count == 4 }
+        let held = b.target.item(at: 2)                        // s3: the speaker's Black chip holds it back
+        b.target.replaceUpcoming(first: 2, with: [b.target.item(at: 1)])   // queue: s1, s2, s4
+        b.target.hidden = [held]
+        XCTAssertEqual(b.queueIds, ["s1", "s2", "s4"])
+
+        // The host's state changes; the speaker re-syncs the same session rows.
+        advance(2_500)
+        a.controller.send(.playPause)
+        await RemoteTestSupport.waitUntil { !b.target.isPlaying }
+        await barrier(a, b)
+        XCTAssertEqual(b.queueIds, ["s1", "s2", "s4"], "the held row must not come back as a plain row")
+        XCTAssertEqual(b.target.hidden.map(\.id), ["s3"], "and it is not held a second time")
+    }
+
     func testDriftIsCorrectedOnlyPastTheThreshold() async {
         let a = device("A"), b = device("B", skew: -2_000)
         attachHost(a, seed: seed(["s1", "s2"], positionMs: 30_000))

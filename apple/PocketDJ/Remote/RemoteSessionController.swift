@@ -1071,8 +1071,12 @@ final class RemoteSessionController {
     /// Make the local upcoming tail match `desired`. The local rows that belong to the session
     /// are the SEGMENT up to the last rid-mapped one; rows after it (the host's own set beyond
     /// the window) are kept — only the segment is ever edited.
-    private func syncTail(_ desired: [(rid: String, item: SetlistPlayer.Item)]) {
+    private func syncTail(_ wanted: [(rid: String, item: SetlistPlayer.Item)]) {
         guard let target, target.isRunning else { return }
+        // Rows a listening filter holds back on this device are part of the session, not missing from it: they are
+        // not sent again (that would set them aside a second time, a duplicate once the filter goes off).
+        let held = Set(target.setAsideItems.compactMap { ridByUid[$0.uid] })
+        let desired = wanted.filter { !held.contains($0.rid) }
         let local = target.upcomingItems(limit: Self.tailLimit)
         let mappedCount = (local.lastIndex(where: { ridByUid[$0.uid] != nil }) ?? -1) + 1
         let segment = local.prefix(mappedCount).map { ridByUid[$0.uid] }

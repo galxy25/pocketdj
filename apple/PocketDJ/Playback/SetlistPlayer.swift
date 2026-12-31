@@ -1864,7 +1864,8 @@ final class SetlistPlayer {
         let keep = blind ? nil : newQueueBlackKeep(sourceSetlistId)
         let cleanDrop = (cleanOnlyOrigin?(sourceSetlistId) ?? false) ? cleanOnlyDrop : nil
         guard keep != nil || cleanDrop != nil else { return (items, []) }
-        return ListeningFilters.partition(previous: UUID(), tail: items, refuses: { row in
+        // Rows refused before the first kept row hang on the fixed queue-start anchor, so they return first (not last).
+        return ListeningFilters.partition(previous: ListeningFilters.queueStart, tail: items, refuses: { row in
             (black: keep.map { !$0(row.id) } ?? false, clean: cleanDrop?(row.id) ?? false)
         })
     }
@@ -2043,6 +2044,8 @@ final class SetlistPlayer {
         let returned = restored.queue.map(\.uid) != queue.map(\.uid) || restored.aside.count != setAside.count
         queue = restored.queue
         setAside = restored.aside
+        // The current row keeps playing; rows put before it moved its position.
+        index = restored.index
         guard index + 1 < queue.count else {
             refreshNothingLeft()
             return

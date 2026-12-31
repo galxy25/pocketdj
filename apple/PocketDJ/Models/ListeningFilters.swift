@@ -24,6 +24,10 @@ struct FilterSetAside: Equatable {
 
 enum ListeningFilters {
 
+    /// The fixed anchor for rows refused BEFORE the first row of a new queue (np-filters order fix). Every such row
+    /// shares it, so a chip turned off puts them back at the front, in their original order, not at the end.
+    static let queueStart = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+
     /// Splits the upcoming `tail` (the rows after the current one) into rows that play and rows that wait.
     /// `previous` is the uid of the row just before `tail[0]` in the full order (the current row at first).
     /// `refuses` reports which rules refuse a row; a row refused by neither is kept. Order is preserved.
@@ -47,11 +51,13 @@ enum ListeningFilters {
 
     /// Puts set-aside rows back into `queue` where they belong. `index` is the current row; rows before it have
     /// played. A set-aside row returns directly after its anchor, and a chain of set-aside rows keeps its order.
+    /// Rows anchored on `queueStart` return before `queue[0]` while `index` is 0 and are discarded otherwise.
     /// Rows still refused by a filter that is on (`stillRefused`) stay set aside. A row whose anchor has already
     /// played is discarded for this run. A row whose anchor is gone for any other reason is appended at the end.
+    /// `index` is the position of the same current row in the returned queue (rows put before it shift it).
     static func restore(queue: [SetlistPlayer.Item], index: Int, aside: [FilterSetAside],
                         stillRefused: (FilterSetAside) -> Bool)
-        -> (queue: [SetlistPlayer.Item], aside: [FilterSetAside]) {
+        -> (queue: [SetlistPlayer.Item], aside: [FilterSetAside], index: Int) {
         var waiting: [FilterSetAside] = []
         var restorable: [FilterSetAside] = []
         for row in aside {
@@ -76,8 +82,14 @@ enum ListeningFilters {
                 stack.append(contentsOf: (childrenByAnchor[kid.item.uid] ?? []).reversed())
             }
         }
+        // Rows refused before the first row: live only while the first row has not played yet.
+        let leading = out.count
+        place(after: queueStart, live: index == 0)
+        let leadingLive = out.count - leading
+        var currentAt = index + leadingLive
         for (position, row) in queue.enumerated() {
             out.append(row)
+            if position == index { currentAt = out.count - 1 }
             // Rows before the current one have played: their waiting rows are discarded for this run.
             place(after: row.uid, live: position >= index)
         }
@@ -92,7 +104,7 @@ enum ListeningFilters {
             out.append(row.item)
             place(after: row.item.uid, live: true)
         }
-        return (out, waiting)
+        return (out, waiting, currentAt)
     }
 }
 
