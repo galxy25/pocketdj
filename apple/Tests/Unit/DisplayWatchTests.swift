@@ -126,7 +126,17 @@ final class DisplayWatchTests: XCTestCase {
         XCTAssertTrue(DisplayPlayback.isPlaying(onAppleMusic: false, onYouTube: true,
                                                 appleMusicPlaying: false, youtubePlaying: true, enginePlaying: false))
         XCTAssertFalse(DisplayPlayback.isPlaying(onAppleMusic: false, onYouTube: true,
-                                                 appleMusicPlaying: true, youtubePlaying: false, enginePlaying: true))
+                                                 appleMusicPlaying: true, youtubePlaying: false, enginePlaying: false))
+    }
+
+    /// A YouTube backend left over after a burned row (the local-row start does not clear it) is not what sounds.
+    func testStaleYouTubeBackendDoesNotHideTheEngine() {
+        XCTAssertEqual(DisplayPlayback.owner(onAppleMusic: false, onYouTube: true,
+                                             appleMusicPlaying: false, youtubePlaying: false, enginePlaying: true), .engine)
+        XCTAssertTrue(DisplayPlayback.isPlaying(onAppleMusic: false, onYouTube: true,
+                                                appleMusicPlaying: false, youtubePlaying: false, enginePlaying: true))
+        XCTAssertEqual(DisplayPlayback.owner(onAppleMusic: false, onYouTube: true,
+                                             appleMusicPlaying: false, youtubePlaying: true, enginePlaying: true), .youtube)
     }
 
     // MARK: Look timing

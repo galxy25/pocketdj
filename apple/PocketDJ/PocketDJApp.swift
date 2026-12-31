@@ -1511,6 +1511,15 @@ struct PocketDJApp: App {
                 youtubePlaying: coordinator.youtube?.isPlaying ?? false,
                 enginePlaying: player?.isPlaying ?? false)
         }
+        let displayOwner: (PlaybackCoordinator?, PlayerEngine?) -> DisplayAudioOwner = { coordinator, player in
+            guard let coordinator else { return .engine }
+            return DisplayPlayback.owner(
+                onAppleMusic: coordinator.activeBackend == .appleMusic,
+                onYouTube: coordinator.activeBackend == .youtube,
+                appleMusicPlaying: coordinator.appleMusic.isPlaying,
+                youtubePlaying: coordinator.youtube?.isPlaying ?? false,
+                enginePlaying: player?.isPlaying ?? false)
+        }
         DisplayWatch.shared.sources = DisplayWatch.Sources(
             model: { [weak setlistPlayer, weak app] in
                 guard let p = setlistPlayer, p.isRunning, p.index < p.queue.count else { return nil }
@@ -1521,12 +1530,13 @@ struct PocketDJApp: App {
                                     altTitle: item.title)
             },
             audio: { [weak player, weak coordinator] in
-                // Apple Music and YouTube rows own the audio through their own providers, not the engine.
-                if coordinator?.activeBackend == .appleMusic {
+                // Same owner rule as the playing check: Apple Music and YouTube rows own the audio through their providers.
+                let owner = displayOwner(coordinator, player)
+                if owner == .appleMusic {
                     guard let id = coordinator?.appleMusic.nowPlaying?.songId else { return nil }
                     return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
                 }
-                if coordinator?.activeBackend == .youtube {
+                if owner == .youtube {
                     guard let id = coordinator?.youtube?.songId else { return nil }
                     return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
                 }

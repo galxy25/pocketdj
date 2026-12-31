@@ -298,14 +298,30 @@ struct DisplayLookTracker: Sendable {
     }
 }
 
-/// Which engine answers "is something playing" for the watch. The audio closure and the playing
-/// closure both use this, so they cannot disagree. Burned and stream-rip files play through the engine
-/// (the coordinator's `activeBackend` is nil); Apple Music and YouTube rows play through their providers.
+/// Which engine is sounding, for the watch. The audio closure and the playing check both use this, so they cannot
+/// disagree. Burned and stream-rip files play through the engine (the coordinator's `activeBackend` is nil or stale);
+/// Apple Music and YouTube rows play through their providers.
+enum DisplayAudioOwner: Equatable, Sendable {
+    case appleMusic, youtube, engine
+}
+
 enum DisplayPlayback {
+    static func owner(onAppleMusic: Bool, onYouTube: Bool,
+                      appleMusicPlaying: Bool, youtubePlaying: Bool, enginePlaying: Bool) -> DisplayAudioOwner {
+        // A YouTube backend left over after a burned row (the local-row start does not clear it): the engine is what sounds.
+        if onYouTube && !youtubePlaying && enginePlaying { return .engine }
+        if onAppleMusic { return .appleMusic }
+        if onYouTube { return .youtube }
+        return .engine
+    }
+
     static func isPlaying(onAppleMusic: Bool, onYouTube: Bool,
                           appleMusicPlaying: Bool, youtubePlaying: Bool, enginePlaying: Bool) -> Bool {
-        if onAppleMusic { return appleMusicPlaying }
-        if onYouTube { return youtubePlaying }
-        return enginePlaying
+        switch owner(onAppleMusic: onAppleMusic, onYouTube: onYouTube, appleMusicPlaying: appleMusicPlaying,
+                     youtubePlaying: youtubePlaying, enginePlaying: enginePlaying) {
+        case .appleMusic: return appleMusicPlaying
+        case .youtube: return youtubePlaying
+        case .engine: return enginePlaying
+        }
     }
 }
