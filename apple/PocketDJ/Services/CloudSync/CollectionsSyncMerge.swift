@@ -1024,7 +1024,8 @@ enum CollectionsSyncMerge {
             }
         }
         let encoded = scopes.mapValues { SyncJSON.array($0.sorted().map { SyncJSON.string($0) }) }
-        var fields: [String: SyncJSON] = ["device": .string(device), "scopes": .object(encoded)]
+        var fields: [String: SyncJSON] = ["device": .string(device), "scopes": .object(encoded),
+                                          "schema": .number(Double(collectionsSchemaVersion))]
         if let writerBuild { fields["build"] = .number(Double(writerBuild)) }
         return .object(fields)
     }

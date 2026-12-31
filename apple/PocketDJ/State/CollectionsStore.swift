@@ -3538,12 +3538,14 @@ final class CollectionsStore {
         CollectionsSyncMerge.canonicalBytes(data)
     }
 
-    /// The applied set a file on this device describes when it is loaded. A set written by THIS build is kept. A set written by
-    /// any other build (older after an update, newer after a downgrade) is not trusted: this build takes the set from the content
-    /// the file holds now, so no removal is derived from the other build's set until this build has written its own. A removal
-    /// made just before an update, and not yet pushed, is therefore not followed once. Checked by the build number (no parse).
+    /// The applied set a file on this device describes when it is loaded. It is trusted when its schema is this build's schema
+    /// and it was written by this build or an older one: an older build's set lists only nodes that build could read, and a
+    /// newer build with the same schema reads all of them. Otherwise (a newer build's set, a different schema, or no whole-number
+    /// build) this build takes the set from the content the file holds now, so it derives no removal from the other set.
+    /// The kept path is a few comparisons; the rebuild encodes and parses, and happens only on a mismatch.
     static func appliedSetOnLoad(_ doc: CollectionsDocument) -> AppliedMembers? {
-        if let set = doc.appliedMembers, let written = set.build, let current = CollectionsSyncMerge.writerBuild, written == current {
+        if let set = doc.appliedMembers, set.schema == collectionsSchemaVersion,
+           let written = set.build, let current = CollectionsSyncMerge.writerBuild, written <= current {
             return set
         }
         return appliedSet(writtenFrom: doc)

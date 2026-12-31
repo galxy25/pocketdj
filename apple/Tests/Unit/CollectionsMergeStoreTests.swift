@@ -1078,9 +1078,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
         return String(decoding: doc.canonicalData, as: UTF8.self).contains("\"\(nodeId)\"")
     }
 
-    private let playlistWithFutureNode = #"{"syncFormat":2,"playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"sequences":[],"children":[{"kind":"song","nodeId":"n-s1","songId":"s1"},{"kind":"song","nodeId":"n-s2","songId":"s2"},{"kind":"futureKind","nodeId":"fut1","payload":{"x":1}}]}],"memberRecords":{}}"#
+    private let playlistWithFutureNode = #"{"syncFormat":2,"playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"sequences":[{"nodeId":"c1","kind":"sequence","children":[{"kind":"song","nodeId":"n-s1","songId":"s1"},{"kind":"song","nodeId":"n-s2","songId":"s2"},{"kind":"futureKind","nodeId":"fut1","payload":{"x":1}}]}]}],"memberRecords":{}}"#
 
-    private let playlistWithSongs = #"{"syncFormat":2,"playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"sequences":[],"children":[{"kind":"song","nodeId":"n-s1","songId":"s1"},{"kind":"song","nodeId":"n-s2","songId":"s2"}]}],"memberRecords":{}}"#
+    private let playlistWithSongs = #"{"syncFormat":2,"playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"sequences":[{"nodeId":"c1","kind":"sequence","children":[{"kind":"song","nodeId":"n-s1","songId":"s1"},{"kind":"song","nodeId":"n-s2","songId":"s2"}]}]}],"memberRecords":{}}"#
 
     /// A pulled playlist holds a node this build cannot decode. The whole document defers: nothing is pushed or applied, so the
     /// node survives. The pull is applied first, so the store really holds the playlist; the applied set must not list the node
@@ -1098,31 +1098,60 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertTrue(holdsNode(cloud, "fut1"))
     }
 
-    /// The applied set a reopened store takes: this build's own set is kept; another build's set derives nothing (it is rebuilt
-    /// from the content), and the first save writes this build's number.
-    func testAppliedSetOfAnotherBuildDerivesNothingUntilThisBuildWritesItsOwn() throws {
-        guard let current = CollectionsSyncMerge.writerBuild else { throw XCTSkip("no whole-number build in this test host") }
-        let x = makeStore(named: "other-build.json")
-        _ = x.createPlaylist("P", songIds: ["s1"])
+    /// A pulled copy of P (songs s1, s2), then the file's applied set stamped by `stamp`, then this device removes s1 (not pushed)
+    /// and runs a pass against the cloud copy that still holds s1. Returns the cloud copy after the pass.
+    private func cloudAfterUnpushedRemoval(named name: String, stamp: (inout [String: SyncJSON]) -> Void) throws -> SyncJSON? {
+        let cloudDoc = try jsonOf(playlistWithSongs)
+        let x = makeStore(named: name)
+        XCTAssertTrue(x.applyCloudDocument(cloudDoc.canonicalData))
         x.flushDocumentNow()
-        for other in [current - 1, current + 1] {
-            guard case .object(var o) = try SyncJSON.parse(Data(contentsOf: x.syncFileURL)),
-                  case .object(var applied)? = o[CollectionsSyncMerge.appliedMembersKey] else { return XCTFail("no applied set") }
-            applied["build"] = .number(Double(other))
-            applied["scopes"] = .object(["playlists/P/children": .array([.string("songId:ghost#0")])])
-            o[CollectionsSyncMerge.appliedMembersKey] = .object(applied)
-            try SyncJSON.object(o).canonicalData.write(to: x.syncFileURL)
-            let reopened = makeStore(named: "other-build.json")
-            XCTAssertEqual(reopened.syncApplied?.build, current, "build \(other): rebuilt as this build's set")
-            XCTAssertFalse(reopened.syncApplied?.scopes["playlists/P/children"]?.contains("songId:ghost#0") ?? false,
-                           "build \(other): the other build's entry (a member not in the file) derives no removal")
-        }
-        x.flushDocumentNow()
-        let written = try SyncJSON.parse(Data(contentsOf: x.syncFileURL))
-        XCTAssertEqual(written.objectValue?[CollectionsSyncMerge.appliedMembersKey]?.objectValue?["build"]?.numberValue,
-                       Double(current), "the first save writes this build's number")
+        guard case .object(var o) = try SyncJSON.parse(Data(contentsOf: x.syncFileURL)),
+              case .object(var applied)? = o[CollectionsSyncMerge.appliedMembersKey] else { throw XCTSkip("no applied set") }
+        stamp(&applied)
+        o[CollectionsSyncMerge.appliedMembersKey] = .object(applied)
+        try SyncJSON.object(o).canonicalData.write(to: x.syncFileURL)
+        let y = makeStore(named: name)
+        y.removeSong("s1", fromPlaylist: "P")
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = cloudDoc
+        _ = try runPass(y, device: "x", base: &base, cloud: &cloud)
+        return cloud
     }
 
+    /// The applied set's trust rule on reopen: an older build's set (an update after an unpushed removal) keeps the removal; a
+    /// newer build's set, another schema, or no build number derives nothing, so the removed song comes back from the cloud.
+    func testAppliedSetTrustOnReopen() throws {
+        guard let current = CollectionsSyncMerge.writerBuild else { throw XCTSkip("no whole-number build in this test host") }
+        let older = try cloudAfterUnpushedRemoval(named: "trust-older.json") { $0["build"] = .number(Double(current - 1)) }
+        XCTAssertFalse(holdsNode(older, "n-s1"), "an older build's set: the unpushed removal is followed")
+        let newer = try cloudAfterUnpushedRemoval(named: "trust-newer.json") { $0["build"] = .number(Double(current + 1)) }
+        XCTAssertTrue(holdsNode(newer, "n-s1"), "a newer build's set derives nothing")
+        let schema = try cloudAfterUnpushedRemoval(named: "trust-schema.json") {
+            $0["schema"] = .number(Double(collectionsSchemaVersion + 1))
+        }
+        XCTAssertTrue(holdsNode(schema, "n-s1"), "another schema derives nothing")
+        let unnumbered = try cloudAfterUnpushedRemoval(named: "trust-nobuild.json") { $0["build"] = .string("not a number") }
+        XCTAssertTrue(holdsNode(unnumbered, "n-s1"), "a set without a whole-number build derives nothing")
+    }
+
+    /// After a rebuild on load, the first save writes this build's number, so the next launch trusts the file's set.
+    func testFirstSaveAfterAForeignSetWritesThisBuildsNumber() throws {
+        guard let current = CollectionsSyncMerge.writerBuild else { throw XCTSkip("no whole-number build in this test host") }
+        let x = makeStore(named: "foreign-then-save.json")
+        XCTAssertTrue(x.applyCloudDocument(try jsonOf(playlistWithSongs).canonicalData))
+        x.flushDocumentNow()
+        guard case .object(var o) = try SyncJSON.parse(Data(contentsOf: x.syncFileURL)),
+              case .object(var applied)? = o[CollectionsSyncMerge.appliedMembersKey] else { return XCTFail("no applied set") }
+        applied["build"] = .number(Double(current + 1))
+        o[CollectionsSyncMerge.appliedMembersKey] = .object(applied)
+        try SyncJSON.object(o).canonicalData.write(to: x.syncFileURL)
+        let reopened = makeStore(named: "foreign-then-save.json")
+        XCTAssertEqual(reopened.syncApplied?.build, current, "rebuilt as this build's set")
+        reopened.flushDocumentNow()
+        let written = try SyncJSON.parse(Data(contentsOf: reopened.syncFileURL))
+        XCTAssertEqual(written.objectValue?[CollectionsSyncMerge.appliedMembersKey]?.objectValue?["build"]?.numberValue,
+                       Double(current), "the save writes this build's number")
+    }
 
     /// A removal this device really makes of a song it applied is followed through the real seam, on a playlist with plain songs.
     func testRemovalOfAnAppliedSongIsFollowed() throws {
