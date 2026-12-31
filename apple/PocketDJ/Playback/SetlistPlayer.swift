@@ -6115,6 +6115,8 @@ final class SetlistPlayer {
     func endSingleForTests() { endSingle() }
     /// A single whose audio reached its natural end (the engine's end callback goes through `singleTransport(.naturalEnd)`).
     func singleNaturalEndForTests() { _ = singleTransport(.naturalEnd) }
+    /// Test seam: settle a suppressed start so nothing is left in flight (the start's load never runs under suppression).
+    func settleSuppressedStartForTests() { startWindowCapTask?.cancel(); startWindow = nil; startQueued = false }
     func holdSingleSilentForTests() { singleHoldSilent = true }
     func noteSingleListenerPausedForTests() { singleUserPaused = true }
     #endif

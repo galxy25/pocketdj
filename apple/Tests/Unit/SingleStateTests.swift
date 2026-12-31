@@ -1285,12 +1285,12 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         RemoteRow(item: item(id), rid: "r-\(id)")
     }
 
-    private func seed(_ ids: [String]) -> RemoteQueueModel {
+    private func seed(_ ids: [String], positionMs: Int = 0) -> RemoteQueueModel {
         var m = RemoteQueueModel()
         m.rows = ids.map { Self.row($0) }
         m.index = 0
         m.isPlaying = true
-        m.positionMs = 0
+        m.positionMs = positionMs
         m.anchor = clock.t
         m.revision = 1
         return m
@@ -1333,7 +1333,7 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         return Guest(seq: seq, coord: coord, controller: c, link: link)
     }
 
-    private func host() -> Host {
+    private func host(sessionMs: Int = 0) -> Host {
         let now: () -> Double = { [clock] in clock.t }
         let target = InMemoryRemoteTarget(now: now)
         let c = RemoteSessionController(target: target,
@@ -1341,7 +1341,7 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
                                         deviceName: "Host", platform: "test",
                                         clock: SharedClock(localNow: now))
         let link = hub.join(id: "H")
-        c.attach(link, mode: .listenTogether, asHost: true, seed: seed(["s1", "s2", "s3"]), autoTick: false)
+        c.attach(link, mode: .listenTogether, asHost: true, seed: seed(["s1", "s2", "s3"], positionMs: sessionMs), autoTick: false)
         return Host(controller: c, target: target, link: link)
     }
 
@@ -1367,27 +1367,32 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
             .compactMap { $0.0.decode(RemoteCommandMessage.self)?.command }
     }
 
-    /// The guest is in a single over its first row (a capture of the set's row, playing).
-    private func guestInASingle() async -> (Host, Guest) {
-        let h = host()
+    /// The guest is in a single over its first row: a capture of the set's row at capturedMs, playing. The session sits at
+    /// sessionMs. The guest's suppressed start is settled first, so nothing is left in flight when the single ends.
+    private func guestInASingle(capturedMs: Int = 0, sessionMs: Int = 0) async -> (Host, Guest) {
+        let h = host(sessionMs: sessionMs)
         let g = realGuest("G")
         await RemoteTestSupport.waitUntil { g.controller.state != nil }   // the held landing needs the session's state
         g.controller.tick()
+        g.seq.settleSuppressedStartForTests()
         g.seq.setSingleForTests(Self.item("x"),
                                 capture: SingleCapture(rowUid: g.seq.queue[0].uid,
                                                        followingUids: [g.seq.queue[1].uid, g.seq.queue[2].uid],
-                                                       positionMs: 0, state: .playing))
+                                                       positionMs: capturedMs, state: .playing))
         g.controller.tick()
         return (h, g)
     }
 
     /// Natural end: nothing is sent; the guest lands HELD and then rejoins with one reconcile.
     func testNaturalEndSendsNothingAndRejoins() async {
-        let (_, g) = await guestInASingle()
+        let (_, g) = await guestInASingle(capturedMs: 40_000, sessionMs: 90_000)
         g.seq.singleNaturalEndForTests()
         XCTAssertFalse(g.seq.isSingleActive)
+        XCTAssertTrue(g.seq.isHeldForResume, "the landing holds, before any tick")
+        XCTAssertEqual(g.seq.index, 0, "the interrupted row is held in place")
+        await RemoteTestSupport.waitUntil { !g.seq.isStartInFlight }
         g.controller.tick(); g.controller.tick(); g.controller.tick()
-        XCTAssertFalse(g.seq.isHeldForResume)
+        XCTAssertFalse(g.seq.isHeldForResume, "the rejoin releases the hold")
         XCTAssertEqual(commandsSent(g.link), 0)
     }
 
@@ -1396,6 +1401,9 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         let (_, g) = await guestInASingle()
         g.seq.singleFailedBeforeSoundForTests()
         XCTAssertFalse(g.seq.isSingleActive)
+        XCTAssertTrue(g.seq.isHeldForResume, "the failed single lands held, before any tick")
+        XCTAssertEqual(g.seq.index, 0, "the interrupted row is held in place")
+        await RemoteTestSupport.waitUntil { !g.seq.isStartInFlight }
         g.controller.tick(); g.controller.tick(); g.controller.tick()
         XCTAssertEqual(commandsSent(g.link), 0)
     }
@@ -1405,6 +1413,9 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         let (_, g) = await guestInASingle()
         g.seq.skipNextForTests()
         XCTAssertFalse(g.seq.isSingleActive)
+        XCTAssertTrue(g.seq.isHeldForResume, "the Next lands held on the interrupted row, before any tick")
+        XCTAssertEqual(g.seq.index, 0, "the Next during a single does not move the set")
+        await RemoteTestSupport.waitUntil { !g.seq.isStartInFlight }
         g.controller.tick(); g.controller.tick()
         XCTAssertEqual(commandsSent(g.link), 0)
     }
@@ -1480,6 +1491,18 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         XCTAssertEqual(sent.count, 1)
         guard case .play? = sent.first else { XCTFail("expected a play, got \(String(describing: sent.first))"); return }
         XCTAssertEqual(h.target.currentItem?.id, "s4")
+    }
+
+    /// A queue append during a single: no tick runs during the single, so the landing's hook is what sends it.
+    /// One command, and the appended row reaches the session.
+    func testAnAppendDuringASingleIsSentOnceAtTheLanding() async {
+        let (h, g) = await guestInASingle()
+        g.seq.appendToQueue([Self.item("s4")])
+        g.seq.singleNaturalEndForTests()
+        g.controller.tick(); g.controller.tick()
+        await barrier(g, h)
+        XCTAssertEqual(commandsSent(g.link), 1)
+        XCTAssertEqual(h.target.queue.map(\.id).last, "s4")
     }
 
     /// Outside a session the real player is unchanged: a natural end and a Next both move to the following row.
