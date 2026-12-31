@@ -2905,10 +2905,16 @@ final class CollectionsStore {
         save()
     }
 
+    /// Stamps a setlist as edited now (its updatedAt drives the sync merge's stale-copy rule).
+    private func stampSetlistEdit(_ i: Int) {
+        setlists[i].updatedAt = Date().timeIntervalSince1970 * 1000
+    }
+
     @discardableResult
     func renameSetlist(_ id: String, _ name: String) -> Setlist? {
         guard let i = setlists.firstIndex(where: { $0.id == id }) else { return nil }
         setlists[i].name = name
+        stampSetlistEdit(i)
         save()
         return setlists[i]
     }
@@ -2919,6 +2925,7 @@ final class CollectionsStore {
         guard let i = setlists.firstIndex(where: { $0.id == id }),
               setlists[i].tracks.indices.contains(trackIndex) else { return nil }
         setlists[i].tracks[trackIndex].note = note
+        stampSetlistEdit(i)
         save()
         return setlists[i]
     }
@@ -2937,6 +2944,7 @@ final class CollectionsStore {
               setlists[i].tracks.indices.contains(index) else { return nil }
         setlists[i].tracks.remove(at: index)
         recomputeSetlistTotal(i)
+        stampSetlistEdit(i)
         save()
         return setlists[i]
     }
@@ -2948,6 +2956,7 @@ final class CollectionsStore {
         guard let i = setlists.firstIndex(where: { $0.id == id }) else { return nil }
         setlists[i].tracks.move(fromOffsets: from, toOffset: to)
         recomputeSetlistTotal(i)
+        stampSetlistEdit(i)
         save()
         return setlists[i]
     }
@@ -2963,6 +2972,7 @@ final class CollectionsStore {
             SetlistTrack(songId: "", artist: "", name: text, bpm: nil, camelot: nil,
                          source: .explicit, sequenceName: seqName, isText: true))
         recomputeSetlistTotal(i)
+        stampSetlistEdit(i)
         save()
         return setlists[i]
     }

@@ -1226,6 +1226,41 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertFalse(holdsNode(cloud, "n-s1"), "the song this device removed is removed in the cloud")
         XCTAssertTrue(holdsNode(cloud, "n-s2"))
     }
+
+    // MARK: Setlist updatedAt (the stale-revert rule)
+
+    /// A setlist edit stamps its updatedAt: a rename through the store leaves a number on the setlist in the file.
+    func testRenamingASetlistStampsItsUpdatedAt() throws {
+        let x = makeStore(named: "setlist-stamp.json")
+        let seeded = #"{"schemaVersion":7,"pockets":[],"playlists":[{"id":"P","name":"P","sequences":[],"createdAt":1,"updatedAt":1}],"setlists":[{"id":"S1","playlistId":"P","name":"Old","seed":"x","tracks":[]}],"folders":[]}"#
+        try Data(seeded.utf8).write(to: x.syncFileURL)
+        let reopened = makeStore(named: "setlist-stamp.json")
+        _ = reopened.renameSetlist("S1", "New")
+        reopened.flushDocumentNow()
+        let written = try SyncJSON.parse(Data(contentsOf: reopened.syncFileURL))
+        let setlist = written.objectValue?["setlists"]?.arrayValue?.first?.objectValue
+        XCTAssertEqual(setlist?["name"]?.stringValue, "New")
+        XCTAssertNotNil(setlist?["updatedAt"]?.numberValue, "the rename stamps the setlist's updatedAt")
+    }
+
+    /// A device whose clock is behind the base cannot revert a newer rename of a setlist: the stale side's scalar change is
+    /// ignored. Without a setlist updatedAt every side reads as 0, so the clash went to whichever copy's bytes sorted higher.
+    func testAStaleSetlistRenameDoesNotRevertANewerOne() {
+        func setlistDoc(_ name: String, updatedAt: Double) -> SyncJSON {
+            .object(["schemaVersion": .number(7), "syncFormat": .number(2), "pockets": .array([]), "playlists": .array([]),
+                     "folders": .array([]),
+                     "setlists": .array([.object(["id": .string("S1"), "playlistId": .string("P"), "name": .string(name),
+                                                  "seed": .string("x"), "updatedAt": .number(updatedAt), "tracks": .array([])])])])
+        }
+        let base = setlistDoc("Base", updatedAt: 100)
+        let cloud = setlistDoc("Renamed on B", updatedAt: 300)
+        let local = setlistDoc("Renamed on A with a stale clock", updatedAt: 50)
+        let ctx = CollectionsSyncMerge.Context(localDevice: "A", cloudDevice: "B", localModifiedAtMs: 50,
+                                               cloudModifiedAtMs: 300, nowMs: 400)
+        let merged = CollectionsSyncMerge.merge(base: base, local: local, cloud: cloud, context: ctx).document
+        let name = merged.objectValue?["setlists"]?.arrayValue?.first?.objectValue?["name"]?.stringValue
+        XCTAssertEqual(name, "Renamed on B", "the stale device's rename does not revert the newer one")
+    }
 }
 
 extension CollectionsSyncMerge {

@@ -648,12 +648,15 @@ struct Setlist: Codable, Identifiable, Hashable, Sendable {
     var generatedAt: Double = 0
     var totalMs: Int = 0
     var tracks: [SetlistTrack] = []
+    /// When this setlist was last edited (ms). ADDITIVE-OPTIONAL: an older document has none. The sync merge reads it to tell a
+    /// stale copy (a device whose clock is behind the base) from a newer edit, so an edit stamps it (CollectionsStore).
+    var updatedAt: Double? = nil
 
-    enum CodingKeys: String, CodingKey { case id, playlistId, name, seed, generatedAt, totalMs, tracks }
+    enum CodingKeys: String, CodingKey { case id, playlistId, name, seed, generatedAt, totalMs, tracks, updatedAt }
     init(id: String, playlistId: String, name: String? = nil, seed: String,
-         generatedAt: Double = 0, totalMs: Int = 0, tracks: [SetlistTrack] = []) {
+         generatedAt: Double = 0, totalMs: Int = 0, tracks: [SetlistTrack] = [], updatedAt: Double? = nil) {
         self.id = id; self.playlistId = playlistId; self.name = name; self.seed = seed
-        self.generatedAt = generatedAt; self.totalMs = totalMs; self.tracks = tracks
+        self.generatedAt = generatedAt; self.totalMs = totalMs; self.tracks = tracks; self.updatedAt = updatedAt
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -664,6 +667,7 @@ struct Setlist: Codable, Identifiable, Hashable, Sendable {
         generatedAt = (try? c.decode(Double.self, forKey: .generatedAt)) ?? 0
         totalMs = (try? c.decode(Int.self, forKey: .totalMs)) ?? 0
         tracks = (try? c.decode([SetlistTrack].self, forKey: .tracks)) ?? []
+        updatedAt = try? c.decode(Double.self, forKey: .updatedAt)
     }
 }
 
