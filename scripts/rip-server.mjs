@@ -563,7 +563,7 @@ let lastNowAmAcceptAt = 0;
 // are idempotent and must finish). For a remote slot, cancel also stops the remote capture.
 const makeSlot = (id, host) => ({ id, host, busy: false, jobId: null, child: { p: null },
   ready: !host, syncing: false, pause: null, pauseTimer: null, failStreak: 0,
-  okAt: [], lastOk: null, lastFail: null, syncedAt: null, hash: null });
+  okAt: [], lastOk: null, lastFail: null, syncedAt: null, hash: null, lastUsableAt: Date.now() });
 const slotLocal = makeSlot('local', null);
 const captureSlots = [slotLocal, ...(CFG.useAgent ? [] : CFG.captureHosts.filter((h) => h.enabled)).map((h) => makeSlot(h.name, h))];
 // Legacy alias: the local slot's child. The heal guard and the analog transcode use it.
@@ -906,8 +906,10 @@ function acceptRip(songId, ripFromCloud = false, adhoc = null, opts = {}) {
     // A repeated ahead request re-plans the queued (not running) ahead jobs to the new order: the playlist's
     // base time keeps its place among other playlists, and seq orders the songs inside it.
     if (opts.ahead && job.lane === 'ahead' && !slotForJob(job.jobId)) { job.createdAt = opts.planBase ?? job.createdAt; job.seq = ++queueSeq; persistQueue(job); }
-    // An explicit request is a new attempt: it clears the library misses of a job that is still waiting.
-    if (opts.explicit && job.missingOn && job.missingOn.length && !slotForJob(job.jobId)) { job.missingOn = []; job.missClock = undefined; job.missingWait = false; persistQueue(job); pump(); }
+    // A re-request of a job in its retry backoff starts the next try now (the client is answered 'queued', not 'error').
+    // A re-request does NOT clear library misses or the miss clock: the wait stays bounded.
+    if (job.willRetry && !job.canceled) fireRetryNow(job);
+    if (opts.ahead && job.lane === 'ahead' && !job.planGroup && opts.planGroup) { job.planGroup = opts.planGroup; persistQueue(job); }
     // Someone now waits for a song the playlist queued in advance: promote it to the now lane.
     if (!opts.ahead && job.lane === 'ahead') {
       job.lane = 'now';
@@ -919,7 +921,7 @@ function acceptRip(songId, ripFromCloud = false, adhoc = null, opts = {}) {
   }
   const lane = opts.ahead ? 'ahead' : 'now';
   const job = { jobId: randomUUID(), songId, resourceKey, preferCloud: wantCloud, phase: 'queued', createdAt: opts.planBase ?? Date.now(), attempt: 1, adhoc: adhocDesc, noAutoStem: !!opts.noAutoStem,
-    lane, aheadWanted: !!opts.ahead, seq: ++queueSeq };
+    lane, aheadWanted: !!opts.ahead, seq: ++queueSeq, planGroup: opts.planGroup || null };
   if (lane === 'now' && isAmCapture(job)) lastNowAmAcceptAt = Date.now();
   jobs.set(job.jobId, job);
   inflight.set(resourceKey, job.jobId);
@@ -927,6 +929,22 @@ function acceptRip(songId, ripFromCloud = false, adhoc = null, opts = {}) {
   setPhase(job, 'queued');
   enqueue(job);
   return { job, status: 'queued', url: null };
+}
+
+// The plan group of an ahead request: the group of a queued ahead job it re-plans, else a new one.
+function planGroupFor(ids) {
+  for (const id of ids) {
+    const jid = inflight.get(id);
+    const j = jid && jobs.get(jid);
+    if (j && j.lane === 'ahead' && j.planGroup && !slotForJob(j.jobId)) return j.planGroup;
+  }
+  return randomUUID();
+}
+// Queued (not running) ahead jobs of the plan group that the new list no longer has: cancelled (the playlist's own cancel).
+function dropUnlisted(group, ids) {
+  for (const j of [...queue]) {
+    if (j.lane === 'ahead' && j.planGroup === group && !ids.includes(j.songId)) cancelOne(j.songId, new Set(), { ahead: true });
+  }
 }
 
 // The base time for an ahead request: the oldest queued ahead job it re-plans, else now. Running jobs are not re-planned.
@@ -1004,8 +1022,10 @@ function cancelOne(songId, canceledAlbums, opts = {}) {
   // canceled, drop any queue entry, release inflight + durable file. The backoff timer's
   // re-enqueue guards on job.canceled / the inflight pointer, so it becomes a no-op.
   const qi = queue.findIndex((q) => q.jobId === jobId);
-  if (qi >= 0 || job.phase === 'queued') {
+  if (qi >= 0 || job.phase === 'queued' || job.willRetry) {
     job.canceled = true;
+    const rt = retryTimers.get(jobId); if (rt) { clearTimeout(rt); retryTimers.delete(jobId); }
+    job.willRetry = false; job.retryAt = undefined;
     if (qi >= 0) queue.splice(qi, 1);
     if (job.resourceKey) inflight.delete(job.resourceKey);
     clearQueue(job.songId);
@@ -1022,7 +1042,7 @@ function cancelOne(songId, canceledAlbums, opts = {}) {
 // On startup any leftover files are re-enqueued (idempotent — skipped if already ripped).
 const queueFile = (songId) => join(QUEUE_DIR, `${songId}.json`);
 function persistQueue(job) {
-  try { writeFileSync(queueFile(job.songId), JSON.stringify({ songId: job.songId, jobId: job.jobId, originId: job.originId || null, resourceKey: job.resourceKey, preferCloud: !!job.preferCloud, createdAt: job.createdAt, attempt: job.attempt || 1, adhoc: job.adhoc || null, noAutoStem: !!job.noAutoStem, hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried,
+  try { writeFileSync(queueFile(job.songId), JSON.stringify({ songId: job.songId, jobId: job.jobId, originId: job.originId || null, planGroup: job.planGroup || null, resourceKey: job.resourceKey, preferCloud: !!job.preferCloud, createdAt: job.createdAt, attempt: job.attempt || 1, adhoc: job.adhoc || null, noAutoStem: !!job.noAutoStem, hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried,
     lane: job.lane === 'ahead' ? 'ahead' : 'now', aheadWanted: !!job.aheadWanted, seq: job.seq || 0,
     missingOn: job.missingOn || [], willRetry: !!job.willRetry, retryAt: job.willRetry ? (job.retryAt || null) : null, error: job.willRetry ? (job.error || null) : null })); } catch { /* ignore */ }
 }
@@ -1076,7 +1096,8 @@ function writeJobFile(job) {
 }
 // The backoff timer: when it fires, the job re-queues under the SAME id (willRetry false, no error fields).
 function armRetry(retry, delay) {
-  setTimeout(() => {
+  const t = setTimeout(() => {
+    retryTimers.delete(retry.jobId);
     const stale = retry.canceled || !inflight.has(retry.resourceKey) || inflight.get(retry.resourceKey) !== retry.jobId;
     if (stale) { // canceled or superseded during the backoff: no longer a retry
       if (retry.canceled || !inflight.has(retry.resourceKey)) { retry.willRetry = false; retry.retryAt = undefined; writeJobFile(retry); }
@@ -1085,7 +1106,18 @@ function armRetry(retry, delay) {
     retry.willRetry = false; retry.retryAt = undefined; retry.error = null;
     setPhase(retry, 'queued', { message: `retry ${retry.attempt}/${SELFHEAL.maxAttempts}` });
     enqueue(retry);
-  }, delay).unref?.();
+  }, delay);
+  t.unref?.();
+  retryTimers.set(retry.jobId, t);
+}
+// A re-request (or a cancel) must not leave a job waiting out its backoff: the next try starts now.
+function fireRetryNow(job) {
+  const t = retryTimers.get(job.jobId);
+  if (t) { clearTimeout(t); retryTimers.delete(job.jobId); }
+  job.willRetry = false; job.retryAt = undefined; job.error = null;
+  setPhase(job, 'queued', { message: `retry ${job.attempt || 1}/${SELFHEAL.maxAttempts} (requested now)` });
+  persistQueue(job);
+  enqueue(job);
 }
 function scheduleRetry(job, prevMsg) {
   const next = (job.attempt || 1) + 1;
@@ -1099,7 +1131,7 @@ function scheduleRetry(job, prevMsg) {
     hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried, // host-failover budget survives retries
     lane: job.lane || 'now', aheadWanted: !!job.aheadWanted, seq: job.seq || 0, // the lane and order survive retries
     missingOn: [...(job.missingOn || [])], // library misses survive retries
-    willRetry: true, retryAt: Date.now() + delay, error: prevMsg || null,
+    willRetry: true, retryAt: Date.now() + delay, error: prevMsg || null, planGroup: job.planGroup || null,
   };
   // A new internal job; the client keeps the origin id (viewId), which GET /jobs follows to this retry through retryAlias.
   // The try count is `attempt`, persisted in the queue file, so repeated syncs and restarts cannot reset it.
@@ -1121,6 +1153,8 @@ function isAmCapture(job) {
   return !!song && (song.sourceType !== 'analog' || (!!job.preferCloud && !job.analogFallback));
 }
 const slotUsable = (slot) => !slot.pause && !slot.syncing && slot.ready && !slot.draining;
+// Healthy: it could take work once free (a busy host is healthy; a paused, unready, syncing or draining one is not).
+const hostHealthy = (slot) => !slot.pause && slot.ready && !slot.draining;
 // How long a job waits for a host it has NOT failed on before it may return to a host it did fail on.
 const FAILOVER_WAIT_MS = Number(process.env.RIP_TEST_FAILOVER_WAIT_MS) || 120_000;
 const deferTimers = new Map(); // jobId -> wake-up timer for a deferred failover
@@ -1129,8 +1163,21 @@ const deferTimers = new Map(); // jobId -> wake-up timer for a deferred failover
 // The iMac is the playback Mac: it takes an AHEAD Apple Music capture only after a quiet window with no
 // NOW Apple Music request, unless no remote host is configured (then it is the only capture slot).
 const AHEAD_LOCAL_QUIET_MS = numEnv('RIP_TEST_AHEAD_LOCAL_QUIET_MS', 2 * 60_000); // 2 min since the last now request
+const HOST_LOST_MS = numEnv('RIP_TEST_HOST_LOST_MS', 2 * 60_000); // a host unusable this long: a library miss stands on every host
+const FIRST_SYNC_GRACE_MS = numEnv('RIP_TEST_FIRST_SYNC_GRACE_MS', 3 * 60_000); // after boot, the iMac waits this long for each host's first sync
+const BOOT_AT = Date.now();
+const retryTimers = new Map(); // jobId -> the backoff timer of a job waiting to retry (cancel and a re-request clear it)
 let aheadQuietTimer = null;
 function localMayTakeAhead() {
+  // Restart guard: a configured host that has not finished its first sync is not usable yet, and the iMac must not
+  // take an ahead capture ahead of it. Bounded: after FIRST_SYNC_GRACE_MS the rules below apply as usual.
+  if (Date.now() - BOOT_AT < FIRST_SYNC_GRACE_MS && captureSlots.some((s) => s.host && !s.syncedAt)) {
+    if (!aheadQuietTimer) {
+      aheadQuietTimer = setTimeout(() => { aheadQuietTimer = null; pump(); }, Math.max(0, BOOT_AT + FIRST_SYNC_GRACE_MS - Date.now()) + 50);
+      aheadQuietTimer.unref?.();
+    }
+    return false;
+  }
   const nowPending = queue.some((j) => j.lane !== 'ahead') || captureSlots.some((s) => s.busy && jobs.get(s.jobId)?.lane !== 'ahead');
   const remoteUsable = captureSlots.some((s) => s.host && slotUsable(s));
   const now = Date.now();
@@ -1180,7 +1227,43 @@ const missingTimers = new Map(); // jobId -> wake-up timer for the library-miss 
 function openUsableFor(job) {
   return captureSlots.some((o) => !job.missingOn.includes(o.id) && slotUsable(o));
 }
+// A host is open for a missing job while it is usable now, or was usable within HOST_LOST_MS (a busy host is open).
+function hostOpenFor(slot, now = Date.now()) {
+  return hostHealthy(slot) || now - (slot.lastUsableAt || 0) < HOST_LOST_MS;
+}
+// No host is left to try (every open host is lost): the miss stands on every host, now. Vinyl, the retry ladder,
+// or terminal, exactly as if every host had missed. The job is out of the queue when this runs.
+function missEverywhere(job) {
+  const song = songById.get(job.songId);
+  const reason = job.reason || 'no-match';
+  const where = (job.missingOn || []).map(hostLabel).join(' or ') || 'any host';
+  const action = missAction({ reason, openCount: 0, analogCloud: !!job.preferCloud && song?.sourceType === 'analog' });
+  job.missingOn = []; job.missClock = undefined; job.missingWait = false;
+  if (action === 'vinyl') {
+    job.analogFallback = true;
+    persistQueue(job);
+    console.error(`  library miss ${job.songId}: no host usable for ${Math.round(HOST_LOST_MS / 1000)}s; vinyl fallback`);
+    queue.push(job);
+    return;
+  }
+  const name = song?.name || job.songId;
+  if (action === 'retry' && (job.attempt || 1) < SELFHEAL.maxAttempts) {
+    console.error(`  library miss ${job.songId}: no host usable for ${Math.round(HOST_LOST_MS / 1000)}s; retry ladder`);
+    clearQueue(job.songId);
+    scheduleRetry(job, `${name} not found in any host's library (no-match)`);
+    return;
+  }
+  failMissing(job, action === 'retry' ? `${name} not found in any host's library (no-match)` : `${name} is not in the library on ${where} (${reason})`);
+}
 function expireMissingWaits(now = Date.now()) {
+  // Every host the job has not missed on is lost: the miss stands everywhere, now (not after a 45 min wait).
+  for (let i = queue.length - 1; i >= 0; i--) {
+    const j = queue[i];
+    if (!j.missingOn || !j.missingOn.length) continue;
+    if (captureSlots.some((o) => !j.missingOn.includes(o.id) && hostOpenFor(o, now))) continue;
+    queue.splice(i, 1);
+    missEverywhere(j);
+  }
   for (let i = queue.length - 1; i >= 0; i--) {
     const j = queue[i];
     if (!j.missingOn || !j.missingOn.length) continue;
@@ -1193,7 +1276,8 @@ function expireMissingWaits(now = Date.now()) {
 function armMissingWake(job) {
   if (!job.missingOn || !job.missingOn.length || missingTimers.has(job.jobId)) return;
   const remaining = Math.max(0, MISSING_WAIT_MS - ((job.missClock && job.missClock.waitedMs) || 0));
-  const t = setTimeout(() => { missingTimers.delete(job.jobId); pump(); }, Math.min(60_000, remaining) + 50);
+  // re-check every 30 s (or sooner when the miss bound or the lost window would end first)
+  const t = setTimeout(() => { missingTimers.delete(job.jobId); pump(); }, Math.min(30_000, HOST_LOST_MS, remaining) + 50);
   t.unref?.();
   missingTimers.set(job.jobId, t);
 }
@@ -1202,6 +1286,7 @@ function pickJobFor(slot) {
   return pickQueueIndex(queue, (j) => slotAccepts(slot, j));
 }
 function pump() {
+  for (const s of captureSlots) if (hostHealthy(s)) s.lastUsableAt = Date.now(); // the lost-host clock (hostOpenFor)
   expireMissingWaits();
   for (const job of queue) if (job.missingOn && job.missingOn.length) armMissingWake(job);
   for (const slot of captureSlots) {
@@ -1463,7 +1548,7 @@ function resumePending() {
     const perSong = preferCloud || song.sourceType !== 'analog';
     const resourceKey = perSong ? songId : song.albumId;
     if (inflight.has(resourceKey)) continue;
-    const job = { jobId: resumeJobId(rec), originId: typeof rec.originId === 'string' ? rec.originId : null, songId, resourceKey, preferCloud, phase: 'queued', createdAt: rec.createdAt || Date.now(), attempt: rec.attempt || 1, adhoc: rec.adhoc || null, noAutoStem: !!rec.noAutoStem, hostRequeues: rec.hostRequeues || 0, crossTried: !!rec.crossTried,
+    const job = { jobId: resumeJobId(rec), originId: typeof rec.originId === 'string' ? rec.originId : null, planGroup: typeof rec.planGroup === 'string' ? rec.planGroup : null, songId, resourceKey, preferCloud, phase: 'queued', createdAt: rec.createdAt || Date.now(), attempt: rec.attempt || 1, adhoc: rec.adhoc || null, noAutoStem: !!rec.noAutoStem, hostRequeues: rec.hostRequeues || 0, crossTried: !!rec.crossTried,
       lane: rec.lane === 'ahead' ? 'ahead' : 'now', aheadWanted: !!rec.aheadWanted, seq: Number(rec.seq) || 0,
       missingOn: Array.isArray(rec.missingOn) ? rec.missingOn.filter((s) => typeof s === 'string') : [] };
     if (job.originId) retryAlias.set(job.originId, job.jobId); // the client's id (the origin) follows the retry after a restart
@@ -1879,7 +1964,7 @@ async function runDigitalJob(job, song) {
     job.missingOn = [...new Set([...(job.missingOn || []), slot.id])];
     job.reason = st.reason;
     job.hostErr = st.error || null;
-    const open = captureSlots.filter((o) => !job.missingOn.includes(o.id)).map((o) => o.id);
+    const open = captureSlots.filter((o) => !job.missingOn.includes(o.id) && hostOpenFor(o)).map((o) => o.id);
     const action = missAction({ reason: st.reason, openCount: open.length, analogCloud: !!job.preferCloud && song.sourceType === 'analog' });
     if (action === 'vinyl') {
       // Every host missed a cloud rip of an analog song: the vinyl copy is the song (the Tier-2 fallback).
@@ -3666,8 +3751,12 @@ const server = http.createServer(async (req, res) => {
     if (studio.length) console.error(`  rip-collection: skipped ${studio.length} studio id(s) (device-local artifacts): ${studio.join(', ')}`);
     const ids = all.filter((id) => !isStudioId(id));
     const planBase = ahead ? planBaseFor(ids) : undefined;
+    // A playlist is one plan group. A re-post drops the queued songs the new list no longer has (they are cancelled,
+    // not left ahead of the new order). Running jobs are never touched.
+    const planGroup = ahead ? planGroupFor(ids) : undefined;
+    if (ahead) dropUnlisted(planGroup, ids);
     const results = ids.map((id) => {
-      const r = acceptRip(id, ripFromCloud, null, { noAutoStem: !!noAutoStem, userRip: !noAutoStem, ahead: !!ahead, planBase, explicit: true });
+      const r = acceptRip(id, ripFromCloud, null, { noAutoStem: !!noAutoStem, userRip: !noAutoStem, ahead: !!ahead, planBase, planGroup, explicit: true });
       const retry = r.job && r.job.phase === 'error' ? { willRetry: !!r.job.willRetry, retryAt: r.job.willRetry ? (r.job.retryAt || null) : null } : {};
       return { songId: id, status: r.status, jobId: r.job ? viewId(r.job) : null, url: r.url || (r.job && r.job.url) || null, ...retry };
     });
