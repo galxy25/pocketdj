@@ -1828,9 +1828,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let backup = try Data(contentsOf: x.syncFileURL)           // X's file before any sync: no applied set
 
         // Y edits: it pulls the playlist, then replaces its contents without the first song, and pushes.
-        var yBase: SyncJSON? = nil, cloud: SyncJSON? = nil
+        var xBase: SyncJSON? = nil, yBase: SyncJSON? = nil, cloud: SyncJSON? = nil
         let y = makeStore(named: "dup-fresh-y.json")
-        _ = try devicePass(x, device: "x", base: &yBase, cloud: &cloud)   // X pushes the playlist with both songs
+        _ = try devicePass(x, device: "x", base: &xBase, cloud: &cloud)   // X pushes the playlist with both songs
         _ = try devicePass(y, device: "y", base: &yBase, cloud: &cloud)   // Y pulls it
         XCTAssertEqual(songIds(of: y.playlist(pl.id)), [dupSong1, dupSong2])
         XCTAssertEqual(replaceWithoutSong(y, pl.id, dupSong1), 1)
