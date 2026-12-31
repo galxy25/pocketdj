@@ -5634,19 +5634,26 @@ final class SetlistPlayer {
     /// A caller's tap on the song already on (Browse, Discover): pause or resume it through the lane it plays on, as the
     /// collection row does. False when that song is not the one on, so the caller starts it.
     func toggleCallerSongIfOn(_ songId: String) -> Bool {
-        // A local file only when no Apple Music lane is on: rips.nowPlaying can still name the previous local song.
+        // The lane the song plays on: Apple Music, then YouTube, then a local file. A local file only when no cloud lane is
+        // on: rips.nowPlaying can still name the previous local song.
         let onAppleMusic = coordinator.isAppleMusicNowPlaying(songId)
-        let onLocal = coordinator.activeBackend != .appleMusic && rips.nowPlaying?.songId == songId
-        guard onAppleMusic || onLocal else { return false }
-        // A Backseat controller sends the toggle to the session first, as CollectionSongRow does (both lanes).
+        let onYouTube = !onAppleMusic && coordinator.activeBackend == .youtube && coordinator.youtube?.songId == songId
+        let onLocal = !onAppleMusic && !onYouTube && coordinator.activeBackend != .appleMusic
+            && rips.nowPlaying?.songId == songId
+        guard onAppleMusic || onYouTube || onLocal else { return false }
+        // A Backseat controller sends the toggle to the session first, as CollectionSongRow does (every lane).
         if player.routeInAppToggle() { return true }
-        if onAppleMusic { coordinator.togglePlayPause() } else { player.toggle() }
+        if onAppleMusic { coordinator.togglePlayPause() }
+        else if onYouTube { coordinator.youtube?.togglePlayPause() }
+        else { player.toggle() }
         return true
     }
 
     /// Start a song over the running set as a single (design "Design" steps 1–7). A refused play changes nothing.
     /// With no set running, the song plays as a one-song set.
-    func playSingle(_ it: Item, startMs: Int? = nil, notify: Bool = false) {
+    /// `decided: true` ⇒ the caller already made the edition decision and the row is final (`variant` may be nil, meaning
+    /// the song's own cut). Only a no-set start reads it: it keeps the row as given instead of stamping the global preference.
+    func playSingle(_ it: Item, startMs: Int? = nil, notify: Bool = false, decided: Bool = false) {
         if redirectedToRemote(.playNow(it)) { return }   // a controller hands the single to the session, as playNow does
         // Refusals first: a refused play leaves the set and any single exactly as they were.
         if StudioFactory.isStudioId(it.id) || ProfileSourceStore.isProfileSongId(it.id) {
@@ -5655,11 +5662,11 @@ final class SetlistPlayer {
         }
         guard singleSongMayPlay(it.id, proceed: { [weak self] in
             guard let self else { return }
-            self.playSingle(it, startMs: startMs, notify: notify)
+            self.playSingle(it, startMs: startMs, notify: notify, decided: decided)
         }) else { return }
         // No set running: the song is a one-song set. A caller's row (a variant) is final: keep its edition, do not restamp.
         guard isRunning else {
-            play([it], preStamped: it.variant != nil)
+            play([it], preStamped: decided)
             if isRunning { callerSetSongId = it.id; callerSetNotices = notify }   // play() clears it first, so set it after
             return
         }

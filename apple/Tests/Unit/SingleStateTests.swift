@@ -878,6 +878,38 @@ final class SingleStateTests: XCTestCase {
         rig.seq.stop()
     }
 
+    func testACleanOnlyCallerRowStaysCleanWithNoSetRunning() {
+        let rig = makeRig()
+        // The global preference would substitute the explicit cut for any song that has one.
+        rig.seq.editionDecider = { _, _ in EditionPolicy.Decision(edition: .explicit, reason: .globalPreference, catalogId: nil) }
+        var row = item("x")
+        row.editionLocked = true   // the collection row decided "clean only": variant nil is the clean cut
+        rig.seq.playSingle(row, decided: true)
+        XCTAssertNil(rig.seq.queue.first?.variant, "a clean-only row keeps its clean cut when no set is running")
+        XCTAssertEqual(rig.seq.queue.first?.editionLocked, true)
+        rig.seq.stop()
+    }
+
+    func testACleanOnlyCallerRowStaysCleanWithASetRunning() {
+        let rig = makeRig()
+        rig.seq.editionDecider = { _, _ in EditionPolicy.Decision(edition: .explicit, reason: .globalPreference, catalogId: nil) }
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 1)
+        var row = item("x")
+        row.editionLocked = true
+        rig.seq.playSingle(row, decided: true)
+        XCTAssertNil(rig.seq.interruptingSingle?.variant, "a single over a running set keeps the row's clean cut")
+        XCTAssertEqual(rig.seq.interruptingSingle?.editionLocked, true)
+        rig.seq.stop()
+    }
+
+    func testABrowseCallerWithNoSetStillGetsThePreferredExplicitCut() {
+        let rig = makeRig()
+        rig.seq.editionDecider = { _, _ in EditionPolicy.Decision(edition: .explicit, reason: .globalPreference, catalogId: nil) }
+        rig.seq.playSingle(item("x"))   // decided: false, as Browse and Discover pass it
+        XCTAssertEqual(rig.seq.queue.first?.variant, .explicit, "Browse and Discover still follow Prefer explicit")
+        rig.seq.stop()
+    }
+
     func testACallerTapOnTheSongOnIsAToggleAndAnotherSongIsNot() {
         let rig = makeRig()
         rig.rips.setNowPlaying(Self.nowPlaying("x"))

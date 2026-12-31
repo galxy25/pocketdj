@@ -820,7 +820,7 @@ struct RowTransport: View {
         sequencer.startFromCaller(SetlistPlayer.Item(
             id: song.id, title: song.title, artist: song.artist,
             variant: decision.edition, editionLocked: decision.reason == .collectionCleanOnly,
-            editionCatalogId: decision.catalogId), feedback: .row)
+            editionCatalogId: decision.catalogId), feedback: .row, decided: true)
     }
 
     /// SAVE, don't prompt. This used to resolve the bytes and then present `.fileExporter`, so

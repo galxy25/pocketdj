@@ -617,6 +617,12 @@ Headless tests cover ordering, state and token rules. These need a real device:
 - An engaged DJ mix under a single: the audible trim and its ramp are device only (see the gain test, which is headless).
 - A return on a rip or burned row: the play count and history entry on the device (the ledger tests cover the count itself).
 - A late load after Next (not only after the timeout), with the set sounding again: device only; headless covers the timeout case.
+- Caller one-song set with no set running: a failed row tap shows the row's alert, and a failed Browse or Discover tap shows the deck notice. The spinner clears once the row is audible. Headless tests cover the spinner, not the failure branch.
+- Clean-only collection row, no set running, Prefer explicit on, song with an explicit variant: it plays the clean cut. The burned copy path is device only.
+- Legacy base burn (no edition-suffixed file) under Prefer explicit, offline, no set running: the burned file plays (device only; the ladder tests cover the lookup).
+- Browse or Discover single, Prefer explicit on: the explicit cut plays with no set running (headless covers the stamp, not the audio).
+- Same-song second tap from Browse or Discover on Apple Music and on YouTube: pauses or resumes. The YouTube toggle has no headless test.
+- Every mounted row showing the song id alerts on a failure, including a row that Browse started (known gap, accepted).
 
 ## Late audio: what stops a superseded load, per lane
 

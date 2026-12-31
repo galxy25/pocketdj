@@ -269,9 +269,10 @@ extension SetlistPlayer {
     /// A song a caller starts. `keepsQueue` and `feedback` default to the one place the choices live; tests pass them.
     func startFromCaller(_ it: Item, startMs: Int? = nil,
                          keepsQueue: Bool = CallerPolicy.callersKeepTheQueue,
-                         feedback: CallerFeedback = .notice) {
+                         feedback: CallerFeedback = .notice,
+                         decided: Bool = false) {
         if keepsQueue || !isRunning {
-            playSingle(it, startMs: startMs, notify: feedback == .notice)
+            playSingle(it, startMs: startMs, notify: feedback == .notice, decided: decided)
         } else {
             playNow(it)
         }
