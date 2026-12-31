@@ -30,6 +30,10 @@ Everything stays on the device. Nothing is uploaded. Remote logs carry counts an
 These are the acceptance cases for stages C and D. They are NOT rules to hard-code: the shadow has
 to get there from recorded moves, with the sizes and directions Levi really used.
 
+Levi on scope: "they can be separate", "the full matrix should be considered", "for me they are
+paired, but for other users there are different gradients to learn". So no pairing is built in.
+Which controls belong together, and what they respond to, is learned per listener (section 6.1).
+
 ## 2. Stages (each ships alone, in this order)
 
 | Stage | What | Changes the sound? |
@@ -145,16 +149,18 @@ number, keyed like the loudness cache. No confident boundaries: one part for the
 
 ## 5. Stage C: replay on the same song
 
-**Tempo and pitch are ONE setting**, a pair. The longest-held pair wins as a whole, so a preset can
-never combine the pitch from one attempt with the tempo from another. Same for one effect's on/off
-and strength, and for the set of muted stems.
+**Linked controls are judged together, unlinked ones separately.** The links come from this
+listener's own control matrix (6.1). For a linked group the longest-held COMBINATION wins as a
+whole, so a preset never joins the pitch from one attempt with the tempo from another. For Levi
+that should put tempo and pitch in one group; another listener may link pitch with reverb, or
+nothing. An effect's on/off and its strength are always one control.
 
 For each part, for each such setting: total the heard
 milliseconds per distinct value over the song's plays, and take the value with the most. Values
 closer than one control step (rate 0.01, pitch 0.5 st, strength 0.05) are one group; the value
 used is the one in the group held longest, not the group's middle. Ties go to the newest play.
-Tempo + pitch are judged over the whole song first, and per part only if the listener really used
-different pairs in different parts for 8 s or more each.
+Tempo and pitch are judged over the whole song first, and per part only if the listener really used
+different values in different parts for 8 s or more each.
 
 **Gestures replay as gestures**, on top of the settings. Each one is anchored to its RETURN: the
 part boundary it landed on, plus the listener's own offset in beats. The drop then starts the same
@@ -186,8 +192,9 @@ voice height (median Hz), part before and after, time of day.
 For a new song's part, rank past moments by weighted distance and copy the settings of the closest
 one. No close moment (distance over the threshold): do nothing. At most one new effect per part.
 
-Tempo + pitch are matched on the SONG, mostly by voice height, mood and BPM (habit 1), and copied as
-the pair from one real song. Gestures are matched on the BOUNDARY: what comes before, what comes
+Each linked group is copied whole from one real moment; separate controls may come from different
+moments. What counts as "similar" is weighted per control (6.1): for Levi's tempo + pitch that
+should come out as mostly voice height, mood and BPM (habit 1). Gestures are matched on the BOUNDARY: what comes before, what comes
 after, and how the energy steps (habit 2), and copied whole: which stems, how many bars, and the
 offset of the return.
 
@@ -203,6 +210,27 @@ down what it would do, then compares with what the listener did. The panel shows
 ("Agrees with you 7 of 10"). It takes the controls only when the listener turns Shadow on. After
 that every correction counts as the newest evidence, and a move corrected twice in the same kind of
 moment is dropped.
+
+### 6.1 The matrix: learned per listener
+
+Two tables, both built only from this listener's moves and rebuilt on the device as plays arrive:
+
+1. **Control x control: what moves together.** Every control against every other: tempo, pitch, each
+   effect, each stem's mute and level, volume. For each pair: of the plays where one was moved off
+   neutral, how often was the other moved too, and did the directions agree (both up, or opposite)?
+   A pair is linked at 60 % or more over at least 8 plays. Linked pairs join into groups. A link that
+   falls under 45 % is dropped, so habits can change.
+2. **Context x control: what each control responds to.** Voice height, mood, BPM, key, genre,
+   energy, energy step, part before / after, position, time of day, against each control or group.
+   Each cell is how much that feature helps predict that control, found by hiding one of the
+   listener's own moments at a time and checking whether the nearest others name the right move.
+   These cells are the distance weights for that control.
+
+The tables choose WHICH real moment to copy. They never compute a value, so the no-average rule holds.
+
+Too little evidence: controls start unlinked and all features weigh the same. A cell needs 20
+moments before it moves off that start. No listener's habits, Levi's included, are shipped as
+defaults for others. Each profile on a shared device has its own tables.
 
 Backfill: Mix tab sessions (`MixSessionStore`) seed it. Use a session only between
 `autoPause` / `autoResume`, or when it has no `.glide` events, so the machine never learns from
@@ -222,7 +250,9 @@ last value; pause and seek add no heard time; heard spans sum to the song time p
 keeps one play; crossfade splits plays; untouched play not stored; corrupt file kept aside; limits.
 Stage C: two values held 60 s and 30 s pick the 60 s one and never 40-something; neutral longest gives
 neutral; hand beats preset for the rest of the song; locks beat preset; volume never replayed.
-Tempo + pitch: the applied pair always occurred together in one recorded span. Gestures: a 16-bar
+Links: a listener who always moves tempo with pitch gets them as one group, and the applied pair
+always occurred together in one recorded span; a listener who moves them independently gets them
+separately; a third who links pitch with reverb gets that group. Same code, three different tables. Gestures: a 16-bar
 drums + bass drop inside a long full-mix part is kept and replayed; its return lands on the recorded
 offset from the boundary; any interruption restores the full mix.
 Stage D, habit 1: with moves recorded on high-voiced slow songs (pitch down) and low-voiced ones
