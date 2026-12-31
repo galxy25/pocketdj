@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PocketDJ: Now Playing listening filters (mockups)</title>
+<style>
+  /* PocketDJ Theme.swift tokens (the app is dark-only on every platform). */
+  :root{
+    --bg:#0b0f1a; --raised:#131a2b; --overlay:#1b2540; --fg:#e8ecf6; --dim:#97a2c0;
+    --accent:#6ea8ff; --gold:#ffce6e; --danger:#ff6e8a; --border:#283250;
+    --accent18:rgba(110,168,255,.18);
+    /* Android Color.kt */
+    --a-outline:#3a4872; --a-container:#1e3a66; --a-surface-hi:#18213a;
+    --page:#060912;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--page);color:var(--fg);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  main{max-width:1240px;margin:0 auto;padding:20px 16px 64px}
+  h1{font-size:24px;line-height:1.25;margin:8px 0 6px}
+  h2{font-size:19px;margin:44px 0 4px;padding-top:18px;border-top:1px solid var(--border)}
+  p{margin:6px 0;color:var(--dim);max-width:76ch}
+  p b,li b{color:var(--fg);font-weight:600}
+  .lede{color:var(--fg);font-size:16px}
+  code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg);background:var(--raised);
+    padding:1px 5px;border-radius:5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 20px;margin-top:16px;align-items:start}
+  .grid.wide{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+  figure{margin:0;min-width:0}
+  figcaption{margin-top:9px;font-size:13px;line-height:1.45;color:var(--dim)}
+  figcaption b{color:var(--fg)}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:2px 8px;border-radius:99px;margin-right:6px;background:var(--raised);color:var(--dim);border:1px solid var(--border)}
+  .tag.on{color:var(--accent);border-color:var(--accent);background:var(--accent18)}
+  svg.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:1.9;
+    stroke-linecap:round;stroke-linejoin:round}
+  svg.i.f{fill:currentColor;stroke:none}
+
+  /* ---------- the control ---------- */
+  .only{display:flex;align-items:center;justify-content:center;gap:.5em;min-width:0}
+  .only .cap{font-size:.8em;color:var(--dim);font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:.35em;white-space:nowrap;font-weight:500;font-size:.86em;
+    padding:.36em .75em;border-radius:99px;background:var(--overlay);border:1px solid var(--border);color:var(--dim)}
+  .chip.on{background:var(--accent18);border-color:var(--accent);color:var(--accent);font-weight:650}
+  .chip.sm{font-size:.76em;padding:.25em .65em}
+  .chip.icon{padding:.36em .6em}
+  .chip .src{opacity:.7;font-size:.9em}
+  .pill{display:inline-flex;align-items:center;gap:.3em;font-size:.76em;font-weight:650;color:var(--accent);
+    padding:.2em .75em;border-radius:99px;background:var(--overlay);border:1px solid var(--border);white-space:nowrap}
+  .spin{animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+  /* ---------- shared deck ---------- */
+  .deck{background:var(--bg);color:var(--fg);padding:.9em .9em .4em;text-align:center}
+  .deck .t{font-weight:650;font-size:1.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .deck .a{color:var(--dim);font-size:.92em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec{width:8.6em;height:8.6em;border-radius:50%;margin:.8em auto .7em;position:relative;
+    background:radial-gradient(circle,#ffce6e 0 13%,#0b0f1a 13.5% 15%,#1b2540 15.5% 17%,#10182b 17.5% 100%);
+    box-shadow:0 0 0 1px var(--border), inset 0 0 0 1.1em rgba(255,255,255,.015)}
+  .rec:after{content:"";position:absolute;inset:16%;border-radius:50%;border:1px solid rgba(151,162,192,.12);
+    box-shadow:0 0 0 .7em rgba(151,162,192,.035),0 0 0 1.5em rgba(151,162,192,.03)}
+  .tr{display:flex;align-items:center;justify-content:center;gap:1.7em;color:var(--accent);position:relative;margin:.2em 0 .5em}
+  .tr svg{width:1.45em;height:1.45em}
+  .tr .pp svg{width:2.35em;height:2.35em}
+  .tr .l,.tr .r{position:absolute;top:50%;transform:translateY(-50%);color:var(--dim)}
+  .tr .l{left:.4em}.tr .r{right:.4em}
+  .tr .l svg,.tr .r svg{width:1.15em;height:1.15em}
+  .sr{display:flex;align-items:center;justify-content:space-between;gap:.5em;padding:.25em 1.9em;color:var(--dim)}
+  .sr.tight{padding:.25em .35em;gap:.3em}
+  .sr .only{gap:.35em}
+  .sr .chip{font-size:.76em;padding:.34em .7em}
+  .sr .cap{font-size:.72em}
+  .sr > svg{width:1.2em;height:1.2em}
+  .sr .lit{color:var(--accent)}
+  .row2{padding:.3em 0 .1em}
+  .note{font-size:.8em;color:var(--dim);margin:.45em .6em .2em;line-height:1.35}
+  .prob{display:flex;gap:.5em;align-items:flex-start;text-align:left;font-size:.82em;line-height:1.35;color:var(--fg);
+    background:var(--raised);border:1px solid var(--border);border-radius:10px;padding:.55em .7em;margin:.55em .2em .2em}
+  .prob svg{color:var(--gold);margin-top:.1em}
+  .prob .btn{margin-left:auto;color:var(--accent);font-weight:650;white-space:nowrap;padding-left:.5em}
+  .mix{display:flex;align-items:center;gap:.4em;margin:.7em .1em .2em;font-size:.86em;color:var(--dim);font-weight:600}
+  .mix .sp{flex:1}
+  .up{background:var(--bg);text-align:left;padding:.2em .9em .7em}
+  .uh{display:flex;align-items:center;gap:.5em;font-size:.8em;font-weight:650;color:var(--dim);padding:.5em 0;flex-wrap:wrap}
+  .uh .col{font-size:.95em}
+  .q{display:flex;gap:.6em;align-items:center;padding:.42em 0;border-top:1px solid rgba(40,50,80,.6);font-size:.9em;min-width:0}
+  .q .n{flex:1;min-width:0}
+  .q .n div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .q .n div+div{color:var(--dim);font-size:.9em}
+  .q .art{width:2.1em;height:2.1em;border-radius:5px;flex:none;background:linear-gradient(135deg,#1b2540,#283250)}
+  .q .ed{font-size:.72em;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 .35em;font-weight:700}
+
+  /* ---------- iPhone ---------- */
+  .phone{width:300px;max-width:100%;margin:0 auto;border-radius:38px;padding:9px;background:#02040a;
+    box-shadow:0 0 0 1.5px #2a3350, 0 18px 50px rgba(0,0,0,.5);font-size:13.5px}
+  .phone .scr{border-radius:30px;overflow:hidden;background:var(--bg);position:relative;min-height:560px}
+  .status{display:flex;justify-content:space-between;padding:10px 22px 2px;font-size:12px;font-weight:650}
+  .island{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:84px;height:22px;border-radius:14px;background:#000}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:18px 18px 0 0;
+    border-top:1px solid var(--border);padding:8px 14px 16px;text-align:left;box-shadow:0 -12px 40px rgba(0,0,0,.55)}
+  .sheet .grab{width:36px;height:5px;border-radius:3px;background:#3a4872;margin:0 auto 8px}
+  .sheet h4{margin:2px 0 8px;font-size:1.12em}
+  .frow{display:flex;align-items:center;gap:.6em;font-weight:600;margin-top:.7em}
+  .frow .sp{flex:1}
+  .sw{width:2.7em;height:1.6em;border-radius:1em;background:#3a4872;position:relative;flex:none}
+  .sw:after{content:"";position:absolute;top:.14em;left:.14em;width:1.32em;height:1.32em;border-radius:50%;background:#fff}
+  .sw.on{background:var(--accent)}.sw.on:after{left:1.24em}
+  .fsub{font-size:.86em;color:var(--dim);line-height:1.4;margin:.25em 0 0 1.75em}
+  .fsub b{color:var(--fg);font-weight:600}
+  .lbtn{display:inline-block;margin:.5em 0 0 1.75em;font-size:.86em;font-weight:650;color:var(--accent);
+    border:1px solid var(--border);background:var(--overlay);border-radius:8px;padding:.3em .8em}
+  .foot{font-size:.8em;color:var(--dim);border-top:1px solid var(--border);margin-top:.9em;padding-top:.6em;line-height:1.4}
+  .scrim{position:absolute;inset:0;background:rgba(3,5,12,.55)}
+  .mini{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-top:1px solid var(--border);
+    display:flex;align-items:center;gap:.7em;padding:.75em .9em;color:var(--accent);font-size:1em}
+  .mini .ti{color:var(--fg);font-weight:550;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini .st{color:var(--accent);font-size:.85em;display:inline-flex;gap:.2em}
+  .mini .pp svg{width:1.8em;height:1.8em}
+
+  /* ---------- wide frames scale with their own width ---------- */
+  .cq{container-type:inline-size}
+  .w{font-size:clamp(8.4px,1.85cqw,11.5px)}
+  .frame{border-radius:1.4em;overflow:hidden;border:1px solid #2a3350;background:var(--bg);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+  .split{display:flex;min-height:36em}
+  .side{width:22em;flex:none;position:relative;border-right:1px solid var(--border);background:var(--bg);font-size:1.12em}
+  .side.narrow{width:17.5em}
+  .side .nav{padding:.6em .9em;font-size:.86em;color:var(--dim);border-bottom:1px solid var(--border);display:flex;gap:.9em;flex-wrap:wrap}
+  .side .nav b{color:var(--accent);font-weight:650}
+  .det{flex:1;min-width:0;background:#0d1220;padding:1em 1.2em;position:relative;font-size:1.1em}
+  .det h5{margin:0 0 .6em;font-size:1.25em}
+  .det .q{font-size:.95em}
+  .pop{position:absolute;left:-1.2em;top:7.5em;width:23em;max-width:calc(100% + .6em);background:var(--raised);border:1px solid var(--border);
+    border-radius:1em;padding:.9em 1em;box-shadow:0 12px 36px rgba(0,0,0,.6);text-align:left;z-index:3;font-size:.92em}
+  .pop:before{content:"";position:absolute;left:-.45em;bottom:1.9em;width:.8em;height:.8em;background:var(--raised);
+    border-left:1px solid var(--border);border-bottom:1px solid var(--border);transform:rotate(45deg)}
+  .pop h4{margin:0 0 .2em;font-size:1.1em}
+  /* Mac */
+  .menubar{display:flex;gap:1.2em;align-items:center;padding:.4em 1em;background:#1a2136;font-size:1.12em;color:var(--fg);position:relative}
+  .menubar b{font-weight:700}
+  .menubar .open{background:var(--accent);color:#07101f;border-radius:.35em;padding:0 .5em;margin:0 -.5em}
+  .menu{position:absolute;left:11.2em;top:2.1em;background:#232c47;border:1px solid #3a4872;border-radius:.6em;padding:.35em;
+    min-width:19.5em;box-shadow:0 14px 34px rgba(0,0,0,.6);z-index:4;font-size:.95em}
+  .mi{display:flex;gap:.5em;padding:.28em .6em;border-radius:.35em;align-items:center}
+  .mi .ck{width:1em;display:inline-block}
+  .mi .k{margin-left:auto;color:var(--dim);padding-left:1.4em;letter-spacing:.06em}
+  .mi.hl{background:var(--accent);color:#07101f}.mi.hl .k{color:#07101f}
+  .mi.dis{color:#6f7a99}
+  .msep{height:1px;background:#3a4872;margin:.3em .5em}
+  .titlebar{display:flex;gap:.5em;align-items:center;padding:.65em .9em;background:#111829;border-bottom:1px solid var(--border)}
+  .titlebar i{width:.85em;height:.85em;border-radius:50%;display:inline-block}
+  .tip{position:absolute;background:#2b3554;color:var(--fg);border:1px solid #3a4872;border-radius:.4em;font-size:.82em;
+    padding:.3em .6em;line-height:1.3;max-width:15em;text-align:left;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+  /* visionOS */
+  .space{border-radius:1.4em;padding:1.6em 1.2em 4.6em;position:relative;
+    background:radial-gradient(120% 90% at 20% 10%,#3b4a63 0,#232b3d 45%,#141a27 100%)}
+  .glass{border-radius:2.2em;background:rgba(24,31,50,.62);border:1px solid rgba(255,255,255,.2);
+    box-shadow:0 20px 50px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.14);overflow:hidden}
+  .glass .deck,.glass .up{background:transparent}
+  .vchip{display:inline-flex;align-items:center;gap:.45em;font-size:1.05em;font-weight:600;padding:.85em 1.3em;border-radius:99px;
+    background:rgba(255,255,255,.1);color:#e8ecf6;white-space:nowrap}
+  .vchip.on{background:#e8ecf6;color:#131a2b}
+  .vchip.look{box-shadow:0 0 0 .22em rgba(255,255,255,.28), 0 0 1.6em rgba(255,255,255,.3)}
+  .orn{position:absolute;left:50%;bottom:1.1em;transform:translateX(-50%);display:flex;align-items:center;gap:.5em;white-space:nowrap;
+    padding:.5em .7em;border-radius:99px;background:rgba(24,31,50,.72);border:1px solid rgba(255,255,255,.22);font-size:.95em}
+  .orn .ob{width:3.3em;height:3.3em;border-radius:50%;display:grid;place-items:center;color:#e8ecf6}
+  .orn .ob svg{width:1.5em;height:1.5em}
+  .orn .sepv{width:1px;height:2em;background:rgba(255,255,255,.25);margin:0 .3em}
+  .orn .vchip{padding:.7em 1.05em;font-size:.95em}
+  /* tvOS */
+  .tv{aspect-ratio:16/9;background:linear-gradient(180deg,#0e1424,#0b0f1a);border-radius:1em;border:.5em solid #02040a;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.05em;padding:1.5em;text-align:center;
+    box-shadow:0 14px 40px rgba(0,0,0,.45)}
+  .tv .tt{font-size:2.5em;font-weight:750;line-height:1.1}
+  .tv .ta{font-size:1.45em;color:var(--dim);margin-top:-.4em}
+  .tv .tn{font-size:1.05em;color:var(--dim)}
+  .tvrow{display:flex;gap:1em;flex-wrap:wrap;justify-content:center}
+  .tvb{display:inline-flex;align-items:center;gap:.5em;font-size:1.22em;font-weight:600;padding:.6em 1.15em;border-radius:.75em;
+    background:rgba(255,255,255,.1);color:var(--fg);white-space:nowrap}
+  .tvb.foc{background:#f4f6fb;color:#131a2b;transform:scale(1.09);box-shadow:0 .7em 1.6em rgba(0,0,0,.55)}
+  .tvb.on:not(.foc){color:var(--accent)}
+  /* CarPlay */
+  .car{display:flex;border-radius:1.5em;border:.5em solid #02040a;background:#0d111b;min-height:27em;overflow:hidden;
+    box-shadow:0 14px 40px rgba(0,0,0,.45)}
+  .dock{width:4.8em;flex:none;background:#090c14;display:flex;flex-direction:column;align-items:center;gap:.9em;padding:1em 0;color:var(--dim);font-size:.9em}
+  .dock i{width:2.9em;height:2.9em;border-radius:.75em;display:block;background:linear-gradient(135deg,#283250,#1b2540)}
+  .dock i.me{background:linear-gradient(135deg,#6ea8ff,#2f5fa8)}
+  .cl{flex:1;min-width:0;padding:.8em 1.2em 1em;font-size:1.22em}
+  .cl .nb{display:flex;align-items:center;gap:.5em;font-weight:700;font-size:1.1em;margin-bottom:.4em}
+  .cl .nb span{color:var(--accent);font-weight:500;font-size:.85em}
+  .cl .sh{font-size:.74em;color:var(--dim);font-weight:650;margin:.8em 0 .2em;text-transform:uppercase;letter-spacing:.05em}
+  .ci{display:flex;align-items:center;gap:.7em;padding:.62em .8em;border-radius:.65em;background:#171d2c;margin-top:.35em;min-width:0}
+  .ci .n{flex:1;min-width:0}
+  .ci .n div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ci .n div+div{color:var(--dim);font-size:.82em}
+  .ci .dt{color:var(--dim);font-size:.85em}
+  .ci .ck{color:var(--accent);display:flex}
+  .ci svg{width:1.25em;height:1.25em}
+  /* Android */
+  .droid{width:300px;max-width:100%;margin:0 auto;border-radius:30px;padding:8px;background:#02040a;
+    box-shadow:0 0 0 1.5px #2a3350, 0 18px 50px rgba(0,0,0,.5);font-size:13.5px;font-family:Roboto,"Segoe UI",system-ui,sans-serif}
+  .droid .scr{border-radius:23px;overflow:hidden;background:#0b0f1a;position:relative;min-height:560px}
+  .punch{position:absolute;left:50%;top:9px;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#000;z-index:2}
+  .mchips{display:flex;flex-wrap:wrap;gap:.55em;justify-content:center;padding:.5em .4em .2em}
+  .mchip{display:inline-flex;align-items:center;gap:.45em;height:2.45em;padding:0 1em;border-radius:.62em;border:1px solid var(--a-outline);
+    color:var(--dim);font-size:.9em;font-weight:500;white-space:nowrap}
+  .mchip.on{background:var(--a-container);border-color:transparent;color:#d7e6ff;padding-left:.6em}
+  .msheet{position:absolute;left:0;right:0;bottom:0;background:var(--a-surface-hi);border-radius:26px 26px 0 0;padding:10px 18px 18px;text-align:left;
+    box-shadow:0 -12px 40px rgba(0,0,0,.55)}
+  .msheet .grab{width:32px;height:4px;border-radius:2px;background:#5b6789;margin:0 auto 12px}
+  .msheet h4{margin:0 0 4px;font-size:1.2em;font-weight:500}
+  .mbtn{display:inline-block;margin:.55em 0 0 1.75em;font-size:.86em;font-weight:600;color:#d7e6ff;border:1px solid var(--a-outline);border-radius:99px;padding:.4em 1.1em}
+
+  /* ---------- states strip ---------- */
+  .states{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:14px}
+  .st{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 12px 10px;font-size:14.5px;min-width:0}
+  .st .lab{font-size:12px;color:var(--dim);margin-bottom:9px;font-weight:650;letter-spacing:.02em}
+  .st .sr{padding:.2em .3em}
+  .st .d{font-size:12.5px;color:var(--dim);margin-top:9px;line-height:1.4}
+  .rules{margin:10px 0 0;padding-left:20px;color:var(--dim);max-width:78ch}
+  .rules li{margin:5px 0}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script>
+/* Small inline icon set drawn for this page (stand-ins for the SF Symbols named in the spec). */
+const P={
+ person:'<circle cx="12" cy="8" r="3.6"/><path d="M4.6 20c.3-4 3.4-6.4 7.4-6.4s7.1 2.4 7.4 6.4"/>',
+ personF:'<circle cx="12" cy="7.8" r="4.2"/><path d="M3.6 21c0-4.8 3.7-7.6 8.4-7.6s8.4 2.8 8.4 7.6z"/>',
+ csq:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M15.2 9.3a4 4 0 1 0 0 5.4"/>',
+ csqF:'<path fill-rule="evenodd" d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm9 5.7a5 5 0 1 0 0 6.6l-1.5-1.3a3 3 0 1 1 0-4z"/>',
+ shuffle:'<path d="M3 7h3.2c2 0 3.2 1 4.3 2.6l2.6 3.8c1.1 1.6 2.3 2.6 4.3 2.6H21M18 13.5l3 2.5-3 2.5M3 17h3.2c1.3 0 2.3-.5 3.1-1.3M14.6 8.3c.8-.8 1.7-1.3 3-1.3H21M18 4.5 21 7l-3 2.5"/>',
+ repeat:'<path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19M16 3l3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M8 21l-3-3 3-3"/>',
+ prev:'<path d="M11.5 6v12L3 12zM21 6v12l-8.5-6z"/>',
+ next:'<path d="M12.5 6v12l8.5-6zM3 6v12l8.5-6z"/>',
+ pause:'<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM8.6 8v8h2.4V8zm4.4 0v8h2.4V8z"/>',
+ pauseB:'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',
+ heart:'<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z"/>',
+ clock:'<circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/>',
+ warn:'<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.4M12 17v.2"/>',
+ check:'<path d="M5 12.6 9.6 17 19 7.4"/>',
+ list:'<path d="M4 7h9M4 12h6M4 17h4M17.5 16.5V7.5l3-.9"/><circle cx="15.6" cy="16.6" r="1.9"/>',
+ sliders:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="1.8" fill="currentColor"/><circle cx="15" cy="12" r="1.8" fill="currentColor"/><circle cx="8" cy="17" r="1.8" fill="currentColor"/>',
+ chev:'<path d="m9 6 6 6-6 6"/>',
+ up:'<path d="m6 15 6-6 6 6"/>',
+ wave:'<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>',
+ dial:'<circle cx="12" cy="12" r="7.5"/><path d="M12 12 15.5 8.5"/>',
+ spin:'<path d="M12 4a8 8 0 1 1-8 8"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ search:'<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>'
+};
+const FILLED=new Set(['personF','csqF','prev','next','pause','pauseB']);
+const I=(n,c='')=>`<svg class="i ${FILLED.has(n)?'f':''} ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+/* Invented songs and artists. */
+const S=[['Low Tide Radio','Juniper Vale'],['Paper Lanterns','The Quiet Arcade'],['Night Bus Home','Mira Castellan'],
+         ['Copper Weather','Halden & Roe'],['Second Summer','Odell Marsh'],['Glass Elevator','Tamsin Reyes']];
+
+/* state: {b:bool, c:bool, src:bool (lit by playlist), spin:bool, warn:bool} ; tier 'A' inline, 'B' own row, 'C' icon-only */
+function chip(kind,on,o={}){
+  const black=kind==='b';
+  const ic=o.spin?I('spin','spin'):o.warn?I('warn'):I(black?(on?'personF':'person'):(on?'csqF':'csq'));
+  const label=o.icon?'':(o.full?(black?'Black artists only':'Clean versions only'):(black?'Black artists':'Clean'));
+  return `<span class="chip ${on?'on':''} ${o.icon?'icon':''}" role="switch" aria-checked="${!!on}" aria-label="${black?'Black artists only':'Clean versions only'}">${ic}${label}${o.src?`<span class="src">${I('list')}</span>`:''}</span>`;
+}
+function only(s,o={}){
+  return `<span class="only"><span class="cap" aria-hidden="true">Only</span>${chip('b',s.b,{icon:o.icon,src:s.src,spin:s.spin,warn:s.warn})}${chip('c',s.c,{icon:o.icon})}</span>`;
+}
+function shuffleRow(s,tier){
+  const sh=I('shuffle','lit'), rp=I('repeat');
+  if(tier==='A') return `<div class="sr tight">${sh}${only(s)}${rp}</div>`;
+  return `<div class="sr">${sh}<span></span>${rp}</div><div class="row2">${only(s,{icon:tier==='C'})}</div>`;
+}
+function transport(){
+  return `<div class="tr"><span class="l">${I('clock')}</span>${I('prev')}<span class="pp">${I('pause')}</span>${I('next')}<span class="r">${I('heart')}</span></div>`;
+}
+function mixHeader(){
+  return `<div class="mix">${I('chev')}${I('sliders')}<span>Mix</span><span class="sp"></span><span class="chip sm">${I('dial')}DJ</span><span class="chip sm">${I('wave')}Mix Mode</span></div>`;
+}
+function deck(s,o={}){
+  return `<div class="deck"><div class="t">${S[0][0]}</div><div class="a">${S[0][1]}</div>
+    ${o.noRec?'':'<div class="rec"></div>'}${transport()}${shuffleRow(s,o.tier||'A')}
+    ${o.note?`<div class="note">${o.note}</div>`:''}${o.prob?`<div class="prob">${I('warn')}<span>${o.prob}</span><span class="btn">${o.probBtn||'Undo'}</span></div>`:''}
+    ${o.noMix?'':mixHeader()}</div>`;
+}
+function upnext(n,left,rows,o={}){
+  let h=`<div class="up"><div class="uh"><span>Up next (${n})</span><span class="pill col">Collection</span>${left?`<span class="pill">${left} left out</span>`:''}</div>`;
+  rows.forEach(r=>{h+=`<div class="q"><span class="art"></span><span class="n"><div>${S[r][0]}</div><div>${S[r][1]}</div></span>${o.clean&&o.clean.includes(r)?'<span class="ed">CLEAN</span>':''}</div>`});
+  if(n===0) h+=`<div class="q"><span class="n"><div style="color:var(--dim)">No more songs</div></span></div>`;
+  return h+'</div>';
+}
+const statusBar=`<div class="status"><span>9:41</span><span>5G&nbsp;&nbsp;87%</span></div><div class="island"></div>`;
+function phone(inner){return `<div class="phone"><div class="scr">${statusBar}${inner}</div></div>`}
+function fig(body,cap){return `<figure>${body}<figcaption>${cap}</figcaption></figure>`}
+const OFF={b:false,c:false}, ON={b:true,c:true}, BON={b:true,c:false};
+
+/* details content, shared by sheet / popover / Android sheet */
+function details(btnClass='lbtn',compact=false){
+  return `<h4>Play only</h4>
+  <div class="frow">${I('personF')}<span>Black artists only</span><span class="sp"></span><span class="sw on"></span></div>
+  <div class="fsub"><b>9 upcoming songs left out.</b> Their 5 artists aren't on the Black artists list.${compact?'':' Being off the list says nothing about an artist. It may only mean nobody has looked them up.'}</div>
+  <span class="${btnClass}">Ask for a Lookup</span>
+  <div class="frow">${I('csqF')}<span>Clean versions only</span><span class="sp"></span><span class="sw on"></span></div>
+  <div class="fsub"><b>4 songs play their clean version. 3 left out:</b> no clean version.${compact?'':' Goes by the catalog\'s explicit tags. A song with no tag plays as is.'}</div>
+  <div class="frow" style="font-weight:500">Left out (12)<span class="sp"></span>${I('chev')}</div>
+  <div class="foot">Stays on for everything you play on this device until you turn it off. Playlists keep their own saved settings.</div>`;
+}
+
+let h=`
+<h1>Now Playing listening filters</h1>
+<p class="lede">Two chips behind the word <b>Only</b>, between Shuffle and Repeat: <b>Black artists</b> and <b>Clean</b>. One tap each. Either, both or neither.</p>
+<p>Mockups for <code>docs/design/np-filters.md</code>. Colours are PocketDJ's own (<code>Theme.swift</code>, Android <code>Color.kt</code>). The app is dark-only on every platform, so there is no light version. Song and artist names are invented. Icons here are simple drawings standing in for the SF Symbols <code>person</code> / <code>person.fill</code> and <code>c.square</code> / <code>c.square.fill</code>.</p>
+
+<h2>The control and its states</h2>
+<p>The same capsule as the <b>DJ</b> and <b>Mix Mode</b> chips. Off is an outline icon with dim text; on is a filled icon with the accent colour, so state never rests on colour alone.</p>
+<div class="states">
+ <div class="st"><div class="lab">OFF</div>${shuffleRow(OFF,'A')}<div class="d">Nothing is filtered.</div></div>
+ <div class="st"><div class="lab">BLACK ARTISTS ON</div>${shuffleRow(BON,'A')}<div class="d">From the next song, only artists on the Black artists list.</div></div>
+ <div class="st"><div class="lab">BOTH ON</div>${shuffleRow(ON,'A')}<div class="d">A song must pass both.</div></div>
+ <div class="st"><div class="lab">APPLYING</div>${shuffleRow({b:false,c:false,spin:true},'A')}<div class="d">Shown only if the list is still loading (up to 3 s). If it never loads, the filter stays off and says why.</div></div>
+ <div class="st"><div class="lab">ON BECAUSE OF THE PLAYLIST</div>${shuffleRow({b:true,c:false,src:true},'A')}<div class="d">The playlist's saved setting is on. Tapping asks before turning it off for that playlist.</div></div>
+ <div class="st"><div class="lab">ON, LIST UNAVAILABLE</div>${shuffleRow({b:true,c:false,warn:true},'A')}<div class="d">"Waiting for the Black artists list. The next song starts when it loads."</div></div>
+ <div class="st"><div class="lab">NARROW (200 PT SIDEBAR)</div>${shuffleRow(BON,'C')}<div class="d">Icon chips on their own row. Tooltips and the menu bar carry the names.</div></div>
+ <div class="st"><div class="lab">SOME SONGS LEFT OUT</div><div class="uh" style="padding:0"><span>Up next (28)</span><span class="pill col">Collection</span><span class="pill">12 left out</span></div><div class="d">The count sits with the queue. Tap it to see what is left out and why.</div></div>
+</div>
+<ul class="rules">
+ <li><b>The current song always finishes.</b> A filter starts with the next song. A DJ blend already fading in is left alone.</li>
+ <li><b>Off puts things back.</b> Songs that were left out return to their places; clean versions switch back.</li>
+ <li><b>It stays how you left it</b>, across queues and relaunch, on this device. It does not change a playlist's saved setting.</li>
+ <li><b>No inverse.</b> There is no option that leaves Black artists out, anywhere.</li>
+</ul>
+
+<h2>iPhone</h2>
+<p>Inline in the row that already holds Shuffle and Repeat: no added height, in thumb reach under the transport. A selection tick on each toggle.</p>
+<div class="grid">
+${fig(phone(deck(OFF)+upnext(40,0,[1,2,3])),'<span class="tag">Off</span>Both chips dim. Up next shows the whole queue.')}
+${fig(phone(deck(ON,{note:'Clean versions only is on. 4 songs switch to clean versions, 3 left out.'})+upnext(28,12,[2,4,5],{clean:[4]})),'<span class="tag on">Both on</span>The current song keeps playing. Songs that do not pass leave Up next; a <b>12 left out</b> pill appears. The one-line notice fades after about 4 s.')}
+${fig(phone(deck(ON,{noRec:true,noMix:true})+upnext(28,12,[2])+`<div class="scrim"></div><div class="sheet"><div class="grab"></div>${details()}</div>`),'<span class="tag on">Details</span>Opened from the pill or a long-press on a chip. Inside a list the two rows are ordinary switches. Plain words about the list, and a way to ask for a lookup.')}
+${fig(phone(deck(BON,{prob:'Nothing else in this queue matches. Music stops after this song.'})+upnext(0,31,[])),'<span class="tag on">Nothing left</span>The filter still turns on and the song plays out. The message appears at once, with <b>Undo</b>, so the music never just stops by surprise.')}
+${fig(phone(`<div style="padding:16px 14px;color:var(--dim);text-align:left"><div style="font-size:1.4em;font-weight:700;color:var(--fg);margin:6px 0 10px">Collections</div>${[1,2,3,4,5].map(r=>`<div class="q"><span class="art"></span><span class="n"><div style="color:var(--fg)">${S[r][0]}</div><div>${S[r][1]}</div></span></div>`).join('')}</div><div class="mini"><span class="ti">${S[0][0]}</span><span class="st">${I('personF')}${I('csqF')}</span>${I('heart')}${I('prev')}<span class="pp">${I('pause')}</span>${I('next')}${I('up')}</div>`),'<span class="tag on">Collapsed</span>The mini bar shows two small glyphs after the title while a filter is on. They are status, not buttons; both toggles are in the bar\'s long-press menu.')}
+</div>
+
+<h2>iPad</h2>
+<p>The deck lives in the sidebar column (200 to 280 pt), so the chips take their own row. Pointer hover highlights the capsule; ⌥⌘B and ⌥⌘E work from a keyboard. Details open as a popover from the pill.</p>
+<div class="grid wide">
+${fig(`<div class="cq"><div class="w"><div class="frame"><div class="split"><div class="side"><div class="nav"><span>History</span><b>Collections</b><span>Mix</span></div>${deck(OFF,{tier:'B',noMix:true})}${upnext(40,0,[1,2])}</div><div class="det"><h5>Sunday Drive</h5>${[1,2,3,4,5,0].map(r=>`<div class="q"><span class="art"></span><span class="n"><div>${S[r][0]}</div><div>${S[r][1]}</div></span></div>`).join('')}</div></div></div></div></div>`,'<span class="tag">Off</span>Sidebar deck, chips on their own centred row under Shuffle and Repeat.')}
+${fig(`<div class="cq"><div class="w"><div class="frame"><div class="split"><div class="side"><div class="nav"><span>History</span><b>Collections</b><span>Mix</span></div>${deck(ON,{tier:'B',noMix:true})}${upnext(28,12,[2,4])}</div><div class="det"><h5>Sunday Drive</h5>${[1,2,3,4,5,0].map(r=>`<div class="q"><span class="art"></span><span class="n"><div>${S[r][0]}</div><div>${S[r][1]}</div></span></div>`).join('')}<div class="pop">${details('lbtn',true)}</div></div></div></div></div></div>`,'<span class="tag on">Both on</span>Popover anchored to <b>12 left out</b>. In Slide Over or a narrow split it becomes the iPhone sheet.')}
+</div>
+
+<h2>Mac</h2>
+<p>The same chips in the sidebar deck, plus two checkmarked items in the <b>Controls</b> menu. They stay enabled when nothing is playing, because the setting applies to whatever plays next. At the sidebar's 200 pt minimum the chips drop to icons with hover help.</p>
+<div class="grid wide">
+${fig(`<div class="cq"><div class="w"><div class="frame"><div class="menubar"><b>PocketDJ</b><span>File</span><span>Edit</span><span class="open">Controls</span><span>Window</span>
+<div class="menu"><div class="mi"><span class="ck"></span>Mix Mode<span class="k">⌥⌘M</span></div><div class="mi"><span class="ck"></span>DJ Mode<span class="k">⌥⌘J</span></div><div class="msep"></div><div class="mi hl"><span class="ck"></span>Black Artists Only<span class="k">⌥⌘B</span></div><div class="mi"><span class="ck"></span>Clean Versions Only<span class="k">⌥⌘E</span></div></div></div>
+<div class="titlebar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+<div class="split"><div class="side narrow">${deck(OFF,{tier:'C',noMix:true})}${upnext(40,0,[1,2])}</div><div class="det"><h5>History</h5>${[3,4,5,1,2].map(r=>`<div class="q"><span class="art"></span><span class="n"><div>${S[r][0]}</div><div>${S[r][1]}</div></span></div>`).join('')}</div></div></div></div></div>`,'<span class="tag">Off</span>Controls menu open. ⌥⌘B and ⌥⌘E follow the app\'s existing ⌥⌘M / ⌥⌘J pattern and are unused elsewhere in the app. Sidebar at its narrowest: icon chips.')}
+${fig(`<div class="cq"><div class="w"><div class="frame"><div class="menubar"><b>PocketDJ</b><span>File</span><span>Edit</span><span class="open">Controls</span><span>Window</span>
+<div class="menu"><div class="mi"><span class="ck"></span>Mix Mode<span class="k">⌥⌘M</span></div><div class="mi"><span class="ck"></span>DJ Mode<span class="k">⌥⌘J</span></div><div class="msep"></div><div class="mi"><span class="ck">✓</span>Black Artists Only<span class="k">⌥⌘B</span></div><div class="mi"><span class="ck">✓</span>Clean Versions Only<span class="k">⌥⌘E</span></div></div></div>
+<div class="titlebar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+<div class="split"><div class="side">${deck(ON,{tier:'B',noMix:true})}${upnext(28,12,[2,4])}<div class="tip" style="left:1.2em;top:27.2em">Plays only songs by artists on the Black artists list. Starts with the next song.</div></div><div class="det"><h5>History</h5>${[3,4,5,1,2].map(r=>`<div class="q"><span class="art"></span><span class="n"><div>${S[r][0]}</div><div>${S[r][1]}</div></span></div>`).join('')}</div></div></div></div></div>`,'<span class="tag on">Both on</span>Checkmarks in the menu, lit chips in a wider sidebar, hover help on the chip. Right-click a chip for "What\'s Left Out…".')}
+</div>
+
+<h2>visionOS</h2>
+<p>Chips sized for eyes: a 60 pt target each, centres at least 60 pt apart, the system highlight following gaze. A bottom ornament keeps transport and the two filters in one fixed place even when the sidebar is collapsed.</p>
+<div class="grid wide">
+${[OFF,ON].map((s,k)=>fig(`<div class="cq"><div class="w"><div class="space"><div class="glass"><div class="deck" style="padding:1.6em 1.4em 1.2em;font-size:1.2em"><div class="t">${S[0][0]}</div><div class="a">${S[0][1]}</div><div class="rec"></div>${transport()}
+<div class="sr">${I('shuffle','lit')}<span></span>${I('repeat')}</div>
+<div class="only" style="gap:1em;margin-top:.7em;flex-wrap:wrap"><span class="cap">Only</span><span class="vchip ${s.b?'on':''} ${k?'':'look'}">${I(s.b?'personF':'person')}Black artists</span><span class="vchip ${s.c?'on':''}">${I(s.c?'csqF':'csq')}Clean</span></div>
+${k?`<div class="uh" style="justify-content:center;margin-top:.9em"><span>Up next (28)</span><span class="pill">12 left out</span></div>`:''}</div></div>
+<div class="orn"><span class="ob">${I('prev')}</span><span class="ob">${I('pauseB')}</span><span class="ob">${I('next')}</span><span class="sepv"></span><span class="vchip ${s.b?'on':''}">${I(s.b?'personF':'person')}Black artists</span><span class="vchip ${s.c?'on':''}">${I(s.c?'csqF':'csq')}Clean</span></div></div></div></div>`,
+ k?'<span class="tag on">Both on</span>On is the filled, bright capsule, the visionOS selected look. The ornament mirrors the panel.':'<span class="tag">Off</span>The glow on <b>Black artists</b> is the system hover effect while the wearer looks at it.')).join('')}
+</div>
+
+<h2>tvOS</h2>
+<p>A second row of buttons under the transport, with full names. The focus platter turns a focused button white, so "on" is written out: a filled icon and <b>· On</b>. One swipe down, one click. Nothing hides behind a long-press.</p>
+<div class="grid wide">
+${[OFF,ON].map((s,k)=>fig(`<div class="cq"><div class="w"><div class="tv"><div class="tt">${S[0][0]}</div><div class="ta">${S[0][1]}</div>
+<div class="tvrow"><span class="tvb">${I('prev')}Previous</span><span class="tvb ${k?'':'foc'}">${I('pauseB')}Pause</span><span class="tvb">${I('next')}Next</span><span class="tvb">${I('clock')}Played</span></div>
+<div class="tvrow"><span class="tvb ${s.b?'on':''} ${k?'foc':''}">${I(s.b?'personF':'person')}Black artists only${s.b?' · On':''}</span><span class="tvb ${s.c?'on':''}">${I(s.c?'csqF':'csq')}Clean versions only${s.c?' · On':''}</span></div>
+<div class="tn">${k?'Up next (28) · 12 left out':'Up next (40)'}</div></div></div></div>`,
+ k?'<span class="tag on">Both on</span>Focus is on the first filter button. The count sits in the queue heading.':'<span class="tag">Off</span>Default focus stays on Play / Pause.')).join('')}
+</div>
+
+<h2>CarPlay</h2>
+<p>The Now Playing template allows five buttons and PocketDJ can already use all five, so the filters do not go there. They are the first section of the <b>Up Next</b> list, the one screen CarPlay lets an audio app open from Now Playing. A tap toggles in place and takes effect at the next song. Siri can do it without a touch.</p>
+<div class="grid wide">
+${[OFF,ON].map((s,k)=>fig(`<div class="cq"><div class="w"><div class="car"><div class="dock"><i></i><i class="me"></i><i></i><span>9:41</span></div><div class="cl">
+<div class="nb"><span>‹ Playing</span>&nbsp;Up Next</div>
+<div class="sh">Play only</div>
+<div class="ci"><span class="n"><div>Black artists only</div></span><span class="dt">${s.b?'On':'Off'}</span>${s.b?`<span class="ck">${I('check')}</span>`:''}</div>
+<div class="ci"><span class="n"><div>Clean versions only</div></span><span class="dt">${s.c?'On':'Off'}</span>${s.c?`<span class="ck">${I('check')}</span>`:''}</div>
+<div class="sh">${k?'Up Next · Black artists only · Clean':'Up Next'}</div>
+${(k?[2,4]:[1,2]).map(r=>`<div class="ci"><span class="art" style="width:2.2em;height:2.2em;border-radius:.4em;background:linear-gradient(135deg,#1b2540,#283250);flex:none"></span><span class="n"><div>${S[r][0]}</div><div>${S[r][1]}</div></span></div>`).join('')}
+</div></div></div></div>`,
+ k?'<span class="tag on">Both on</span>The word On, a checkmark, and the section header all say it. No counts to read while driving.':'<span class="tag">Off</span>Two large rows, full names, nothing to learn.')).join('')}
+</div>
+
+<h2>Android</h2>
+<p>Material 3 filter chips under the transport, with the leading checkmark when selected and the standard 48 dp touch target. They replace today's ⋯ menu item. Details open in a bottom sheet.</p>
+<div class="grid">
+${[OFF,ON].map((s,k)=>fig(`<div class="droid"><div class="scr"><div class="punch"></div><div class="status" style="padding-top:12px"><span>9:41</span><span>87%</span></div>
+<div class="deck"><div class="t">${S[0][0]}</div><div class="a">${S[0][1]}</div><div class="rec"></div>${transport()}
+<div class="sr">${I('shuffle','lit')}<span></span>${I('repeat')}</div>
+<div class="mchips"><span class="mchip ${s.b?'on':''}">${s.b?I('check'):''}Black artists only</span><span class="mchip ${s.c?'on':''}">${s.c?I('check'):''}Clean versions only</span></div>
+${k?'<div class="note">Black artists only is on. 9 upcoming songs left out.</div>':''}</div>
+${upnext(k?28:40,k?12:0,k?[2,4]:[1,2,3])}</div></div>`,
+ k?'<span class="tag on">Both on</span>Selected chips fill with the accent container colour and gain a check.':'<span class="tag">Off</span>Outlined chips. Two lines of chips on a narrow phone.')).join('')}
+${fig(`<div class="droid"><div class="scr"><div class="punch"></div><div class="status" style="padding-top:12px"><span>9:41</span><span>87%</span></div>
+<div class="deck"><div class="t">${S[0][0]}</div><div class="a">${S[0][1]}</div>${transport()}</div><div class="scrim"></div>
+<div class="msheet"><div class="grab"></div>${details('mbtn')}</div></div></div>`,'<span class="tag on">Details</span>The same words as on Apple platforms, in a modal bottom sheet.')}
+</div>
+
+<h2>Widgets, Lock Screen, Apple Watch</h2>
+<p>Home Screen widgets show the two small glyphs after the title when a filter is on, and no button. The system Lock Screen player cannot host custom controls. There is no Apple Watch app. A Control Center toggle for each filter can come later on the same App Intent.</p>
+`;
+document.getElementById('m').innerHTML=h;
+</script>
+<noscript><p style="padding:16px;color:#e8ecf6">This page draws its mockups with a small inline script. Turn on JavaScript to see them.</p></noscript>
+</body>
+</html>
