@@ -13,11 +13,11 @@ struct CoverImage: View {
     @Environment(AppModel.self) private var app: AppModel?
     @Environment(AlbumArtworkStore.self) private var artStore: AlbumArtworkStore?
 
-    @State private var image: PlatformImage?
+    @State private var loader = CoverLoader()
 
     var body: some View {
         ZStack {
-            if let image {
+            if let image = loader.image {
                 Image(platformImage: image)
                     .resizable()
                     .scaledToFill()
@@ -45,13 +45,13 @@ struct CoverImage: View {
 
     private func load() async {
         // 1) Bundled candidates: self-hosted CDN thumbnail, then any iTunes remote cover.
-        if await loadFirst(album.artCandidates) { return }
+        if await loader.loadFirst(album.artCandidates) { return }
         // 2) Streaming fallback (lazy, on-display): when the album ships no usable cover but
         //    lives in a reachable streaming catalog, resolve its art via the provider using a
         //    track's catalog id. Memoized per-album in AlbumArtworkStore, so this fires at
         //    most once per on-screen album and never at launch.
         if let url = await streamingArtworkURL() {
-            _ = await loadFirst([url])
+            _ = await loader.loadFirst([url])
         }
     }
 
@@ -65,22 +65,5 @@ struct CoverImage: View {
             .filter { AlbumArtworkStore.hasCatalogID($0) }
         guard !candidates.isEmpty else { return nil }
         return await artStore.artworkURL(forAlbum: album.id, candidates: candidates)
-    }
-
-    /// Try each URL in order; on the first that decodes to an image, set it and return true.
-    private func loadFirst(_ urls: [URL]) async -> Bool {
-        for url in urls {
-            do {
-                let (data, response) = try await URLSession.shared.data(from: url)
-                if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { continue }
-                if let img = PlatformImage(data: data) {
-                    image = img
-                    return true
-                }
-            } catch {
-                continue
-            }
-        }
-        return false
     }
 }
