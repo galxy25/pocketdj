@@ -2203,7 +2203,7 @@ struct PocketDJApp: App {
         cloudSync.register("collections", fileURL: collections.syncFileURL, merge: CloudSyncService.MergeSeam(
             baseURL: collections.syncBaseURL,
             prepareLocal: { [weak collections] in collections?.flushDocumentNow() },
-            applyMerged: { [weak collections] data in collections?.applyCloudDocument(data) },
+            applyMerged: { [weak collections] data in collections?.applyCloudDocument(data) ?? false },
             version: { [weak collections] in collections?.saveVersion ?? 0 },
             normalize: { CollectionsStore.canonicalCloudBytes($0) },
             losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) }))
@@ -2248,7 +2248,11 @@ struct PocketDJApp: App {
         cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL, merge: CloudSyncService.MergeSeam(
             baseURL: importedSongs.syncFileURL.appendingPathExtension("sync-base"),
             prepareLocal: nil,
-            applyMerged: { [weak importedSongs] data in importedSongs?.applyMergedDocument(data) },
+            applyMerged: { [weak importedSongs] data in
+                guard let songs = importedSongs else { return false }
+                songs.applyMergedDocument(data)
+                return true
+            },
             normalize: { $0 },
             merge: { _, local, cloud, context in
                 ImportedSongsSyncMerge.merge(local: local, cloud: cloud, nowMs: context.nowMs)

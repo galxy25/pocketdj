@@ -71,8 +71,8 @@ final class CloudSyncService {
         var prepareLocal: (() -> Void)?
         /// Put merged bytes into the live store and onto disk, synchronously (the store's own
         /// writer is barriered first, so a queued older save cannot land on top). Must leave the
-        /// document file holding the merged content when it returns.
-        var applyMerged: (Data) -> Void
+        /// document file holding the merged content when it returns. Returns false when nothing was applied.
+        var applyMerged: (Data) -> Bool
         /// The store's change counter, read on the main actor right after `prepareLocal`. A merge pass whose
         /// result was computed off the main actor applies nothing if this moved while it ran. nil ⇒ the
         /// file's bytes are the only change signal.
@@ -286,18 +286,18 @@ final class CloudSyncService {
             lastSummary = "iCloud account unavailable"
             return nil
         }
-        var pulled: [String] = []
+        var pulled: [String] = [], deferred: [String] = []
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries where meta[entry.key] != nil {
                 if let doc = try await database.fetch(entry.key) {
-                    try applyPull(doc, to: entry)
-                    pulled.append(entry.key)
+                    if try applyPull(doc, to: entry) { pulled.append(entry.key) } else { deferred.append(entry.key) }
                 }
             }
             lastSyncAt = Date()
-            lastSummary = pulled.isEmpty ? "Nothing to restore"
-                                         : "Restored \(pulled.joined(separator: ", "))"
+            var text = pulled.isEmpty ? "Nothing to restore" : "Restored \(pulled.joined(separator: ", "))"
+            if !deferred.isEmpty { text += ". Playlists not synced yet. Update PocketDJ on all your devices." }
+            lastSummary = text
             saveState()
             return pulled
         } catch {
@@ -410,7 +410,11 @@ final class CloudSyncService {
         if pushed { saveState() }
     }
 
-    private func applyPull(_ doc: CloudDoc, to entry: Entry) throws {
+    /// Applies a pulled copy. Returns true when the copy was applied and this build reads it whole. A merge copy this build
+    /// cannot read whole is shown as far as it reads, but it is never made the base, and nothing is pushed for it: the device
+    /// stays deferred until it is updated (the merge pass defers on the same check, see computeMerge).
+    @discardableResult
+    private func applyPull(_ doc: CloudDoc, to entry: Entry) throws -> Bool {
         // Data safety: the pre-pull local copy survives as <name>.pre-cloud.
         let fm = FileManager.default
         if fm.fileExists(atPath: entry.fileURL.path) {
@@ -418,9 +422,12 @@ final class CloudSyncService {
             try? fm.removeItem(at: backup)
             try? fm.copyItem(at: entry.fileURL, to: backup)
         }
+        var applied = true
+        var readable = true
         if let seam = entry.merge {
             // A merge document goes through its store, so the live state and the file both change.
-            seam.applyMerged(doc.payload)
+            readable = Self.pullReadable(seam, doc.payload)
+            applied = seam.applyMerged(doc.payload)
         } else if let applyPayload = entry.applyPayload {
             applyPayload(doc.payload)   // the store's serialized writer — see Entry.applyPayload
         } else {
@@ -437,7 +444,7 @@ final class CloudSyncService {
         // and the peers never learned the other's rows. Capturing it here means a merge-on-reload
         // legitimately leaves the file dirty, so it rides the next push exactly as it should.
         let pulledMtime = fileMtimeMs(entry.fileURL) ?? doc.modifiedAtMs
-        if let seam = entry.merge {
+        if let seam = entry.merge, applied, readable {
             // The pulled bytes ARE the cloud copy now: they become the base for the next merge.
             writeBase(doc.payload, to: seam)
             knownCloudMs[entry.key] = doc.modifiedAtMs
@@ -457,6 +464,7 @@ final class CloudSyncService {
             // doesn't bounce them straight back up.
             pushedMtimeMs[entry.key] = pulledMtime
         }
+        return applied && readable
     }
 
     // MARK: - Merge documents
@@ -481,8 +489,7 @@ final class CloudSyncService {
         guard fileMtimeMs(entry.fileURL) != nil else {
             // No local copy (fresh device): a cloud copy is simply pulled, as before.
             guard cloudMs != nil, let doc = try await database.fetch(key) else { return .idle }
-            try applyPull(doc, to: entry)
-            return .pulled
+            return try applyPull(doc, to: entry) ? .pulled : .deferred
         }
         let localDirty = (fileMtimeMs(entry.fileURL) ?? 0) > (pushedMtimeMs[key] ?? 0) + 1
         if !cloudChanged && !localDirty { return .idle }
@@ -537,7 +544,7 @@ final class CloudSyncService {
 
             if let cloud, !outcome.differsFromCloud {
                 // The cloud already holds exactly this content: adopt it locally, push nothing.
-                if outcome.localChanged { seam.applyMerged(outcome.mergedBytes) }
+                if outcome.localChanged, !seam.applyMerged(outcome.mergedBytes) { return .deferred }
                 writeBase(cloud.payload, to: seam)
                 knownCloudMs[key] = cloud.modifiedAtMs
                 knownTags[key] = cloud.changeTag
@@ -546,7 +553,7 @@ final class CloudSyncService {
             }
 
             // Local first, so this device shows the merged result even if the push defers.
-            if outcome.localChanged { seam.applyMerged(outcome.mergedBytes) }
+            if outcome.localChanged, !seam.applyMerged(outcome.mergedBytes) { return .deferred }
             let stamp = max(nowMs, (knownCloudMs[key] ?? 0) + 1)
             let outgoing = CloudDoc(key: key, payload: outcome.mergedBytes, modifiedAtMs: stamp,
                                     deviceName: Self.deviceName, changeTag: cloud?.changeTag)
@@ -569,6 +576,13 @@ final class CloudSyncService {
             }
         }
         return .deferred
+    }
+
+    /// True when this build reads a copy whole: it normalizes and parses, and the typed model keeps every value.
+    /// A copy that fails this is a newer build's (or unreadable) and is never pulled as a clean restore or a base.
+    nonisolated static func pullReadable(_ seam: MergeSeam, _ payload: Data) -> Bool {
+        guard let normalized = seam.normalize(payload), let json = try? SyncJSON.parse(normalized) else { return false }
+        return !seam.losesData(json)
     }
 
     /// The pure half of a merge pass: parse and normalize the copies, merge them, and run the typed-model check.

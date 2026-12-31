@@ -163,6 +163,11 @@ which covers the common case.
   nothing is pushed. The check costs about 0.47 s on the 160 × 200 document (measured in a standalone harness,
   1.77 MB): about 0.31 s of that is parsing the re-encoded bytes into `SyncJSON`, and `JSONDecoder` is no faster.
   It runs inside the detached merge computation (see section 5), so the main actor does not wait for it.
+  The same check runs on every PULL (`applyPull`: fresh install, restore and the first pass on a new device; see
+  `pullReadable`). A lossy pulled copy is shown as far as this build reads it, but it is never written as the base,
+  nothing is pushed for it, and the pull counts as deferred (restore says "Playlists not synced yet"). Until the
+  device is updated, every merge pass on it defers for the same reason (computeMerge). `applyCloudDocument` and the
+  seam's `applyMerged` return whether they applied; a merge pass that cannot apply its own result stops before the push.
 - **Deferred pass is reported.** A deferred pass changes nothing on either side. `CloudSyncService` now lists it in
   the sync summary as "Playlists not synced yet. Update PocketDJ on all your devices. Nothing was changed." Before, a deferred pass was not counted, so the summary said "Everything in sync".
 - **Stale copy.** A side that changed an entity but whose `updatedAt` is older than the base's cannot be

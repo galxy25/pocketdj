@@ -3503,8 +3503,10 @@ final class CollectionsStore {
     /// entities, which are device-local playback state and are never taken from the cloud. The
     /// file is written synchronously behind the writer barrier, so a queued older save cannot land
     /// on top, and observers are told once. Playback is not touched: the Now Playing setlist stays.
-    func applyCloudDocument(_ data: Data) {
-        guard let doc = try? CollectionsCodec.decode(data) else { return }
+    /// Returns false when the document cannot be decoded (nothing is applied); true once it is applied.
+    @discardableResult
+    func applyCloudDocument(_ data: Data) -> Bool {
+        guard let doc = try? CollectionsCodec.decode(data) else { return false }
         let localNowPlayingSetlists = setlists.filter { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
         let localNowPlayingPlaylists = playlists.filter { $0.id == nowPlayingPlaylistId }
         pockets = doc.pockets
@@ -3521,6 +3523,7 @@ final class CollectionsStore {
         membershipRevision &+= 1
         flushDocumentNow()
         onChange?()
+        return true
     }
 
     /// Synchronous last-chance write for the suspension seam (scenePhase `.background`) and the

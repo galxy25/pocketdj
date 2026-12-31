@@ -93,7 +93,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         counters[name] = counter
         svc.register("collections", fileURL: file, merge: CloudSyncService.MergeSeam(
             baseURL: base, prepareLocal: nil,
-            applyMerged: { data in try? data.write(to: file, options: .atomic) },
+            applyMerged: { data in (try? data.write(to: file, options: .atomic)) != nil },
             version: { counter.value },
             merge: { b, l, c, ctx in
                 // The hook runs where the real merge runs: inside the merge pass, off the main actor.
@@ -107,7 +107,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             let songs = dir.appendingPathComponent("songs.json")
             svc.register("imported-songs", fileURL: songs, merge: CloudSyncService.MergeSeam(
                 baseURL: songs.appendingPathExtension("sync-base"), prepareLocal: nil,
-                applyMerged: { data in try? data.write(to: songs, options: .atomic) },
+                applyMerged: { data in (try? data.write(to: songs, options: .atomic)) != nil },
                 normalize: { $0 },
                 merge: { _, local, cloudDoc, context in
                     ImportedSongsSyncMerge.merge(local: local, cloud: cloudDoc, nowMs: context.nowMs)
