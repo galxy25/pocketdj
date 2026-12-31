@@ -103,8 +103,12 @@ final class CloudSyncService {
         var comparable: (SyncJSON, Double) -> SyncJSON = { $0 }
     }
 
+    /// Why a pass deferred a document. `unsupported`: the copy is one this build cannot read whole, so nothing was applied or
+    /// pushed. `busy`: an edit, a save conflict, a missing file or an erase stopped the pass; nothing was pushed, and it runs again.
+    enum DeferReason: Equatable { case unsupported, busy }
+
     /// What one merge pass did for a merge-synced document.
-    enum MergeStep: Equatable { case idle, pulled, pushed, deferred }
+    enum MergeStep: Equatable { case idle, pulled, pushed, deferred(DeferReason) }
 
     /// Clock/mtime slack under which two copies count as "the same write".
     nonisolated static let skewMs: Double = 2_000
@@ -297,7 +301,8 @@ final class CloudSyncService {
             lastSummary = "iCloud account unavailable"
             return nil
         }
-        var pulled: [String] = [], deferred: [String] = []
+        var pulled: [String] = []
+        var deferred: [(key: String, reason: DeferReason)] = []
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries where meta[entry.key] != nil {
@@ -305,17 +310,17 @@ final class CloudSyncService {
                 // never replaced: local items the cloud lacks stay and go up. Only a device with no local copy pulls.
                 if let seam = entry.merge, fileMtimeMs(entry.fileURL) != nil {
                     switch try await syncMergeEntry(entry, seam: seam, cloudMs: meta[entry.key], mayPush: true) {
-                    case .deferred: deferred.append(entry.key)
+                    case .deferred(let reason): deferred.append((key: entry.key, reason: reason))
                     case .pulled, .pushed: pulled.append(entry.key)
                     case .idle: break
                     }
                 } else if let doc = try await database.fetch(entry.key) {
-                    if try applyPull(doc, to: entry) { pulled.append(entry.key) } else { deferred.append(entry.key) }
+                    if try applyPull(doc, to: entry) { pulled.append(entry.key) } else { deferred.append((key: entry.key, reason: .unsupported)) }
                 }
             }
             lastSyncAt = Date()
             var text = pulled.isEmpty ? "Nothing to restore" : "Restored \(pulled.joined(separator: ", "))"
-            if !deferred.isEmpty { text += ". Playlists not synced yet. Update PocketDJ on all your devices." }
+            if let notice = Self.deferredNotice(deferred) { text += ". " + notice }
             lastSummary = text
             saveState()
             return pulled
@@ -346,7 +351,8 @@ final class CloudSyncService {
             lastSummary = "iCloud account unavailable"
             return
         }
-        var pulled: [String] = [], pushed: [String] = [], deferred: [String] = []
+        var pulled: [String] = [], pushed: [String] = []
+        var deferred: [(key: String, reason: DeferReason)] = []
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries {
@@ -356,7 +362,7 @@ final class CloudSyncService {
                                                         mayPush: pushAllowed?() ?? true)
                     if step == .pulled { pulled.append(entry.key) }
                     if step == .pushed { pushed.append(entry.key) }
-                    if step == .deferred { deferred.append(entry.key) }
+                    if case .deferred(let reason) = step { deferred.append((key: entry.key, reason: reason)) }
                     continue
                 }
                 let localMs = fileMtimeMs(entry.fileURL)
@@ -508,7 +514,7 @@ final class CloudSyncService {
         guard fileMtimeMs(entry.fileURL) != nil else {
             // No local copy (fresh device): a cloud copy is simply pulled, as before.
             guard cloudMs != nil, let doc = try await database.fetch(key) else { return .idle }
-            return try applyPull(doc, to: entry) ? .pulled : .deferred
+            return try applyPull(doc, to: entry) ? .pulled : .deferred(.unsupported)
         }
         let localDirty = (fileMtimeMs(entry.fileURL) ?? 0) > (pushedMtimeMs[key] ?? 0) + 1
         if !cloudChanged && !localDirty { return .idle }
@@ -534,10 +540,10 @@ final class CloudSyncService {
 
             // Flush the store first, so the merge reads exactly what the user sees. The store version is
             // read right after the flush: any change after this point is an edit the merge must not overwrite.
-            if erasedSinceStart() { return .deferred }
+            if erasedSinceStart() { return .deferred(.busy) }
             seam.prepareLocal?()
             let version = seam.version?()
-            guard let localData = try? Data(contentsOf: entry.fileURL) else { return .deferred }
+            guard let localData = try? Data(contentsOf: entry.fileURL) else { return .deferred(.busy) }
             let nowMs = Date().timeIntervalSince1970 * 1000
             let context = CollectionsSyncMerge.Context(
                 localDevice: Self.deviceName, cloudDevice: cloud?.deviceName ?? "",
@@ -551,11 +557,11 @@ final class CloudSyncService {
                 Self.computeMerge(seam: seam, base: baseData, local: localData, cloud: cloudPayload,
                                   context: context)
             }.value
-            guard let outcome else { return .deferred }
+            guard let outcome else { return .deferred(.unsupported) }
             // Erased while the merge ran: the result is for a store that no longer exists. Drop it.
             if erasedSinceStart() {
                 DiagLog.shared.log("sync", "erase during merge on \(key), pass cancelled")
-                return .deferred
+                return .deferred(.busy)
             }
 
             // The store changed while the merge ran: the result is stale. Discard it and rerun once on the
@@ -566,14 +572,14 @@ final class CloudSyncService {
                 || (try? Data(contentsOf: entry.fileURL)) != localData
             if storeChanged {
                 editRetries += 1
-                if editRetries > 1 { return .deferred }
+                if editRetries > 1 { return .deferred(.busy) }
                 DiagLog.shared.log("sync", "edit during merge on \(key), rerunning")
                 continue
             }
 
             if let cloud, !outcome.differsFromCloud {
                 // The cloud already holds exactly this content: adopt it locally, push nothing.
-                if outcome.localChanged, !seam.applyMerged(outcome.mergedBytes) { return .deferred }
+                if outcome.localChanged, !seam.applyMerged(outcome.mergedBytes) { return .deferred(.busy) }
                 writeBase(cloud.payload, to: seam)
                 knownCloudMs[key] = cloud.modifiedAtMs
                 knownTags[key] = cloud.changeTag
@@ -582,7 +588,7 @@ final class CloudSyncService {
             }
 
             // Local first, so this device shows the merged result even if the push defers.
-            if outcome.localChanged, !seam.applyMerged(outcome.mergedBytes) { return .deferred }
+            if outcome.localChanged, !seam.applyMerged(outcome.mergedBytes) { return .deferred(.busy) }
             let stamp = max(nowMs, (knownCloudMs[key] ?? 0) + 1)
             let outgoing = CloudDoc(key: key, payload: outcome.pushBytes, modifiedAtMs: stamp,
                                     deviceName: Self.deviceName, changeTag: cloud?.changeTag)
@@ -590,7 +596,7 @@ final class CloudSyncService {
             // is newer than it, so it stays dirty and rides the next pass. Reading it after the save
             // would mark that edit as already pushed and lose it.
             let uploadWatermark = fileMtimeMs(entry.fileURL) ?? stamp
-            if erasedSinceStart() { return .deferred }
+            if erasedSinceStart() { return .deferred(.busy) }
             switch try await database.saveIfUnchanged(outgoing) {
             case .saved(let tag):
                 writeBase(outcome.pushBytes, to: seam)
@@ -605,7 +611,7 @@ final class CloudSyncService {
                 continue
             }
         }
-        return .deferred
+        return .deferred(.busy)
     }
 
     /// True when this build reads a copy whole: it normalizes and parses, and the typed model keeps every value.
@@ -704,16 +710,35 @@ final class CloudSyncService {
         #endif
     }
 
-    private static func summary(pulled: [String], pushed: [String], deferred: [String] = []) -> String {
+    private static func summary(pulled: [String], pushed: [String], deferred: [(key: String, reason: DeferReason)] = []) -> String {
         var parts: [String] = []
         if !pulled.isEmpty { parts.append("pulled \(pulled.joined(separator: ", "))") }
         if !pushed.isEmpty { parts.append("pushed \(pushed.joined(separator: ", "))") }
-        // A deferred pass changed nothing on either side. Say so: never "Everything in sync" over a copy this build cannot read.
-        if !deferred.isEmpty {
-            parts.append("Playlists not synced yet. Update PocketDJ on all your devices. Nothing was changed.")
-        }
+        // Never "Everything in sync" over a document this pass did not sync.
+        if let notice = deferredNotice(deferred) { parts.append(notice) }
         if parts.isEmpty { return "Everything in sync" }
         return parts.joined(separator: " · ").capitalizedFirst
+    }
+
+    /// The line for documents a pass deferred, worded by reason and naming what was deferred. "Nothing was changed" is said only
+    /// for `unsupported` (the copy is newer than this build, so nothing was applied or pushed), never for `busy`.
+    nonisolated static func deferredNotice(_ deferred: [(key: String, reason: DeferReason)]) -> String? {
+        guard !deferred.isEmpty else { return nil }
+        var names: [String] = []
+        for item in deferred {
+            let name: String
+            switch item.key {
+            case "collections": name = "playlists"
+            case "imported-songs": name = "imported songs"
+            default: name = "some PocketDJ data"
+            }
+            if !names.contains(name) { names.append(name) }
+        }
+        let what = names.joined(separator: " and ").capitalizedFirst
+        if deferred.contains(where: { $0.reason == .unsupported }) {
+            return "\(what) not synced yet. Update PocketDJ on all your devices. Nothing was changed."
+        }
+        return "\(what) not synced yet. PocketDJ will try again soon."
     }
 }
 

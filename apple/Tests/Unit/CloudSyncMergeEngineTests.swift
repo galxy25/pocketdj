@@ -551,6 +551,20 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(await cloud.payload("collections"), cloudBefore, "the cloud copy is untouched")
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the erased pass writes no file back")
     }
+
+    /// The deferral wording names what was deferred, and says "Nothing was changed" only for a copy this build cannot read.
+    func testDeferralWordingIsByReason() {
+        XCTAssertEqual(CloudSyncService.deferredNotice([(key: "collections", reason: .unsupported)]),
+                       "Playlists not synced yet. Update PocketDJ on all your devices. Nothing was changed.")
+        XCTAssertEqual(CloudSyncService.deferredNotice([(key: "collections", reason: .busy)]),
+                       "Playlists not synced yet. PocketDJ will try again soon.")
+        XCTAssertEqual(CloudSyncService.deferredNotice([(key: "imported-songs", reason: .busy)]),
+                       "Imported songs not synced yet. PocketDJ will try again soon.")
+        XCTAssertEqual(CloudSyncService.deferredNotice([(key: "collections", reason: .busy),
+                                                        (key: "imported-songs", reason: .unsupported)]),
+                       "Playlists and imported songs not synced yet. Update PocketDJ on all your devices. Nothing was changed.")
+        XCTAssertNil(CloudSyncService.deferredNotice([]))
+    }
 }
 
 /// Counts store changes for a device's merge seam: bumped by every write the test makes, like CollectionsStore.saveVersion.
