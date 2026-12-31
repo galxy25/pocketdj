@@ -2761,6 +2761,18 @@ final class CollectionsStore {
         playlist(take.playlistId)?.cleanOnly == true || take.tracks.contains { $0.songVariant == .clean }
     }
 
+    /// Re-seeds the Now Playing origin of a RESTORED run at relaunch. The durable session stores the origin;
+    /// this store's copy is in memory only, so without it a relaunched run's clean-only and black-only gates
+    /// read nil. It applies only when nothing has been played since launch (`nowPlayingRevision == 0`), so
+    /// a newer run's origin (the listener, Siri, CarPlay) is never overwritten. Returns false when refused.
+    @discardableResult
+    func restoreNowPlayingOrigin(kind: PlayHistoryStore.PlaySource, id: String) -> Bool {
+        guard nowPlayingRevision == 0 else { return false }
+        nowPlayingSource = kind
+        nowPlayingOriginId = id
+        return true
+    }
+
     /// Is `id` a collection that still exists (a playlist, a pocket, or a saved take)? A history event
     /// keeps its origin id after the collection is deleted; a replay must not name a dead origin.
     func collectionExists(_ id: String) -> Bool {

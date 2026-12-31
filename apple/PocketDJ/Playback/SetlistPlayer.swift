@@ -231,6 +231,9 @@ final class SetlistPlayer {
     /// most unit tests). Every structural change to the run — play, index move, live-queue
     /// edit — snapshots into it immediately; the playing position rides a throttled refresh.
     @ObservationIgnored var sessionStore: PlaybackSessionStore?
+    /// Relaunch: re-seeds the collection store's origin from the restored snapshot (wired in PocketDJApp). It runs
+    /// before the black-only check, so the restored run's gates see the collection it came from.
+    @ObservationIgnored var restoreOrigin: ((PlayHistoryStore.PlaySource, String) -> Void)?
     /// Identity of the CURRENT run's persisted session — fresh per `play()`, re-adopted by a
     /// restore (so a restored run keeps overwriting the same snapshot).
     @ObservationIgnored private var sessionId = ""
@@ -6374,6 +6377,12 @@ final class SetlistPlayer {
         guard !isRunning, coordinator.activeBackend == nil, !player.isPlaying else { return }
         sessionStore.seedFixtureIfRequested()
         guard let snap = sessionStore.load() else { return }
+        // The run's origin (kind + collection id) is re-seeded FIRST: the black-only check below and every
+        // gate on the restored rows read the origin from the collection store.
+        if let ok = snap.source.originKind, let kind = PlayHistoryStore.PlaySource(rawValue: ok),
+           let oid = snap.source.originId {
+            restoreOrigin?(kind, oid)
+        }
         // Credits are needed only if the switch is on or the restored collection carries the flag.
         if snap.blackOnlySession == true || blackOnlyOrigin?(snap.source.id) == true {
             requestBlackCredits?()

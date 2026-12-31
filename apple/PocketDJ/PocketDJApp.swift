@@ -1083,6 +1083,10 @@ struct PocketDJApp: App {
         setlistPlayer.cleanOnlyOrigin = { [weak collections] in
             collections?.isCleanOnly(sourceSetlistId: $0) ?? false
         }
+        // Relaunch: the restored run's origin goes back into the collection store (see SetlistPlayer.restoreOrigin).
+        setlistPlayer.restoreOrigin = { [weak collections] kind, id in
+            _ = collections?.restoreNowPlayingOrigin(kind: kind, id: id)
+        }
         // "Black artists only": the origin collection's flag + the session flag (SetlistPlayer). The keep
         // test is the pure rule over the live catalog and the credit list; never fails open.
         setlistPlayer.blackOnlyOrigin = { [weak collections] in
