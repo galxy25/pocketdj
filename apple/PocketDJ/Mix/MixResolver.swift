@@ -40,6 +40,12 @@ struct MixResolver {
     func loadables(for source: MixSource) -> [MixLoadable] {
         switch source {
         // "Black artists only" on the crate's own collection drops non-black songs (BlackOnly).
+        // A CLEAN-ONLY crate loads the same ids its downloader fetches (`ripIds`): an explicit song with a clean
+        // cut is its `<base>_clean` id, and an explicit song without one drops out. Other crates are unchanged.
+        case .pocket(let id) where collections.pocket(id)?.cleanOnly == true:
+            return loadables(songIds: collections.ripIds(forPocket: id))
+        case .playlist(let id) where collections.playlist(id)?.cleanOnly == true:
+            return loadables(songIds: collections.ripIds(forPlaylist: id))
         case .pocket(let id):   return loadables(songIds: collections.blackOnlyFiltered(
                                     collections.playableIds(forPocket: id),
                                     on: collections.pocket(id)?.blackOnly == true))
@@ -49,8 +55,10 @@ struct MixResolver {
         case .setlist(let id):
             // Black artists only (session switch, or the take's parent playlist flag): refused songs never load.
             let rows = setlistLoadables(id)
-            let keep = Set(collections.blackOnlyFiltered(rows.map(\.songId), on: collections.isCollectionBlack(id)))
-            return rows.filter { keep.contains($0.songId) }
+            // The filter reads the BASE song (a clean-only take row's id is `<base>_clean`).
+            let keep = Set(collections.blackOnlyFiltered(rows.map { SongVariant.baseId($0.songId) },
+                                                         on: collections.isCollectionBlack(id)))
+            return rows.filter { keep.contains(SongVariant.baseId($0.songId)) }
         }
     }
 
@@ -69,7 +77,8 @@ struct MixResolver {
             guard seen.insert(id).inserted else { return nil }
             if StudioFactory.isStudioId(id) { return studioLoadable(id) }
             if ProfileSourceStore.isProfileSongId(id) { return profileLoadable(id) }
-            guard let song = app.songsById[id], isLoadable(id) else { return nil }
+            // A variant id (`<base>_clean`) loads its OWN file and metadata comes from the base song.
+            guard let song = app.songsById[SongVariant.baseId(id)], isLoadable(id) else { return nil }
             return MixLoadable(songId: id, title: song.name, artist: song.artist,
                                bpm: song.bpm, camelot: song.camelot, key: song.key, albumId: song.albumId,
                                lengthMs: song.length)
@@ -105,7 +114,9 @@ struct MixResolver {
         guard let setlist = collections.setlist(setlistId) else { return [] }
         var seen = Set<String>()
         return setlist.tracks.compactMap { t -> MixLoadable? in
-            guard t.isText != true, !t.songId.isEmpty, seen.insert(t.songId).inserted else { return nil }
+            // A frozen variant track (a clean-only take) loads its `<base>_clean` file, as ripIds does.
+            let playId = t.songVariant.map { SongVariant.variantId(t.songId, $0) } ?? t.songId
+            guard t.isText != true, !t.songId.isEmpty, seen.insert(playId).inserted else { return nil }
             if StudioFactory.isStudioId(t.songId) {
                 // Frozen studio track: prefer its live studio resolution; fall back to the snapshot
                 // camelot/bpm if the item was deleted but the snapshot survives.
@@ -113,9 +124,9 @@ struct MixResolver {
                 return nil
             }
             if ProfileSourceStore.isProfileSongId(t.songId) { return profileLoadable(t.songId) }
-            guard isLoadable(t.songId) else { return nil }
+            guard isLoadable(playId) else { return nil }
             let song = app.songsById[t.songId]
-            return MixLoadable(songId: t.songId,
+            return MixLoadable(songId: playId,
                                title: t.name.isEmpty ? (song?.name ?? t.songId) : t.name,
                                artist: t.artist.isEmpty ? (song?.artist ?? "") : t.artist,
                                bpm: t.bpm ?? song?.bpm,

@@ -927,7 +927,7 @@ private struct DeckView: View {
         .task(id: "\(loaded?.songId ?? "")|\(engine.isStreaming(deck))") {
             guard let id = loaded?.songId else { peaks = []; return }
             // Song length (ms) windows an analog shared-album file to its own slice (digital: ignored).
-            peaks = await MixWaveform.peaks(forSong: id, lengthMs: app.songsById[id]?.length, burns: burns)
+            peaks = await MixWaveform.peaks(forSong: id, lengthMs: app.songsById[SongVariant.baseId(id)]?.length, burns: burns)
         }
     }
 

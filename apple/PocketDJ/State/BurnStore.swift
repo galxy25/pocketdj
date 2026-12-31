@@ -1434,7 +1434,10 @@ final class BurnStore {
     /// start — every player that opens the burned side (set, rows, Mix decks) agrees.
     func startMs(forSong songId: String) -> Int? {
         guard let item = items[songId], item.state == .ready else { return nil }
-        return item.startMs.map { SegmentOverrides.shared.startMs(SongVariant.baseId(songId)) ?? $0 }
+        // A variant file (`<base>_clean`) keeps its OWN start: the base recording's segment override is
+        // for a different recording and may not fit this file's length.
+        guard SongVariant.parse(fromSongId: songId) == nil else { return item.startMs }
+        return item.startMs.map { SegmentOverrides.shared.startMs(songId) ?? $0 }
     }
 
     // MARK: EDITION-KEYED resolution (clean + explicit side by side)
