@@ -245,6 +245,69 @@ Each test must fail without the change and pass with it.
 - **Media services reset during a single:** no row reload.
 - **Position:** `persistSession` writes the captured row position while a single sounds.
 
+## How a song loads today
+
+Read from `feat/play-single` (based on `integ-yt-b2`). Line numbers are from `apple/PocketDJ/Playback/SetlistPlayer.swift`
+(`SP`) and `PlaybackCoordinator.swift` (`PC`); re-grep before relying on them.
+
+### Entry and the generation
+
+1. A set start calls `startPlayCurrent(fresh:resumeAtMs:)` (`SP:~5970`). It cancels `playTask`, sets `startQueued`,
+   and starts `playCurrent` in `playTask`.
+2. `playCurrent` (`SP:~5995`) runs the black-only gate, then `endMixEngagement()` (fresh only), sets the repeat count,
+   and returns if cancelled. It claims `playGeneration` (`playGen`), calls `coordinator.supersedePendingPlay()` (which
+   bumps `PC.playToken`), and clears the stall tasks and start window. Then it reads `let it = queue[index]`.
+   Every branch below uses `it` and `index`.
+
+### Which lane loads, in branch order
+
+| Order | Lane | Who loads | State set before the load | Ends it | Failure goes to |
+|---|---|---|---|---|---|
+| 1 | Studio row | `studioResolve` then `playLocalFile` (SP ~6068) | `loadedAnyDeviceTrack`, `stopNonEngineLanes()`, `beginStartWindow` | `player.onTrackEnded` → `handleEnded` (SP:1629) | `advanceToNext(.unplayableHere)` if unresolvable |
+| 2 | Profile row | `profileResolve` then `playLocalFile` (SP ~6087) | same as studio | `handleEnded` | `advanceToNext(.unplayableHere)` |
+| 3 | Device mode, burned file | `burns.localURLForPlayback` then `playLocalFile` (SP ~6125) | `stopNonEngineLanes()`, `lazyRipWantedEdition` if not wanted, `beginStartWindow`, `startMs` | `handleEnded` | `advanceToNext(.unplayableHere)` |
+| 4 | Cloud, burned file | same as 3 (SP ~6160) | same as 3 | `handleEnded` | (n/a, it loaded) |
+| 5 | Cloud, stem-lock cut | `prefetchedCutFile` then `playLocalFile` (SP ~6175) | `stopNonEngineLanes()`, `beginStartWindow` | `handleEnded` | (n/a) |
+| 6 | Mix mode growing file | `startOnGrowingFile` (SP:4550), DSP engage, `stopNonEngineLanes()` (SP:4609) | `armGrowingCallbacks`, `mixEngaged = true` | DSP `onReachedEnd` | refused → `false`, falls to 7 |
+| 7 | Cloud, anything else | `coordinator.play` (PC:263) (below) | `player.stop()` if the backend is not AM, `announceUpcoming`, `beginStartWindow`, `armResolveStall`, `ripProvider.leadInSongId` | by backend (below) | `lastErrorMessage` → `advanceToNext()` (or the tap hop) |
+
+Row 7 in order: `coordinator.play` builds the chain with `providers(for:…)`, then for each provider checks the token and
+cancellation, stops the previously active backend if it differs (PC:~291), and calls `provider.tryPlay`. A win sets
+`activeBackend` and calls `onPlay`. A superseded play returns without touching shared state (PC:~294–300).
+
+### Per backend, after a win
+
+- **Apple Music** (`SP:~6218`): `handOffCardToAppleMusic(for:)` (SP:5433) puts the card and remote transport on the
+  engine (iOS) or idles the engine (macOS). Ends through `coordinator.appleMusic.onTrackEnded` →
+  `handleAppleMusicEnded` (SP:~5522), which checks `activeBackend == .appleMusic` and the AM now-playing id.
+  `.neverStarted` → `advanceToNext()`; `.systemSkip` → `advanceToNext(.user)`.
+- **Rip server** (`PC` chain, `RipServerPlaybackProvider.tryPlay`): loads the engine with a presigned or HLS URL.
+  Ends through `player.onTrackEnded` → `handleEnded`; a live HLS capture has no natural end (`waitingForLive`,
+  `armLiveBackstop`). `player.onFailed` → `handleFailed` (SP:5504).
+- **YouTube** (`SP:~6236`): no engine audio. `YouTubePlaybackProvider.tryPlay` (YTP:78) matches, checks cancellation (new),
+  then loads the web controller. Ends through `youtube.onTrackEnded` → `handleYouTubeEnded` (SP:5558), which checks
+  `activeBackend == .youtube` and the YouTube song id; `.failed(code)` → `advanceToNext()`.
+
+### Local starts and the silence helper
+
+Every local start (rows 1–6, 3 and 4 share) calls `coordinator.stopNonEngineLanes()` before its load, so a streaming lane
+sounding under the previous row is stopped and its end callback cannot advance the set (`activeBackend` is cleared first).
+The engine is not stopped (no `player.stop()`), so a local hand-over keeps the engine. Row 7 stops the engine only
+when the backend is not Apple Music.
+
+### Where `playSingle` calls in
+
+`playSingle(_:startMs:)` is a new function next to `playNow` (SP:2231), which stays as the set's own path. It:
+- captures the row first (step 1 of "Design"), then exits the hold (`exitHoldIfNeeded`, SP:~6516),
+- cancels `playTask`, `startQueued`, the stall tasks, bumps `playGeneration`, and calls `coordinator.supersedePendingPlay()`,
+- calls `silenceAllLanes()` (step 4), which is `stopNonEngineLanes()` plus AM stop plus `player.stop()` and `endMixEngagement()`,
+- sets `interruptingSingle` and `singleToken`, and sets `singleTask`,
+- then loads: for a cloud song it calls `coordinator.play(...)` (row 7's chain) and for a burned song it calls the engine's
+  `playLocalFile` (the same call as rows 3 and 4) with `startMs`. It never touches `queue` or `index`.
+
+Neither branch of `playSingle` calls `playCurrent`, so no failure there can advance the set; the single's own failure
+rules (see "Failed before sound") replace `advanceToNext` for it.
+
 ## Build phases
 
 Each phase is its own commit (or commits) with its tests. Review (review-display READY) before the next phase.
