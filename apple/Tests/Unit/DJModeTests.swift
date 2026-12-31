@@ -576,7 +576,63 @@ final class DJModeTests: XCTestCase {
         if !r.dsp.isPlaying { r.dsp.resume() }
     }
 
-    /// DJ ⇒ Mix Mode; Mix Mode off ⇒ DJ off; no session ⇒ no-op; stop / a new play clear it.
+    /// Remembered DJ Mode is live, not just a lit switch: a new play goes to the DSP and arms.
+    func testANewPlayInRememberedDJModeEngagesAndArms() async throws {
+        let r = try rig(["a", "b", "c"])
+        try await startDJ(r, ["a", "b"])
+        r.seq.play([item("c"), item("a")])
+        XCTAssertTrue(r.seq.djMode.enabled)
+        await waitUntil("c engaged + armed") {
+            r.rips.nowPlaying?.songId == "c" && r.seq.mixEngaged && r.dsp.djArmed
+        }
+    }
+
+    /// The memory is shared through its seam (a relaunch), and turning DJ off is remembered too.
+    func testDJMemoryCrossesPlayersAndRemembersOff() throws {
+        var stored: NPModeMemory?
+        let a = try rig(["a"]), b = try rig(["b"])
+        for r in [a, b] {
+            r.seq.loadModeMemory = { stored }
+            r.seq.saveModeMemory = { stored = $0 }
+        }
+        a.seq.play([item("a")])
+        XCTAssertNil(stored, "playing is not a choice")
+        a.seq.setDJMode(true)
+        XCTAssertEqual(stored, NPModeMemory(mix: true, dj: true))
+        a.seq.stop()
+        XCTAssertEqual(stored, NPModeMemory(mix: true, dj: true))
+        b.seq.play([item("b")])
+        XCTAssertTrue(b.seq.djMode.enabled)
+        b.seq.setDJMode(false)
+        XCTAssertEqual(stored, NPModeMemory(mix: true, dj: false), "DJ off leaves Mix Mode as it is")
+        b.seq.play([item("b")])
+        XCTAssertFalse(b.seq.djMode.enabled)
+        XCTAssertTrue(b.seq.mixMode.enabled)
+    }
+
+    /// An album stays in track order in DJ Mode; the same rows from a playlist may be re-ordered.
+    func testDJModeNeverReordersAnAlbum() throws {
+        let ids = (0..<12).map { "t\($0)" }
+        let r = try rig(ids)
+        // Alternating tempos: the selector has every reason to regroup them.
+        r.seq.djSongFacts = { id in
+            var f = DJMode.SongFacts()
+            f.bpm = (Int(id.dropFirst()) ?? 0) % 2 == 0 ? 90 : 128
+            return f
+        }
+        r.seq.originProvider = { _ in (.playlist, "p") }
+        r.seq.play(ids.map(item))
+        r.seq.setDJMode(true)
+        r.seq.djReplan(reason: "test")
+        XCTAssertNotEqual(r.seq.queue.map(\.id), ids, "precondition: a playlist is re-ordered")
+        r.seq.originProvider = { _ in (.album, "alb") }
+        r.seq.play(ids.map(item))
+        XCTAssertTrue(r.seq.djMode.enabled)
+        r.seq.djReplan(reason: "test")
+        XCTAssertEqual(r.seq.queue.map(\.id), ids)
+    }
+
+    /// DJ ⇒ Mix Mode; Mix Mode off ⇒ DJ off; no session ⇒ no-op; stop ends it; a new play keeps it.
     func testDJImpliesMixModeAndMixOffTurnsItOff() async throws {
         let r = try rig(["a", "b"])
         r.seq.setDJMode(true)
@@ -592,9 +648,9 @@ final class DJModeTests: XCTestCase {
         XCTAssertFalse(r.dsp.djArmed)
         r.seq.setDJMode(true)
         r.seq.play([item("b")])
-        XCTAssertFalse(r.seq.djMode.enabled, "a new session starts with DJ Mode off")
-        r.seq.play([item("a"), item("b")])
-        r.seq.setDJMode(true)
+        XCTAssertTrue(r.seq.djMode.enabled, "a new session keeps DJ Mode on")
+        XCTAssertTrue(r.seq.mixMode.enabled)
+        XCTAssertNotNil(r.seq.djMode.planner, "with its selector seeded")
         r.seq.stop()
         XCTAssertFalse(r.seq.djMode.enabled)
         XCTAssertEqual(r.seq.djIndicator, .off)

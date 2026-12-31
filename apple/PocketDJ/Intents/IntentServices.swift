@@ -313,7 +313,8 @@ final class IntentServices {
         await ensureReady()
         guard let album = app.albumsById[id] else { throw PocketDJIntentError.songNotFound }
         guard let set = collections.playNow(songIds: album.trackList, name: album.name,
-                                            shuffle: ShuffleMode(booleanLiteral: shuffle), source: .album),
+                                            shuffle: ShuffleMode(booleanLiteral: shuffle), source: .album,
+                                            originId: id),   // names it an album run: DJ Mode keeps its order
               !set.tracks.isEmpty else { throw PocketDJIntentError.emptyCollection(album.name) }
         startNowPlaying(set)
         return album.name

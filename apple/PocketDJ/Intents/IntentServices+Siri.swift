@@ -175,7 +175,9 @@ extension IntentServices {
         }
         var turnedOn = false
         if SetlistPlayer.mixModeSupported, !p.mixMode.enabled {
-            p.setMixMode(true)                      // the NP capsule — buffers this + upcoming
+            // The NP capsule: buffers this + upcoming. A stem request is not a mode choice, so later
+            // plays don't start in Mix Mode because of it.
+            p.setMixMode(true, remember: false)
             turnedOn = true
         }
         let lead = turnedOn ? "Mix Mode is on, but " : ""
