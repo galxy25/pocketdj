@@ -518,6 +518,41 @@ final class SingleStateTests: XCTestCase {
         XCTAssertTrue(rig.seq.isSingleActive)
     }
 
+    /// Shadow DJ: a single that fails before sound returns the set row HELD. When the listener resumes the held
+    /// row, its performance play must open again, so the time it plays is recorded on the set row. Fails without
+    /// `performanceReopenRow` in `resumeFromHold`: nothing opens, so the row's tally stays empty.
+    func testSetRowReopensItsPerformancePlayWhenAHeldReturnResumes() async {
+        final class Clock { var ms: Int64 = 1_000_000; var song = 0 }
+        let clk = Clock()
+        PerformanceClock.now = { clk.ms }
+        PerformanceClock.songMs = { clk.song }
+        addTeardownBlock { @MainActor in
+            PerformanceClock.now = { Int64(Date().timeIntervalSince1970 * 1000) }
+            PerformanceClock.songMs = nil
+        }
+        let rig = makeRig()
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-single-reopen-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        rig.seq.performance = store
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2"), item("s3")], index: 1)
+        rig.seq.singleStartTimeoutOverrideForTests = 50_000_000
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<200 where rig.seq.isSingleActive {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertTrue(rig.seq.isHeldForResume, "precondition: the set comes back held")
+
+        rig.seq.resumeFromHold()
+        clk.ms += 20_000; clk.song = 20_000
+        rig.seq.stop()
+
+        let row = store.tally[PerformanceFiles.tallyKey(songId: "s2", profileId: nil)]
+        XCTAssertEqual(row?.untouchedMs, 20_000, "the set row's play is live again after the held resume")
+    }
+
     func testTheSinglesClockNeverSamplesTheRowsPosition() {
         let rig = makeRig()
         rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)

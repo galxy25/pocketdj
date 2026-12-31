@@ -1086,6 +1086,16 @@ final class SetlistPlayer {
 
     /// A seek reported by the player or the DSP, in the engine's own coordinate. It is mapped onto the
     /// song's coordinate by the offset the playhead has right now, so a shared-album side seeks correctly.
+    /// Reopen the set row's play when it is live again and no play is open for it (a held return after a
+    /// single). Never opens while the row is held, never for a single, and never a second play for a row
+    /// whose play is already open.
+    private func performanceReopenRow(atMs: Int) {
+        guard performance != nil, !perf.isOpen, isRunning, !isHeldForResume, !isSingleActive,
+              index < queue.count else { return }
+        let it = queue[index]
+        performanceBegin(it, songMs: atMs, settings: performanceSettings(), automated: performanceAutomated())
+    }
+
     private func performanceSeek(engineFromMs: Int, engineToMs: Int) {
         guard performance != nil, performanceIsCurrent() else { return }
         let songFrom = performanceSongMs()
@@ -7630,6 +7640,10 @@ final class SetlistPlayer {
         lastHeldResumeMsForTests = at
         #endif
         pendingResumeMs = nil
+        // Shadow DJ: the set row is live again. A single's return by hold (or any hold) left its play closed:
+        // reopen it here, at the position the hold resumes from, as a new span of the same play. The playhead has
+        // not moved yet, so nothing is heard until it does.
+        performanceReopenRow(atMs: at ?? 0)
         // NOW the session is live on this device, so adopt it into the store — this is the write
         // `restore(from:)` deliberately no longer makes. It must happen here and not be left to
         // the position ticker: `updatePosition` no-ops while `current` is nil, so without this the
