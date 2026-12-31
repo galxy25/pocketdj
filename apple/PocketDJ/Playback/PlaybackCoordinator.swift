@@ -456,7 +456,7 @@ final class PlaybackCoordinator {
     /// Silence the streaming lanes before a LOCAL file starts on the engine (burned, studio, profile, prefetched cut).
     /// The backend is cleared BEFORE the stop, so an end callback from that stop finds no active backend and cannot
     /// advance the set. A rip backend is not touched here: its stop would stop the engine that is about to play.
-    func silenceStreamingLanesForLocalPlay() {
+    func stopNonEngineLanes() {
         let wasAppleMusic = activeBackend == .appleMusic
         let wasYouTube = activeBackend == .youtube || (youtube?.isActive ?? false)
         if wasAppleMusic || wasYouTube { activeBackend = nil }

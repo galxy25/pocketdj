@@ -74,7 +74,7 @@ final class YouTubeOverlapTests: XCTestCase {
         await waitUntil("burned row loads on the engine") { rig.player.nowPlayingSongId == "ov_burn" }
 
         rig.coord.setActiveBackendForTests(.ripServer)
-        rig.coord.silenceStreamingLanesForLocalPlay()
+        rig.coord.stopNonEngineLanes()
 
         XCTAssertEqual(rig.player.nowPlayingSongId, "ov_burn", "the engine is not stopped by a streaming silence")
         XCTAssertEqual(rig.coord.activeBackend, .ripServer, "a rip backend is not cleared by the silence helper")
