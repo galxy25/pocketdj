@@ -114,6 +114,9 @@ final class CloudSyncService {
         var outgoing: (SyncJSON) -> SyncJSON = { $0 }
         /// The form the upload decision compares (expired entries counted as absent).
         var comparable: (SyncJSON, Double) -> SyncJSON = { document, _ in document }
+        /// Asked before a merge that would change this device's copy or the cloud copy is applied or pushed: (local bytes, cloud bytes
+        /// or nil, music or a set playing). The collections seam backs up here (CollectionsBackups.gate). nil ⇒ no gate.
+        var changeGate: (@Sendable (Data, Data?, Bool) async -> CollectionsBackups.Gate)? = nil
     }
 
     /// Why a pass deferred a document. `unsupported`: the cloud copy is one this build cannot read whole, so nothing was written
@@ -152,6 +155,10 @@ final class CloudSyncService {
     /// Set when the collections copy is unreadable to this build but this device already holds its own collections. Nothing was
     /// lost: the card says the device's playlists were kept and that an update combines them with the cloud copy (never "Restored").
     private(set) var restoreKeptLocalCollections = false
+    /// Why the last changing merge was held back because its backup could not be taken (shown in Settings). nil when none.
+    private(set) var mergeBlockedReason: String?
+    /// True while music or a set is playing. The first changing merge on a device waits for an idle moment (the app sets this).
+    var playbackActive: () -> Bool = { false }
     private(set) var lastError: String?
     /// Last observed account availability (drives the Settings ▸ Profile status line).
     private(set) var accountAvailable: Bool?
@@ -778,6 +785,21 @@ final class CloudSyncService {
                 if editRetries > 1 { return .deferred(.busy) }
                 DiagLog.shared.log("sync", "edit during merge on \(key), rerunning")
                 continue
+            }
+
+            // A changing merge is backed up first (see CollectionsBackups.gate). Nothing is applied or pushed unless the gate proceeds.
+            if outcome.localChanged || outcome.differsFromCloud, let gate = seam.changeGate {
+                switch await gate(localData, cloud?.payload, playbackActive()) {
+                case .proceed: mergeBlockedReason = nil
+                case .wait: return .deferred(.busy)
+                case .blocked(let reason):
+                    mergeBlockedReason = reason
+                    DiagLog.shared.log("sync", "merge held on \(key): backup not taken")
+                    return .deferred(.busy)
+                }
+                // The gate can take a while: an erase or an edit during it makes this result stale.
+                if erasedSinceStart() { return .deferred(.busy) }
+                if seam.version?() != version || (try? Data(contentsOf: entry.fileURL)) != localData { return .deferred(.busy) }
             }
 
             partialKeys.remove(key)

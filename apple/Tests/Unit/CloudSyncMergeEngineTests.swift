@@ -102,7 +102,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
     private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false,
                         mergeHook: MergeHook? = nil, checksLoss: Bool = false, eraseCounter: EditCounter? = nil,
                         flushFails: Bool = false, readableHook: HopGate? = nil, readCheckHook: HopGate? = nil,
-                        withProfile: Bool = false, unguardedApply: Bool = false) -> Device {
+                        withProfile: Bool = false, unguardedApply: Bool = false,
+                        changeGate: (@Sendable (Data, Data?, Bool) async -> CollectionsBackups.Gate)? = nil) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
@@ -142,7 +143,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             losesData: checksLoss ? { json in
                 readCheckHook?.run()
                 return CollectionsSyncMerge.typedRoundTripLoses(json)
-            } : { _ in false }))
+            } : { _ in false }, changeGate: changeGate))
         if withProfile {
             // A plain document (no merge seam), as the profile is registered in the app.
             svc.register("profile", fileURL: dir.appendingPathComponent("profile.json"))
@@ -842,6 +843,50 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertTrue(reached, "the pass's hop reached readablePart")
         XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "the pass applies nothing after the erase")
         XCTAssertFalse(dev.svc.needsNewerVersion, "no partial key is recorded")
+    }
+
+    /// A changing merge is held when its backup cannot be written. The backup folder root is a plain file, so the folder cannot be
+    /// created and the gate blocks. Nothing is applied to the local file and nothing is pushed, and the reason is kept for Settings.
+    /// Removing the blocked branch in syncMergeEntry (treating `.blocked` as proceed) changes the local file and the cloud, and fails.
+    func testBackupThatCannotBeWrittenBlocksTheMerge() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: doc([playlist("c", name: "Cloud", updatedAt: 1)]).canonicalData,
+                                  modifiedAtMs: clock, device: "other")
+        let notAFolder = root.appendingPathComponent("backups-that-is-a-file")
+        FileManager.default.createFile(atPath: notAFolder.path, contents: Data("x".utf8))
+        let backups = CollectionsBackups(root: notAFolder)
+        let dev = device("backupBlocked", cloud: cloud, changeGate: { local, cloudBytes, playing in
+            backups.gate(local: local, cloud: cloudBytes, account: "acct", playing: playing, now: Date())
+        })
+        writeDoc(dev, doc([playlist("L", name: "Local", updatedAt: clock)]))
+        let localBefore = try Data(contentsOf: dev.file)
+        let cloudBefore = await cloud.payload("collections")
+        await sync(dev)
+        XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "the local file is not merged when its backup failed")
+        XCTAssertEqual(await cloud.payload("collections"), cloudBefore, "the cloud copy is not written when its backup failed")
+        XCTAssertNotNil(dev.svc.mergeBlockedReason, "the reason is kept for Settings")
+    }
+
+    /// The first changing merge on a device waits while music or a set plays: it takes no backup and applies and pushes nothing.
+    /// Removing the playing check in CollectionsBackups.gate lets the backup and the merge run, so the local file changes and this fails.
+    func testFirstMergeWaitsWhileMusicIsPlaying() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: doc([playlist("c", name: "Cloud", updatedAt: 1)]).canonicalData,
+                                  modifiedAtMs: clock, device: "other")
+        let folder = root.appendingPathComponent("backupsWhilePlaying", isDirectory: true)
+        let backups = CollectionsBackups(root: folder)
+        let dev = device("playingFirst", cloud: cloud, changeGate: { local, cloudBytes, playing in
+            backups.gate(local: local, cloud: cloudBytes, account: "acct", playing: playing, now: Date())
+        })
+        dev.svc.playbackActive = { true }     // music is playing when the merge asks
+        writeDoc(dev, doc([playlist("L", name: "Local", updatedAt: clock)]))
+        let localBefore = try Data(contentsOf: dev.file)
+        let cloudBefore = await cloud.payload("collections")
+        await sync(dev)
+        XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "nothing is merged while music plays")
+        XCTAssertEqual(await cloud.payload("collections"), cloudBefore, "nothing is pushed while music plays")
+        XCTAssertNil(dev.svc.mergeBlockedReason, "waiting is not a failure")
+        XCTAssertTrue(backups.entries(account: "acct").isEmpty, "no first backup is taken while music plays")
     }
 
     /// Waits, bounded, for a racer to signal that the fetch was reached. False after 10 s; the caller still releases the held fetch.

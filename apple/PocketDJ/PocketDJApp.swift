@@ -2212,7 +2212,21 @@ struct PocketDJApp: App {
             normalize: { CollectionsSyncMerge.normalized($0) },
             losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) },
             outgoing: { CollectionsSyncMerge.outgoing($0) },
-            comparable: { CollectionsSyncMerge.comparable($0, nowMs: $1) }))
+            comparable: { CollectionsSyncMerge.comparable($0, nowMs: $1) },
+            // A changing merge is backed up first, on this device, in Application Support (see CollectionsBackups).
+            changeGate: { local, cloud, playing in
+                let account = await OwnerIdentity.currentHash()
+                let root = try? CollectionsBackups.defaultRoot()
+                return await Task.detached(priority: .utility) { () -> CollectionsBackups.Gate in
+                    guard let root else { return .blocked("The backup folder is not available. Nothing was merged.") }
+                    return CollectionsBackups(root: root).gate(local: local, cloud: cloud, account: account,
+                                                               playing: playing, now: Date())
+                }.value
+            }))
+        // The first merge on a device waits while music or a set is playing (see CollectionsBackups.gate).
+        cloudSync.playbackActive = { [weak coordinator, weak setlistPlayer] in
+            (coordinator?.isPlaying ?? false) || (setlistPlayer?.isRunning ?? false)
+        }
         cloudSync.register("edits", fileURL: edits.syncFileURL) { [weak edits, weak app] in
             edits?.reloadFromDisk()
             // Re-overlay a cross-device metadata edit into the LIVE catalog NOW (a title/artist/album
