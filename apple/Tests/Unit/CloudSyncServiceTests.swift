@@ -7,6 +7,17 @@ import XCTest
 @MainActor
 final class CloudSyncServiceTests: XCTestCase {
 
+    /// The merge tests exercise the merge: the switch's default is ON for this class (the shipped default is OFF).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     /// In-memory stand-in for the CloudKit private DB.
     actor MemoryCloudDB: CloudDocDatabase {
         var docs: [String: CloudDoc] = [:]

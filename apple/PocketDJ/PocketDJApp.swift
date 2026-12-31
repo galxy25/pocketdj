@@ -2200,7 +2200,11 @@ struct PocketDJApp: App {
         cloudSync.register("profile", fileURL: profile.syncFileURL) { [weak profile] in profile?.reloadFromDisk() }
         // Merge-synced (not newest-file-wins): a play on one device can no longer overwrite another
         // device's new playlist. See docs/design/playlist-sync-merge.md.
-        cloudSync.register("collections", fileURL: collections.syncFileURL, merge: CloudSyncService.MergeSeam(
+        // The switch (Settings ▸ Profile): ON merges, OFF is the last-writer-wins sync (the reload closure is its pull path).
+        cloudSync.mergeAcrossDevices = { [weak settings] in settings?.mergeAcrossDevices ?? CloudSyncService.mergeAcrossDevicesShipped }
+        collections.writesMergeRecords = { [weak settings] in settings?.mergeAcrossDevices ?? CloudSyncService.mergeAcrossDevicesShipped }
+        cloudSync.register("collections", fileURL: collections.syncFileURL, reload: { [weak collections] in collections?.reloadFromDisk() },
+                           merge: CloudSyncService.MergeSeam(
             baseURL: collections.syncBaseURL,
             prepareLocal: { [weak collections] in collections?.flushDocumentNow() ?? true },
             readablePart: { CollectionsSyncMerge.readablePartBytes($0) },
@@ -2265,7 +2269,8 @@ struct PocketDJApp: App {
         }
         // Union merge by id, with tombstones for removals: a playlist that references an imported song
         // and the song's details travel together, and neither device's stale copy erases the other's.
-        cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL, merge: CloudSyncService.MergeSeam(
+        cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL,
+                           reload: { [weak importedSongs] in importedSongs?.reloadFromDisk() }, merge: CloudSyncService.MergeSeam(
             baseURL: importedSongs.syncFileURL.appendingPathExtension("sync-base"),
             prepareLocal: nil,
             applyMerged: { [weak importedSongs] data in

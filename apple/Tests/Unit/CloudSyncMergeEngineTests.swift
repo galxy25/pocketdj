@@ -8,6 +8,17 @@ import XCTest
 @MainActor
 final class CloudSyncMergeEngineTests: XCTestCase {
 
+    /// The merge tests exercise the merge: the switch's default is ON for this class (the shipped default is OFF).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     /// In-memory cloud with change tags, a racing hook, and a save counter.
     actor SharedCloud: CloudDocDatabase {
         var docs: [String: CloudDoc] = [:]
@@ -303,6 +314,68 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
     /// Two passes of a device, the way the app runs them (launch pass, then a tick).
     private func sync(_ d: Device) async { await d.svc.syncNow() }
+
+    // MARK: - The "Merge playlists across devices" switch (OFF = last-writer-wins, as before the merge)
+
+    /// The store writes the library exactly as the last-writer-wins build did when the switch is OFF: the merge keys (writer marker,
+    /// tombstones, conflicts, member records, applied set) are left out of the bytes. ON keeps them. Breakage: remove the `else`
+    /// branch in CollectionsCodec.encode (CollectionsSchema.swift) → the OFF bytes carry the keys and this fails.
+    func testSwitchOffWritesNoMergeKeysAndOnKeepsThem() throws {
+        var library = CollectionsDocument(playlists: [], tombstones: ["playlists": ["gone": 5]])
+        library.conflicts = [.object(["kind": .string("playlists"), "id": .string("p1")])]
+        let off = try SyncJSON.parse(CollectionsCodec.encode(library, mergeRecords: false)).objectValue ?? [:]
+        for key in ["syncFormat", "tombstones", "conflicts", "memberRecords", "appliedMembers"] {
+            XCTAssertNil(off[key], "OFF must not write \(key)")
+        }
+        let on = try SyncJSON.parse(CollectionsCodec.encode(library, mergeRecords: true)).objectValue ?? [:]
+        XCTAssertNotNil(on["syncFormat"], "ON keeps the writer marker")
+        XCTAssertNotNil(on["tombstones"], "ON keeps the tombstones")
+    }
+
+    /// With the switch OFF the document a device pushes is the bytes the last-writer-wins build wrote for the same library, even
+    /// when the device's own copy held merge records before: the pushed copy is exactly the store's OFF bytes, and no merge key
+    /// appears in it. Breakage: make the merge run when OFF (activeMerge returns entry.merge) → the pushed bytes are a merged copy
+    /// with the writer marker, and the byte equality fails.
+    func testSwitchOffPushesTheLastWriterWinsBytesEvenWhenMergeRecordsExist() async throws {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        a.svc.mergeAcrossDevices = { false }
+        var library = CollectionsDocument(playlists: [], tombstones: ["playlists": ["gone": 5]])
+        library.conflicts = [.object(["kind": .string("playlists"), "id": .string("p1")])]
+        let offBytes = try CollectionsCodec.encode(library, mergeRecords: false)
+        try offBytes.write(to: a.file, options: .atomic)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: tick() / 1000)], ofItemAtPath: a.file.path)
+        await sync(a)
+        let pushed = await cloud.payload("collections")
+        XCTAssertEqual(pushed?.canonicalData, try SyncJSON.parse(offBytes).canonicalData,
+                       "OFF pushes the last-writer-wins bytes unchanged")
+        XCTAssertNil(pushed?.objectValue?["syncFormat"], "OFF adds no writer marker to the pushed copy")
+    }
+
+    /// Switch OFF then ON on two devices loses nothing: a playlist added while OFF reaches the other device, and turning ON
+    /// afterwards keeps every playlist on both. Breakage: make ON skip the merge (so the first ON pass overwrites) → a playlist
+    /// present on only one side disappears on that side and the assertion fails.
+    func testSwitchOffThenOnLosesNothingOnEitherDevice() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        let b = device("B", cloud: cloud)
+        a.svc.mergeAcrossDevices = { false }
+        b.svc.mergeAcrossDevices = { false }
+        writeDoc(a, doc([playlist("p1", name: "One")]))
+        await sync(a)
+        await sync(b)
+        writeDoc(b, doc([playlist("p1", name: "One"), playlist("p2", name: "Two")]))
+        await sync(b)
+        await sync(a)
+        XCTAssertEqual(names(a), ["p1", "p2"], "OFF: the playlist added on B reaches A")
+        a.svc.mergeAcrossDevices = { true }
+        b.svc.mergeAcrossDevices = { true }
+        await sync(a)
+        await sync(b)
+        await sync(a)
+        XCTAssertEqual(names(a), ["p1", "p2"], "ON: nothing lost on A")
+        XCTAssertEqual(names(b), ["p1", "p2"], "ON: nothing lost on B")
+    }
 
     // MARK: - Scenarios
 

@@ -324,6 +324,15 @@ struct SettingsView: View {
                 }))
                 .accessibilityIdentifier("profile-cloud-sync-toggle")
             if settings.cloudSyncEnabled {
+                // OFF (the shipped default): playlists sync last-writer-wins, as before. ON: playlists from every device are merged.
+                Toggle("Merge playlists across devices", isOn: Binding(
+                    get: { settings.mergeAcrossDevices },
+                    set: { on in
+                        settings.mergeAcrossDevices = on
+                        settings.persist()
+                        if on { Task { await cloudSync.syncNow() } }
+                    }))
+                    .accessibilityIdentifier("profile-merge-across-devices-toggle")
                 HStack {
                     Button {
                         Task { await cloudSync.syncNow() }

@@ -7,6 +7,17 @@ import XCTest
 @MainActor
 final class CollectionsMergeStoreTests: XCTestCase {
 
+    /// The merge tests exercise the merge: the switch's default is ON for this class (the shipped default is OFF).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private var dir: URL!
     /// The build number the trust tests pin (the test host's own build number may be missing or not a whole number).
     private let pinnedBuild = 500
