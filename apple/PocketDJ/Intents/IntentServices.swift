@@ -393,7 +393,7 @@ final class IntentServices {
     /// A take used as a crate: its playable base ids (black-only applied) with each row's edition. Frozen
     /// variants stay; a clean-only take maps its plain tracks through the CleanOnly rules, dropping the rest.
     static func takeRideIds(_ id: String, collections: CollectionsStore, app: AppModel) -> ([String], [String: SongVariant]) {
-        guard let take = collections.setlist(id) else { return ([], []) }
+        guard let take = collections.setlist(id) else { return ([], [:]) }
         let ride = CleanOnly.takeRide(take.tracks, clean: collections.isTakeCleanOnly(take), songsById: app.songsById)
         var ids: [String] = []
         var variants: [String: SongVariant] = [:]
