@@ -410,16 +410,9 @@ struct TVSetlistNowPlayingCard: View {
                 if let item = current {
                     artwork(for: item)
                     VStack(spacing: 6) {
-                        Text(item.title)
-                            .font(.system(size: 46, weight: .bold))
-                            .foregroundStyle(Theme.fg)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.center)
-                            .accessibilityIdentifier("tv-np-set-title")
-                        Text(item.artist)
-                            .font(.title2)
-                            .foregroundStyle(Theme.fgDim)
-                            .lineLimit(1)
+                        MarqueeText(text: item.title, font: .system(size: 46, weight: .bold),
+                                    color: Theme.fg, identifier: "tv-np-set-title")
+                        MarqueeText(text: item.artist, font: .title2, color: Theme.fgDim)
                     }
                     positionLine(for: item)
                     transport

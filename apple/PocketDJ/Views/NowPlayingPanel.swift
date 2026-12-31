@@ -771,12 +771,10 @@ struct NowPlayingDeckCluster: View {
 
     @ViewBuilder private var header: some View {
         VStack(spacing: 2) {
-            Text(currentItem.map { app.songsById[$0.id]?.name ?? $0.title } ?? "—")
-                .font(.headline).foregroundStyle(Theme.fg).lineLimit(1)
-                .accessibilityIdentifier("np-title")
-            Text(currentItem?.artist ?? "")
-                .font(.subheadline).foregroundStyle(Theme.fgDim).lineLimit(1)
-                .accessibilityIdentifier("np-artist")
+            MarqueeText(text: currentItem.map { app.songsById[$0.id]?.name ?? $0.title } ?? "—",
+                        font: .headline, color: Theme.fg, identifier: "np-title")
+            MarqueeText(text: currentItem?.artist ?? "",
+                        font: .subheadline, color: Theme.fgDim, identifier: "np-artist")
             if currentItem?.smartRec == true { RecommendedBadge() }
         }
         .padding(.horizontal, 12)
@@ -978,10 +976,8 @@ struct NowPlayingMiniBar: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            Text(current?.title ?? "—")
-                .font(.subheadline.weight(.medium)).foregroundStyle(Theme.fg)
-                .lineLimit(1)
-                .accessibilityIdentifier("np-mini-title")
+            MarqueeText(text: current?.title ?? "—", font: .subheadline.weight(.medium),
+                        color: Theme.fg, identifier: "np-mini-title")
             Spacer(minLength: 8)
             // The current track's ♥ — the same reusable control, compact. Hidden while idle.
             if let current {

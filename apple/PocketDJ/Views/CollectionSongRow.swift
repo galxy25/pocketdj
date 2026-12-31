@@ -37,7 +37,13 @@ struct SongRowView: View {
     @Environment(RipsStore.self) private var rips
     @Environment(SettingsStore.self) private var settings: SettingsStore?
     @State private var rowWidth: CGFloat = 0
+    @Environment(PlaybackCoordinator.self) private var coordinator: PlaybackCoordinator?
     let data: SongRowData
+
+    /// This row is the song playing right now (rip or Apple Music streaming): its title scrolls.
+    private var isLiveRow: Bool {
+        rips.nowPlaying?.songId == data.songId || coordinator?.isAppleMusicNowPlaying(data.songId) == true
+    }
     /// Optional trailing accessory (e.g. a setlist source/sequence badge column) shown
     /// to the left of the play/download buttons.
     var trailing: AnyView?
@@ -117,8 +123,15 @@ struct SongRowView: View {
             // the transport into a fight for width on iPhone and truncated the title first.
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(data.title).font(.callout).foregroundStyle(Theme.fg).lineLimit(1)
-                        .frame(minWidth: isWide ? titleMinWidth : nil, alignment: .leading)
+                    // The live row scrolls a long title; every other row stays still.
+                    Group {
+                        if isLiveRow {
+                            MarqueeText(text: data.title, font: .callout, color: Theme.fg, alignment: .leading)
+                        } else {
+                            Text(data.title).font(.callout).foregroundStyle(Theme.fg).lineLimit(1)
+                        }
+                    }
+                    .frame(minWidth: isWide ? titleMinWidth : nil, alignment: .leading)
                     if data.explicit {
                         Text("E").font(.system(size: 9, weight: .bold))
                             .padding(.horizontal, 3).padding(.vertical, 1)
