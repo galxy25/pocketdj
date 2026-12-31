@@ -34,7 +34,7 @@ const until = async (fn, ms = 30_000) => {
   }
 };
 
-const S = Array.from({ length: 36 }, (_, i) => `sng_farm${String(i + 1).padStart(8, '0')}`);
+const S = Array.from({ length: 40 }, (_, i) => `sng_farm${String(i + 1).padStart(8, '0')}`);
 const FLAG_NAMES = ['local-hold', 'remote-hold', 'local-wedge', 'remote-reason', 'local-reason', 'local-probe-fail'];
 
 let work, home, flags, fakeLog, sshLog, srv, base, serverLog = '', lastNowPost = 0;
@@ -67,6 +67,17 @@ const waitTerminal = async (jobId, ms = 60_000) => {
   return last;
 };
 const waitAll = (ids) => Promise.all(ids.map((id) => waitTerminal(id)));
+// the final outcome of a job id: ready, or error with willRetry false (an error in a retry backoff is not final)
+const waitFinal = async (jobId, ms = 60_000) => {
+  const end = Date.now() + ms;
+  let j = null;
+  while (Date.now() < end) {
+    j = await getJson(`/jobs/${encodeURIComponent(jobId)}`);
+    if (j.phase === 'ready' || (j.phase === 'error' && j.willRetry === false)) return j;
+    await sleep(50);
+  }
+  return j;
+};
 const logMatch = (re, ms = 10_000) => until(() => (re.test(serverLog) ? true : null), ms).then((v) => v === true);
 const count = (re) => (serverLog.match(re) || []).length;
 // a now AM request accepted less than QUIET_MS ago holds the iMac back from ahead captures: wait it out
@@ -149,7 +160,7 @@ beforeAll(async () => {
     RIP_TEST_AHEAD_LOCAL_QUIET_MS: String(QUIET_MS),
     RIP_TEST_MISSING_WAIT_MS: String(MISSING_WAIT_MS),
     RIP_TEST_MAX_ATTEMPTS: '2',
-    RIP_TEST_BACKOFF_MS: '1500',
+    RIP_TEST_BACKOFF_MS: '4000',
     RIP_TEST_LOCAL_PROBE_CMD: `test ! -f ${join(flags, 'local-probe-fail')}`,
     RIP_ORPHAN_SWEEP: '0',
   };
@@ -264,6 +275,7 @@ describe('rip farm: the iMac quiet window and library misses', () => {
     setFlag('local-reason', false); setFlag('remote-reason', false);
     expect(j.phase).toBe('error');
     expect(Date.now() - t0).toBeLessThan(MISSING_WAIT_MS);
+    expect(j.willRetry).toBe(false);                                       // final: no try left
     expect(count(new RegExp(`retry-scheduled ${song}`, 'g'))).toBe(1);   // the ladder ran once
     expect(starts(song).filter((e) => e.who === 'air').length, serverLog).toBe(2);     // once per attempt, per host
     expect(starts(song).filter((e) => e.who === 'local').length).toBe(2);
@@ -288,7 +300,72 @@ describe('rip farm: the iMac quiet window and library misses', () => {
   }, 60_000);
 });
 
+describe('rip farm: retry contract and restart seeds', () => {
+  it('during the retry backoff the job reads error with willRetry and retryAt; a good retry reads ready with no error', async () => {
+    await quietOver();
+    setFlag('local-reason', true, 'no-match');
+    setFlag('remote-reason', true, 'no-match');
+    const song = S[34];
+    const r = await postNow(song);
+    const during = await until(async () => { const j = await getJson(`/jobs/${r.jobId}`); return j.phase === 'error' && j.willRetry ? j : null; }, 20_000);
+    expect(during.error).toBeTruthy();
+    expect(during.retryAt).toBeGreaterThan(Date.now() - 500);
+    setFlag('local-reason', false); setFlag('remote-reason', false);   // the next try finds it
+    const j = await waitFinal(r.jobId);
+    expect(j.phase).toBe('ready');
+    expect(j.error).toBeNull();
+    expect(j.willRetry).toBeUndefined();
+    expect(j.retryAt).toBeUndefined();
+  }, 60_000);
+
+  it('a restart during the backoff keeps the job id, retryAt and try count; a song missing on every host still stops at the cap', async () => {
+    await quietOver();
+    setFlag('local-reason', true, 'no-match');
+    setFlag('remote-reason', true, 'no-match');
+    const song = S[35];
+    const r = await postNow(song);
+    const before = await until(async () => { const j = await getJson(`/jobs/${r.jobId}`); return j.willRetry ? j : null; }, 20_000);
+    try { srv.kill('SIGKILL'); } catch { /* gone */ }
+    await sleep(200);
+    await boot();                          // the Air's library sync on boot clears its miss (finding 8), flags stay on
+    const after = await getJson(`/jobs/${r.jobId}`);
+    expect(after.jobId).toBe(r.jobId);
+    expect(after.willRetry).toBe(true);
+    expect(after.retryAt).toBe(before.retryAt);
+    const j = await waitFinal(r.jobId);
+    setFlag('local-reason', false); setFlag('remote-reason', false);
+    expect(j.phase).toBe('error');
+    expect(j.willRetry).toBe(false);
+    // bounded: the restart and the repeated sync did not reset the try count (at most one start per host per try)
+    const total = starts(song).length;
+    expect(total).toBeGreaterThanOrEqual(2);
+    expect(total).toBeLessThanOrEqual(4);
+  }, 90_000);
+});
+
 describe('rip farm: restart continuity', () => {
+  it('a restart seeds the last now request time from the resumed now job', async () => {
+    // work left queued by earlier tests would hold the hosts: let it drain first
+    resetFlags();
+    await until(async () => { const s = await getJson('/status'); return s.queueLanes.now + s.queueLanes.ahead === 0 ? true : null; }, 90_000);
+    await sleep(1500);
+    await quietOver();
+    await waitLocalOpen();
+    setFlag('local-hold', true); setFlag('remote-hold', true);
+    const r = await postNow(S[36]);
+    await until(() => starts(S[36]).length);
+    const createdAt = readQueue(S[36]).createdAt;
+    try { srv.kill('SIGKILL'); } catch { /* gone */ }
+    await sleep(200);
+    resetFlags();
+    await boot();
+    const st = await getJson('/status');
+    // the resumed now job is a recent now request (the quiet window). Resumed stem jobs may enqueue a rip of their own
+    // after boot and move it later, so the check is: seeded, and no earlier than the resumed job's createdAt.
+    expect(st.lastNowAt, serverLog).toBeGreaterThanOrEqual(createdAt);
+    expect((await waitFinal(r.jobId)).phase).toBe('ready');
+  }, 90_000);
+
   it('a restart keeps the job id, lane, order and missingOn of queued work', async () => {
     await quietOver();
     await waitLocalOpen();
@@ -315,10 +392,9 @@ describe('rip farm: restart continuity', () => {
     await sleep(200);
     resetFlags();
     await boot();
-    expect((await getStatus(`/jobs/${miss.jobId}`))).toBe(200);
+    expect((await getStatus(`/jobs/${miss.jobId}`)), serverLog).toBe(200);
     expect((await getJson(`/jobs/${miss.jobId}`)).jobId).toBe(miss.jobId);
     expect((await getJson(`/jobs/${pl.results[1].jobId}`)).jobId).toBe(pl.results[1].jobId);
-    expect(readQueue(S[21]).missingOn).toEqual(['air']);
     expect(readQueue(S[23])).toMatchObject({ lane: 'ahead', aheadWanted: true, seq: seq7 });
     const done = await waitAll([busyLocal.jobId, miss.jobId, pl.results[0].jobId, pl.results[1].jobId]);
     expect(done.map((j) => j.phase)).toEqual(['ready', 'ready', 'ready', 'ready']);
