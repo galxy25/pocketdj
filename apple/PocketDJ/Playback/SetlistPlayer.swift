@@ -145,6 +145,16 @@ final class SetlistPlayer {
     /// Index into `queue` (NOT track.id — a song can repeat in a setlist).
     private(set) var index = 0
     private(set) var isRunning = false
+    // Now Playing single (docs/design/now-playing-single.md): a song started outside the set plays over it.
+    // Set only by `playSingle` (phase 1c-ii). While set, every automatic start and advance is ignored.
+    /// The single playing over the set, or nil.
+    private(set) var interruptingSingle: Item?
+    /// The interrupted row as it was when the single started (uid, following rows, position, state).
+    @ObservationIgnored private var singleCapture: SingleCapture?
+    /// Stale-callback guard for the single's own callbacks (see `SingleToken`).
+    @ObservationIgnored private(set) var singleToken = SingleToken()
+    /// The single's load, cancelled on every clear.
+    @ObservationIgnored private var singleTask: Task<Void, Never>?
     /// True while THIS player's engine actually owns the system Now Playing card
     /// (`NowPlayingArbiter`) — the "is `queue`/`index` really what's audible" check.
     ///
@@ -5459,6 +5469,71 @@ final class SetlistPlayer {
         player.stop()
         endMixEngagement()
     }
+
+    // MARK: Now Playing single — state, capture and clear (1c-i)
+
+    /// True while a single plays over the set.
+    var isSingleActive: Bool { interruptingSingle != nil }
+
+    /// Record what the set is doing before a single cancels anything. Kept across successive singles: the first
+    /// capture is the one the set returns to. Returns nil when there is no row to capture.
+    @discardableResult
+    private func captureForSingle() -> SingleCapture? {
+        if let existing = singleCapture { return existing }
+        guard isRunning, index < queue.count else { return nil }
+        let state: SetPlayState = isHeldForResume ? .held : (isAudiblyPlaying || isStartInFlight ? .playing : .paused)
+        let capture = SingleCapture(rowUid: queue[index].uid,
+                                    followingUids: queue[(index + 1)...].map(\.uid),
+                                    positionMs: sessionPositionMs(),
+                                    state: state)
+        singleCapture = capture
+        return capture
+    }
+
+    /// Clear a single: cancel its task, supersede its pending play, and silence every lane. The silence runs while
+    /// `interruptingSingle` is still set, so the callbacks it triggers are ignored by the guards. Returns the
+    /// capture the single held, for the caller that resumes the set.
+    @discardableResult
+    private func endSingle() -> SingleCapture? {
+        singleToken.advance()
+        singleTask?.cancel(); singleTask = nil
+        coordinator.supersedePendingPlay()
+        silenceAllLanes()
+        let captured = singleCapture
+        interruptingSingle = nil
+        singleCapture = nil
+        return captured
+    }
+
+    /// The transport and row taps call this first: a single is cleared only when one is set, so with no single
+    /// nothing here changes.
+    private func clearSingleIfActive() {
+        if isSingleActive { endSingle() }
+    }
+
+    #if DEBUG
+    /// Test seam: put the set in a running state (no load, no sound) and optionally a single over it.
+    func seedRunningSetForTests(_ items: [Item], index i: Int = 0) {
+        queue = items
+        index = i
+        isRunning = true
+    }
+
+    /// Test seam: a single over the set with its capture, no load.
+    func setSingleForTests(_ item: Item?, capture: SingleCapture?) {
+        interruptingSingle = item
+        singleCapture = capture
+    }
+
+    /// Test seam: the capture the set holds right now (nil when none).
+    var singleCaptureForTests: SingleCapture? { singleCapture }
+
+    /// Test seam: capture the set now, as a single would.
+    func captureForSingleForTests() -> SingleCapture? { captureForSingle() }
+
+    /// Test seam: clear a single as the single's exit does.
+    func endSingleForTests() { endSingle() }
+    #endif
 
     /// Natural end-of-track. OWNERSHIP GUARD: ignore a stray end-event from an unrelated /
     /// manual single-row play (which changes `rips.nowPlaying`), so only OUR current track
