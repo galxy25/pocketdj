@@ -844,7 +844,7 @@ final class CarPlayController {
     /// What a tap that produced no audio says. A New expansion needs the network and can legitimately
     /// come back with nothing; saying so is the difference between "Apple Music didn't answer" and a
     /// button the driver thinks is broken.
-    static let couldNotPlay = "Couldn’t start that — check your connection and try again"
+    static let couldNotPlay = "Couldn’t start that. Try again in a moment."
 
     // MARK: - Drill-in list
 
