@@ -206,6 +206,22 @@ final class CLIControlServiceTests: XCTestCase {
         XCTAssertEqual(r.data?["outcome"]?.stringValue, "already_imported")
     }
 
+    func testMergeAndReplaceAreRefusedBeforeTheBackendWhileVersionActionsAreOff() async {
+        let was = CollectionsStore.versionActionsEnabled
+        CollectionsStore.versionActionsEnabled = false
+        defer { CollectionsStore.versionActionsEnabled = was }
+        for resolve in ["merge", "replace"] {
+            let r = await call("collections.import", ["bytes": .string(Data("hello".utf8).base64EncodedString()),
+                                                       "resolve": .string(resolve)])
+            XCTAssertEqual(code(r), .badRequest, "\(resolve) is refused")
+            XCTAssertTrue(r.error?.message.contains("not in this build") ?? false)
+        }
+        XCTAssertTrue(backend.imported.isEmpty, "nothing reaches the store")
+        let keep = await call("collections.import", ["bytes": .string(Data("hello".utf8).base64EncodedString()),
+                                                     "resolve": .string("keepBoth")])
+        XCTAssertEqual(keep.data?["outcome"]?.stringValue, "already_imported", "keep-both still works as the plain import")
+    }
+
     func testCollectionsImportRejectsBadBase64BeforeTheBackend() async {
         let r = await call("collections.import", ["bytes": .string("not base64!!")])
         XCTAssertEqual(code(r), .badRequest)

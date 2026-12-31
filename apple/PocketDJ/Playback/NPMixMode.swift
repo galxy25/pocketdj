@@ -1,13 +1,30 @@
 import Foundation
 
+/// The listener's last Mix Mode / DJ Mode choice. Every new run starts from it, so the modes stay the
+/// way they were left (Levi 2026-12-30) with no lock to set. Only the explicit switches write it:
+/// `stop()`, a set ending and a suspension never do. On this device only.
+struct NPModeMemory: Codable, Equatable {
+    var mix = false
+    var dj = false
+
+    static let defaultsKey = "pdj.nowPlaying.modeMemory.v1"
+
+    static func load(_ d: UserDefaults = .standard) -> NPModeMemory? {
+        d.data(forKey: defaultsKey).flatMap { try? JSONDecoder().decode(NPModeMemory.self, from: $0) }
+    }
+    func save(_ d: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(self) { d.set(data, forKey: Self.defaultsKey) }
+    }
+}
+
 /// NOW PLAYING MIX MODE (docs/design/np-mix-mode.md, phase 2) — "make the current and upcoming
 /// rows LOCAL files so the F4 mini-panel (tempo / pitch / gain / FX / stems) works in any
 /// playback session".
 ///
 /// Mix Mode is SESSION state on `SetlistPlayer` (like the Stem Lock): persisted in the durable
 /// session snapshot (`PlaybackSessionStore.Snapshot.npMixMode`), restored HELD (no buffering
-/// until the first ▶), cleared by a new session (`play`) unless Settings ▸ "Start new sessions
-/// in Mix Mode" is on, and by `stop()`.
+/// until the first ▶), cleared by `stop()`. A new session (`play`) starts from
+/// the listener's last choice (`NPModeMemory`).
 ///
 /// What it does while ON:
 ///  • the Now Playing prefetch lane (`NowPlayingPrefetcher`) buffers the current row (when it is a

@@ -2,6 +2,17 @@ import XCTest
 @testable import PocketDJ
 
 final class CollectionsSchemaTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
     func testRoundTrip() throws {
         var doc = CollectionsDocument()
         doc.pockets = [Pocket(id: "pkt_1", name: "Soul", songIds: ["sng_1"])]
@@ -120,6 +131,17 @@ final class CollectionsSchemaTests: XCTestCase {
 
 @MainActor
 final class CollectionsStoreTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
     private func store() -> CollectionsStore {
         CollectionsStore(fileURL: FileManager.default.temporaryDirectory
             .appendingPathComponent("pdj-test-\(UUID().uuidString).json"))
@@ -398,6 +420,133 @@ final class CollectionsStoreTests: XCTestCase {
         let hand = s2.createPocket("Hand-made")
         XCTAssertEqual(s2.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_9"])]), 1)
         XCTAssertTrue(s2.pocket(hand.id)!.songIds.isEmpty)
+    }
+
+    // MARK: Source removal guard — a failed or emptied source must not wipe the copy
+
+    private let fourSongs = ["sng_1", "sng_2", "sng_3", "sng_4"]
+
+    /// A store on a fresh file, so the per-device local file sits in a temp directory too.
+    private func sourceStore() -> (CollectionsStore, URL) {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-test-\(UUID().uuidString).json")
+        return (CollectionsStore(fileURL: url), url)
+    }
+
+    private func localRecord(_ url: URL, _ key: String) -> SourceLocalRecord? {
+        CollectionsStore.loadLocalSource(from: CollectionsStore.localSourceURL(beside: url))[key]
+    }
+
+    func testPocketSourceClearingAllSongsHoldsRemovals() {
+        let (s, url) = sourceStore()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // good read seeds this device
+        let changed = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", [])])
+        XCTAssertEqual(changed, 0)                                          // hold only: nothing synced changed
+        XCTAssertEqual(s.pocket(p.id)!.songIds, fourSongs)                  // nothing removed
+        XCTAssertEqual(s.pocket(p.id)!.sourceSongIds, fourSongs)            // snapshot NOT advanced
+        XCTAssertEqual(localRecord(url, "pocket:\(p.id)")?.pending?.days, ["2026-12-30"])
+    }
+
+    func testPocketHeldRemovalAppliesOnThirdDistinctDay() {
+        let (s, _) = sourceStore()
+        var day = "2026-12-28"
+        s.sourceRemovalDayProvider = { day }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // seed
+        let gone = sourcePL("pl_1", "AM Mix", [])
+        day = "2026-12-29"
+        _ = s.syncConvertedCollections(with: [gone])                       // day 1: held
+        day = "2026-12-30"
+        _ = s.syncConvertedCollections(with: [gone])                       // day 2: still held
+        XCTAssertEqual(s.pocket(p.id)?.songIds, fourSongs)
+        day = "2026-12-30"
+        _ = s.syncConvertedCollections(with: [gone])                       // same day again: no extra count
+        XCTAssertEqual(s.pocket(p.id)?.songIds, fourSongs)
+        day = "2026-12-31"
+        _ = s.syncConvertedCollections(with: [gone])                       // day 3: applied
+        XCTAssertEqual(s.pocket(p.id)?.songIds, [])
+        XCTAssertEqual(s.pocket(p.id)?.sourceSongIds, [])
+    }
+
+    func testPocketSmallRemovalStillAppliesAtOnce() {
+        let (s, url) = sourceStore()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // seed
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2", "sng_3"])])
+        let after = s.pocket(p.id)!
+        XCTAssertEqual(after.songIds, ["sng_1", "sng_2", "sng_3"])        // 1 of 4 removed: applied
+        XCTAssertEqual(after.sourceSongIds, ["sng_1", "sng_2", "sng_3"])
+        XCTAssertNil(localRecord(url, "pocket:\(p.id)")?.pending)
+    }
+
+    func testAddThenSourceDropThenReAddByHandStays() {
+        let (s, _) = sourceStore()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // seed
+        // Source swaps sng_4 for sng_5: sng_4 is removed (1 of 4), sng_5 is added and recorded.
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2", "sng_3", "sng_5"])])
+        XCTAssertTrue(s.pocket(p.id)!.songIds.contains("sng_5"))
+        XCTAssertTrue(s.pocket(p.id)!.sourceSongIds!.contains("sng_5"))
+        // Source drops sng_5: removed once, and it leaves the recorded snapshot.
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2", "sng_3"])])
+        XCTAssertFalse(s.pocket(p.id)!.songIds.contains("sng_5"))
+        XCTAssertFalse(s.pocket(p.id)!.sourceSongIds!.contains("sng_5"))
+        // The listener adds it back by hand; the source still lacks it: it stays.
+        s.addSong("sng_5", toPocket: p.id)
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2", "sng_3"])])
+        XCTAssertTrue(s.pocket(p.id)!.songIds.contains("sng_5"))
+    }
+
+    func testHoldOnlyWriteReportsNoChange() {
+        let (s, _) = sourceStore()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // seed
+        let before = s.pocket(p.id)!.updatedAt
+        // Source empties: the hold changes only the local file, so nothing counts as an update.
+        XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", [])]), 0)
+        XCTAssertEqual(s.pocket(p.id)!.updatedAt, before)
+    }
+
+    func testMissingLocalFileSeedsAndRemovesNothing() {
+        let (s, url) = sourceStore()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // seed
+        s.flushDocumentNow()
+        try? FileManager.default.removeItem(at: CollectionsStore.localSourceURL(beside: url))
+        let reloaded = CollectionsStore(fileURL: url)
+        XCTAssertEqual(reloaded.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", [])]), 0)
+        XCTAssertEqual(reloaded.pocket(p.id)!.songIds, fourSongs)          // no local set: nothing removed
+    }
+
+    func testPlaylistSourceClearingAllSongsHoldsRemovals() {
+        let (s, _) = sourceStore()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let pl = s.createPlaylist("001", songIds: fourSongs, source: sourcePL("pl_1", "001", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "001", fourSongs)])      // seed
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "001", [])])
+        XCTAssertEqual(playlistSongIds(s, pl.id), fourSongs)              // nodes kept
+        XCTAssertEqual(s.playlist(pl.id)!.sourceSongIds, fourSongs)
+    }
+
+    func testPlaylistHeldRemovalAppliesOnThirdDistinctDay() {
+        let (s, _) = sourceStore()
+        var day = "2026-12-28"
+        s.sourceRemovalDayProvider = { day }
+        let pl = s.createPlaylist("001", songIds: fourSongs, source: sourcePL("pl_1", "001", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "001", fourSongs)])      // seed
+        let gone = sourcePL("pl_1", "001", [])
+        for d in ["2026-12-29", "2026-12-30", "2026-12-31"] {
+            day = d
+            _ = s.syncConvertedCollections(with: [gone])
+        }
+        XCTAssertEqual(playlistSongIds(s, pl.id), [])                     // applied on the third day
+        XCTAssertEqual(s.playlist(pl.id)!.sourceSongIds, [])
     }
 
     // MARK: Source sync — duplicated PLAYLISTS (the "Duplicate as editable playlist" path)
@@ -934,6 +1083,17 @@ final class CollectionsStoreTests: XCTestCase {
 /// with no MusicKit, no account, and no network.
 final class WriteBackSourceSyncTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     /// A catalog where sng_am1/sng_am2 carry Apple Music store ids and sng_plain does not.
     private static let amJSON = """
     { "manifest": { "sourceName": "Apple Music (Local)", "counts": { "albums": 1, "songs": 3 } },
@@ -1411,6 +1571,117 @@ final class WriteBackSourceSyncTests: XCTestCase {
         let cap = Capture()
         s.enqueueSourceWriteBack = { cap.enqueue($0, $1, $2, $3, $4, $5, $6, $7) }
         return (s, cap)
+    }
+
+    /// A listener's own add to a linked pocket (a song the source lacks) is written back, and it is NOT
+    /// recorded in the shared snapshot: recording it would make the write-back see it as already upstream.
+    @MainActor
+    func testOwnAddToLinkedPocketWritesBackAndStaysOutOfSnapshot() async {
+        let (s, cap) = await wired()
+        let p = s.convertToPocket(source: amSource("ipl_am", "AM Mix", ["sng_am1"]))
+        s.addSong("sng_am2", to: AddTarget(kind: .pocket, id: p.id))
+        XCTAssertEqual(cap.calls.map(\.sid), ["sng_am2"])
+        XCTAssertEqual(s.pocket(p.id)?.sourceSongIds, ["sng_am1"])
+    }
+
+    /// An empty source read with the listener's own add present is held: the source songs are kept,
+    /// and the listener's song is untouched (own adds never count toward the removal guard).
+    @MainActor
+    func testEmptyReadWithOwnAddPresentIsHeld() async {
+        let (s, _) = await wired()
+        let p = s.convertToPocket(source: amSource("ipl_am", "AM Mix", ["sng_am1", "sng_am2"]))
+        _ = s.syncConvertedCollections(with: [amSource("ipl_am", "AM Mix", ["sng_am1", "sng_am2"])])   // seed
+        s.addSong("sng_plain", to: AddTarget(kind: .pocket, id: p.id))
+        XCTAssertEqual(s.syncConvertedCollections(with: [amSource("ipl_am", "AM Mix", [])]), 0)        // held
+        let after = s.pocket(p.id)!
+        XCTAssertEqual(Set(after.songIds), ["sng_am1", "sng_am2", "sng_plain"])
+        XCTAssertEqual(after.sourceSongIds, ["sng_am1", "sng_am2"])
+    }
+
+    /// Converting a source playlist seeds its ids as seen on this device, so the first sync does not treat them as
+    /// unseen. A lagging view that lacks 1 of 6 songs removes that one at once: 1 of 6 is below the guard's
+    /// suspicious ratio, which is exactly what a second pass of a device that already synced these ids does.
+    @MainActor
+    func testConvertSeedsSourceIdsSeenSoAFirstSyncRemovesOnlyTheMissingOne() async {
+        let (s, _) = await wired()
+        let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
+        let p = s.convertToPocket(source: amSource("pl_1", "AM Mix", six))
+        XCTAssertEqual(s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", Array(six.dropLast()))]), 1)
+        XCTAssertEqual(s.pocket(p.id)?.sourceSongIds, Array(six.dropLast()))
+        XCTAssertEqual(Set(s.pocket(p.id)?.songIds ?? []), Set(six.dropLast()))
+    }
+
+    /// Duplicating a source playlist seeds the same way, for the playlist sync.
+    @MainActor
+    func testDuplicateSeedsSourceIdsSeenSoAFirstSyncRemovesOnlyTheMissingOne() async {
+        let (s, _) = await wired()
+        let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
+        let pl = s.duplicateForSource(amSource("pl_1", "AM Mix", six))
+        XCTAssertEqual(s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", Array(six.dropLast()))]), 1)
+        XCTAssertEqual(s.playlist(pl.id)?.sourceSongIds, Array(six.dropLast()))
+    }
+
+    /// A collection that arrives already made (a file import from another device) is NOT seeded: its ids are not in
+    /// this device's seen set, so a view that lacks one of them keeps it, the existing rule for unseen ids.
+    @MainActor
+    func testImportedCollectionIsNotSeededAndKeepsAnUnseenMissingSong() async throws {
+        let (other, _) = await wired()
+        let (s, _) = await wired()
+        let p = other.convertToPocket(source: amSource("pl_1", "AM Mix", ["sng_1", "sng_2"]))
+        try s.importCollection(data: try XCTUnwrap(other.exportPocket(p.id)))
+        XCTAssertEqual(s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", ["sng_1"])]), 0)
+        XCTAssertTrue(s.pockets.first { $0.sourcePlaylistId == "pl_1" }?.songIds.contains("sng_2") ?? false)
+    }
+
+    /// The first sync right after a convert is an empty read: every song is held, none is removed.
+    @MainActor
+    func testEmptyReadRightAfterConvertHoldsEverySong() async {
+        let (s, _) = await wired()
+        let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
+        let p = s.convertToPocket(source: amSource("pl_1", "AM Mix", six))
+        XCTAssertEqual(s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", [])]), 0)   // held
+        XCTAssertEqual(Set(s.pocket(p.id)?.songIds ?? []), Set(six))
+    }
+
+    /// A playlist this device has seen, converted to a pocket that keeps the source link: the pocket follows a source
+    /// removal at once (1 of 6 is not suspicious), as the playlist would on its next sync.
+    @MainActor
+    func testConvertOfSeenPlaylistKeepsFollowingASourceRemoval() async {
+        let (s, _) = await wired()
+        let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
+        let pl = s.duplicateForSource(amSource("pl_1", "AM Mix", six))
+        let p = s.convertToPocket(playlistId: pl.id)!
+        _ = s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", Array(six.dropLast()))])
+        XCTAssertEqual(Set(s.pocket(p.id)?.songIds ?? []), Set(six.dropLast()))
+    }
+
+    /// A playlist with a source link but no record here (it arrived by import): the pocket copies nothing, so a view
+    /// that lacks one of its songs keeps that song, the same as the playlist would.
+    @MainActor
+    func testConvertOfUnseenPlaylistDoesNotSeed() async throws {
+        let (other, _) = await wired()
+        let (s, _) = await wired()
+        let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
+        let src = other.duplicateForSource(amSource("pl_1", "AM Mix", six))
+        try s.importCollection(data: try XCTUnwrap(other.exportPlaylist(src.id)))
+        let p = s.convertToPocket(playlistId: src.id)!
+        _ = s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", Array(six.dropLast()))])
+        XCTAssertTrue(s.pocket(p.id)?.songIds.contains("sng_6") ?? false)
+    }
+
+    /// The device-local source file is excluded from backup, and the flag survives a second atomic write.
+    @MainActor
+    func testLocalSourceFileIsExcludedFromBackupAndSurvivesSecondWrite() async {
+        let (s, _) = await wired()
+        _ = s.convertToPocket(source: amSource("ipl_am", "AM Mix", ["sng_am1"]))
+        _ = s.syncConvertedCollections(with: [amSource("ipl_am", "AM Mix", ["sng_am1"])])     // first write
+        let localURL = CollectionsStore.localSourceURL(beside: s.syncFileURL)
+        func excluded() -> Bool? {
+            try? localURL.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+        }
+        XCTAssertEqual(excluded(), true)
+        _ = s.syncConvertedCollections(with: [amSource("ipl_am", "AM Mix", ["sng_am1", "sng_am2"])])   // second write
+        XCTAssertEqual(excluded(), true)
     }
 
     /// A small batch enqueues immediately (parity with the per-add path), one call per

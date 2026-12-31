@@ -458,19 +458,11 @@ private struct DiscoverRow: View {
     /// discover hit is always cached, so this never falls into a live rip) and the
     /// caller owns the one-and-only `player.load` — the InlinePlayerSlot contract.
     private func play() {
-        if rips.nowPlaying?.songId == hit.songId {
-            if player.routeInAppToggle() { return }   // a Backseat controller: to the session
-            player.toggle(); return
-        }
+        if sequencer.toggleCallerSongIfOn(hit.songId) { return }   // the song already on pauses or resumes, on its own lane
         // Black artists only: the single-song gate (notice on refusal; a loading list waits, bounded).
         guard sequencer.singleSongMayPlay(hit.songId, proceed: { play() }) else { return }
-        let song = (id: hit.songId, title: hit.title, artist: hit.artist)
-        Task {
-            if let now = try? await rips.play(song) {
-                player.load(url: now.url, live: now.live, startMs: now.startMs,
-                            title: now.title, artist: now.artist, songId: now.songId)
-            }
-        }
+        // A Discover hit is a single (its own play in the ledger); the single loader plays it.
+        sequencer.startFromCaller(SetlistPlayer.Item(id: hit.songId, title: hit.title, artist: hit.artist))
     }
 
     private static func phaseLabel(_ p: RipsStore.Phase) -> String {

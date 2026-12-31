@@ -208,7 +208,8 @@ final class DiscoverAddsStoreTests: XCTestCase {
         let pk = c.createPocket("K", songIds: ["amrec_9", "sng_other"])
         c.setSongRepeat("amrec_9", count: 3, inPocket: pk.id)
         let sl = c.materializeNowPlayingSetlist(
-            name: "S", queue: [(id: "amrec_9", title: "T", artist: "X", lengthMs: nil, repeatCount: nil)])
+            name: "S", queue: [(id: "amrec_9", title: "T", artist: "X", lengthMs: nil, repeatCount: nil,
+                                variant: nil, editionLocked: false)])
         XCTAssertNotNil(sl)
 
         c.remapSongIds([(from: "amrec_9", to: "am_real9")])

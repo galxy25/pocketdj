@@ -6,6 +6,17 @@ import XCTest
 @MainActor
 final class CollectionImportNoticeTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private let ref = CollectionRef(id: "pls_1", kind: .playlist, name: "Kwanzaa Set")
 
     private func conflict(songsOnlyInFile: [String] = [], songsOnlyInLibrary: [String] = [],

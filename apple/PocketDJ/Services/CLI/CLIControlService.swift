@@ -365,6 +365,10 @@ final class CLIControlService {
         guard let resolve = CollectionImportResolve.from(req) else {
             return Self.bad(req.id, "resolve must be merge, replace or keepBoth")
         }
+        if resolve == .merge || resolve == .replace, !CollectionsStore.versionActionsEnabled {
+            // Refused before anything is read from the store: nothing is written.
+            return Self.bad(req.id, "--merge and --replace are not in this build yet; nothing was written. Use --keep-both or a plain import.")
+        }
         if resolve == .replace, CollectionFileKind.of(data) == .collectionsJSON {
             return Self.bad(req.id, "--replace does not apply to a collections file: it merges by id, so use --merge or no flag")
         }

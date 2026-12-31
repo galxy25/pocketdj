@@ -5,6 +5,17 @@ import XCTest
 /// permission message, rendering, exit codes, and the MCP tool schema. Pure: no app, no socket.
 final class CLICollectionsImportTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private func parse(_ argv: [String], stdinIsTTY: Bool = true, stdin: Data? = nil) throws -> CLIInvocation {
         var inv = try CLIArgumentParser.parse(argv)
         inv.stdinIsTTY = stdinIsTTY
@@ -22,9 +33,11 @@ final class CLICollectionsImportTests: XCTestCase {
     override func setUpWithError() throws {
         tmp = FileManager.default.temporaryDirectory.appendingPathComponent("cli-import-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        CollectionsStore.versionActionsEnabled = true
     }
 
     override func tearDownWithError() throws {
+        CollectionsStore.versionActionsEnabled = false
         try? FileManager.default.removeItem(at: tmp)
     }
 

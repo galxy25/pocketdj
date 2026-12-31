@@ -1391,6 +1391,9 @@ extension MixSync {
             let mix = MixResolver(app: app, collections: collections, burns: burns, studio: studio,
                                   streamable: { engine?.canStream($0) ?? false })
             if let hit = mix.loadables(forSongIds: [sid]).first { return hit }
+            // A `<base>_clean` id is only ever its own clean file. The title/artist match below
+            // would load the EXPLICIT base file, which a clean-only session must never play.
+            if SongVariant.parse(fromSongId: sid) != nil { return nil }
             let row = RemoteRow(rid: "mix", row: PlaybackSessionStore.Row(
                 songId: sid, title: e.title ?? "", artist: e.artist ?? "", lengthMs: e.lengthMs,
                 repeatCount: nil, appleMusicId: e.appleMusicId))

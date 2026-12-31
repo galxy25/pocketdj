@@ -82,6 +82,22 @@ final class BurnStore {
         /// `burnSchemaVersion` bump, and an older document decodes with NO holds — i.e. every
         /// file already on the device stays pinned. Absence of a hold = pinned, always.
         var temporaryHolds: [TemporaryHold]? = nil
+        /// Boundary corrections this device has taken over (see `Realignment`). ADDITIVE-OPTIONAL.
+        var realignments: [Realignment]? = nil
+    }
+
+    /// A song on a vinyl side whose boundaries were CORRECTED in the library after files were
+    /// saved from it (`ManifestEntry.realignedAt`; docs/design/np-dj-mode.md §5b). Everything cut
+    /// from the old boundaries (the per-song cut, stems, beat grid) belongs to the old start, so
+    /// the start and those files change over together, once: the saved start moves to the
+    /// corrected one and every derived file already on disk counts as absent from then on. The
+    /// files stay where they are until their replacements are in hand.
+    struct Realignment: Codable, Equatable {
+        var songId: String
+        /// The library's `realignedAt` this device follows.
+        var marker: Double
+        /// When this device changed over (epoch ms): a derived file older than this is the old cut's.
+        var followedAt: Double
     }
 
     /// TEMPORARY HOLD (docs/design/np-mix-mode.md §3): the assets of ONE song id that the
@@ -257,6 +273,8 @@ final class BurnStore {
                                          uniquingKeysWith: { first, _ in first })
             temporaryHolds = Dictionary((doc.temporaryHolds ?? []).map { ($0.songId, $0) },
                                         uniquingKeysWith: { first, _ in first })
+            realignments = Dictionary((doc.realignments ?? []).map { ($0.songId, $0) },
+                                      uniquingKeysWith: { first, _ in first })
         } else if let legacyFileURL,
                   let data = try? Data(contentsOf: legacyFileURL),
                   let doc = try? JSONDecoder().decode(Document.self, from: data) {
@@ -270,6 +288,7 @@ final class BurnStore {
                                          uniquingKeysWith: { first, _ in first })
             save()
         }
+        rips.onManifestLoaded = { [weak self] in self?.followRealignments() }
         // Wire the coordinator's finalize hooks back to this store (the delegate calls these on
         // the main actor when a background download finishes / fails). `wireTransfers()` also
         // supplies the burn-folder bookmark the nonisolated delegate re-resolves.
@@ -524,6 +543,7 @@ final class BurnStore {
             bytes: bytes, rippedAt: record.rippedAt, downloadedAt: now,
             state: .ready, error: nil, wasAppStorage: record.wasAppStorage,
             cutFileName: prevCut?.cutFileName, cutDownloadedAt: prevCut?.cutDownloadedAt)
+        followRealignments(landed: record.songId)
         save()
         // Every background burn record comes from `burn(...)` — an explicit download.
         pin(songIds: [record.songId], reason: "download")
@@ -591,6 +611,7 @@ final class BurnStore {
                 bytes: size, rippedAt: entry.rippedAt, downloadedAt: now,
                 state: .ready, error: nil, wasAppStorage: !folder.isUserFolder,
                 cutFileName: prev?.cutFileName, cutDownloadedAt: prev?.cutDownloadedAt)
+            followRealignments(landed: songId)
             save()
             if origin == .buffer && !explicitOwned {
                 if preExisting || evictedCopy {
@@ -1130,7 +1151,7 @@ final class BurnStore {
         var urls: [String: URL] = [:]
         for name in Self.stemNames {
             let u = dir.appendingPathComponent(Self.stemFileName(songId, name))
-            guard FileManager.default.fileExists(atPath: u.path) else {
+            guard isCurrent(u, songId: songId) else {
                 if folder.scoped { dir.stopAccessingSecurityScopedResource() }   // missing → don't leak scope
                 return nil
             }
@@ -1193,16 +1214,16 @@ final class BurnStore {
         for name in Self.stemNames {
             guard let url = remote[name] else { return bail() }
             let dest = dir.appendingPathComponent(Self.stemFileName(songId, name))
-            if FileManager.default.fileExists(atPath: dest.path) {
+            if isCurrent(dest, songId: songId) {
                 if case .explicit = origin, folder.isUserFolder { claimExistingPickedFolderFiles([dest]) }
                 local[name] = dest; continue
             }
             // An EVICTED iCloud copy (another device's file, not downloaded here) is already there.
             let evicted = folder.isUserFolder && Self.hasEvictedICloudPlaceholder(dest)
             do {
-                let data = try await rips.downloadBytes(url)
+                let data = try await derivedBytes(url, songId: songId)
                 // Landed by someone else while we downloaded: theirs stands (and keeps its status).
-                if FileManager.default.fileExists(atPath: dest.path) { local[name] = dest; continue }
+                if isCurrent(dest, songId: songId) { local[name] = dest; continue }
                 try data.write(to: dest, options: .atomic)
                 local[name] = dest
                 if origin == .buffer, evicted {
@@ -1228,7 +1249,7 @@ final class BurnStore {
         var urls: [String: URL] = [:]
         for name in Self.stemNames {
             let u = dir.appendingPathComponent(Self.stemFileName(songId, name))
-            if FileManager.default.fileExists(atPath: u.path) { urls[name] = u }
+            if isCurrent(u, songId: songId) { urls[name] = u }
         }
         guard !urls.isEmpty else {
             if folder.scoped { dir.stopAccessingSecurityScopedResource() }
@@ -1262,18 +1283,18 @@ final class BurnStore {
         let dir = folder.url
         defer { if folder.scoped { dir.stopAccessingSecurityScopedResource() } }
         let dest = dir.appendingPathComponent(Self.stemFileName(songId, part))
-        if FileManager.default.fileExists(atPath: dest.path) {
+        if isCurrent(dest, songId: songId) {
             if case .explicit = origin, folder.isUserFolder { claimExistingPickedFolderFiles([dest]) }
             return true
         }
         // An EVICTED iCloud copy (another device's file, not downloaded here) is already there.
         let evicted = folder.isUserFolder && Self.hasEvictedICloudPlaceholder(dest)
         do {
-            let data = try await rips.downloadBytes(url)
+            let data = try await derivedBytes(url, songId: songId)
             guard !Task.isCancelled else { return false }
             // Someone else (an explicit burn) landed this part while we downloaded: theirs
             // stands — the check and the write share one main-actor turn, so it can't race.
-            if FileManager.default.fileExists(atPath: dest.path) { return true }
+            if isCurrent(dest, songId: songId) { return true }
             try data.write(to: dest, options: .atomic)
             if origin == .buffer, evicted {
                 DiagLog.shared.log("storage", "buffer keep \(songId) \(part) (an evicted iCloud copy was already there)")
@@ -1305,18 +1326,29 @@ final class BurnStore {
         let fm = FileManager.default
         var out: [String: URL] = [:]
         var moved: [(from: URL, to: URL)] = []
+        var replaced = Set<URL>()
         var evicted = Set<String>()
         for (name, src) in files {
             let dest = dir.appendingPathComponent(Self.stemFileName(songId, name))
-            if fm.fileExists(atPath: dest.path) {
+            if isCurrent(dest, songId: songId) {
                 if case .explicit = origin, folder.isUserFolder { claimExistingPickedFolderFiles([dest]) }
                 out[name] = dest; continue
             }
             // An EVICTED iCloud copy is already there: replaced here, but never ours to expire.
             if folder.isUserFolder, Self.hasEvictedICloudPlaceholder(dest) { evicted.insert(name) }
-            do { try fm.moveItem(at: src, to: dest) } catch {
+            do {
+                // Stems of the old boundaries: replaced only now that the new ones are here.
+                if fm.fileExists(atPath: dest.path) {
+                    _ = try fm.replaceItemAt(dest, withItemAt: src, options: .usingNewMetadataOnly)
+                    replaced.insert(dest)
+                } else { try fm.moveItem(at: src, to: dest) }
+            } catch {
                 DiagLog.shared.log("error", "mixstream adopt stems \(songId)/\(name) failed: \(error.localizedDescription)")
-                for m in moved { try? fm.moveItem(at: m.to, to: m.from) }   // roll back: no half-adopted set
+                // Roll back: no half-adopted set. (A part that replaced an old one also stays.)
+                for m in moved {
+                    if replaced.contains(m.to) { try? fm.copyItem(at: m.to, to: m.from) }
+                    else { try? fm.moveItem(at: m.to, to: m.from) }
+                }
                 return nil
             }
             moved.append((src, dest))
@@ -1348,7 +1380,7 @@ final class BurnStore {
         guard let folder = resolveBurnFolder(allowRePersist: false, requireWritable: false) else { return nil }
         let dir = folder.url
         let u = dir.appendingPathComponent(Self.beatgridFileName(songId))
-        guard FileManager.default.fileExists(atPath: u.path) else {
+        guard isCurrent(u, songId: songId) else {
             if folder.scoped { dir.stopAccessingSecurityScopedResource() }   // missing → don't leak scope
             return nil
         }
@@ -1382,7 +1414,7 @@ final class BurnStore {
         let dir = folder.url
         defer { if folder.scoped { dir.stopAccessingSecurityScopedResource() } }
         do {
-            let data = try await rips.downloadBytes(url)
+            let data = try await derivedBytes(url, songId: songId)
             let sidecar = try JSONDecoder().decode(RipsStore.BeatGridSidecar.self, from: data)   // validate first
             try data.write(to: dir.appendingPathComponent(Self.beatgridFileName(songId)), options: .atomic)
             return sidecar
@@ -1395,10 +1427,13 @@ final class BurnStore {
     /// next load is O(1) and the ledger becomes correct). Caller must already hold the dir's scope.
     private func resolveCutFileName(for item: BurnItem, in dir: URL,
                                     listing: (() -> [String])? = nil, heal: Bool = true) -> String? {
-        if let cut = item.cutFileName,
-           FileManager.default.fileExists(atPath: dir.appendingPathComponent(cut).path) {
-            return cut
+        // A cut from boundaries since corrected is no cut (`heal: false` = the deletion path,
+        // which wants whatever is there).
+        func usable(_ name: String) -> Bool {
+            let url = dir.appendingPathComponent(name)
+            return heal ? isCurrent(url, songId: item.songId) : FileManager.default.fileExists(atPath: url.path)
         }
+        if let cut = item.cutFileName, usable(cut) { return cut }
         // Cuts are an ANALOG-only concept (a per-song slice out of the shared whole-album mp3). A
         // DIGITAL item's audio file IS the song — and a re-rip writes a NEW descriptive name (the
         // prefix embeds re-analyzed bpm/key) without deleting the old one, so a sibling
@@ -1406,7 +1441,7 @@ final class BurnStore {
         // digital: fall back to the current audioFileName.
         guard item.source == "analog" else { return nil }
         guard let names = listing?() ?? (try? FileManager.default.contentsOfDirectory(atPath: dir.path)),
-              let found = Self.cutFileName(amongst: names, songId: item.songId,
+              let found = Self.cutFileName(amongst: names.filter { !$0.hasSuffix("\(item.songId).mp3") || usable($0) }, songId: item.songId,
                                            audioFileName: item.audioFileName) else { return nil }
         guard heal else { return found }
         items[item.songId]?.cutFileName = found   // self-heal the stale record + persist
@@ -1434,7 +1469,70 @@ final class BurnStore {
     /// start — every player that opens the burned side (set, rows, Mix decks) agrees.
     func startMs(forSong songId: String) -> Int? {
         guard let item = items[songId], item.state == .ready else { return nil }
-        return item.startMs.map { SegmentOverrides.shared.startMs(SongVariant.baseId(songId)) ?? $0 }
+        return item.startMs.map {
+            SegmentOverrides.shared.startMs(SongVariant.baseId(songId)) ?? $0
+        }
+    }
+
+    // MARK: Corrected boundaries (see `Realignment`)
+
+    private(set) var realignments: [String: Realignment] = [:]
+    /// Songs playing, coming up or loaded on a deck: their boundaries never move under them. They
+    /// change over at a later manifest load. Wired by the app.
+    @ObservationIgnored var songsInUse: () -> Set<String> = { [] }
+
+    /// Change over to the library's corrected boundaries, for every song it marks. Runs in the
+    /// same turn a manifest is adopted. A song that can't change over yet (in use, or its saved
+    /// side is another recording) keeps its saved start AND its saved files, and the library's new
+    /// stems / cut / grid are withheld from it, so the two never mix. `landed`: this song's audio
+    /// was just saved with the library's current start.
+    private func followRealignments(landed: String? = nil) {
+        let inUse = landed == nil ? songsInUse() : []
+        var held = landed == nil ? [] : rips.withheldIds
+        var changed = false
+        func visit(_ id: String, _ e: RipsStore.ManifestEntry) {
+            held.remove(id)
+            guard let marker = e.realignedAt, e.source == "analog", let start = e.startMs,
+                  realignments[id]?.marker != marker else { return }
+            if inUse.contains(id) { held.insert(id); return }
+            if let item = items[id], item.source == "analog", item.state != .error {
+                guard item.state == .ready, Self.isSameRecording(item, e) else { held.insert(id); return }
+                items[id]?.startMs = start
+            }
+            realignments[id] = Realignment(songId: id, marker: marker, followedAt: now)
+            changed = true
+        }
+        if let landed {
+            if let e = rips.manifest[landed] { visit(landed, e) }
+        } else {
+            for (id, e) in rips.manifest where e.realignedAt != nil { visit(id, e) }
+        }
+        if rips.withheldIds != held { rips.withheldIds = held }
+        if changed { save() }
+    }
+
+    /// Does the library entry describe the very recording this saved side holds? A newer
+    /// recording has its own offsets, which don't fit the file. Unknown dates prove nothing.
+    private static func isSameRecording(_ item: BurnItem, _ e: RipsStore.ManifestEntry) -> Bool {
+        guard let a = e.rippedAt, let b = item.rippedAt, a == b else { return false }
+        let side = ((e.key as NSString).lastPathComponent as NSString).deletingPathExtension
+        let saved = (item.audioFileName as NSString).deletingPathExtension
+        return saved == side || saved.hasSuffix("-\(side)")
+    }
+
+    /// Is a DERIVED file (cut, stem, beat grid) on disk and made from the boundaries in use?
+    private func isCurrent(_ url: URL, songId: String) -> Bool {
+        guard FileManager.default.fileExists(atPath: url.path) else { return false }
+        guard let r = realignments[songId] else { return true }
+        return (Self.modificationMs(url) ?? 0) >= r.followedAt
+    }
+
+    /// Download a derived file; refused if the song changed over meanwhile (old bytes, new start).
+    private func derivedBytes(_ url: URL, songId: String) async throws -> Data {
+        let before = realignments[songId]
+        let data = try await rips.downloadBytes(url)
+        guard realignments[songId] == before else { throw CancellationError() }
+        return data
     }
 
     // MARK: EDITION-KEYED resolution (clean + explicit side by side)
@@ -2387,6 +2485,7 @@ final class BurnStore {
                     bytes: data.count, rippedAt: entry.rippedAt, downloadedAt: now,
                     state: .ready, error: nil,
                     wasAppStorage: !isUserFolder)
+                followRealignments(landed: song.id)
                 pin(songIds: [song.id], reason: pinReason)
                 result.burned += 1
                 // Export this analog song's per-song cut INLINE (keeps a single progress counter —
@@ -2458,9 +2557,9 @@ final class BurnStore {
             if stopRequested || Task.isCancelled { return }
             guard let url = remote[name] else { return }
             let dest = dir.appendingPathComponent(Self.stemFileName(songId, name))
-            if FileManager.default.fileExists(atPath: dest.path) { continue }   // idempotent
+            if isCurrent(dest, songId: songId) { continue }   // idempotent
             do {
-                let data = try await rips.downloadBytes(url)
+                let data = try await derivedBytes(url, songId: songId)
                 try data.write(to: dest, options: .atomic)
             } catch { return }   // a stem failure never fails the burn (album audio still plays)
         }
@@ -2469,7 +2568,7 @@ final class BurnStore {
     /// All 4 stem files for a song present on disk in `dir`?
     private func stemFilesPresent(_ songId: String, dir: URL) -> Bool {
         for name in Self.stemNames {
-            if !FileManager.default.fileExists(atPath: dir.appendingPathComponent(Self.stemFileName(songId, name)).path) {
+            if !isCurrent(dir.appendingPathComponent(Self.stemFileName(songId, name)), songId: songId) {
                 return false
             }
         }
@@ -2499,10 +2598,10 @@ final class BurnStore {
     /// caching so a truncated/garbage body is never written. Best-effort.
     private func downloadBeatgrid(songId: String, dir: URL) async {
         let dest = dir.appendingPathComponent(Self.beatgridFileName(songId))
-        if FileManager.default.fileExists(atPath: dest.path) { return }   // idempotent
+        if isCurrent(dest, songId: songId) { return }   // idempotent
         guard let url = rips.beatgridSidecarURL(forSong: songId) else { return }
         do {
-            let data = try await rips.downloadBytes(url)
+            let data = try await derivedBytes(url, songId: songId)
             _ = try JSONDecoder().decode(RipsStore.BeatGridSidecar.self, from: data)   // validate before caching
             try data.write(to: dest, options: .atomic)
         } catch { return }   // a sidecar failure never fails the burn
@@ -2510,7 +2609,7 @@ final class BurnStore {
 
     /// Is the per-beat sidecar present on disk in `dir`?
     private func beatgridFilePresent(_ songId: String, dir: URL) -> Bool {
-        FileManager.default.fileExists(atPath: dir.appendingPathComponent(Self.beatgridFileName(songId)).path)
+        isCurrent(dir.appendingPathComponent(Self.beatgridFileName(songId)), songId: songId)
     }
 
     /// BACKGROUND-path post-pass: export EVERY analog song's cut (`cuts/<songId>.mp3`) into the
@@ -2532,14 +2631,14 @@ final class BurnStore {
     /// manual re-upload bumps the S3 Last-Modified). Offline / HEAD-miss keeps any existing cut.
     /// A cut failure NEVER fails the burn (the album entry alone still plays + is the backcase).
     private func exportAnalogCut(songId: String, entry: RipsStore.ManifestEntry, dir: URL) async {
-        guard entry.source == "analog", let cutKey = entry.cutKey else { return }
+        guard entry.source == "analog", let cutKey = entry.cutKey, !rips.withheldIds.contains(songId) else { return }
         let (s, a) = lookup?(SongVariant.baseId(songId)) ?? (nil, nil)
         let cutName = Self.descriptiveName(
             prefix: Self.digitalSongPrefix(song: s, album: a, entry: entry),
             idSuffix: songId, ext: "mp3")
         let cutFileURL = dir.appendingPathComponent(cutName)
         let remoteMs = await rips.remoteLastModifiedMs(rips.url(forKey: cutKey))
-        let exists = FileManager.default.fileExists(atPath: cutFileURL.path)
+        let exists = isCurrent(cutFileURL, songId: songId)
         // Up-to-date (local present + last download timestamp ≥ the current S3 one) → keep.
         if exists, let remoteMs, let storedMs = items[songId]?.cutDownloadedAt, storedMs >= remoteMs {
             items[songId]?.cutFileName = cutName
@@ -2548,7 +2647,7 @@ final class BurnStore {
         // Offline (HEAD failed) but a local cut already exists → keep it; don't clobber.
         if remoteMs == nil, exists { items[songId]?.cutFileName = cutName; return }
         do {
-            let data = try await rips.downloadBytes(rips.url(forKey: cutKey))
+            let data = try await derivedBytes(rips.url(forKey: cutKey), songId: songId)
             // DELETE the old cut before placing the updated (re-tagged) one — both the
             // previously-recorded name (in case the descriptive name changed) AND the current
             // target — so an updated version cleanly replaces the prior file. Done AFTER the
@@ -2744,7 +2843,9 @@ final class BurnStore {
         let doc = Document(items: items.values.sorted { $0.downloadedAt < $1.downloadedAt },
                            pendingAfterRip: pendingAfterRip.values.sorted { $0.requestedAtMs < $1.requestedAtMs },
                            temporaryHolds: temporaryHolds.isEmpty ? nil
-                               : temporaryHolds.values.sorted { ($0.createdAtMs, $0.songId) < ($1.createdAtMs, $1.songId) })
+                               : temporaryHolds.values.sorted { ($0.createdAtMs, $0.songId) < ($1.createdAtMs, $1.songId) },
+                           realignments: realignments.isEmpty ? nil
+                               : realignments.values.sorted { $0.songId < $1.songId })
         if let data = try? JSONEncoder().encode(doc) { try? data.write(to: fileURL, options: .atomic) }
     }
 

@@ -17,11 +17,17 @@ enum DuplicateOutcome: Equatable {
     case changed
     /// The library copy was written by a newer build. Nothing was written.
     case notReadable
+    /// Merge, replace and undo are off in this build. Nothing was written.
+    case disabled
 }
 
 extension CollectionsStore {
     static let libraryVersionId = "library"
     static let fileVersionId = "file"
+
+    /// Merge, replace and undo are not in this build: a review found they can lose data. While false, every write path
+    /// that replaces a collection's contents or stores a version refuses and writes nothing. Tests set it true themselves.
+    static var versionActionsEnabled = false
 
     /// The duplicate group for a file that conflicts with a library copy, or nil when the file does not conflict
     /// (no copy, an identical copy, or a native collections file, which has its own merge path).
@@ -59,6 +65,7 @@ extension CollectionsStore {
     /// Merges, keeps or keeps both, in one save. Refuses (nothing written) when the library copy moved on since the
     /// group was built, or when a newer build wrote it.
     func resolve(_ group: DuplicateGroup, _ action: DuplicateAction) -> DuplicateOutcome {
+        guard Self.versionActionsEnabled else { return .disabled }
         guard let parsed = group.importedFile, let survivorId = group.survivorId,
               let stored = group.versions.first(where: { $0.origin == .library }),
               let file = group.versions.first(where: { $0.origin == .importedFile }),
@@ -117,6 +124,7 @@ extension CollectionsStore {
     /// Returns false when the entry is gone or the collection is gone. The entry stays, as the record of what it was.
     @discardableResult
     func undoVersion(_ key: String) -> Bool {
+        guard Self.versionActionsEnabled else { return false }
         guard let entry = syncConflicts.first(where: { CollectionsSyncMerge.conflictKey($0) == key }),
               let o = entry.objectValue, o["reason"]?.stringValue == "version",
               let kindName = o["kind"]?.stringValue, let id = o["id"]?.stringValue,

@@ -318,7 +318,8 @@ final class AppModel {
     /// nil for a track that isn't in the catalog (e.g. an ad-hoc rip), so the card shows title +
     /// artist only.
     func album(forSongId id: String) -> IndexAlbum? {
-        songsById[id]?.albumId.flatMap { albumsById[$0] }
+        // A `<base>_clean` variant id is its base song for metadata.
+        songsById[SongVariant.baseId(id)]?.albumId.flatMap { albumsById[$0] }
     }
 
     /// Resolve ordered song ids to universal tracklist CSV rows (title/artist/album/year/genre) —
@@ -326,7 +327,8 @@ final class AppModel {
     /// the album; year prefers the song's, falling back to the album's. Ids with no catalog song drop.
     func tracklistCSVRows(forSongIds ids: [String]) -> [TracklistCSV.Row] {
         ids.compactMap { id in
-            guard let s = songsById[id] else { return nil }
+            // A `<base>_clean` variant id exports its base song's metadata (not dropped).
+            guard let s = songsById[SongVariant.baseId(id)] else { return nil }
             let album = s.albumId.flatMap { albumsById[$0] }
             return TracklistCSV.Row(title: s.name, artist: s.artist, album: album?.name ?? "",
                                     year: s.year ?? album?.year, genre: album?.genre ?? "",

@@ -6,6 +6,17 @@ import XCTest
 @MainActor
 final class GameScoreboardStoreTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private func tempURL() -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("pdj-games-\(UUID().uuidString).json")
