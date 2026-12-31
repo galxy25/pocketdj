@@ -60,7 +60,8 @@ final class CollectionsStore {
     @ObservationIgnored private let writer = CollectionsDocumentWriter()
     /// Monotonic version stamped on every writer operation so writes land in mutation order
     /// even when their tasks are scheduled out of order.
-    @ObservationIgnored private var saveVersion = 0
+    /// Bumped by every document save (see `save()`); read by the sync merge to detect edits made during a merge.
+    @ObservationIgnored private(set) var saveVersion = 0
     /// Last-known "N songs · runtime" per collection, so the list never regresses to "0 songs"
     /// while the catalog is still decoding. @ObservationIgnored: recording into it happens while
     /// a view body READS the stats, and invalidating that body from inside itself would loop.

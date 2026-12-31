@@ -78,16 +78,28 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false) -> Device {
+    /// Each device's store-version counter (the test's stand-in for CollectionsStore.saveVersion).
+    private var counters: [String: EditCounter] = [:]
+
+    private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false,
+                        mergeHook: MergeHook? = nil) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
         let base = dir.appendingPathComponent("collections.json.sync-base")
         let svc = CloudSyncService(database: cloud, enabled: { true },
                                    stateURL: dir.appendingPathComponent("state.json"))
+        let counter = EditCounter()
+        counters[name] = counter
         svc.register("collections", fileURL: file, merge: CloudSyncService.MergeSeam(
             baseURL: base, prepareLocal: nil,
-            applyMerged: { data in try? data.write(to: file, options: .atomic) }))
+            applyMerged: { data in try? data.write(to: file, options: .atomic) },
+            version: { counter.value },
+            merge: { b, l, c, ctx in
+                // The hook runs where the real merge runs: inside the merge pass, off the main actor.
+                mergeHook?.run()
+                return CollectionsSyncMerge.merge(base: b, local: l, cloud: c, context: ctx).document
+            }))
         if withSongs {
             // The imported-songs document, merged with the same function the app registers.
             let songs = dir.appendingPathComponent("songs.json")
@@ -414,6 +426,52 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(names(b), ["LATE", "P", "X"], "the edit made during the upload reached the cloud")
     }
 
+    /// A store edit lands WHILE the merge pass computes (the merge runs off the main actor). The edit must
+    /// survive: the stale result is discarded, the pass reruns on the edited copy, and the edit reaches the cloud.
+    func testEditDuringMergeIsNeverOverwritten() async {
+        let cloud = SharedCloud()
+        let hook = MergeHook()
+        let a = device("A", cloud: cloud, mergeHook: hook), b = device("B", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X")])); await sync(a)
+        await sync(b)
+        importPlaylist(a, "P")
+        let file = a.file, counter = counters["A"]!, base = tick()
+        hook.set {
+            // One edit: the file and the store version both change, after the merge read its copy.
+            appendEdit(file: file, id: "LATE", mtimeMs: base + 1_000, counter: counter)
+            hook.set(nil)
+        }
+        await sync(a)
+        XCTAssertTrue(names(a).contains("LATE"), "the edit made during the merge survived on its own device")
+        await sync(a); await sync(b)
+        XCTAssertEqual(names(a), ["LATE", "P", "X"])
+        XCTAssertEqual(names(b), ["LATE", "P", "X"], "the edit made during the merge reached the cloud")
+    }
+
+    /// Edits on EVERY merge run: the pass reruns once, a second change defers, and nothing is lost. Once the
+    /// edits stop, the next passes converge with every edit on both devices.
+    func testEditDuringEveryMergeDefersAndLosesNothing() async {
+        let cloud = SharedCloud()
+        let hook = MergeHook()
+        let a = device("A", cloud: cloud, mergeHook: hook), b = device("B", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X")])); await sync(a)
+        await sync(b)
+        importPlaylist(a, "P")
+        let file = a.file, counter = counters["A"]!, base = tick()
+        hook.set {
+            let n = counter.value + 1
+            appendEdit(file: file, id: "EDIT\(n)", mtimeMs: base + 1_000 * Double(n), counter: counter)
+        }
+        await sync(a)
+        let editsAfterPass = names(a).filter { $0.hasPrefix("EDIT") }
+        XCTAssertEqual(editsAfterPass.count, counter.value, "every edit made during a merge is still on disk")
+        XCTAssertEqual(counter.value, 2, "the pass reran once, then deferred on the second change")
+        hook.set(nil)
+        await sync(a); await sync(a); await sync(b)
+        XCTAssertEqual(names(a), ["EDIT1", "EDIT2", "P", "X"])
+        XCTAssertEqual(names(b), ["EDIT1", "EDIT2", "P", "X"])
+    }
+
     /// Helper for the race hook: B's write, run inside the cloud actor's hook.
     private func racePush(_ b: Device, playlistId: String) async {
         importPlaylist(b, playlistId)
@@ -465,4 +523,35 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         a.svc.clearLocalSyncState()
         XCTAssertFalse(FileManager.default.fileExists(atPath: base.path))
     }
+}
+
+/// Counts store changes for a device's merge seam: bumped by every write the test makes, like CollectionsStore.saveVersion.
+final class EditCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func bump() { lock.lock(); n += 1; lock.unlock() }
+    var value: Int { lock.lock(); defer { lock.unlock() }; return n }
+}
+
+/// An action that runs inside a device's merge pass. Set by a test after the device exists.
+final class MergeHook: @unchecked Sendable {
+    private let lock = NSLock()
+    private var action: (() -> Void)?
+    func set(_ next: (() -> Void)?) { lock.lock(); action = next; lock.unlock() }
+    func run() { lock.lock(); let current = action; lock.unlock(); current?() }
+}
+
+/// A user edit that lands in a device's file while a merge runs: a new playlist, a newer mtime, and a store-version bump.
+/// Free function so the merge thread can call it without touching the main actor.
+private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCounter) {
+    let current = (try? SyncJSON.parse(Data(contentsOf: file))) ?? .object([:])
+    var o = current.objectValue ?? [:]
+    var lists = o["playlists"]?.arrayValue ?? []
+    lists.append(.object(["id": .string(id), "name": .string("Edit \(id)"), "updatedAt": .number(mtimeMs),
+                          "createdAt": .number(10), "sequences": .array([])]))
+    o["playlists"] = .array(lists)
+    try? SyncJSON.object(o).canonicalData.write(to: file, options: .atomic)
+    try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: mtimeMs / 1000)],
+                                           ofItemAtPath: file.path)
+    counter.bump()
 }

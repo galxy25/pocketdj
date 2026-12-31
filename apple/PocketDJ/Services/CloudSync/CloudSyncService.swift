@@ -66,6 +66,10 @@ final class CloudSyncService {
         /// writer is barriered first, so a queued older save cannot land on top). Must leave the
         /// document file holding the merged content when it returns.
         var applyMerged: (Data) -> Void
+        /// The store's change counter, read on the main actor right after `prepareLocal`. A merge pass whose
+        /// result was computed off the main actor applies nothing if this moved while it ran. nil ⇒ the
+        /// file's bytes are the only change signal.
+        var version: (() -> Int)? = nil
         /// Bring any copy (local, base or cloud) to the store's canonical form before it is merged:
         /// decode and re-encode through the store's own codec. Without it an older build's bytes
         /// (no default-filled fields) would look like edits to every entity on a first merge.

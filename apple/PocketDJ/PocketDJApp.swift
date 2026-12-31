@@ -2204,6 +2204,7 @@ struct PocketDJApp: App {
             baseURL: collections.syncBaseURL,
             prepareLocal: { [weak collections] in collections?.flushDocumentNow() },
             applyMerged: { [weak collections] data in collections?.applyCloudDocument(data) },
+            version: { [weak collections] in collections?.saveVersion ?? 0 },
             normalize: { CollectionsStore.canonicalCloudBytes($0) },
             losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) }))
         cloudSync.register("edits", fileURL: edits.syncFileURL) { [weak edits, weak app] in
