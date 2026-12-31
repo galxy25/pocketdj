@@ -31,13 +31,19 @@ because most PocketDJ work is merged locally.
 4. **FLUSH** (once per release, by hand). Merges the applied pending records into `docs/release-state.json` and
    `docs/CHANGELOG.md` on a new local branch `release-notes-<time>`. It never pushes and never merges. Records that
    cannot be applied (for example a commit that is not a descendant of the recorded base) stay pending and are listed.
-   If an earlier `release-notes-*` branch is not merged yet, the new one starts from it, so the two do not conflict.
-   Push and merge that branch yourself.
+   If an earlier `release-notes-*` branch is not merged yet, the new one starts from it, so the two do not conflict,
+   and flush prints a WARNING naming that branch. A branch that was squash-merged or abandoned is never seen as merged
+   (its commits are not ancestors of `origin/main`), so after a squash merge or an abandon, delete the branch
+   (`git branch -D <name>`) and run flush again, or run `flush --fresh` to start from `origin/main`. Use `--fresh`
+   only once that branch's records are already in `origin/main`, or the records in it would be lost.
+   Push and merge the new branch yourself.
 
 ## Text sent to testers
 
-The TestFlight and Play text is built only from fixed strings: "Updated areas: <area names>", the how-to hints in
-`scripts/release_areas.json`, and the build number. Commit titles, bodies, gaps and refs never reach testers from the
+The TestFlight and Play text is built only from fixed strings: "Updated areas: <area names>" (joined with "; "), the
+how-to hints in `scripts/release_areas.json` filtered to the platform, and the build number. Testers never see
+"Fixes" or "Other" as areas: a fix is placed by its title words and paths, and a build with no area left says
+"Bug fixes and smaller changes". Commit titles, bodies, gaps and refs never reach testers from the
 template. The full template is kept in `~/.pocketdj/release-notes/out/<platform>-<build>/testflight-full.txt`, and
 the history is in `docs/CHANGELOG.md`. A model-written text is used only if it passes the lint; otherwise the fixed
 text is used.
@@ -48,6 +54,7 @@ text is used.
 - App Store text diffs from the last App Store release of that platform (`appstore` channel).
 - Android diffs from the last Play internal upload (`play-internal`), and Play production from `play-production`.
 - A pending or flushed record counts as a base only when its commit is an ancestor of the build being noted.
+- Records of the same build are ignored, so re-running notes for a shipped build diffs from the build before it.
 
 Nothing is guessed. The seed in `docs/release-state.json` is one entry, iOS TestFlight build 1798658387 at
 `702cd87e` (tip of `release/tf-black-only`). It is backed by the App Store Connect upload time (2026-12-30 11:25 PT),
@@ -55,7 +62,8 @@ and `702cd87e` (11:13 PT) is the only branch commit in that window. Every other 
 first run needs `--since <sha>`. The App Store notes in `docs/release-notes/1.0.3.md` cover everything through
 `ec94fcd6`, but 1.0.4 and 1.0.5 do not record an end commit, so no App Store base is seeded.
 
-When nothing is recorded for a platform and channel, `RELEASE_NOTES_SINCE` (a commit) is used for the first run
+When nothing is recorded for a platform and channel, the upload hooks print a WARNING that names the `record` command
+to run (with the last shipped build and its commit). `RELEASE_NOTES_SINCE` (a commit) can be used for the first run
 only. A recorded base always wins over it, and an explicit `--since` wins over both. The upload hooks print a
 `WARNING` line when a base is missing; `base` prints the same check on its own.
 
@@ -72,7 +80,7 @@ python3 scripts/release_notes.py play   --commit <sha> [--since <sha>] [--build 
 python3 scripts/release_notes.py public --platform ios --commit <sha> [--since <sha>]                 # App Store draft, prints only
 python3 scripts/release_notes.py public --platform ios --levi-go --reviewed <file>                    # sets What's New from a reviewed file
 python3 scripts/release_notes.py record --platform ios --build <build> --commit <sha> --channel testflight
-python3 scripts/release_notes.py flush  [--base-ref origin/main]                                    # local branch only
+python3 scripts/release_notes.py flush  [--base-ref origin/main] [--fresh]                          # local branch only
 ```
 
 `apply --levi-go --reviewed <file>` does the same for the App Store. The tool never generates and sets App Store text
@@ -87,8 +95,9 @@ Platforms: `ios`, `macos`, `tvos`, `visionos`, `android`. Channels: `testflight`
 - `apple/scripts/testflight.sh`, `testflight-macos.sh`, `testflight-tvos.sh`, `testflight-visionos.sh`: after a
   successful upload, a `base` check prints the base (or a WARNING), then `ship` runs in the background. Log:
   `~/.pocketdj/release-notes/logs/ship-<platform>-<build>.log`. Set `RELEASE_NOTES=0` to turn it off.
-- `android/scripts/ship-play.sh`: the version code is chosen first (`VERSION_CODE`, default Unix time, as in
-  `release-aab.sh`) and used for the notes. Without `--notes`, Play text is generated and printed with its file path,
+- `android/scripts/ship-play.sh`: the version code and name are chosen first (`VERSION_CODE`, default Unix time;
+  `VERSION_NAME`, default 1.0.0; both as in `release-aab.sh`) and used for the notes and the printed record command.
+  `OUT_DIR` is made absolute, so a relative path works. Without `--notes`, Play text is generated and printed with its file path,
   `OUT_DIR/play-notes.txt`, for a person to paste into Play Console. It is NOT sent to `latest.json` (the public
   website). Only an explicit `--notes` goes to the website. After Play confirms the upload, run the `record` command
   the script prints.

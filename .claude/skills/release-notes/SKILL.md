@@ -41,6 +41,8 @@ generated text to the public website; only `--notes` does that.
 - No base recorded for a platform and channel: pass `--since <sha>` on the first run. Never guess the base.
   `RELEASE_NOTES_SINCE` is used only when nothing is recorded.
 - `record` only after the upload is confirmed (for Play, after Play confirms it).
+- A flush that warns about an unmerged release-notes branch: delete that branch if it was squash-merged or abandoned, then
+  flush again (or `flush --fresh` once its records are in main). See `docs/RELEASE-NOTES.md`.
 - App Store text is a draft. Only `public --levi-go --reviewed <file>` (or `apply --levi-go --reviewed <file>`) sets it,
   and only with Levi's go, from a file he has reviewed.
 - Public text (App Store, Play production) and tester text pass the lint: no internal words, identifiers, commit ids,
