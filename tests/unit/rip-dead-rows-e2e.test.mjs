@@ -47,10 +47,9 @@ function rip(name, { edition = 'explicit', library = 'explicit.xml', env = {} } 
 }
 
 describe('edition-required rips report what really happened', () => {
-  it('a missing file is unplayable-row (terminal), and search never supplies another edition', () => {
-    const { result, log } = rip('missing', { env: { PDJ_FAKE_PLAY_OUT: 'MISSINGFILE' } });
+  it('an unplayable row is terminal, and search never supplies another edition', () => {
+    const { result, log } = rip('unplayable', { env: { PDJ_FAKE_PLAY_OUT: 'UNPLAYABLE' } });
     expect(result).toMatchObject({ ok: false, reason: 'unplayable-row' });
-    expect(result.error).toMatch(/file is missing/);
     expect(log).toContain('play-by-id');
     expect(log).not.toContain('play-accepted'); // what the fake logs when a search play goes through
   }, 60_000);
@@ -86,8 +85,8 @@ describe('edition-required rips report what really happened', () => {
 });
 
 describe('ordinary rips', () => {
-  it('still fall back to the search when the named row has no file', () => {
-    const { log } = rip('ordinary', { edition: null, env: { PDJ_FAKE_PLAY_OUT: 'MISSINGFILE' } });
+  it('still fall back to the search when the named row is unplayable', () => {
+    const { log } = rip('ordinary', { edition: null, env: { PDJ_FAKE_PLAY_OUT: 'UNPLAYABLE' } });
     expect(log).toContain('play-accepted');
   }, 60_000);
 
@@ -99,6 +98,12 @@ describe('ordinary rips', () => {
 });
 
 describe('the AppleScript itself', () => {
+  it('never refuses a row just because its file is missing: many of those still stream', () => {
+    for (const s of [playByIdScript('A', { expectedSec: 219 }), playByIdScript('A', { strictEdition: true }), searchPlayScript('A', 'B')]) {
+      expect(s).not.toMatch(/return "(?!UNPLAYABLE|NONE)[A-Z]+"/);
+    }
+  });
+
   it('a strict-edition script never looks at other rows', () => {
     const s = playByIdScript('AAAABBBBCCCC1111', { expectedSec: 219, baseTitle: 'X', strictEdition: true });
     expect(s).not.toMatch(/every track of library playlist 1 whose name is nm/);

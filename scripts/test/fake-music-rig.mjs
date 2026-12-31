@@ -22,7 +22,7 @@
 //                          takes SECONDS, and a caller that runs it synchronously is off the air
 //                          for all of them — so a fake that returns instantly cannot expose the
 //                          bug. Blocking here (in this child process) is the point.
-//   PDJ_FAKE_PLAY_OUT      what the play-by-persistent-ID script answers (e.g. MISSINGFILE).
+//   PDJ_FAKE_PLAY_OUT      what the play-by-persistent-ID script answers (e.g. UNPLAYABLE).
 //   PDJ_FAKE_PLAY_HANG=1   that script never answers: Music has its modal "Locate" alert up.
 //   PDJ_FAKE_DIALOG        what the alert-cancelling script answers (DISMISSED | OTHER | NONE).
 import { appendFileSync, writeFileSync, existsSync, readFileSync, mkdirSync } from 'node:fs';
