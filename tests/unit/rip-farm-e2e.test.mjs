@@ -34,8 +34,8 @@ const until = async (fn, ms = 30_000) => {
   }
 };
 
-const S = Array.from({ length: 40 }, (_, i) => `sng_farm${String(i + 1).padStart(8, '0')}`);
-const FLAG_NAMES = ['local-hold', 'remote-hold', 'local-wedge', 'remote-reason', 'local-reason', 'local-probe-fail'];
+const S = Array.from({ length: 56 }, (_, i) => `sng_farm${String(i + 1).padStart(8, '0')}`);
+const FLAG_NAMES = ['local-hold', 'remote-hold', 'local-wedge', 'remote-reason', 'local-reason', 'local-probe-fail', 'ssh-down'];
 
 let work, home, flags, fakeLog, sshLog, srv, base, serverLog = '', lastNowPost = 0;
 const post = (p, body) => fetch(base + p, { method: 'POST', headers: AUTH, body: JSON.stringify(body) }).then((r) => r.json());
@@ -454,4 +454,161 @@ describe('rip farm: review fixes', () => {
     expect(done.every((j) => j.phase === 'ready')).toBe(true);
     expect(starts(S[33])[0].t).toBeLessThan(starts(S[32])[0].t);
   }, 60_000);
+});
+
+// Phase 4 (re-review A-E). Songs S[40..55] are used by these tests only.
+const HOLD_BOTH = () => { setFlag('local-hold', true); setFlag('remote-hold', true); };
+const RELEASE_BOTH = () => { setFlag('local-hold', false); setFlag('remote-hold', false); };
+const HASH_FILE_NAME = 'capture-hash';
+let HASH_FILE = '';
+const inBackoff = (jobId, ms = 20_000) => until(async () => { const j = await getJson('/jobs/' + encodeURIComponent(jobId)); return j.phase === 'error' && j.willRetry ? j : null; }, ms);
+
+describe('rip farm: re-review fixes (B, C, E)', () => {
+  it('B: Stop during a retry backoff cancels the job: no further try starts', async () => {
+    await quietOver();
+    setFlag('local-reason', true, 'no-match');
+    setFlag('remote-reason', true, 'no-match');
+    const r = await postNow(S[40]);
+    expect(await inBackoff(r.jobId)).toBeTruthy();
+    const c = await post('/rip-cancel', { songIds: [S[40]] });
+    setFlag('local-reason', false); setFlag('remote-reason', false);
+    expect(c.results[0].status, JSON.stringify(c)).toBe('canceled');
+    const before = starts(S[40]).length;
+    await sleep(5500);                                   // past the 4 s backoff: no re-enqueue
+    expect(starts(S[40]).length).toBe(before);
+    const j = await getJson('/jobs/' + r.jobId);
+    expect(j.phase).toBe('error');
+    expect(j.error).toBe('canceled');
+    expect(j.willRetry).toBeFalsy();
+  }, 60_000);
+
+  it('B: a playlist cancel (ahead:true) during a retry backoff cancels the job', async () => {
+    await quietOver();
+    setFlag('local-reason', true, 'no-match');
+    setFlag('remote-reason', true, 'no-match');
+    const pl = await post('/rip-collection', { songIds: [S[41]], ahead: true });
+    const jobId = pl.results[0].jobId;
+    expect(await inBackoff(jobId), serverLog).toBeTruthy();
+    const c = await post('/rip-cancel', { songIds: [S[41]], ahead: true });
+    setFlag('local-reason', false); setFlag('remote-reason', false);
+    expect(c.results[0].status).toBe('canceled');
+    const before = starts(S[41]).length;
+    await sleep(5500);
+    expect(starts(S[41]).length).toBe(before);
+    expect((await getJson('/jobs/' + jobId)).error).toBe('canceled');
+  }, 60_000);
+
+  it('C: a re-request during a retry backoff fires the try now and is answered queued, not error', async () => {
+    await quietOver();
+    setFlag('local-reason', true, 'no-match');
+    setFlag('remote-reason', true, 'no-match');
+    const r = await postNow(S[42]);
+    const during = await inBackoff(r.jobId);
+    expect(during).toBeTruthy();
+    setFlag('local-reason', false); setFlag('remote-reason', false);   // the next try finds it
+    const again = await postNow(S[42]);
+    expect(again.phase, JSON.stringify(again)).not.toBe('error');
+    expect(again.willRetry).toBeFalsy();
+    expect(again.jobId).toBe(r.jobId);
+    const j = await waitFinal(r.jobId);
+    expect(j.phase).toBe('ready');
+    expect(Date.parse(j.retryAt ?? '') || 0).toBe(0);     // the retry window was not waited out
+    expect(starts(S[42]).length).toBeLessThanOrEqual(4);
+  }, 60_000);
+
+  it('E: a re-post of a playlist cancels the queued songs it dropped (they do not stay ahead)', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    HOLD_BOTH();
+    const a = await postNow(S[43]);
+    const b = await postNow(S[44]);
+    await until(() => starts(S[43]).length && starts(S[44]).length);
+    const pl = await post('/rip-collection', { songIds: [S[45], S[46], S[47]], ahead: true });
+    expect(pl.counts.queued).toBe(3);
+    const re = await post('/rip-collection', { songIds: [S[46]], ahead: true });
+    expect(re.results[0].jobId).toBe(pl.results[1].jobId);
+    const dropped = [pl.results[0].jobId, pl.results[2].jobId];
+    const left = await Promise.all(dropped.map((id) => getJson('/jobs/' + id)));
+    expect(left.map((j) => j.error)).toEqual(['canceled', 'canceled']);
+    RELEASE_BOTH();
+    const done = await waitAll([a.jobId, b.jobId, re.results[0].jobId]);
+    expect(done.map((j) => j.phase)).toEqual(['ready', 'ready', 'ready']);
+  }, 60_000);
+
+  it('E: a re-post keeps the library misses and the miss clock of a waiting song', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    setFlag('local-hold', true);                       // S[49] holds the iMac
+    const dummyLocal = await postNow(S[49]);
+    await until(() => starts(S[49]).length);
+    setFlag('remote-hold', true);
+    const dummyAir = await postNow(S[50]);             // the Air is busy with it
+    await until(() => starts(S[50]).length);
+    setFlag('local-reason', true, 'no-match');         // the iMac misses S[48]
+    const waiting = await postNow(S[48]);              // queued: both hosts busy
+    setFlag('local-hold', false);                      // S[49] ends; S[48] is taken by the iMac and misses there
+    expect(await until(async () => (readQueue(S[48]).missingOn || []).length > 0 ? true : null, 20_000)).toBe(true);
+    const before = readQueue(S[48]);
+    const re = await post('/rip-collection', { songIds: [S[48]], ahead: true });
+    expect(re.results[0].jobId).toBe(waiting.jobId);
+    const after = readQueue(S[48]);
+    expect(after.missingOn).toEqual(before.missingOn);  // not cleared by a re-post
+    setFlag('local-reason', false);
+    setFlag('remote-hold', false);                     // the Air is free: it takes the song
+    const done = await waitTerminal(waiting.jobId);
+    await waitTerminal(dummyLocal.jobId); await waitTerminal(dummyAir.jobId);
+    expect(done.phase).toBe('ready');
+    expect(starts(S[48]).some((e) => e.who === 'air')).toBe(true);
+  }, 90_000);
+});
+
+describe('rip farm: re-review fixes (D, A), with a fast sync tick and a short lost-host window', () => {
+  it('D: after a restart the iMac takes no ahead capture before a configured host has synced once', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    HOLD_BOTH();
+    const nl = await postNow(S[51]);
+    const na = await postNow(S[52]);
+    await until(() => starts(S[51]).length && starts(S[52]).length);
+    const pl = await post('/rip-collection', { songIds: [S[53]], ahead: true });   // queued, ahead-only
+    expect(pl.results[0].status, JSON.stringify(pl)).toBe('queued');
+    try { srv.kill('SIGKILL'); } catch { /* gone */ }
+    await sleep(200);
+    resetFlags();
+    setFlag('ssh-down', true);                         // the Air cannot sync after the restart
+    envCache.RIP_TEST_CAPTURE_SYNC_MS = '1000';
+    envCache.RIP_TEST_HOST_LOST_MS = '4000';
+    HASH_FILE = join(work, HASH_FILE_NAME);
+    envCache.RIP_TEST_CAPTURE_HASH_FILE = HASH_FILE;
+    writeFileSync(HASH_FILE, 'h1');
+    await boot();
+    await sleep(QUIET_MS + 2500);                      // past the quiet window: the old rule would now take it
+    expect(starts(S[53]).filter((e) => e.who === 'local').length, serverLog).toBe(0);
+    setFlag('ssh-down', false);
+    await until(async () => (await hostRow('air'))?.ready ? true : null, 30_000);
+    const j = await waitTerminal(pl.results[0].jobId, 60_000);
+    expect(j.phase).toBe('ready');
+    await waitAll([nl.jobId, na.jobId].map((x) => x));
+  }, 120_000);
+
+  it('A: a sleeping or offline host does not hold a library miss for 45 minutes: the miss stands everywhere', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    await until(async () => (await hostRow('air'))?.ready ? true : null, 30_000);
+    setFlag('ssh-down', true);                          // the Air goes dark
+    writeFileSync(HASH_FILE, 'h2');                     // a changed code hash makes the next tick re-sync it: the stop fails, so it is unready
+    expect(await until(async () => (await hostRow('air'))?.ready ? null : true, 15_000), serverLog).toBe(true);
+    await sleep(4500);                                  // the Air has not been usable for longer than the lost window
+    setFlag('local-reason', true, 'no-match');
+    const t0 = Date.now();
+    const r = await postNow(S[54]);
+    const sawRetry = await until(async () => { const j = await getJson('/jobs/' + r.jobId); return j.willRetry || j.phase === 'error' ? j : null; }, 12_000);
+    const took = Date.now() - t0;
+    setFlag('local-reason', false);
+    setFlag('ssh-down', false);
+    expect(sawRetry, serverLog).toBeTruthy();
+    expect(took).toBeLessThan(10_000);                  // not the 15 s bound of this server, and never the 45 min of the old rule
+    const j = await waitFinal(r.jobId);
+    expect(j.phase).toBe('ready');
+  }, 90_000);
 });
