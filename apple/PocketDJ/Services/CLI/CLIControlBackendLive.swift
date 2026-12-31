@@ -278,7 +278,15 @@ final class CLIControlBackendLive: CLIControlBackend {
 
     func undoCollection(key: String) throws -> CLIJSONValue {
         try services.vetoDuringOnboarding()
-        guard let restored = services.collections.undoVersion(key) else {
+        // The key is the short handle a resolved import reported (CollectionsStore.undoHandle), looked up among the stored versions.
+        let fullKey: String
+        do { fullKey = try services.collections.undoKey(forHandle: key) }
+        catch UndoHandleError.ambiguous {
+            throw CLIControlFailure.invalid("more than one stored version has that undo key; nothing was written")
+        } catch {
+            throw CLIControlFailure.notFound("no stored version has that undo key", hint: "use the undo key a resolved import reported, within 180 days")
+        }
+        guard let restored = services.collections.undoVersion(fullKey) else {
             return .object(["outcome": .string("nothing_to_undo")])
         }
         return .object(["outcome": .string("undone"), "kept": .array(restored.map { CLIJSONValue.string($0) })])

@@ -637,6 +637,22 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertEqual(store.pocket(parent.id)?.childPocketIds, [dB.id])
     }
 
+    /// Item A: the undo key the CLI prints is a 12-hex handle of the stored version's conflict key. It names that version,
+    /// and an unknown handle names none. Fails if the handle is not derived from the key or is not looked up.
+    func testAnUndoHandleNamesItsVersionAndAnUnknownOneNamesNone() throws {
+        let store = CollectionsStore(fileURL: tempURL("undo-handle"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1)])
+        let key = try XCTUnwrap(store.storeVersion(kind: .playlist, id: library.id, content: VersionContent(playlist: filePlaylist(nodes: [])),
+                                                   resolution: "kept", at: now - 5000))
+        let handle = CollectionsStore.undoHandle(for: key)
+        XCTAssertEqual(handle.count, 12)
+        XCTAssertEqual(try store.undoKey(forHandle: handle), key)
+        XCTAssertEqual(try store.undoKey(forHandle: handle.uppercased()), key, "the handle is case-insensitive")
+        XCTAssertThrowsError(try store.undoKey(forHandle: "000000000000")) { error in
+            XCTAssertEqual(error as? UndoHandleError, .unknown)
+        }
+    }
+
     /// The version group exposes which entries are sync clashes: a conflict entry that is not stored is a clash, a stored
     /// version and a library copy are not. Fails if isClash is not derived from the origin and the stored flag.
     func testOnlyAnUnstoredConflictEntryIsAClash() {

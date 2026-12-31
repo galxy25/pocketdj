@@ -232,7 +232,7 @@ enum CollectionsImportCommand: CLICommand {
             lines += ControlArgs.rows(u, "songs").map { "  \(ControlArgs.text($0["id"]))  \(ControlArgs.text($0["title"]))" }
         }
         if let until = d["undoUntil"]?.stringValue {
-            lines.append("the version it replaced is in PocketDJ under Duplicates until \(until)")
+            lines.append("the version it replaced can be brought back until \(until) with `pocketdj collections undo <undo key>`")
         }
         return lines.joined(separator: "\n")
     }
