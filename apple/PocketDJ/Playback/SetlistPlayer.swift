@@ -88,7 +88,7 @@ final class SetlistPlayer {
         /// row the user tapped even when the queue shifts underneath the tap (a track
         /// ending mid-interaction). Excluded from equality — two Items for the same
         /// track are still equal.
-        let uid = UUID()
+        var uid = UUID()
 
         /// The id playback RESOLVES under — the variant songId when an edition override is
         /// set (burned files, rips, stems, streams all key on it), else the base id.
@@ -7565,12 +7565,12 @@ final class SetlistPlayer {
         // one (the rest become planner material — order unchanged, nothing dropped).
         let nextPos = cursor + 1
         queue = rows.enumerated().map { i, r in
-            Item(id: r.songId, title: r.title, artist: r.artist,
-                 lengthMs: r.lengthMs, repeatCount: r.repeatCount,
-                 variant: r.variant.flatMap(SongVariant.init(rawValue:)),
-                 editionLocked: r.editionLocked ?? false, plan: r.plan,
-                 djUserNext: i == nextPos && (r.djUserNext ?? r.djPlaced ?? false),
-                 smartRec: r.smartRec ?? false, sessionClean: r.sessionClean ?? false)
+            Self.restoredItem(r, djUserNext: i == nextPos && (r.djUserNext ?? r.djPlaced ?? false))
+        }
+        // Set-aside rows come back with their anchors (np-filters §8.2), so turning a chip off still brings them back.
+        setAside = (snap.setAside ?? []).map { sa in
+            FilterSetAside(item: Self.restoredItem(sa.row, djUserNext: false), anchor: sa.anchor,
+                           black: sa.black, clean: sa.clean)
         }
         index = min(max(0, cursor), queue.count - 1)
         // The snapshot's rows ARE the session projection — warm the memo with them (the queue
@@ -7812,8 +7812,37 @@ final class SetlistPlayer {
                                      editionLocked: $0.editionLocked ? true : nil,
                                      plan: $0.plan, djUserNext: $0.djUserNext ? true : nil,
                                      smartRec: $0.smartRec ? true : nil,
-                                     sessionClean: $0.sessionClean ? true : nil)
+                                     sessionClean: $0.sessionClean ? true : nil,
+                                     uid: $0.uid,
+                                     preLock: $0.preLock.map {
+                                         PlaybackSessionStore.PreLockRow(variant: $0.variant?.rawValue,
+                                                                         editionCatalogId: $0.editionCatalogId)
+                                     })
         }
+    }
+
+    /// The set-aside rows as stored (np-filters §8.2): each row with its anchor and the rules that refused it.
+    private static func projectSetAside(_ aside: [FilterSetAside]) -> [PlaybackSessionStore.SetAsideRow] {
+        let rows = projectSessionRows(aside.map(\.item))
+        return zip(rows, aside).map { row, sa in
+            PlaybackSessionStore.SetAsideRow(row: row, anchor: sa.anchor, black: sa.black, clean: sa.clean)
+        }
+    }
+
+    /// One restored row (np-filters R2): the queue and the set-aside rows rebuild the same way, identity included.
+    private static func restoredItem(_ r: PlaybackSessionStore.Row, djUserNext: Bool) -> Item {
+        var it = Item(id: r.songId, title: r.title, artist: r.artist,
+                      lengthMs: r.lengthMs, repeatCount: r.repeatCount,
+                      variant: r.variant.flatMap(SongVariant.init(rawValue:)),
+                      editionLocked: r.editionLocked ?? false, plan: r.plan,
+                      djUserNext: djUserNext,
+                      smartRec: r.smartRec ?? false, sessionClean: r.sessionClean ?? false)
+        if let uid = r.uid { it.uid = uid }
+        if let pre = r.preLock {
+            it.preLock = Item.PreLock(variant: pre.variant.flatMap(SongVariant.init(rawValue:)),
+                                      editionCatalogId: pre.editionCatalogId)
+        }
+        return it
     }
 
     /// Assemble + save the snapshot from an already-projected row array (memo-warm callers
@@ -7827,7 +7856,7 @@ final class SetlistPlayer {
                                                    id: sourceSetlistId, name: ctx?.name,
                                                    originKind: capturedOrigin?.kind.rawValue,
                                                    originId: capturedOrigin?.id),
-            queue: rows, index: index,
+            queue: rows, setAside: Self.projectSetAside(setAside), index: index,
             // While a single is set, the set row's saved position is the captured one, never the single's clock.
             positionMs: isSingleActive ? (singleCapture?.positionMs ?? 0) : (positionMs ?? sessionPositionMs()),
             isPlaying: sessionIsPlaying(),

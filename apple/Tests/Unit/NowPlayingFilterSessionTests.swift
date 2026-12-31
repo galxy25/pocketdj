@@ -170,6 +170,33 @@ final class NowPlayingFilterSessionTests: XCTestCase {
         XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000f2"])
     }
 
+    // MARK: item 5: set-aside rows, their anchors and the original editions survive a relaunch
+
+    /// A restored snapshot keeps set-aside rows with their anchors, row identities and pre-lock editions, so turning
+    /// the chip off after a relaunch still brings the rows back. Fails if the snapshot does not carry set-aside rows.
+    func testSetAsideRowsAndTheirAnchorsSurviveARestore() {
+        let u1 = UUID()
+        let u2 = UUID()
+        var snap = PlaybackSessionStore.Snapshot(
+            sessionId: "pses_aside", source: .init(kind: "playlist", id: "pls_aside", name: "Aside"),
+            queue: [.init(songId: "sng_0000000000b1", title: "Golden", artist: "Jill Scott", lengthMs: nil,
+                          repeatCount: nil, uid: u1, preLock: .init(variant: nil, editionCatalogId: "sng_0000000000b1_cat"))],
+            setAside: [.init(row: .init(songId: "sng_0000000000f9", title: "Slow", artist: "Cobalt", lengthMs: nil,
+                                        repeatCount: nil, uid: u2),
+                             anchor: u1, black: true, clean: false)],
+            index: 0, positionMs: 0, isPlaying: false, updatedAt: 0)
+        snap.blackOnlyChoice = .on
+        let seq = makeSequencer()
+        seq.restore(from: snap)
+        XCTAssertEqual(seq.queue.first?.uid, u1, "the queue row keeps its identity")
+        XCTAssertEqual(seq.queue.first?.preLock?.editionCatalogId, "sng_0000000000b1_cat", "its pre-lock edition is kept")
+        XCTAssertEqual(seq.setAside.map(\.anchor), [u1])
+        XCTAssertEqual(seq.setAside.first?.item.uid, u2)
+        seq.setBlackOnlySession(false)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000f9"],
+                       "turning the chip off after the relaunch brings the row back after its anchor")
+    }
+
     // MARK: item 4: one predicate decides whether a row may start
 
     /// The Clean rule alone (Black off) must stop a row with no clean cut from starting. Fails if mayStartRow returns

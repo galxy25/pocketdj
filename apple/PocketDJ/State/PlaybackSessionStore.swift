@@ -100,6 +100,24 @@ final class PlaybackSessionStore {
         var smartRec: Bool? = nil
         /// A clean stamp the Clean versions chip made (np-filters §8.3), so turning the chip off clears exactly it.
         var sessionClean: Bool? = nil
+        /// The row's identity (`SetlistPlayer.Item.uid`), so set-aside anchors still point at it after a relaunch.
+        var uid: UUID? = nil
+        /// The edition the row had before a Clean lock (`SetlistPlayer.Item.preLock`), back when the chip turns off.
+        var preLock: PreLockRow? = nil
+    }
+
+    /// The pre-lock edition of a row (np-filters R2). Additive-optional, like the Row fields around it.
+    struct PreLockRow: Codable, Equatable {
+        var variant: String?
+        var editionCatalogId: String?
+    }
+
+    /// A row the listening filters have set aside (np-filters §8.2), with the anchor it returns after.
+    struct SetAsideRow: Codable, Equatable {
+        var row: Row
+        var anchor: UUID
+        var black: Bool
+        var clean: Bool
     }
 
     struct Snapshot: Codable, Equatable {
@@ -108,6 +126,8 @@ final class PlaybackSessionStore {
         var sessionId: String
         var source: SourceRef
         var queue: [Row]
+        /// Rows the listening filters set aside (np-filters §8.2). Additive-optional: nil or empty = none.
+        var setAside: [SetAsideRow]? = nil
         /// The cursor: `queue[0..<index]` = played this run, `queue[index]` = current.
         var index: Int
         /// Position within the CURRENT song (ms from the song's own 0:00 — never a
