@@ -87,7 +87,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
     private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false,
                         mergeHook: MergeHook? = nil, checksLoss: Bool = false, eraseCounter: EditCounter? = nil,
-                        flushFails: Bool = false) -> Device {
+                        flushFails: Bool = false, readableHook: HopGate? = nil) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
@@ -100,7 +100,11 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         svc.register("collections", fileURL: file, merge: CloudSyncService.MergeSeam(
             baseURL: base,
             prepareLocal: flushFails ? { () -> Bool in false } : { () -> Bool in true },
-            readablePart: checksLoss ? { CollectionsSyncMerge.readablePartBytes($0) } : nil,
+            // The readable-part hop runs this closure off the main actor; a test holds it open through `readableHook`.
+            readablePart: checksLoss ? { data in
+                readableHook?.run()
+                return CollectionsSyncMerge.readablePartBytes(data)
+            } : nil,
             holdsNothing: checksLoss ? { CollectionsSyncMerge.holdsNoCollections($0) } : nil,
             applyPartial: checksLoss ? { data in
                 let now = (try? Data(contentsOf: file)) ?? Data("{}".utf8)
@@ -640,6 +644,29 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(countAfterResume, savesPaused + 1, "the pass after the erase resumes and uploads")
     }
 
+    /// An erase that starts and finishes while a restore's readable-part hop runs off the main actor applies nothing. The hop is held
+    /// open by the seam's readablePart closure (HopGate), and the erase counter moves while it is held, as clear() does. Removing
+    /// the `stillValid` check after the hop in showReadablePart lets applyPartial write the readable part: the file then exists and
+    /// the test fails. Removing the `erasedBefore` capture in restoreForOnboarding leaves the same check comparing nil to nil.
+    func testEraseDuringTheReadablePartHopAppliesNothing() async {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData,
+                                  modifiedAtMs: clock, device: "newer")
+        let gate = HopGate()
+        let erase = EditCounter()
+        let dev = device("hopErase", cloud: cloud, checksLoss: true, eraseCounter: erase, readableHook: gate)
+        let restore = Task { await dev.svc.restoreForOnboarding() }
+        // The hop is running off the main actor and is now inside readablePart, holding the restore open.
+        await Task.detached { gate.entered.wait() }.value
+        erase.bump()                                  // the erase starts and finishes: the counter moves, nothing else does
+        gate.release.signal()
+        let pulled = await restore.value
+        XCTAssertEqual(pulled, [], "the erased restore pulls nothing")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "nothing is applied to the local file")
+        XCTAssertFalse(dev.svc.restoreShowedPartial, "the erased restore reports no partial copy")
+        XCTAssertFalse(dev.svc.needsNewerVersion, "no partial key is recorded")
+    }
+
     /// The same wait, for a pass that is at its first await (the metadata fetch) when the erase starts.
     func testErasePausesAPassAtItsMetadataFetch() async {
         let cloud = SharedCloud()
@@ -958,6 +985,24 @@ final class EditCounter: @unchecked Sendable {
     private var n = 0
     func bump() { lock.lock(); n += 1; lock.unlock() }
     var value: Int { lock.lock(); defer { lock.unlock() }; return n }
+}
+
+/// Holds the readable-part hop open, deterministically: the first call signals `entered` and blocks until `release` is signalled.
+/// Later calls return at once. No sleeps: the test waits on `entered`, does its work, then signals `release`.
+final class HopGate: @unchecked Sendable {
+    let entered = DispatchSemaphore(value: 0)
+    let release = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private var armed = true
+    func run() {
+        lock.lock()
+        let first = armed
+        armed = false
+        lock.unlock()
+        guard first else { return }
+        entered.signal()
+        release.wait()
+    }
 }
 
 /// An action that runs inside a device's merge pass. Set by a test after the device exists.

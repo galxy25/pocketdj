@@ -715,7 +715,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
 
     /// Bytes added by pulling `removals` removals into a device that restored the whole 160 x 200 library, and the member-record
     /// counts before the pull and added by it (a per-member regression shows as a count, not just as bytes).
-    private func removalGrowth(removals: Int) throws -> (growth: Int, recordsBefore: Int, recordsAdded: Int) {
+    private func removalGrowth(removals: Int) throws -> (growth: Int, recordsBefore: Int, recordsAdded: Int, conflicts: Int) {
         let store = makeStore(named: "removals-\(removals).json")
         var ids: [String] = []
         for i in 0..<160 {
@@ -747,7 +747,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
         store.flushDocumentNow()
         let after = try Data(contentsOf: store.syncFileURL).count
         let recordsAdded = recordCount(try SyncJSON.parse(Data(contentsOf: store.syncFileURL))) - recordsBefore
-        return (growth: after - before, recordsBefore: recordsBefore, recordsAdded: recordsAdded)
+        // Each removal from a playlist restored just now is one removal conflict entry (its own scope and key).
+        return (growth: after - before, recordsBefore: recordsBefore, recordsAdded: recordsAdded,
+                conflicts: removedSlots(pulled).count)
     }
 
     /// Removals pulled into a restored library cost at most 400 bytes each (200 removals: 80,000 bytes). The cost follows the
@@ -758,8 +760,10 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let four = try removalGrowth(removals: 400)
         XCTAssertEqual(two.recordsBefore, 160, "before the pull: one kind record per restored playlist")
         XCTAssertEqual(two.recordsAdded, 200, "the pull adds exactly one record per removal")
+        XCTAssertEqual(two.conflicts, 200, "the pulled document holds one removal conflict entry per removal")
         XCTAssertEqual(four.recordsBefore, 160, "before the pull: one kind record per restored playlist")
         XCTAssertEqual(four.recordsAdded, 400, "the pull adds exactly one record per removal")
+        XCTAssertEqual(four.conflicts, 400, "the pulled document holds one removal conflict entry per removal")
         XCTAssertLessThanOrEqual(two.growth, 200 * 400, "200 removals add \(two.growth) bytes: at most 400 per removal")
         XCTAssertLessThanOrEqual(four.growth, 400 * 400, "400 removals add \(four.growth) bytes: at most 400 per removal")
         let perTwo = Double(two.growth) / 200, perFour = Double(four.growth) / 400
@@ -1105,6 +1109,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
     func testOutgoingPayloadNeverCarriesTheAppliedSet() throws {
         let base = try songsDoc(["s1"])
         let cloud = asUploaded(try songsDoc(["s1", "s2"]), context: racingContext)
+        XCTAssertEqual(playlistSongs(cloud), ["s1", "s2"], "the cloud copy holds s1 and s2 before the merge")
         let out = mergeAs("x", base: base, local: localWithApplied(base, applied: base, device: "x"), cloud: cloud)
         XCTAssertNotNil(out.document.objectValue?[CollectionsSyncMerge.appliedMembersKey], "the local copy keeps the set")
         let outgoing = CollectionsSyncMerge.outgoing(out.document)
@@ -1203,6 +1208,18 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertFalse(early.differsFromCloud, "A uploads nothing; first difference: \(firstDifference(early.outgoingDocument, doc) ?? "none")")
         XCTAssertFalse(late.differsFromCloud, "B uploads nothing for the prune alone; first difference: \(firstDifference(late.outgoingDocument, doc) ?? "none")")
         XCTAssertNil(late.outgoingDocument.objectValue?["tombstones"], "the same-age tombstone is pruned from B's outgoing copy")
+
+        // Counter-case: past the edge, a real edit on B does upload, and the uploaded copy holds none of the pruned records.
+        // Removing the keep rule in merge's pruning or in comparable() breaks the first assertion; removing the pruning
+        // of conflicts, tombstones or the kind record breaks the last three.
+        guard case .object(var edited) = doc else { return XCTFail("shape") }
+        edited["playlists"] = conflictDoc(songs: ["s9"], present: true, rev: 2, restoredAt: nil, at: stamp)["playlists"]
+        let editedB = CollectionsSyncMerge.merge(base: doc, local: .object(edited), cloud: doc, context: context("B", at: edge + hour))
+        XCTAssertTrue(editedB.differsFromCloud, "B's real edit past the edge uploads")
+        XCTAssertEqual(conflictEntries(editedB.outgoingDocument).count, 0, "the uploaded copy has no expired conflict entry")
+        XCTAssertNil(editedB.outgoingDocument.objectValue?["tombstones"], "the uploaded copy has no expired tombstone")
+        XCTAssertNil(editedB.outgoingDocument.objectValue?[CollectionsSyncMerge.memberRecordsKey]?.objectValue?["playlists"],
+                     "the uploaded copy has no expired kind record")
     }
 
     /// The same five removals cost the same bytes in a 20-song playlist and a 200-song playlist.
