@@ -149,11 +149,18 @@ which covers the common case.
 - **Member removal records (decision b).** A missing member (a song, album, pocket or node in a playlist's
   member lists) is never a removal by itself. It leaves only by a record in the top-level `memberRecords`:
   scope (for example `playlists/<id>/sequences/<node>/children`) → member identity → `{rev, present, at}`.
-  A device writes a record only in its own merge, when its own base had the member and its own local copy
-  lost it (`mergeArrays`). Never derived from the cloud copy or from a dropped or unparsable base. A device
-  adding a member again after a record writes a higher revision, so it stays. Higher revision wins; a tie
-  keeps the member. Records are pruned after 180 days, and a pruned record keeps the member. An old build
-  re-saves without the records; a new build restores them from its own base at the next merge.
+  A device writes a record only in its own merge, when the member is in its APPLIED SET and its own local copy
+  no longer holds it (`mergeArrays`, `MemberLedger.derivedRemovals`). The applied set is `appliedMembers` in the
+  local document: per list scope, the member keys this device last applied, tagged with its device id. It is
+  written in the same atomic write as the document it describes, stripped from every outgoing copy (cloud,
+  base, export), and changes only when a merge is applied, never on a local edit. Missing, unreadable or another
+  device's tag means no set, so no removal is derived (a first run after the upgrade, or a copy from another
+  device, derives nothing). The base copy is used for field comparisons only. Never derived from the cloud copy.
+  A device adding a member again after a record writes a higher revision, so it stays. Records that tie on
+  revision and presence are joined (`Record.joined`): latest time, union of seen members, unfinished only if
+  both are, so two devices holding the same delete agree and stop uploading. A present record beats a removal at
+  the same revision. Records are pruned after 180 days, and a pruned record keeps the member. An old build
+  re-saves without the records and without the applied set; a new build derives nothing until its next merge.
   Identity is song/album/pocket id first, then `nodeId`, so an Apple Music nodeId regenerated on another
   device is still the same member. Two copies of one song are told apart by occurrence.
   Cost at 160 playlists × 200 songs with 2,000 removals: about 136 KB added to a 1.6 MB document (about 8.5%).
@@ -246,7 +253,7 @@ which covers the common case.
    blocker, not a design choice.
 
 **Restore, import and create paths.** `restoreForOnboarding` replaces the local collections with the cloud copy
-(`applyPull` → `applyCloudDocument`) and then writes that same copy as the base, so the next merge derives nothing.
+(`applyPull` → `applyCloudDocument`), which stamps this device's applied set from the copy, and then writes that same copy as the base, so the next merge derives nothing.
 `restoreFullBackup` and `importCollection` (`mergeBackupCollections`, `upsertPocket` / `upsertPlaylist`) only add
 members; `dropDanglingRefs` drops a child-pocket ref only when its child is already gone. These paths REUSE the id
 of an incoming item when one exists (`upsertPlaylist` and `upsertPocket` match by id), so an import is not always
