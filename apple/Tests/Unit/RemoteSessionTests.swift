@@ -647,6 +647,66 @@ final class RemoteSessionTests: XCTestCase {
         XCTAssertEqual(commandsSent(b), 0)
     }
 
+    /// A single on a speaker that becomes a controller ends silently (no command); taking the speaker role back plays
+    /// the session again instead of staying silent.
+    func testBecomingAControllerEndsASingleSilentlyAndTheSpeakerRoleResumesTheSession() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.controller.setLocalRole(.controller)
+        XCTAssertFalse(b.target.isSingleActive, "a controller has no single of its own")
+        XCTAssertEqual(commandsSent(b), 0, "the single ends silently")
+        b.controller.setLocalRole(.speaker)
+        b.controller.tick()
+        XCTAssertTrue(b.target.isPlaying, "the speaker role plays the session again")
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0)
+    }
+
+    /// A pause made during a single is the single's own: a jump that ends it sends the jump only, never a pause.
+    func testAPauseDuringASingleIsNotSentWithALaterJump() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" && b.target.isPlaying }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.target.userSetPlaying(false)                          // the listener pauses the single
+        b.target.singleEnds(byListener: true, moveTo: 1, userMove: true)   // then jumps to s2
+        b.controller.tick()
+        await barrier(b, a)
+        let cmds = sentCommands(b)
+        XCTAssertFalse(cmds.contains { if case .setPlaying = $0 { return true }; return false },
+                       "the single's pause is never sent")
+        XCTAssertEqual(cmds.count, 1, "only the jump is sent")
+        if case .jumpTo? = cmds.first {} else { XCTFail("expected a jumpTo") }
+    }
+
+    /// The session moved on during a single; the listener taps the row that WAS next. It is sent as a jump to that row,
+    /// never as an advance from the stale row.
+    func testTheOldNextRowTappedAfterTheSessionMovedSendsAJump() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" && b.target.isPlaying }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        a.controller.send(.skipNext)                            // the session moves to s2 during the single
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        await barrier(a, b)
+        b.target.singleEnds(byListener: true, moveTo: 1, userMove: true)   // the listener taps the old next row (s2)
+        b.controller.tick()
+        await barrier(b, a)
+        let cmds = sentCommands(b)
+        XCTAssertEqual(cmds.count, 1)
+        XCTAssertFalse(cmds.contains { if case .advanced = $0 { return true }; return false },
+                       "never an advance from the stale row")
+        if case .jumpTo(let rid)? = cmds.first { XCTAssertEqual(rid, "r-s2") } else { XCTFail("expected a jumpTo") }
+    }
+
     private func sentKinds(_ d: Device) -> [String] { d.link.sent.map(\.0.kind) }
 
     private func sentCommands(_ d: Device) -> [RemoteCommand] {

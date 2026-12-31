@@ -673,6 +673,15 @@ Known gaps found on review of 6ca3cd5d (review-display; line numbers from that c
   `RemoteSessionController.singleReturnSettleMs` (4 s), then goes ahead regardless. Why not a silent held landing: that needs
   `SetlistPlayer`'s end path to choose `.held` whenever a session is attached, plus a held resume-position hook, which can't be
   verified here without a compile. The bounded wait is smaller and keeps a load that never lands from stranding the device.
+- Becoming a controller ends a single silently (`RemoteSessionController.silenceLocalAudio`, `endSingleSilently`): no
+  command, no row start. The row is then held by the controller's silence. Taking the speaker role back reconciles normally.
+- A pause on a single is the single's own: a listener end (a jump, a new set) takes the play intent, repeat and shuffle as they
+  are now, so no `.setPlaying` is sent with it. A tap on the row that was next is sent as `.jumpTo` of that row, never
+  `.advanced` from the pre-single row (`baselineFromBeforeSingle`).
+- Accepted: a PAUSED single keeps this device silent for the session until the listener acts (presses ▶ on the single, or
+  ends it). The session plays on without it.
+- Not built (accepted in place of a held landing, see above): held silent exits for a natural end in a shared session.
+
 - Tests (`RemoteSessionTests`): Next sends nothing and rejoins; a jump during a single is sent once; a natural end with a slow
   load sends no seek; a load that never lands still rejoins; the session advancing during a single rejoins on the new row. The
   double (`InMemoryRemoteTarget.singleEnds(loading:moveTo:userMove:byListener:)` and `finishLoad()`) keeps the load until the test
@@ -681,6 +690,10 @@ Known gaps found on review of 6ca3cd5d (review-display; line numbers from that c
 ## Device checklist (Levi's phone, not headless)
 
 Headless tests cover ordering, state and token rules. These need a real device:
+
+- Remote: a paused single on a speaker stays silent for the session until you press ▶ on it or end it (accepted).
+- Remote: a speaker that becomes a controller ends its single silently; taking the speaker role back plays the session.
+- Remote: pause the single, then jump in the queue: the session gets the jump only, no pause.
 
 - Apple Music single over a set row: the single actually sounds, the set row stays silent, and the AM card appears.
 - YouTube single over a set row: the web view loads and plays; the set row is stopped.

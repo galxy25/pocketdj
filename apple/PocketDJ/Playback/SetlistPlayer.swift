@@ -5597,6 +5597,13 @@ final class SetlistPlayer {
     /// single that came and went in between.
     private(set) var singleEdgeSeq = 0
 
+    /// This device became a Remote CONTROLLER: a single over the set ends silently — no command, no row start. The
+    /// controller's silence then holds the row like any set (`holdSilentForRemote`).
+    func endSingleSilentlyForRemote() {
+        guard isSingleActive else { return }
+        endSingle()
+    }
+
     /// What the set itself is doing: while a single sounds, the state the set was captured in (the single's audio is
     /// not the set's); otherwise the live read.
     var setPlaybackForRemote: (isPlaying: Bool, positionMs: Int) {

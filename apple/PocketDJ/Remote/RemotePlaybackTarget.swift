@@ -35,6 +35,8 @@ protocol RemotePlaybackTarget: AnyObject {
     var listenerEndedSingleSeq: Int { get }
     /// Bumped at every single start and every single end (a single between two looks is seen as a change).
     var singleEdgeSeq: Int { get }
+    /// This device became a controller: a single over the set ends silently (no command, no row start).
+    func endSingleSilently()
 
     /// Bumped on every current-row change / restart, with WHY (`SetlistPlayer.TransitionCause`):
     /// only `.user` transitions are the listener's intent; the rest are the player's own.
@@ -109,6 +111,7 @@ final class SetlistPlayerRemoteTarget: RemotePlaybackTarget {
     var setPlayback: (isPlaying: Bool, positionMs: Int) { sequencer.setPlaybackForRemote }
     var listenerEndedSingleSeq: Int { sequencer.listenerEndedSingleSeq }
     var singleEdgeSeq: Int { sequencer.singleEdgeSeq }
+    func endSingleSilently() { sequencer.endSingleSilentlyForRemote() }
     var transitionSeq: Int { sequencer.transitionSeq }
     var lastTransitionCause: SetlistPlayer.TransitionCause { sequencer.lastTransitionCause }
     var lastUserTransitionSeq: Int { sequencer.lastUserTransitionSeq }
@@ -366,6 +369,17 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
             isPlaying = kept.isPlaying
             setPosition(kept.positionMs)
         }
+    }
+
+    /// A controller ends the single silently: nothing sounds and the set is not started.
+    func endSingleSilently() {
+        guard isSingleActive else { return }
+        setStashed = nil
+        isSingleActive = false
+        singleEdgeSeq += 1
+        pendingLoad = nil
+        isTransitioning = false
+        isPlaying = false
     }
 
     /// The returning row has loaded: it sounds at the set's captured state.

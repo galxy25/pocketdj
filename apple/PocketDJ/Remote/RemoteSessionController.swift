@@ -236,6 +236,9 @@ final class RemoteSessionController {
     @ObservationIgnored private var listenerSeqBefore: Int?
     /// When the re-baseline after a single's end started waiting for its returning row to load.
     @ObservationIgnored private var returnWaitSince: Double?
+    /// The listener ended a single and the baseline is the pre-single one: a tap is sent as a jump, never an advance
+    /// from a row the session may have left (`observeLocalChanges`).
+    @ObservationIgnored private var baselineFromBeforeSingle = false
     /// A new revision arrived: a position difference past the threshold is a session SEEK,
     /// applied at once (no strikes / cooldown).
     @ObservationIgnored private var seekOwed = false
@@ -350,7 +353,7 @@ final class RemoteSessionController {
         model = RemoteQueueModel()
         ridByUid = [:]; resolutionCache = [:]; expected = nil
         heldAfterEnd = nil; locallyFailed = []; pendingSeekMs = nil; lastPlayApply = nil
-        singleEdgeSeen = nil; listenerSeqBefore = nil; returnWaitSince = nil
+        singleEdgeSeen = nil; listenerSeqBefore = nil; returnWaitSince = nil; baselineFromBeforeSingle = false
         reportedUnavailable = nil
         stateRequested = [:]
         let hub = showcaseHub
@@ -454,6 +457,7 @@ final class RemoteSessionController {
 
     /// This device is a controller: every local audio engine goes (and stays) quiet.
     private func silenceLocalAudio() {
+        target?.endSingleSilently()        // a controller has no single of its own (it ends silently, no command)
         target?.silenceForController()
         for s in controllerSilencers { s() }
     }
@@ -801,6 +805,7 @@ final class RemoteSessionController {
         case .controller:
             // Re-assert silence: whatever started since (a stray start, a pending one that
             // landed, another surface's play) goes quiet again.
+            target.endSingleSilently()                  // no-op unless a single got here
             if target.isPlaying || target.isTransitioning { target.silenceForController() }
             for s in controllerSilencers { s() }        // idempotent — cheap when already silent
         }
@@ -863,18 +868,28 @@ final class RemoteSessionController {
         // finished: re-baseline first (the return is not read as a seek, advance or play/pause), then reconcile once.
         let singleEdges = target.singleEdgeSeq
         let listenerSeq = target.listenerEndedSingleSeq
-        if let seen = singleEdgeSeen, seen != singleEdges, listenerSeqBefore == listenerSeq {
-            // The returning row is still LOADING: its landing must not be read as a seek. Wait, but only for a bounded
-            // time — a load that never lands must not leave this device out of the session.
-            let since = returnWaitSince ?? now
-            returnWaitSince = since
-            if target.isTransitioning, now - since < Self.singleReturnSettleMs { return }
-            returnWaitSince = nil
-            expected = observe()
-            pendingSeekMs = nil
-            lastPlayApply = nil
-            driftStrikes = 0
-            seekOwed = true
+        if let seen = singleEdgeSeen, seen != singleEdges {
+            if listenerSeqBefore == listenerSeq {
+                // The returning row is still LOADING: its landing must not be read as a seek. Wait, but only for a bounded
+                // time — a load that never lands must not leave this device out of the session.
+                let since = returnWaitSince ?? now
+                returnWaitSince = since
+                if target.isTransitioning, now - since < Self.singleReturnSettleMs { return }
+                returnWaitSince = nil
+                expected = observe()
+                pendingSeekMs = nil
+                lastPlayApply = nil
+                driftStrikes = 0
+                seekOwed = true
+            } else {
+                // The listener's own action ended it. The single's own ⏸ / repeat / shuffle are not the listener's to
+                // send, so the baseline takes them as they are now; the rest of the set's baseline stays.
+                expected?.playIntentSeq = target.userPlayIntentSeq
+                expected?.playIntent = target.lastUserPlayIntent
+                expected?.repeatMode = target.repeatMode
+                expected?.shuffle = target.shuffleEnabled
+                baselineFromBeforeSingle = true
+            }
         }
         singleEdgeSeen = singleEdges
         listenerSeqBefore = listenerSeq
@@ -1074,6 +1089,8 @@ final class RemoteSessionController {
         let userMoved = obs.userTransitionSeq != exp.userTransitionSeq
         let autoMoved = !userMoved && obs.transitionSeq != exp.transitionSeq
         let expRid = exp.currentUid.flatMap { ridByUid[$0] }
+        let stale = baselineFromBeforeSingle       // the pre-single baseline: a session may have moved on since
+        baselineFromBeforeSingle = false
 
         if autoMoved {
             // The player moved BY ITSELF — never the listener's intent.
@@ -1088,7 +1105,7 @@ final class RemoteSessionController {
                 let rows = (lo..<hi).map { localRow(target.item(at: $0)) }
                 cmds.append(.play(rows: rows, startIndex: target.currentIndex - lo))
             } else if cur != exp.currentUid {
-                if let expRid, exp.upcomingUids.first == cur {
+                if let expRid, !stale, exp.upcomingUids.first == cur {
                     cmds.append(.advanced(fromRid: expRid))       // ⏭ (applied once, while still current)
                 } else if let rid = ridByUid[cur] {
                     cmds.append(.jumpTo(rid: rid))
