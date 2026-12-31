@@ -125,7 +125,7 @@ struct SetlistDetailView: View {
     /// `studioResolve` seam; their `shownMs` is the REAL snapshot length (playNow/
     /// realize freeze it from the studio lookup), so lengths display correctly too.
     /// `nonisolated static` so `startThisSet` can run it on a detached task.
-    private nonisolated static func playableItems(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
+    nonisolated static func playableItems(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
         tracks
             .filter { $0.isText != true && !$0.songId.isEmpty }
             // `perPlayMs` (NOT `shownMs`) is the per-track boundary — the player loops the row
@@ -133,7 +133,7 @@ struct SetlistDetailView: View {
             // cleanOnly substitution's frozen edition into playback.
             .map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist,
                                       lengthMs: $0.perPlayMs, repeatCount: $0.repeatCount,
-                                      variant: $0.songVariant, editionLocked: $0.songVariant != nil) }
+                                      variant: $0.songVariant, editionLocked: $0.playsLocked) }
     }
 
     var body: some View {

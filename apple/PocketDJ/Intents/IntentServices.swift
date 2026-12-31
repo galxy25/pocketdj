@@ -343,7 +343,7 @@ final class IntentServices {
         var ids: [String] = []
         var variants: [String: SongVariant] = [:]
         // Rows that came from a clean-only collection are locked to their edition (`editionLocked`), in a union too.
-        // Known gap: starting such a union again from its set view rebuilds its items without this lock.
+        // The lock is stored on the row, so a union started again from its set view keeps it (SetlistDetailView).
         var locked = Set<String>()
         for src in sources {
             // A clean-only crate plays its `<base>_clean` edition for each explicit song (or drops
@@ -429,7 +429,7 @@ final class IntentServices {
         tracks.filter { $0.isText != true && !$0.songId.isEmpty }
             .map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist,
                                       lengthMs: $0.shownMs, variant: $0.songVariant,
-                                      editionLocked: $0.songVariant != nil || $0.editionLocked == true) }
+                                      editionLocked: $0.playsLocked) }
     }
 
     private func startNowPlaying(_ set: Setlist) {
