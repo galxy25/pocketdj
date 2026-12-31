@@ -2129,6 +2129,55 @@ extension CollectionsSyncMerge {
         XCTAssertEqual(resolvedSongs(y.playlist(a.id)), [dupSong1], "the survivor is back as it was on Y")
     }
 
+    /// Fold, undo, fold again: the second fold re-saves the same stored entry at a later time, so the entry's resolvedAt
+    /// follows the latest fold and another device follows it. Fails if the first save's stamp is kept (the second fold's
+    /// delete would then be newer than the entry, and the other device would keep the copy).
+    func testAReFoldAfterUndoIsFollowedOnAnotherDevice() async throws {
+        let x = makeStore(named: "refold-x.json")
+        let a = x.createPlaylist("Shared", songIds: [dupSong1])
+        let b = x.createPlaylist("Shared", songIds: [dupSong2])
+        x.flushDocumentNow()
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = nil
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        let y = makeStore(named: "refold-y.json")
+        var yBase: SyncJSON? = nil
+        var yCloud: SyncJSON? = nil
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
+
+        func fold() async -> String {
+            let group = DuplicateGroup(id: "same", kind: .playlist, reason: .sameName, survivorId: a.id,
+                                       versions: [x.libraryVersion(kind: .playlist, id: a.id)!,
+                                                  x.libraryCopyVersion(kind: .playlist, id: b.id)!],
+                                       importedFile: nil)
+            let outcome = await x.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+            guard case .done(_, _, _, _, _, _, let undo) = outcome, let key = undo else {
+                XCTFail("expected done with an undo, got \(outcome)")
+                return ""
+            }
+            return key
+        }
+        let firstKey = await fold()
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        yCloud = cloud
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
+        XCTAssertNil(y.playlist(b.id), "device Y follows the first fold")
+
+        XCTAssertEqual(x.undoVersion(firstKey), [])
+        x.flushDocumentNow()
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        yCloud = cloud
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
+        XCTAssertNotNil(y.playlist(b.id), "device Y takes the undo")
+
+        Thread.sleep(forTimeInterval: 0.02)   // the second fold is stamped later than the first
+        _ = await fold()
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        yCloud = cloud
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
+        XCTAssertNil(y.playlist(b.id), "device Y follows the second fold")
+    }
+
     /// The songs a playlist holds, direct song nodes only (the fixture has no pockets).
     private func resolvedSongs(_ pl: Playlist?) -> Set<String> {
         Set((pl?.sequences ?? []).flatMap { $0.children ?? [] }.compactMap(\.songId))

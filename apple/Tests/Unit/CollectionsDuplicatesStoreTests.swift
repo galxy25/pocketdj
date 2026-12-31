@@ -392,6 +392,164 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertEqual(songs(store.playlist(library.id)).filter { $0 == songId(1) }.count, 1)
     }
 
+    /// Item B: a song the file moved to another chapter is one song, and the file's note and larger repeat count stay on
+    /// the library's node. Fails if the skipped copy's note and repeat are dropped.
+    func testAMovedChapterKeepsTheOtherCopysNoteAndRepeat() async {
+        let store = CollectionsStore(fileURL: tempURL("moved-note"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1)])
+        var base = store.playlist(library.id)!
+        base.sequences = [
+            PlaylistNode(nodeId: "ca", kind: .sequence, name: "Main", children: []),
+            PlaylistNode(nodeId: "cb", kind: .sequence, name: "Encore",
+                         children: [PlaylistNode(nodeId: "sb", kind: .song, songId: songId(1))]),
+        ]
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: base), at: now - 4000)
+        var moved = PlaylistNode(nodeId: "fs", kind: .song, songId: songId(1))
+        moved.note = "moved note"
+        moved.repeatCount = 2
+        var file = filePlaylist(nodes: [])
+        file.sequences = [PlaylistNode(nodeId: "fa", kind: .sequence, name: "Main", children: [moved])]
+        let outcome = await store.resolve(group(store, library.id, file: file), .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+        let nodes = (store.playlist(library.id)?.sequences ?? []).flatMap { $0.children ?? [] }.filter { $0.songId == songId(1) }
+        XCTAssertEqual(nodes.count, 1, "one song, not two")
+        XCTAssertEqual(nodes.first?.note, "moved note")
+        XCTAssertEqual(nodes.first?.repeatCount, 2)
+    }
+
+    /// Item B: the base holds a song once, in Encore; the file holds it in Main and in Encore. Same-chapter matches are
+    /// spent first, so the file keeps two copies whatever the chapter order. Fails if Main's copy takes the one budget.
+    func testAMemberInTwoChaptersOfTheFileStaysTwo() async {
+        let store = CollectionsStore(fileURL: tempURL("two-chapters"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1)])
+        var base = store.playlist(library.id)!
+        base.sequences = [
+            PlaylistNode(nodeId: "ca", kind: .sequence, name: "Main", children: []),
+            PlaylistNode(nodeId: "cb", kind: .sequence, name: "Encore",
+                         children: [PlaylistNode(nodeId: "sb", kind: .song, songId: songId(1))]),
+        ]
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: base), at: now - 4000)
+        var file = filePlaylist(nodes: [])
+        file.sequences = [
+            PlaylistNode(nodeId: "fa", kind: .sequence, name: "Main",
+                         children: [PlaylistNode(nodeId: "fs1", kind: .song, songId: songId(1))]),
+            PlaylistNode(nodeId: "fb", kind: .sequence, name: "Encore",
+                         children: [PlaylistNode(nodeId: "fs2", kind: .song, songId: songId(1))]),
+        ]
+        let outcome = await store.resolve(group(store, library.id, file: file), .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+        XCTAssertEqual(songs(store.playlist(library.id)).filter { $0 == songId(1) }.count, 2)
+    }
+
+    /// Item C: an undo that overwrites a child pocket the collection no longer references first stores that pocket's live
+    /// copy, so its content is not lost. Fails if the overwritten pocket is not stored.
+    func testAnUndoStoresTheChildPocketItOverwritesEvenWhenNoLongerReferenced() {
+        let store = CollectionsStore(fileURL: tempURL("overwrite-stored"))
+        let child = store.createPocket("Dance", songIds: [songId(1)])
+        let library = store.createPlaylist("Mix", songIds: [songId(9)])
+        var p = store.playlist(library.id)!
+        p.sequences[0].children = (p.sequences[0].children ?? []) + [PlaylistNode(nodeId: "pk", kind: .pocket, pocketId: child.id)]
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: p, pockets: [child]), at: now - 9000)
+        guard let key = store.storeVersion(kind: .playlist, id: library.id,
+                                           content: VersionContent(playlist: store.playlist(library.id)!, pockets: [child]),
+                                           resolution: "kept", at: now - 5000) else { return XCTFail("stored") }
+        // The child is edited (stamped before the version), then the playlist stops referencing it.
+        var edited = store.pocket(child.id)!
+        edited.songIds = [songId(3)]
+        _ = store.replaceContents(kind: .pocket, id: child.id, with: VersionContent(pocket: edited), at: now - 9000)
+        var unreferenced = store.playlist(library.id)!
+        unreferenced.sequences[0].children = (unreferenced.sequences[0].children ?? []).filter { $0.pocketId == nil }
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: unreferenced), at: now - 8000)
+
+        XCTAssertNotNil(store.undoVersion(key))
+        XCTAssertEqual(store.pocket(child.id)?.songIds, [songId(1)], "the undo puts the stored pocket back")
+        let kept = store.syncConflicts.contains { entry in
+            let o = entry.objectValue
+            return o?["kind"]?.stringValue == "pockets" && o?["id"]?.stringValue == child.id
+                && o?["reason"]?.stringValue == "version"
+                && (o?["payload"]?.objectValue?["songIds"]?.arrayValue?.compactMap { $0.stringValue } ?? []) == [songId(3)]
+        }
+        XCTAssertTrue(kept, "the pocket's edited content is stored before it is overwritten")
+    }
+
+    /// Item D(1): a playlist that holds both pockets (the survivor's and the folded copy's) ends with one node for the survivor.
+    /// Fails if the re-point leaves two nodes.
+    func testAPlaylistHoldingBothPocketsEndsWithOneNode() async {
+        let store = CollectionsStore(fileURL: tempURL("fold-both-nodes"))
+        let a = store.createPocket("Dance", songIds: [songId(2)])
+        let b = store.createPocket("Dance", songIds: [songId(2)])
+        let playlist = store.createPlaylist("Mix", songIds: [songId(1)])
+        var pl = store.playlist(playlist.id)!
+        pl.sequences[0].children = (pl.sequences[0].children ?? []) + [
+            PlaylistNode(nodeId: "na", kind: .pocket, pocketId: a.id),
+            PlaylistNode(nodeId: "nb", kind: .pocket, pocketId: b.id),
+        ]
+        _ = store.replaceContents(kind: .playlist, id: playlist.id, with: VersionContent(playlist: pl), at: now)
+        let group = DuplicateGroup(id: "pk", kind: .pocket, reason: .sameName, survivorId: a.id,
+                                   versions: [store.libraryVersion(kind: .pocket, id: a.id)!,
+                                              store.libraryCopyVersion(kind: .pocket, id: b.id)!],
+                                   importedFile: nil)
+        let outcome = await store.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+        let pocketNodes = (store.playlist(playlist.id)?.sequences ?? []).flatMap { $0.children ?? [] }.filter { $0.kind == .pocket }
+        XCTAssertEqual(pocketNodes.map(\.pocketId), [a.id], "one node for the survivor")
+    }
+
+    /// Item D(2)+(3): the survivor's own child list names neither itself nor the folded copy after the fold, and the undo
+    /// restores the survivor's link to the folded copy. Fails if the survivor's list is not cleaned or not stored first.
+    func testAPocketFoldCleansTheSurvivorsChildListAndUndoRestoresTheLink() async {
+        let store = CollectionsStore(fileURL: tempURL("fold-children"))
+        let a = store.createPocket("Dance", songIds: [songId(2)])
+        let b = store.createPocket("Dance", songIds: [songId(2)])
+        var survivor = store.pocket(a.id)!
+        survivor.childPocketIds = [b.id, a.id]
+        _ = store.replaceContents(kind: .pocket, id: a.id, with: VersionContent(pocket: survivor), at: now)
+        let group = DuplicateGroup(id: "pk", kind: .pocket, reason: .sameName, survivorId: a.id,
+                                   versions: [store.libraryVersion(kind: .pocket, id: a.id)!,
+                                              store.libraryCopyVersion(kind: .pocket, id: b.id)!],
+                                   importedFile: nil)
+        let outcome = await store.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done(_, _, _, _, _, _, let undo) = outcome, let undoKey = undo else {
+            return XCTFail("expected done with an undo, got \(outcome)")
+        }
+        XCTAssertEqual(store.pocket(a.id)?.childPocketIds, [], "no self link, no link to the folded copy")
+        XCTAssertEqual(store.undoVersion(undoKey), [])
+        XCTAssertEqual(store.pocket(a.id)?.childPocketIds, [b.id],
+                       "undo restores the survivor's link to the folded copy")
+    }
+
+    /// Item E: a copy of a pocket made by keep both is a new pocket: no Apple Music link, and created now. Fails if the
+    /// copy keeps the original's amPlaylistId or createdAt.
+    func testAPocketCopyIsNewAndHasNoAppleMusicLink() {
+        let store = CollectionsStore(fileURL: tempURL("copy-pocket"))
+        var original = store.createPocket("Dance", songIds: [songId(1)])
+        original.amPlaylistId = "p.AMPOCKET"
+        original.createdAt = 5
+        let content = VersionContent(pocket: original)
+        let t = now
+        guard let copyId = store.insertCopyRecords(kind: .pocket, content: content, name: "Dance (other version)", at: t) else {
+            return XCTFail("no copy")
+        }
+        let copy = store.pocket(copyId)
+        XCTAssertNil(copy?.amPlaylistId, "the Apple Music link belongs to the original")
+        XCTAssertEqual(copy?.createdAt, t, "the copy is created now")
+        XCTAssertEqual(copy?.songIds, [songId(1)])
+    }
+
+    /// A child pocket that a replace writes unchanged keeps its stamp; only a changed child is stamped now. Fails if every
+    /// child is stamped with the write's time.
+    func testAnUnchangedChildPocketKeepsItsStamp() {
+        let store = CollectionsStore(fileURL: tempURL("unchanged-child"))
+        let child = store.createPocket("Dance", songIds: [songId(1)])
+        let library = store.createPlaylist("Mix", songIds: [songId(9)])
+        let stamp = store.pocket(child.id)!.updatedAt
+        let past = stamp - 1000
+        var p = store.playlist(library.id)!
+        p.sequences[0].children = (p.sequences[0].children ?? []) + [PlaylistNode(nodeId: "pk", kind: .pocket, pocketId: child.id)]
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: p, pockets: [store.pocket(child.id)!]), at: past)
+        XCTAssertEqual(store.pocket(child.id)?.updatedAt, stamp, "the unchanged child keeps its stamp")
+    }
+
     /// Item 5: a child pocket written by a replace is stamped with the write's time (so a sync does not take the old one).
     func testAChangedChildPocketIsStampedWhenItIsWritten() {
         let store = CollectionsStore(fileURL: tempURL("child-stamp"))
@@ -646,6 +804,36 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertNotNil(store.pocket(dB.id))
         XCTAssertTrue(store.playlist(playlist.id)?.sequences.first?.children?.contains { $0.pocketId == dB.id } ?? false)
         XCTAssertEqual(store.pocket(parent.id)?.childPocketIds, [dB.id])
+    }
+
+    /// Item A: the undo key the CLI prints is a 12-hex handle of the stored version's conflict key. It names that version,
+    /// and an unknown handle names none. Fails if the handle is not derived from the key or is not looked up.
+    func testAnUndoHandleNamesItsVersionAndAnUnknownOneNamesNone() throws {
+        let store = CollectionsStore(fileURL: tempURL("undo-handle"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1)])
+        let key = try XCTUnwrap(store.storeVersion(kind: .playlist, id: library.id, content: VersionContent(playlist: filePlaylist(nodes: [])),
+                                                   resolution: "kept", at: now - 5000))
+        let handle = CollectionsStore.undoHandle(for: key)
+        XCTAssertEqual(handle.count, 12)
+        XCTAssertEqual(try store.undoKey(forHandle: handle), key)
+        XCTAssertEqual(try store.undoKey(forHandle: handle.uppercased()), key, "the handle is case-insensitive")
+        XCTAssertThrowsError(try store.undoKey(forHandle: "000000000000")) { error in
+            XCTAssertEqual(error as? UndoHandleError, .unknown)
+        }
+    }
+
+    /// A re-save of the same version replaces its entry: the stamp and resolvedAt are the latest save's. Fails if the first
+    /// save's stamp is kept.
+    func testAResaveOfTheSameVersionCarriesTheLatestStamp() {
+        let store = CollectionsStore(fileURL: tempURL("resave"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1)])
+        let content = VersionContent(playlist: filePlaylist(nodes: []))
+        let first = store.storeVersion(kind: .playlist, id: library.id, content: content, resolution: "kept", at: 1000)
+        let second = store.storeVersion(kind: .playlist, id: library.id, content: content, resolution: "kept", at: 2000)
+        XCTAssertEqual(first, second, "the same version has the same key")
+        XCTAssertEqual(store.syncConflicts.count, 1)
+        XCTAssertEqual(store.syncConflicts.first?.objectValue?["resolvedAt"]?.numberValue, 2000)
+        XCTAssertEqual(store.syncConflicts.first?.objectValue?["at"]?.numberValue, 2000)
     }
 
     /// The version group exposes which entries are sync clashes: a conflict entry that is not stored is a clash, a stored

@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 /// What the person chose for a duplicate group. Import groups only in this step.
 enum DuplicateAction: Equatable, Sendable {
@@ -284,6 +285,21 @@ extension CollectionsStore {
         }
     }
 
+    /// The short undo handle the CLI prints: the first 12 hex characters of SHA-256 over the conflict key (48 bits).
+    static func undoHandle(for key: String) -> String {
+        SHA256.hash(data: Data(key.utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The conflict key that an undo handle names. Throws `.unknown` when no stored version has it, and `.ambiguous` when
+    /// more than one does (the handle is short, so a collision is possible in principle).
+    func undoKey(forHandle handle: String) throws -> String {
+        let matches = Set(syncConflicts.map { CollectionsSyncMerge.conflictKey($0) }
+            .filter { Self.undoHandle(for: $0) == handle.lowercased() })
+        if matches.isEmpty { throw UndoHandleError.unknown }
+        guard matches.count == 1, let only = matches.first else { throw UndoHandleError.ambiguous }
+        return only
+    }
+
     /// Brings a stored version back: its contents replace the collection's, with the same member records as a merge.
     /// The current contents are stored first, so the undo can itself be undone. A child pocket changed after the
     /// entry's `at` is kept as it is now (and not overwritten), and its id is returned. A fold entry (one with `from`)
@@ -480,4 +496,9 @@ extension CollectionsStore {
         var seen = Set<String>()
         return items.filter { seen.insert($0).inserted }
     }
+}
+
+/// A CLI undo handle that names no stored version, or more than one.
+enum UndoHandleError: Error, Equatable {
+    case unknown, ambiguous
 }

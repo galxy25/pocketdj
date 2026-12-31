@@ -336,6 +336,9 @@ enum VersionMerge {
         /// Occurrences of each member the base playlist holds, whole playlist (any chapter), not yet matched. An other-side
         /// occurrence that finds one left here is the same member, so it is not added again (spec §5.4: the larger count).
         var budget: [String: Int] = [:]
+        /// The note and the larger repeat count of the other side's copies that were not added again (the member is held
+        /// elsewhere in the base). They are kept on the base's first occurrence of the member (`applyCarried`).
+        var carried: [String: (note: String?, repeatCount: Int?)] = [:]
     }
 
     private static func mergeOne(base: VersionContent, other: VersionContent, context: inout Context) -> VersionContent {
@@ -360,6 +363,7 @@ enum VersionMerge {
         out.cleanOnly = switchMerge(base.cleanOnly, other.cleanOnly, "cleanOnly", context: &context)
         out.blackOnly = switchMerge(base.blackOnly, other.blackOnly, "blackOnly", context: &context)
         context.budget = [:]
+        context.carried = [:]
         for chapter in base.sequences {
             for leaf in chapter.children ?? [] {
                 if let key = memberKey(leaf) { context.budget[key, default: 0] += 1 }
@@ -367,6 +371,11 @@ enum VersionMerge {
         }
 
         let pairs = pairChapters(base.sequences, other.sequences)
+        // Same-chapter matches are spent first, in every matched chapter, before any other-side occurrence is checked against
+        // the budget: a member the base holds in one chapter does not swallow the other side's copy in a chapter that matches.
+        for (bi, oi) in pairs.matched {
+            spendSameChapterMatches(base: base.sequences[bi].children ?? [], other: other.sequences[oi].children ?? [], context: &context)
+        }
         var sequences = base.sequences
         for (bi, oi) in pairs.matched {
             var chapter = sequences[bi]
@@ -382,8 +391,38 @@ enum VersionMerge {
             chapter.children = wholeChapter(chapter.children ?? [], context: &context)
             sequences.append(chapter)
         }
+        applyCarried(&sequences, carried: context.carried)
         out.sequences = sequences
         return out
+    }
+
+    /// Takes one budget occurrence for each other-side leaf that matches a base leaf of the same chapter (the same member).
+    private static func spendSameChapterMatches(base: [PlaylistNode], other: [PlaylistNode], context: inout Context) {
+        let baseKeys = Set(occurrenceKeys(base.map(memberKey)).compactMap { $0 })
+        for key in occurrenceKeys(other.map(memberKey)) {
+            if let key = key, baseKeys.contains(key) { context.budget[key, default: 0] -= 1 }
+        }
+    }
+
+    /// Keeps the note and the larger repeat count of a skipped other-side copy: they go to the base's first occurrence of
+    /// the member, so a moved chapter does not drop them.
+    private static func carry(_ node: PlaylistNode, key: String, context: inout Context) {
+        let prior = context.carried[key]
+        context.carried[key] = (mergeText(prior?.note, node.note), maxCount(prior?.repeatCount, node.repeatCount))
+    }
+
+    private static func applyCarried(_ sequences: inout [PlaylistNode], carried: [String: (note: String?, repeatCount: Int?)]) {
+        var pending = carried
+        for ci in sequences.indices {
+            guard var children = sequences[ci].children else { continue }
+            for li in children.indices {
+                guard let key = memberKey(children[li]), let c = pending[key] else { continue }
+                children[li].note = mergeText(children[li].note, c.note)
+                children[li].repeatCount = maxCount(children[li].repeatCount, c.repeatCount)
+                pending[key] = nil
+            }
+            sequences[ci].children = children
+        }
     }
 
     private static func mergeLeaves(base: [PlaylistNode], other: [PlaylistNode], context: inout Context) -> [PlaylistNode] {
@@ -415,7 +454,6 @@ enum VersionMerge {
         for (oi, theirs) in other.enumerated() {
             if let bi = matchOf[oi] {
                 anchor = bi
-                if let key = memberKey(theirs) { context.budget[key, default: 0] -= 1 }
                 merged[bi].repeatCount = maxCount(merged[bi].repeatCount, theirs.repeatCount)
                 merged[bi].note = mergeText(merged[bi].note, theirs.note)
                 continue
@@ -437,6 +475,7 @@ enum VersionMerge {
             if let key = memberKey(theirs), (context.budget[key] ?? 0) > 0 {
                 // The base already holds this member in another chapter: the same member, not a second one.
                 context.budget[key, default: 0] -= 1
+                carry(theirs, key: key, context: &context)
                 continue
             }
             inserts[anchor, default: []].append(theirs)
@@ -460,6 +499,7 @@ enum VersionMerge {
             }
             if let key = memberKey(leaf), (context.budget[key] ?? 0) > 0 {
                 context.budget[key, default: 0] -= 1
+                carry(leaf, key: key, context: &context)
                 continue
             }
             kept.append(leaf)

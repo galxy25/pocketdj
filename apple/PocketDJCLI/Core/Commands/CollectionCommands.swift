@@ -29,6 +29,38 @@ enum CollectionsListCommand: CLICommand {
     }
 }
 
+/// `pocketdj collections undo KEY` — bring back the version a merge or replace replaced. KEY is the undo key a resolved
+/// import printed (12 hex characters). Nothing is written when no stored version has it.
+enum CollectionsUndoCommand: CLICommand {
+    static let path = ["collections", "undo"]
+    static let summary = "bring back the version a merge or replace replaced (the undo key a resolved import printed)"
+    static let usage = "pocketdj collections undo KEY"
+    static let needsFullApp = true
+    static let positionals: CLIPositionals = .one("key")
+
+    static func request(_ inv: CLIInvocation, stdin: () -> [String]) throws -> CLIRequest? {
+        let key = inv.positionals[0].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard key.count == 12, key.allSatisfy({ $0.isHexDigit }) else {
+            throw CLIUsageError("the undo key is 12 hex characters, as a resolved import printed it", hint: "pocketdj collections undo KEY")
+        }
+        return CLIRequest(command: wireCommand, args: ["undo": .string(key)])
+    }
+
+    static func render(_ r: CLIResponse) -> String {
+        guard let d = r.data else { return renderError(r) }
+        if d["outcome"]?.stringValue == "undone" {
+            let kept = (d["kept"]?.arrayValue ?? []).compactMap { $0.stringValue }
+            return kept.isEmpty ? "brought back" : "brought back; kept as they are now: \(kept.joined(separator: ", "))"
+        }
+        return "nothing to undo: no stored version has that key"
+    }
+
+    static func exitCode(_ r: CLIResponse) -> CLIExitCode {
+        if let e = baseExitCode(r) { return e }
+        return r.data?["outcome"]?.stringValue == "undone" ? .ok : .partial
+    }
+}
+
 /// `pocketdj collections add` — add songs to a playlist or pocket (the onboarding veto still applies).
 enum CollectionsAddCommand: CLICommand {
     static let path = ["collections", "add"]
@@ -232,7 +264,8 @@ enum CollectionsImportCommand: CLICommand {
             lines += ControlArgs.rows(u, "songs").map { "  \(ControlArgs.text($0["id"]))  \(ControlArgs.text($0["title"]))" }
         }
         if let until = d["undoUntil"]?.stringValue {
-            lines.append("the version it replaced is in PocketDJ under Duplicates until \(until)")
+            let handle = d["undo"]?.stringValue ?? "<undo key>"
+            lines.append("the version it replaced can be brought back until \(until) with `pocketdj collections undo \(handle)`")
         }
         return lines.joined(separator: "\n")
     }

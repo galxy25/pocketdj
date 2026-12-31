@@ -3694,6 +3694,24 @@ final class CollectionsStore {
     /// written, not inferred. Returns the number of songs the collection no longer has (the songs that really went away,
     /// not the removal records, which a re-minted chapter id would inflate).
     @discardableResult
+    /// Two copies of a pocket with the same content, ignoring the stamp (`updatedAt`).
+    static func samePocketContent(_ a: Pocket, _ b: Pocket) -> Bool {
+        var x = a, y = b
+        x.updatedAt = 0
+        y.updatedAt = 0
+        return x == y
+    }
+
+    /// Each pocket that a write is about to overwrite, when its live copy differs, is stored as a version first (reason
+    /// "version", "replaced"), so the overwritten content is not lost.
+    private func storeOverwrittenPockets(_ children: [Pocket], at t: Double) {
+        for child in children {
+            guard let live = pocket(child.id), !Self.samePocketContent(live, child) else { continue }
+            storeVersion(kind: .pocket, id: live.id, content: VersionContent(pocket: live), resolution: "replaced", at: t)
+        }
+    }
+
+    /// The write of a whole collection's contents: the playlist or pocket, its child pockets, and the member records.
     func replaceContents(kind: CollectionImportKind, id: String, with content: VersionContent, at t: Double) -> Int {
         guard Self.versionActionsEnabled else { return 0 }
         let ledgerKind = kind == .pocket ? "pockets" : "playlists"
@@ -3717,10 +3735,15 @@ final class CollectionsStore {
             after = json
             if let i = pockets.firstIndex(where: { $0.id == id }) { pockets[i] = root }
         }
+        // A child pocket written here overwrites its live copy: that copy is stored first (whether or not the collection
+        // still references it), so the write can be undone.
+        storeOverwrittenPockets(content.pockets, at: t)
         // A child pocket written here is a change: it is stamped now, and its member records say so (so a sync does not
         // undo it). A child that is no longer live is revived over its delete record (its tombstone would delete it again).
         for child in content.pockets {
             if let j = pockets.firstIndex(where: { $0.id == child.id }) {
+                // A child that did not change keeps its live copy and its stamp; only a changed one is stamped and recorded.
+                if Self.samePocketContent(pockets[j], child) { continue }
                 let childBefore = entityJSON(kind: .pocket, id: child.id)
                 var stamped = child
                 stamped.updatedAt = t
@@ -3839,9 +3862,12 @@ final class CollectionsStore {
         if !setlistIds.isEmpty { fields["setlists"] = .array(setlistIds.map { .string($0) }) }
         let entry: SyncJSON = .object(fields)
         let key = CollectionsSyncMerge.conflictKey(entry)
-        // The same key is the same version (the same payload and the same pockets). A stamp or resolution that differs
-        // is not a different version, so the store keeps the one it has.
-        if !syncConflicts.contains(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
+        // The same key is the same version (the same payload and the same pockets).
+        // A re-save of the same version replaces the entry, so its stamp is the latest save (the 180-day window and the
+        // resolvedAt that other devices compare against a later delete both follow the last save, not the first).
+        if let i = syncConflicts.firstIndex(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
+            syncConflicts[i] = entry
+        } else {
             syncConflicts.append(entry)
         }
         return key
@@ -3884,20 +3910,37 @@ final class CollectionsStore {
                 moved.childPocketIds = k.childPocketIds.map { $0 == foldedId ? survivor : $0 }.filter { seen.insert($0).inserted }
                 _ = replaceContents(kind: .pocket, id: k.id, with: VersionContent(pocket: moved), at: t)
             }
+            // The survivor's own child list names neither itself nor the folded copy. Its pre-clean content is stored first
+            // (at the same stamp), so the undo restores the survivor's links, including the one to the folded copy.
+            if let s = pocket(survivor), s.childPocketIds.contains(where: { $0 == survivor || $0 == foldedId }) {
+                storeVersion(kind: .pocket, id: survivor, content: VersionContent(pocket: s), resolution: "merged", at: t)
+                var cleaned = s
+                cleaned.childPocketIds = s.childPocketIds.filter { $0 != survivor && $0 != foldedId }
+                _ = replaceContents(kind: .pocket, id: survivor, with: VersionContent(pocket: cleaned), at: t)
+            }
             deletePocketRecords(foldedId, at: t)
         }
         noteBlackFlags()
         return key
     }
 
-    /// A node tree with every pocket reference to `from` pointed at `to`, at any depth.
+    /// A node tree with every pocket reference to `from` pointed at `to`, at any depth. Where a list held both pockets, it
+    /// ends with one node for `to` (the first), not two.
     static func repointPocketNodes(_ nodes: [PlaylistNode], from: String, to: String) -> [PlaylistNode] {
-        nodes.map { node in
-            var out = node
-            if out.pocketId == from { out.pocketId = to }
-            if let children = out.children { out.children = repointPocketNodes(children, from: from, to: to) }
-            return out
+        let heldFrom = nodes.contains { $0.pocketId == from }
+        var out: [PlaylistNode] = []
+        var sawTarget = false
+        for node in nodes {
+            var n = node
+            if n.pocketId == from { n.pocketId = to }
+            if let children = n.children { n.children = repointPocketNodes(children, from: from, to: to) }
+            if heldFrom, n.kind == .pocket, n.pocketId == to {
+                if sawTarget { continue }
+                sawTarget = true
+            }
+            out.append(n)
         }
+        return out
     }
 
     /// Undo of a fold: the folded copy comes back under its own id (its content, its setlists moved back), with a present
@@ -3936,7 +3979,7 @@ final class CollectionsStore {
         case .pocket:
             guard var k = content.pocket else { return nil }
             let fresh = CollectionsFactory.makePocket(name, now: t)
-            k.id = fresh.id; k.name = name; k.updatedAt = t; k.folderId = nil
+            k.id = fresh.id; k.name = name; k.createdAt = t; k.updatedAt = t; k.folderId = nil; k.amPlaylistId = nil
             pockets.append(k)
             for child in content.pockets where pocket(child.id) == nil { pockets.append(child) }
             return k.id
