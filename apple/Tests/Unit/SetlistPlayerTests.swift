@@ -2000,6 +2000,7 @@ final class SetlistPlayerTests: XCTestCase {
     func testSeekWhilePlayingSplitsTheHeardSpans() async {
         let rips = makeRips(); let burns = makeBurns(rips)
         await burn(rips, burns, songId: "sng_1")
+        await burn(rips, burns, songId: "sng_2")
         let player = PlayerEngine()
         let coord = makeCoordinator(rips: rips, player: player)
         let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
@@ -2008,17 +2009,43 @@ final class SetlistPlayerTests: XCTestCase {
         store.loadNow()
         seq.performance = store
 
-        seq.play([.init(id: "sng_1", title: "One", artist: "A")])
+        seq.play([.init(id: "sng_1", title: "One", artist: "A"), .init(id: "sng_2", title: "Two", artist: "A")])
         await waitUntil("track playing") { rips.nowPlaying?.songId == "sng_1" }
         clock.advance(40_000)
         player.onWillSeek?(40_000, 90_000)
         clock.song = 90_000
         clock.advance(10_000)
+        seq.playNow(.init(id: "sng_2", title: "Two", artist: "A"))   // a manual skip ends the play
+        await waitUntil("track 2 playing") { rips.nowPlaying?.songId == "sng_2" }
         seq.stop()
 
         let heard = store.plays.first?.heard.map { [$0.fromMs, $0.toMs] } ?? []
         XCTAssertEqual(heard, [[0, 40_000], [90_000, 100_000]], "the jump is not heard time")
-        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt"])
+        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt", "sng_2.mp3", "sng_2.txt"])
+    }
+
+    /// A touched open play (a listener move) is recovered into the plays, not only counted in the tally.
+    func testATouchedOpenPlayIsRecoveredIntoThePlays() {
+        var t: Int64 = 1_000_000
+        var acc = PerformanceAccumulator(clock: { t })
+        let neutral = PerformanceSettings.neutral
+        _ = acc.begin(songId: "sng_0000000000a1", baseSongId: "sng_0000000000a1", songMs: 0, settings: neutral, automated: false)
+        t += 30_000
+        var tempo = neutral
+        tempo.rate = 1.1
+        acc.move(ListenerMove(kind: .tempo, param: nil, value: 1.1, flag: nil), songMs: 30_000, settings: tempo, automated: false)
+        t += 30_000
+        let snap = acc.snapshot(songMs: 60_000, settings: tempo, automated: false)
+        let dir = makePerformanceDir()
+        let writer = PerformanceStore(directory: dir)
+        writer.loadNow()
+        writer.checkpointSynchronously(snap)     // the kill happens here: the checkpoint is what is left
+
+        let reloaded = PerformanceStore(directory: dir)
+        reloaded.loadNow()
+        let recovered = reloaded.plays.first { $0.songId == "sng_0000000000a1" }
+        XCTAssertEqual(recovered?.endReason, .recovered, "a touched open play is kept as recovered")
+        XCTAssertEqual(recovered?.events.count, 1, "the listener's move survives the kill")
     }
 
     /// Backgrounding checkpoints the open play; the next load recovers it as `recovered`, not lost.
@@ -2080,6 +2107,7 @@ final class SetlistPlayerTests: XCTestCase {
     func testSeekWhilePausedAddsNoHeardTime() async {
         let rips = makeRips(); let burns = makeBurns(rips)
         await burn(rips, burns, songId: "sng_1")
+        await burn(rips, burns, songId: "sng_2")
         let player = PlayerEngine()
         let coord = makeCoordinator(rips: rips, player: player)
         let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
@@ -2088,7 +2116,7 @@ final class SetlistPlayerTests: XCTestCase {
         store.loadNow()
         seq.performance = store
 
-        seq.play([.init(id: "sng_1", title: "One", artist: "A")])
+        seq.play([.init(id: "sng_1", title: "One", artist: "A"), .init(id: "sng_2", title: "Two", artist: "A")])
         await waitUntil("track playing") { rips.nowPlaying?.songId == "sng_1" }
         clock.advance(40_000)
         player.pause()
@@ -2096,11 +2124,13 @@ final class SetlistPlayerTests: XCTestCase {
         player.onWillSeek?(40_000, 90_000)
         clock.song = 90_000
         clock.advance(10_000)
+        seq.playNow(.init(id: "sng_2", title: "Two", artist: "A"))   // a manual skip ends the play
+        await waitUntil("track 2 playing") { rips.nowPlaying?.songId == "sng_2" }
         seq.stop()
 
         let heard = store.plays.first?.heard.map { [$0.fromMs, $0.toMs] } ?? []
         XCTAssertEqual(heard, [[0, 40_000], [90_000, 100_000]], "paused time and the jump are not heard time")
-        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt"])
+        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt", "sng_2.mp3", "sng_2.txt"])
     }
 
     /// A refused play (an empty list is a no-op) leaves the play in flight open: it is not closed, and
@@ -2108,6 +2138,7 @@ final class SetlistPlayerTests: XCTestCase {
     func testRefusedPlayLeavesTheOpenPlayOpen() async {
         let rips = makeRips(); let burns = makeBurns(rips)
         await burn(rips, burns, songId: "sng_1")
+        await burn(rips, burns, songId: "sng_2")
         let player = PlayerEngine()
         let coord = makeCoordinator(rips: rips, player: player)
         let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
@@ -2116,15 +2147,18 @@ final class SetlistPlayerTests: XCTestCase {
         store.loadNow()
         seq.performance = store
 
-        seq.play([.init(id: "sng_1", title: "One", artist: "A")])
+        seq.play([.init(id: "sng_1", title: "One", artist: "A"), .init(id: "sng_2", title: "Two", artist: "A")])
         await waitUntil("track playing") { rips.nowPlaying?.songId == "sng_1" }
         clock.advance(20_000)
         seq.play([])
         XCTAssertTrue(store.plays.isEmpty, "a refused play closes nothing")
         clock.advance(40_000)
+        seq.playNow(.init(id: "sng_2", title: "Two", artist: "A"))   // a manual skip ends the play
+        await waitUntil("track 2 playing") { rips.nowPlaying?.songId == "sng_2" }
         seq.stop()
-        XCTAssertEqual(store.plays.first?.heard.map { [$0.fromMs, $0.toMs] }, [[0, 60_000]])
-        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt"])
+        let heard = store.plays.first?.heard.map { [$0.fromMs, $0.toMs] }
+        XCTAssertEqual(heard, [[0, 60_000]])
+        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt", "sng_2.mp3", "sng_2.txt"])
     }
 }
 
