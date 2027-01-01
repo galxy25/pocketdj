@@ -2586,6 +2586,26 @@ final class RipsStore {
         return data
     }
 
+    /// `count` bytes of the library's current recording, to compare with a saved file. nil = the
+    /// server sent something other than that part.
+    func currentRipPart(_ songId: String, from: Int, count: Int, unmeteredOnly: Bool) async throws -> Data? {
+        var source = cachedURL(songId)
+        if hasServer { source = try await presignedURL(for: songId) }
+        guard let url = source else { throw RipError.serverError(nil) }
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("bytes=\(from)-\(from + count - 1)", forHTTPHeaderField: "Range")
+        if unmeteredOnly {
+            request.allowsExpensiveNetworkAccess = false
+            request.allowsConstrainedNetworkAccess = false
+        }
+        applyAuth(&request, token: token)
+        let (data, response) = try await session.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else { throw RipError.serverError("HTTP \(status)") }
+        return status == 206 && data.count == count ? data : nil
+    }
+
     /// ONE platform truth for "app-managed PocketDJ state lives in Caches, not Application
     /// Support" — true on tvOS only. Field evidence 2026-09-02: on Apple TV hardware the
     /// App-Support folder resolve/probe FAILED outright (every burn of a 391-track TV mix

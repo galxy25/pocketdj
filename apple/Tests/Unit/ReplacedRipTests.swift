@@ -224,6 +224,95 @@ final class ReplacedRipTests: XCTestCase {
         XCTAssertEqual(try audio(burns), new)
     }
 
+    /// The library was once copied to another store: every file got a new date, no new audio.
+    func testANewDateOnTheSameRecordingIsNotDownloadedAgain() async throws {
+        let (rips, burns, dir) = try await saved()
+        ReplacedRipStub.body = old
+        var forgotten = 0
+        burns.onRecordingReplaced = { _ in forgotten += 1 }
+        burns.songsInUse = { ["sng_d"] }          // nothing on disk changes, so in use is fine
+        var copied = entry(rippedAt: 2000); copied.bytes = old.count
+        await load([id: copied], rips, burns)
+        XCTAssertEqual(ReplacedRipStub.rangedCount, 1)
+        XCTAssertEqual(ReplacedRipStub.count, 1, "one small request, no download")
+        XCTAssertEqual(forgotten, 0)
+        XCTAssertEqual(burns.items[id]?.rippedAt, 1000, "stems made for this audio stay current")
+        XCTAssertTrue(rips.withheldIds.isEmpty)
+
+        // Settled, also after a relaunch and for an explicit download.
+        XCTAssertEqual(makeStores(dir).1.items[id]?.sameAsRippedAt, 2000)
+        await load([id: copied], rips, burns)
+        _ = await burns.burn([(id: id, title: "D", artist: "X")])
+        XCTAssertEqual(ReplacedRipStub.count, 1)
+
+        // A real re-recording after that still comes in.
+        burns.songsInUse = { [] }
+        ReplacedRipStub.body = new
+        var redone = entry(rippedAt: 3000); redone.bytes = new.count
+        await load([id: redone], rips, burns)
+        XCTAssertEqual(try audio(burns), new)
+        XCTAssertEqual(forgotten, 1)
+    }
+
+    /// Thousands can wait for their check at once: DJ Mode keeps their stems and grid meanwhile.
+    func testASongWaitingForItsCheckKeepsTheLibrarysStems() async throws {
+        let (rips, burns, _) = try await saved()
+        burns.mayRefreshReplacedRips = { false }
+        var e = entry(rippedAt: 2000, derived: true); e.bytes = old.count
+        await load([id: e], rips, burns)
+        XCTAssertTrue(rips.withheldIds.isEmpty)
+        XCTAssertNotNil(burns.beatGrid(forSong: id))
+
+        // Once the bytes are known to differ they are withheld until the song can be replaced.
+        burns.mayRefreshReplacedRips = { true }
+        burns.songsInUse = { ["sng_d"] }
+        ReplacedRipStub.body = Data("OLD-AUDIO".utf8)
+        await load([id: e], rips, burns)
+        XCTAssertEqual(rips.withheldIds, [id])
+        await load([id: e], rips, burns)
+        XCTAssertEqual(rips.withheldIds, [id], "still known after the next library load")
+    }
+
+    func testAnotherRecordingOfTheSameSizeIsStillReplaced() async throws {
+        let (rips, burns, _) = try await saved()
+        let other = Data("OLD-AUDIO".utf8)
+        ReplacedRipStub.body = other
+        var e = entry(rippedAt: 2000); e.bytes = other.count
+        await load([id: e], rips, burns)
+        XCTAssertEqual(try audio(burns), other)
+    }
+
+    func testAnExplicitDownloadChecksBeforeFetchingTheSameRecordingAgain() async throws {
+        let (rips, burns, _) = try await saved()
+        burns.mayRefreshReplacedRips = { false }
+        ReplacedRipStub.body = old
+        var e = entry(rippedAt: 2000); e.bytes = old.count
+        await load([id: e], rips, burns)
+        _ = await burns.burn([(id: id, title: "D", artist: "X")])
+        XCTAssertEqual(ReplacedRipStub.count, 1)
+        XCTAssertEqual(ReplacedRipStub.rangedCount, 1)
+    }
+
+    func testAnExplicitDownloadThatCannotCheckKeepsThePlayableFile() async throws {
+        let (rips, burns, _) = try await saved()
+        burns.mayRefreshReplacedRips = { false }
+        var e = entry(rippedAt: 2000); e.bytes = old.count
+        await load([id: e], rips, burns)
+        ReplacedRipStub.offline = true
+        _ = await burns.burn([(id: id, title: "D", artist: "X")])
+        XCTAssertEqual(burns.items[id]?.state, .ready)
+        XCTAssertEqual(try audio(burns), old)
+        XCTAssertNil(burns.items[id]?.sameAsRippedAt, "still to be checked")
+    }
+
+    func testTheLatestRecordingComesFirst() async throws {
+        let ids = ["sng_d", "sng_e", "sng_f"]
+        let (rips, burns, _) = try await saved(ids)
+        await load(["sng_d": entry("sng_d", rippedAt: 2000), "sng_e": entry("sng_e", rippedAt: 4000),
+                    "sng_f": entry("sng_f", rippedAt: 3000)], rips, burns)
+        XCTAssertEqual(ReplacedRipStub.paths.map { ($0 as NSString).lastPathComponent }, ["sng_e.mp3", "sng_f.mp3", "sng_d.mp3"])
+    }
+
     /// Without a network the first failure ends the pass; the other songs aren't tried one by one.
     func testOfflineEndsThePass() async throws {
         let ids = ["sng_d", "sng_e", "sng_f"]
@@ -617,6 +706,8 @@ private final class ReplacedRipStub: URLProtocol {
     static var grid: Data?
     static var failing: String?
     static var contentLength: Int?
+    private static var ranged = 0
+    static var rangedCount: Int { lock.withLock { ranged } }
     private static var asked: [String] = []
     static var paths: [String] { lock.withLock { asked } }
     static var count: Int { paths.count }
@@ -624,7 +715,7 @@ private final class ReplacedRipStub: URLProtocol {
     static func reset() {
         body = Data(); status = 200; offline = false
         grid = nil; failing = nil; contentLength = nil
-        lock.withLock { asked = [] }
+        lock.withLock { asked = []; ranged = 0 }
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -636,6 +727,15 @@ private final class ReplacedRipStub: URLProtocol {
         Self.lock.withLock { Self.asked.append(path) }
         if Self.offline {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
+        if let part = request.value(forHTTPHeaderField: "Range")?.dropFirst(6).split(separator: "-").compactMap({ Int($0) }),
+           part.count == 2, Self.failing == nil, Self.status == 200 {
+            Self.lock.withLock { Self.ranged += 1 }
+            let r = HTTPURLResponse(url: request.url!, statusCode: 206, httpVersion: "HTTP/1.1", headerFields: nil)!
+            client?.urlProtocol(self, didReceive: r, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Self.body.subdata(in: part[0]..<min(part[1] + 1, Self.body.count)))
+            client?.urlProtocolDidFinishLoading(self)
             return
         }
         let status = Self.failing.map(path.contains) == true ? 500 : Self.status
