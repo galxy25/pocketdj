@@ -46,7 +46,7 @@ struct NPModeMemory: Codable, Equatable {
 /// (`PlaybackCoordinator.providers(preferLocalAudio:)`); a row already ON Apple Music finishes
 /// there unless the listener touches a control once its local copy exists — the touch cuts over
 /// at MusicKit's position (`SetlistPlayer.handOffFromAppleMusic`, Levi's Q1); the OWNER's lane
-/// asks the rip server for the next 2 Apple-Music-only rows ("Ripping — mixable next play");
+/// asks the rip server for the coming Apple-Music-only rows that can land in time (`RipAhead`);
 /// everyone else sees "Apple Music only" (never a rip for a non-owner — App Store 5.2.3).
 struct NPMixModeState: Codable, Equatable {
     var enabled = false
@@ -149,8 +149,10 @@ enum NPMixMode {
             case let .holding(f): return f.map { "Buffering \(Int(($0 * 100).rounded(.down)))%" } ?? "Buffering…"
             case let .buffering(f): return f.map { "Buffering \(Int(($0 * 100).rounded(.down)))%" } ?? "Buffering…"
             case .stemsLoading: return "Loading stems…"
-            case .ripping: return "Ripping — mixable next play"
-            case let .rippingEdition(e): return "Ripping \(e) edition — mixable next play"
+            // The same words as an Apple Music row with no rip: a rip of the PLAYING song changes nothing
+            // the listener can do now, and its retries (ripping ⇄ waiting) made the panel jump between
+            // a short and a two-line status (Levi 2026-12-31). The songs coming up show theirs in the strip.
+            case .ripping, .rippingEdition: return "Apple Music only"
             case let .unavailable(why): return why
             case .suspended: return "Paused — Mix tab is live"
             case .waiting: return "Buffers on ▶"

@@ -209,6 +209,20 @@ twice within `artistSpacing` = 4 slots, counting the playing song. This matches
 **Re-plans** happen when DJ turns on, on each advance, and on any queue edit (debounced 1 s). Each
 re-plan is a single `replaceUpcoming` (uid-verified, pin-respecting), so buffering replans once.
 
+### Rip ahead (2026-12-31)
+
+For the owner, the selector knows each row's length and whether it can blend (`RipAhead.Readiness`), and the
+time left in the playing song. A capture runs in real time, one per Mac (two Macs), so each free slot goes to:
+
+1. the first song already being ripped that lands before the slot starts;
+2. else the best score among songs with their audio, or whose rip can land by then;
+3. else the longest song (up to 8 minutes), which buys time to rip the ones after it.
+
+`RipAhead.picks` then asks for the queued songs (next 10 rows, at most 6 outstanding) whose rip finishes
+before they start, in play order, and only after the selector has planned the current song. Mix Mode without
+DJ keeps the queue's order and uses the same picks. Nothing outside the live queue is ever ripped. The
+playing song's own rip waits a minute and takes the server's idle lane. Albums and fixed rows keep their place.
+
 ## 5. Volume leveling (new)
 
 **Analysis.** `LoudnessAnalyzer` (pure DSP over PCM) estimates integrated loudness:

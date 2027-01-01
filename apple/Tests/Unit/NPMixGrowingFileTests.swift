@@ -1235,7 +1235,7 @@ final class NPMixGrowingFileTests: XCTestCase {
 
     /// Q7, OWNER ONLY: the lane asks the rip server for the next 2 Apple-Music-only rows; a
     /// public / hybrid install never does, and the chip says "Apple Music only" there while the
-    /// owner's says "Ripping — mixable next play".
+    /// owner's indicator is `.ripping` (the same words on screen).
     func testOwnerAsksForTheNextTwoAppleMusicOnlyRowsAndPublicUsersNever() async throws {
         let r = try seqRig(["a", "b"], mixDefault: false)
         let amOnly: Set<String> = ["x", "y", "z"]
@@ -1367,7 +1367,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         XCTAssertEqual(asked, ["b_explicit"], "the wanted edition — and never c (its edition's catalog id is unknown)")
         r.rips.setJobForTesting("a_explicit", phase: .ripping)
         XCTAssertEqual(r.seq.mixModeIndicator, .rippingEdition("explicit"))
-        XCTAssertEqual(r.seq.mixModeIndicator.chipText, "Ripping explicit edition — mixable next play")
+        XCTAssertEqual(r.seq.mixModeIndicator.chipText, "Apple Music only")
         owner = false
         XCTAssertEqual(r.seq.mixModeIndicator, .unavailable("Apple Music only"))
     }

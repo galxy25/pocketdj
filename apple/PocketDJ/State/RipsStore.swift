@@ -1028,7 +1028,7 @@ final class RipsStore {
     }
 
     /// A capture of `songId` is in flight on the rip server (queued … uploading) — the Now
-    /// Playing Mix Mode chip's "Ripping — mixable next play" (owner only; the caller gates).
+    /// Playing Mix Mode chip's `.ripping` (owner only; the caller gates).
     func isRipInFlight(_ songId: String) -> Bool {
         jobs[songId].map { Self.inFlightPhases.contains($0.phase) } ?? false
     }
