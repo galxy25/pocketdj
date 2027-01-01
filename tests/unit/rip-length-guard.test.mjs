@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   LENGTH_GUARD_DEFAULTS as D, lengthGuardConfig, underToleranceMs, resolveExpectedLength,
-  judgeCaptureLength, parseSilences, trailingTrimMs, auditManifestLengths, repairTargetsFor,
+  judgeCaptureLength, parseSilences, trailingTrimMs, leadingTrimMs, auditManifestLengths, repairTargetsFor,
   dropPreRepairRows, guardCaptureFile, probeDurationMs, describeVerdict,
 } from '../../scripts/lib/rip-length-guard.mjs';
 
@@ -282,5 +282,31 @@ describe.skipIf(!hasFfmpeg)('guardCaptureFile (ffprobe + ffmpeg)', () => {
   it('no expected length → skip (accepted), and the skip says why', () => {
     const v = guardCaptureFile(tone('noexp.mp3', 2), { expectedMs: null });
     expect(v).toMatchObject({ verdict: 'skip', reason: 'no-expected-length' });
+  });
+});
+
+describe('leadingTrimMs — a silent start', () => {
+  it('cuts the wait before the song, but only what the capture is over by', () => {
+    expect(leadingTrimMs({ durationMs: 243_900, expectedMs: 224_200, silences: [{ startMs: 0, endMs: 19_500 }] })).toBe(19_250);
+    // 5 s over with a 12 s quiet start: 7 s of that quiet belongs to the song
+    expect(leadingTrimMs({ durationMs: 205_000, expectedMs: 200_000, silences: [{ startMs: 0, endMs: 12_000 }] })).toBe(5_000);
+  });
+  it('leaves music, mid-song gaps, short waits and captures that are not over alone', () => {
+    const f = (o) => leadingTrimMs({ durationMs: 226_000, expectedMs: 218_000, ...o });
+    expect(f({ silences: [] })).toBeNull();
+    expect(f({ silences: [{ startMs: 30_100, endMs: 31_400 }] })).toBeNull();
+    expect(f({ silences: [{ startMs: 0, endMs: 900 }] })).toBeNull();
+    expect(f({ durationMs: 218_000, silences: [{ startMs: 0, endMs: 9_000 }] })).toBeNull();
+  });
+  it.skipIf(!hasFfmpeg)('guardCaptureFile cuts it from a real file', () => {
+    const d = mkdtempSync(join(tmpdir(), 'pdj-lead-')); const f = join(d, 'x.mp3');
+    try {
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=20', '-af', 'adelay=8000', f]);
+      const v = guardCaptureFile(f, { expectedMs: 20_000 });
+      expect(v.verdict).toBe('ok');
+      expect(v.trimmedFromMs).toBeGreaterThan(27_500);
+      expect(probeDurationMs(f)).toBeGreaterThan(19_900);
+      expect(probeDurationMs(f)).toBeLessThan(20_600);
+    } finally { rmSync(d, { recursive: true, force: true }); }
   });
 });
