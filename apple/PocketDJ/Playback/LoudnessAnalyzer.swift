@@ -398,6 +398,15 @@ final class LoudnessCache {
         save()
     }
 
+    /// The song's audio is another recording now (its size may well be the same): measure again.
+    func forget(songId: String) {
+        failed = failed.filter { $0.songId != songId }
+        let keys = Set(table.keys).union(spans.keys).filter { $0.songId == songId }
+        guard !keys.isEmpty else { return }
+        for k in keys { table.removeValue(forKey: k); spans.removeValue(forKey: k) }
+        save()
+    }
+
     /// Measure `key`'s file (its segment) once: background, utility priority. A call while the
     /// same key is in flight AWAITS that analysis and reports `.cached` (it stored nothing
     /// itself). Cancelling one awaiting caller doesn't stop a shared analysis; `cancelAll` does.
