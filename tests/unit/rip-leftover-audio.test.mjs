@@ -41,6 +41,18 @@ describe('watchToEnd', () => {
     const m = fakeMusic((t) => (t > 200_000 && t < 219_000 ? null : t >= 219_000 ? 'stopped|missing value' : pos(t)));
     expect((await watchToEnd({ ...m, durationSec: 218, capMs: 227_000 })).end).toBe('finished');
   });
+  it('position 0 as the song ends is the end, not a stop at 2 s', async () => {
+    for (const wrap of ['playing|0.0', 'paused|0.5']) {
+      const m = fakeMusic((t) => (t >= 490_500 ? 'stopped|missing value' : t >= 488_000 ? wrap : pos(t)));
+      const r = await watchToEnd({ ...m, durationSec: 488.6, capMs: 498_000 });
+      expect(r.end).toBe('finished');
+      expect(r.positionSec).toBeGreaterThan(480);
+    }
+  });
+  it('going back to the start partway is still a fragment', async () => {
+    const m = fakeMusic((t) => (t > 102_000 ? 'stopped|missing value' : t > 100_000 ? 'playing|0.0' : pos(t)));
+    expect((await watchToEnd({ ...m, durationSec: 488.6, capMs: 498_000 })).end).toBe('stopped-early');
+  });
   it('Music never answering again is not a finished song', async () => {
     const m = fakeMusic((t) => (t > 30_000 ? null : pos(t)));
     expect(await watchToEnd({ ...m, durationSec: 292, capMs: 301_000 })).toMatchObject({ end: 'stopped-early', lost: true });

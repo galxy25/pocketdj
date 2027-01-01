@@ -166,6 +166,11 @@ export async function watchToEnd({ osa, sleep, now = Date.now, durationSec = 0, 
       if (durationSec > 0 && estimate() >= durationSec) return { end: 'finished', positionSec: estimate(), unanswered };
       continue;
     }
+    // At its end a song can answer position 0 for a moment (still "playing", or already paused)
+    // before Music stops. Going back to the start when the clock says the song is over IS the end.
+    if (durationSec > 0 && p.position != null && p.position < before - earlySlackSec && before >= durationSec - earlySlackSec) {
+      return { end: 'finished', positionSec: Math.min(before, durationSec), unanswered };
+    }
     if (p.state !== 'playing') {
       // A paused player still knows its position; a stopped one answers none, or 0.
       const at = p.state === 'paused' && p.position ? p.position : before;
