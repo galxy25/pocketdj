@@ -532,6 +532,8 @@ final class NPMixGrowingFileTests: XCTestCase {
     }
 
     private func item(_ id: String) -> SetlistPlayer.Item { .init(id: id, title: id, artist: "A", lengthMs: 12_000) }
+    /// A playing song long enough for the rips behind it to land (rip ahead asks for nothing else).
+    private func long(_ i: SetlistPlayer.Item) -> SetlistPlayer.Item { var i = i; i.lengthMs = 300_000; return i }
 
     /// MIX MODE ON: a ripped, not-local row STARTS in the DSP on its buffer stream — no presigned
     /// download of the same bytes, one history play, controls live from the first second, ONE
@@ -1233,10 +1235,10 @@ final class NPMixGrowingFileTests: XCTestCase {
         XCTAssertEqual(r.seq.index, 1, "a fallback, never a skip")
     }
 
-    /// Q7, OWNER ONLY: the lane asks the rip server for the next 2 Apple-Music-only rows; a
+    /// Q7, OWNER ONLY: the lane asks the rip server for the coming Apple-Music-only rows; a
     /// public / hybrid install never does, and the chip says "Apple Music only" there while the
     /// owner's indicator is `.ripping` (the same words on screen).
-    func testOwnerAsksForTheNextTwoAppleMusicOnlyRowsAndPublicUsersNever() async throws {
+    func testOwnerAsksForTheComingAppleMusicOnlyRowsAndPublicUsersNever() async throws {
         let r = try seqRig(["a", "b"], mixDefault: false)
         let amOnly: Set<String> = ["x", "y", "z"]
         r.coord.sourceOfSong = { amOnly.contains($0) ? Config.appleMusicSourceName : nil }
@@ -1247,10 +1249,11 @@ final class NPMixGrowingFileTests: XCTestCase {
         pf.requestRip = { asked.append($0) }
         r.seq.prefetcher = pf
         r.seq.prefetchSongFetchable = { _ in false }
-        await startPlain(r, ["a", "x", "b", "y", "z"])
+        r.seq.play([long(item("a"))] + ["x", "b", "y", "z"].map(item))
+        await pause(0.1)
         r.seq.setMixMode(true)
         r.seq.replanPrefetch()
-        XCTAssertEqual(asked, ["x", "y"], "the next two AM-only rows — never z, never the playing row")
+        XCTAssertEqual(asked, ["x", "y", "z"], "the AM-only rows that can land in time, in play order — never the playing row")
         // The public user (a fresh lane — nothing deduped): no rip, ever.
         owner = false
         let pf2 = NowPlayingPrefetcher()
@@ -1358,7 +1361,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         // Only the CLEAN (base) cuts are ripped.
         r.rips.setManifest(["a": .init(key: "rips/a.mp3", source: "digital"), "b": .init(key: "rips/b.mp3", source: "digital"),
                             "c": .init(key: "rips/c.mp3", source: "digital")])
-        r.seq.play([ed("a", catalog: "111"), ed("b", catalog: "222"), ed("c", catalog: nil)])
+        r.seq.play([long(ed("a", catalog: "111")), ed("b", catalog: "222"), ed("c", catalog: nil)])
         await pause(0.1)
         putOnAppleMusic(r, "a_explicit", at: 2)
         await pause(0.1)
