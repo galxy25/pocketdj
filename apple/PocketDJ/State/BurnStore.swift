@@ -67,6 +67,9 @@ final class BurnStore {
         /// (the manual-recut auto-repull). Both optional for back-compat decode.
         var cutFileName: String? = nil
         var cutDownloadedAt: Double? = nil
+        /// An explicit download is replacing an older RECORDING of this song, since this time
+        /// (epoch ms). What was made from the old audio is dropped when the new file lands.
+        var replacingSince: Double? = nil
 
         var id: String { songId }
     }
@@ -92,6 +95,8 @@ final class BurnStore {
     /// the start and those files change over together, once: the saved start moves to the
     /// corrected one and every derived file already on disk counts as absent from then on. The
     /// files stay where they are until their replacements are in hand.
+    /// Also written when a DIGITAL song's saved file is replaced by a newer recording: same rule
+    /// for its stems and beat grid, with the recording's `rippedAt` as the marker.
     struct Realignment: Codable, Equatable {
         var songId: String
         /// The library's `realignedAt` this device follows.
@@ -288,7 +293,10 @@ final class BurnStore {
                                          uniquingKeysWith: { first, _ in first })
             save()
         }
-        rips.onManifestLoaded = { [weak self] in self?.followRealignments() }
+        rips.onManifestLoaded = { [weak self] in
+            self?.followRealignments()
+            self?.refreshReplacedRips()
+        }
         // Wire the coordinator's finalize hooks back to this store (the delegate calls these on
         // the main actor when a background download finishes / fails). `wireTransfers()` also
         // supplies the burn-folder bookmark the nonisolated delegate re-resolves.
@@ -543,6 +551,7 @@ final class BurnStore {
             bytes: bytes, rippedAt: record.rippedAt, downloadedAt: now,
             state: .ready, error: nil, wasAppStorage: record.wasAppStorage,
             cutFileName: prevCut?.cutFileName, cutDownloadedAt: prevCut?.cutDownloadedAt)
+        if let since = prevCut?.replacingSince { recordingReplaced(record.songId, rippedAt: record.rippedAt, since: since) }
         followRealignments(landed: record.songId)
         save()
         // Every background burn record comes from `burn(...)` — an explicit download.
@@ -565,11 +574,19 @@ final class BurnStore {
     /// downloaded (a `.ready` row, even one whose file is purged or on an unplugged folder), nor
     /// while an explicit download of it is in flight (`.downloading`) or owed (`pendingAfterRip`):
     /// those bytes belong to the explicit action.
+    ///
+    /// `streamedRippedAt`: the library's `rippedAt` when the stream began. A song re-recorded
+    /// since is saved under THAT date, so the newer recording still replaces it.
     @discardableResult
     func adoptStreamedFile(songId: String, title: String, artist: String, from tempURL: URL,
-                           origin: AssetOrigin = .explicit("mix")) -> URL? {
+                           origin: AssetOrigin = .explicit("mix"), streamedRippedAt: Double? = nil) -> URL? {
         if case let .explicit(why) = origin { pin(songIds: [songId], reason: why) }
-        guard let entry = rips.manifest[songId] else { return nil }
+        guard var entry = rips.manifest[songId] else { return nil }
+        var isOldAudio = false
+        if let streamedRippedAt, let latest = entry.rippedAt, streamedRippedAt < latest {
+            entry.rippedAt = streamedRippedAt
+            isOldAudio = true
+        }
         if items[songId]?.state == .ready, localURL(forSong: songId) != nil { return nil }
         // ANY existing ledger row — ready (purged / unreachable folder), downloading (an explicit
         // burn in flight), error (an explicit attempt that failed) — or an owed download means
@@ -601,6 +618,9 @@ final class BurnStore {
                                             song: s, album: a, entry: entry)
             try Data(sidecar.utf8).write(to: dir.appendingPathComponent(sidecarName), options: .atomic)
             let prev = items[songId]
+            if let prev, !isOldAudio, prev.replacingSince != nil || Self.isNewerRecording(entry, than: prev) {
+                recordingReplaced(songId, rippedAt: entry.rippedAt, since: prev.replacingSince)
+            }
             items[songId] = BurnItem(
                 songId: songId, title: title, artist: artist,
                 audioFileName: audioName, sidecarFileName: sidecarName,
@@ -610,7 +630,8 @@ final class BurnStore {
                 startMs: entry.source == "analog" ? entry.startMs : nil,
                 bytes: size, rippedAt: entry.rippedAt, downloadedAt: now,
                 state: .ready, error: nil, wasAppStorage: !folder.isUserFolder,
-                cutFileName: prev?.cutFileName, cutDownloadedAt: prev?.cutDownloadedAt)
+                cutFileName: prev?.cutFileName, cutDownloadedAt: prev?.cutDownloadedAt,
+                replacingSince: isOldAudio ? prev?.replacingSince : nil)   // (the download may still be on its way)
             followRealignments(landed: songId)
             save()
             if origin == .buffer && !explicitOwned {
@@ -1222,12 +1243,13 @@ final class BurnStore {
             let evicted = folder.isUserFolder && Self.hasEvictedICloudPlaceholder(dest)
             do {
                 let data = try await derivedBytes(url, songId: songId)
+                let kept = evicted || isKeptStem(songId, name, at: dest, inUserFolder: folder.isUserFolder)
                 // Landed by someone else while we downloaded: theirs stands (and keeps its status).
                 if isCurrent(dest, songId: songId) { local[name] = dest; continue }
                 try data.write(to: dest, options: .atomic)
                 local[name] = dest
-                if origin == .buffer, evicted {
-                    DiagLog.shared.log("storage", "buffer keep \(songId) \(name) (an evicted iCloud copy was already there)")
+                if origin == .buffer, kept {
+                    DiagLog.shared.log("storage", "buffer keep \(songId) \(name) (a kept copy was already there)")
                 } else if origin == .buffer {
                     noteBufferCreated(songId: songId, stemPart: name, stemBytes: data.count,
                                       inUserFolder: folder.isUserFolder, folderURL: dir, fileURL: dest)
@@ -1235,6 +1257,15 @@ final class BurnStore {
             } catch { return bail() }
         }
         return (local, folder.scoped ? { dir.stopAccessingSecurityScopedResource() } : nil)
+    }
+
+    /// A stem file is at `dest` (of old audio, about to be replaced) that the buffer lane does not
+    /// own: a download. Its replacement is a download too, never a temporary hold.
+    private func isKeptStem(_ songId: String, _ part: String, at dest: URL, inUserFolder: Bool) -> Bool {
+        guard FileManager.default.fileExists(atPath: dest.path) else { return false }
+        guard let h = temporaryHolds[songId], h.stemParts.contains(part),
+              (h.stemPartsInUserFolder ?? []).contains(part) == inUserFolder else { return true }
+        return inUserFolder && !Self.userFolderFileIsOurs(dest, in: h)
     }
 
     // MARK: Stem PARTS (Now Playing Stem Lock — one part at a time, in priority order)
@@ -1295,9 +1326,10 @@ final class BurnStore {
             // Someone else (an explicit burn) landed this part while we downloaded: theirs
             // stands — the check and the write share one main-actor turn, so it can't race.
             if isCurrent(dest, songId: songId) { return true }
+            let kept = evicted || isKeptStem(songId, part, at: dest, inUserFolder: folder.isUserFolder)
             try data.write(to: dest, options: .atomic)
-            if origin == .buffer, evicted {
-                DiagLog.shared.log("storage", "buffer keep \(songId) \(part) (an evicted iCloud copy was already there)")
+            if origin == .buffer, kept {
+                DiagLog.shared.log("storage", "buffer keep \(songId) \(part) (a kept copy was already there)")
             } else if origin == .buffer {
                 noteBufferCreated(songId: songId, stemPart: part, stemBytes: data.count,
                                   inUserFolder: folder.isUserFolder, folderURL: dir, fileURL: dest)
@@ -1327,15 +1359,17 @@ final class BurnStore {
         var out: [String: URL] = [:]
         var moved: [(from: URL, to: URL)] = []
         var replaced = Set<URL>()
-        var evicted = Set<String>()
+        var kept = Set<String>()
         for (name, src) in files {
             let dest = dir.appendingPathComponent(Self.stemFileName(songId, name))
             if isCurrent(dest, songId: songId) {
                 if case .explicit = origin, folder.isUserFolder { claimExistingPickedFolderFiles([dest]) }
                 out[name] = dest; continue
             }
-            // An EVICTED iCloud copy is already there: replaced here, but never ours to expire.
-            if folder.isUserFolder, Self.hasEvictedICloudPlaceholder(dest) { evicted.insert(name) }
+            // A download of old audio, or an EVICTED iCloud copy, is already there: replaced here,
+            // but never ours to expire.
+            if isKeptStem(songId, name, at: dest, inUserFolder: folder.isUserFolder)
+                || (folder.isUserFolder && Self.hasEvictedICloudPlaceholder(dest)) { kept.insert(name) }
             do {
                 // Stems of the old boundaries: replaced only now that the new ones are here.
                 if fm.fileExists(atPath: dest.path) {
@@ -1358,8 +1392,8 @@ final class BurnStore {
             for m in moved {
                 guard let name = Self.stemNames.first(where: { m.to.lastPathComponent == Self.stemFileName(songId, $0) })
                 else { continue }
-                if evicted.contains(name) {
-                    DiagLog.shared.log("storage", "buffer keep \(songId) \(name) (an evicted iCloud copy was already there)")
+                if kept.contains(name) {
+                    DiagLog.shared.log("storage", "buffer keep \(songId) \(name) (a kept copy was already there)")
                     continue
                 }
                 let size = ((try? fm.attributesOfItem(atPath: m.to.path))?[.size] as? Int) ?? 0
@@ -1476,6 +1510,17 @@ final class BurnStore {
 
     // MARK: Corrected boundaries (see `Realignment`)
 
+    /// The app's `songsInUse`: the set's rows around the playhead, the loaded row (paused too), the
+    /// Mix decks and the songs streaming to them.
+    static func songsInUse(setlist: SetlistPlayer?, player: PlayerEngine?, mix: MixEngine?,
+                           streamer: MixStreamLoader?) -> Set<String> {
+        var ids = setlist?.idsAroundPlayhead ?? []
+        if let id = player?.nowPlayingSongId { ids.insert(id) }
+        ids.formUnion(mix?.loadedSongIds ?? [])
+        if let streamer { ids.formUnion(streamer.stemSets.keys); ids.formUnion(streamer.streams.keys) }
+        return ids
+    }
+
     private(set) var realignments: [String: Realignment] = [:]
     /// Songs playing, coming up or loaded on a deck: their boundaries never move under them. They
     /// change over at a later manifest load. Wired by the app.
@@ -1487,7 +1532,7 @@ final class BurnStore {
     /// stems / cut / grid are withheld from it, so the two never mix. `landed`: this song's audio
     /// was just saved with the library's current start.
     private func followRealignments(landed: String? = nil) {
-        let inUse = landed == nil ? songsInUse() : []
+        let inUse = landed == nil ? songsInUse().union(editedSongIds) : []
         var held = landed == nil ? [] : rips.withheldIds
         var changed = false
         func visit(_ id: String, _ e: RipsStore.ManifestEntry) {
@@ -1504,8 +1549,11 @@ final class BurnStore {
         }
         if let landed {
             if let e = rips.manifest[landed] { visit(landed, e) }
+            if isReplaced(landed) { held.insert(landed) }   // re-recorded again while this one downloaded
         } else {
             for (id, e) in rips.manifest where e.realignedAt != nil { visit(id, e) }
+            // A saved file the library has since re-recorded keeps its own stems until it is replaced.
+            held.formUnion(replacedSongIds())
         }
         if rips.withheldIds != held { rips.withheldIds = held }
         if changed { save() }
@@ -1520,19 +1568,299 @@ final class BurnStore {
         return saved == side || saved.hasSuffix("-\(side)")
     }
 
-    /// Is a DERIVED file (cut, stem, beat grid) on disk and made from the boundaries in use?
+    /// Is a DERIVED file (cut, stem, beat grid) on disk and made from the boundaries — and the
+    /// recording — in use?
     private func isCurrent(_ url: URL, songId: String) -> Bool {
         guard FileManager.default.fileExists(atPath: url.path) else { return false }
-        guard let r = realignments[songId] else { return true }
-        return (Self.modificationMs(url) ?? 0) >= r.followedAt
+        if let r = realignments[songId], (Self.modificationMs(url) ?? 0) < r.followedAt { return false }
+        // (an explicit download of a newer recording is on its way: only files made for that one)
+        if let item = items[songId], item.state != .ready, let since = item.replacingSince,
+           (Self.modificationMs(url) ?? 0) < since { return false }
+        guard let recorded = recordingDate(songId), let made = Self.modificationMs(url) else { return true }
+        return made >= recorded - Self.clockSlackMs
+    }
+
+    /// When the DIGITAL recording this song plays from was made: the saved file's, else the
+    /// library's (streamed). nil = unknown, or a vinyl side (`Realignment` covers those).
+    private func recordingDate(_ songId: String) -> Double? {
+        if let item = items[songId], localURL(forSong: songId) != nil {
+            return item.source == "analog" ? nil : item.rippedAt
+        }
+        guard let e = rips.manifest[songId], e.source != "analog" else { return nil }
+        return e.rippedAt
     }
 
     /// Download a derived file; refused if the song changed over meanwhile (old bytes, new start).
-    private func derivedBytes(_ url: URL, songId: String) async throws -> Data {
-        let before = realignments[songId]
-        let data = try await rips.downloadBytes(url)
-        guard realignments[songId] == before else { throw CancellationError() }
+    private func derivedBytes(_ url: URL, songId: String, unmeteredOnly: Bool = false) async throws -> Data {
+        let before = realignments[songId], started = now
+        let data = try await rips.downloadBytes(url, unmeteredOnly: unmeteredOnly)
+        // (a replacement that began before this download did already had the new bytes to offer)
+        guard realignments[songId] == before || (realignments[songId]?.followedAt ?? .infinity) <= started
+        else { throw CancellationError() }
         return data
+    }
+
+    // MARK: Re-recorded songs (the library's recording is newer than the saved file)
+    //
+    // The saved file plays until the new bytes are in hand and the song is free, then file, ledger
+    // row and everything made from the old audio change over in one turn. Vinyl sides are left
+    // alone: one file serves many songs, each with offsets that only fit that recording.
+
+    /// May a re-recorded song be downloaded now? Nobody asked for these bytes: the app answers
+    /// yes on an unmetered network only.
+    @ObservationIgnored var mayRefreshReplacedRips: () -> Bool = { true }
+    /// A song's audio is now another recording: forget what was measured on the old one.
+    @ObservationIgnored var onRecordingReplaced: ((_ songId: String) -> Void)?
+    /// The running pass (tests await it). One pass at a time, one song at a time.
+    @ObservationIgnored private(set) var refreshPass: Task<Void, Never>?
+    @ObservationIgnored private var refreshRecheck: Task<Void, Never>?
+    /// Songs whose refresh failed: how often, and when to try again (this launch only).
+    @ObservationIgnored private var refreshFailures: [String: (count: Int, retryAt: Double)] = [:]
+    /// Length of an audio file's bytes, ms; nil = not audio (test seam).
+    @ObservationIgnored var audioLengthMs: @MainActor (Data, String) async -> Double? = { await BurnStore.decodedLengthMs($0, ext: $1) }
+    /// The downloaded bytes aren't what the library describes: this song's own failure.
+    private struct Refusal: LocalizedError { let errorDescription: String? }
+    @ObservationIgnored private var lastRefreshSummary = ""
+    private static let refreshMaxPerPass = 25
+    private static let refreshRecheckSeconds: UInt64 = 300
+    private static let refreshRetryMs: Double = 10 * 60_000        // doubles per failure…
+    private static let refreshRetryMaxMs: Double = 6 * 3_600_000   // …up to this
+    /// How far this device's clock may be off from the server's.
+    private static let clockSlackMs: Double = 5 * 60_000
+
+    /// Is the library's recording newer than the one this row was saved from? Two server dates
+    /// compare directly; against this device's own download date the clocks may differ. Unknown
+    /// dates prove nothing.
+    private static func isNewerRecording(_ e: RipsStore.ManifestEntry, than item: BurnItem) -> Bool {
+        guard item.state == .ready, item.source != "analog", e.source != "analog",
+              let new = e.rippedAt else { return false }
+        if let old = item.rippedAt { return new > old }
+        return new > item.downloadedAt + clockSlackMs
+    }
+
+    private func isReplaced(_ songId: String) -> Bool {
+        guard let item = items[songId], let e = rips.manifest[songId],
+              Self.isNewerRecording(e, than: item) else { return false }
+        return localURL(forSong: songId) != nil
+    }
+
+    private func replacedSongIds() -> [String] { items.keys.filter { isReplaced($0) }.sorted() }
+
+    /// In use under any edition: the queue may name the base song while a variant's file plays.
+    private func isInUse(_ songId: String) -> Bool {
+        let base = SongVariant.baseId(songId)
+        return songsInUse().union(editedSongIds).contains { SongVariant.baseId($0) == base }
+    }
+
+    /// The song an editor (sample from track, Demuxer, Cues) has in/out points or cues on. Kept by
+    /// the editor and registered here weakly: the song is free when the editor is gone.
+    @MainActor final class EditorHold { var songId: String? }
+    private struct WeakEditorHold { weak var hold: EditorHold? }
+    @ObservationIgnored private var editorHolds: [WeakEditorHold] = []
+    private var editedSongIds: Set<String> { Set(editorHolds.compactMap { $0.hold?.songId }) }
+    func hold(_ songId: String?, for editor: EditorHold) {
+        editor.songId = songId
+        editorHolds.removeAll { $0.hold == nil || $0.hold === editor }
+        editorHolds.append(WeakEditorHold(hold: editor))
+    }
+
+    /// Everything made from the old audio (stems, beat grid, measurements) counts as absent from
+    /// here on, and the library's new ones are offered again.
+    private func recordingReplaced(_ songId: String, rippedAt: Double?, since: Double? = nil) {
+        realignments[songId] = Realignment(songId: songId, marker: rippedAt ?? 0, followedAt: since ?? now)
+        if rips.withheldIds.contains(songId) { rips.withheldIds.remove(songId) }
+        onRecordingReplaced?(songId)
+    }
+
+    /// Start a pass when a saved song has been re-recorded. Called at every manifest load, and
+    /// every few minutes while one is still waiting (in use, offline, on cellular, failed).
+    func refreshReplacedRips() {
+        guard refreshPass == nil, !replacedSongIds().isEmpty || !owedDerived().isEmpty else { return }
+        refreshRecheck?.cancel(); refreshRecheck = nil
+        refreshPass = Task { [weak self] in
+            await self?.runRefreshPass()
+            self?.refreshPass = nil
+            self?.scheduleRefreshRecheck()
+        }
+    }
+
+    private func scheduleRefreshRecheck() {
+        guard !replacedSongIds().isEmpty || !owedDerived().isEmpty else { return }
+        refreshRecheck = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Self.refreshRecheckSeconds * 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.refreshReplacedRips()
+        }
+    }
+
+    private func runRefreshPass() async {
+        var replaced = 0, derived = 0, failed = 0, waiting = 0, tries = 0
+        func mayTry(_ key: String) -> Bool { (refreshFailures[key]?.retryAt ?? 0) <= clockMs() }
+        func mayGoOn() -> Bool { tries < Self.refreshMaxPerPass && mayRefreshReplacedRips() && !rips.authHoldoff }
+        /// Returns whether the pass goes on. No network / no space: the next song would fail too.
+        /// A server answer or a refused file is this song's own.
+        func noteFailure(_ key: String, _ error: Error) -> Bool {
+            failed += 1
+            let n = (refreshFailures[key]?.count ?? 0) + 1
+            refreshFailures[key] = (n, clockMs() + min(Self.refreshRetryMaxMs, Self.refreshRetryMs * pow(2, Double(n - 1))))
+            DiagLog.shared.log("error", "re-recorded \(key): refresh failed (\(n)), old file kept — \(error.localizedDescription)")
+            return error is RipsStore.RipError || error is Refusal
+        }
+        var goOn = true
+        let ids = replacedSongIds()
+        for id in ids where goOn && mayGoOn() {
+            guard isReplaced(id), let item = items[id], let entry = rips.manifest[id], mayTry(id) else { continue }
+            let file = savedFile(item)
+            guard file.exists else { localURLMemo.removeValue(forKey: id); continue }   // gone: nothing to replace
+            guard file.writable, !isInUse(id) else { waiting += 1; continue }
+            tries += 1
+            do {
+                let data = try await rips.downloadCurrentRip(id)
+                try await checkRecording(data, entry, ext: (item.audioFileName as NSString).pathExtension)
+                if try placeNewRecording(data, over: item, entry: entry) { replaced += 1 } else { waiting += 1 }
+                refreshFailures[id] = nil
+            } catch { goOn = noteFailure(id, error) }
+        }
+        // The stems and beat grid that were saved with the old audio, once the library has them again.
+        for (id, files) in goOn ? owedDerived() : [] where goOn && mayGoOn() {
+            let key = "stems of \(id)"
+            guard mayTry(key) else { continue }
+            guard !isInUse(id) else { waiting += 1; continue }
+            tries += 1
+            do {
+                for f in files { try await refetchDerived(f, songId: id) }
+                refreshFailures[key] = nil
+                derived += 1
+            } catch is CancellationError { waiting += 1    // replaced again meanwhile
+            } catch { goOn = noteFailure(key, error) }
+        }
+        let summary = "re-recorded songs: found=\(ids.count) replaced=\(replaced) stems=\(derived) waiting=\(waiting) failed=\(failed)"
+        if summary != lastRefreshSummary { DiagLog.shared.log("storage", summary) }
+        lastRefreshSummary = summary
+    }
+
+    /// The saved file as it is on disk NOW (`localURL` remembers its answer).
+    private func savedFile(_ item: BurnItem) -> (exists: Bool, writable: Bool) {
+        guard let (dir, scoped) = itemDir(item) else { return (false, false) }
+        defer { if scoped { dir.stopAccessingSecurityScopedResource() } }
+        let fm = FileManager.default
+        return (fm.fileExists(atPath: dir.appendingPathComponent(item.audioFileName).path), fm.isWritableFile(atPath: dir.path))
+    }
+
+    /// Never trade a playable file for bytes that aren't the song: the size the library recorded
+    /// (0 / absent = unknown), and real audio of about the right length.
+    private func checkRecording(_ data: Data, _ entry: RipsStore.ManifestEntry, ext: String) async throws {
+        if let want = entry.bytes, want > 0, want != data.count {
+            throw Refusal(errorDescription: "\(data.count) bytes, the library says \(want)")
+        }
+        guard let ms = await audioLengthMs(data, ext), ms > 0 else { throw Refusal(errorDescription: "not readable as audio") }
+        // Loose on purpose: an older entry's length may be the catalog's, not the recording's.
+        if let want = entry.durationMs, want > 0, abs(ms - Double(want)) > max(10_000, Double(want) * 0.1) {
+            throw Refusal(errorDescription: "\(Int(ms)) ms long, the library says \(want)")
+        }
+    }
+
+    nonisolated static func decodedLengthMs(_ data: Data, ext: String) async -> Double? {
+        await Task.detached(priority: .utility) { () -> Double? in
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-rerip-\(UUID().uuidString).\(ext)")
+            defer { try? FileManager.default.removeItem(at: url) }
+            guard (try? data.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url),
+                  file.fileFormat.sampleRate > 0 else { return nil }
+            return Double(file.length) / file.fileFormat.sampleRate * 1000
+        }.value
+    }
+
+    private struct DerivedFile { var name: String; var part: String?; var url: URL }   // part nil = the beat grid
+
+    /// Saved stems / beat grids left over from replaced audio that the library offers anew. The old
+    /// file still on disk IS the record that this device had one (the expiry sweep deletes a
+    /// temporary one, and with it the claim).
+    private func owedDerived() -> [(id: String, files: [DerivedFile])] {
+        var offered: [(id: String, files: [DerivedFile])] = []
+        for id in realignments.keys.sorted() {
+            guard let item = items[id], item.state == .ready, item.source != "analog" else { continue }
+            let stems = rips.stemURLs(forSong: id) ?? [:]
+            var files = Self.stemNames.compactMap { part in
+                stems[part].map { DerivedFile(name: Self.stemFileName(id, part), part: part, url: $0) }
+            }
+            if let grid = rips.beatgridSidecarURL(forSong: id) {
+                files.append(DerivedFile(name: Self.beatgridFileName(id), part: nil, url: grid))
+            }
+            if !files.isEmpty { offered.append((id, files)) }
+        }
+        guard !offered.isEmpty, let folder = resolveBurnFolder(allowRePersist: false) else { return [] }
+        defer { if folder.scoped { folder.url.stopAccessingSecurityScopedResource() } }
+        return offered.compactMap { id, files in
+            let owed = files.filter { isLeftover(folder.url.appendingPathComponent($0.name), songId: id) }
+            return owed.isEmpty ? nil : (id: id, files: owed)
+        }
+    }
+
+    private func isLeftover(_ url: URL, songId: String) -> Bool {
+        FileManager.default.fileExists(atPath: url.path) && !isCurrent(url, songId: songId)
+    }
+
+    /// Replace one leftover file. It stays what it was: a download, or part of the song's
+    /// temporary hold with its expiry.
+    private func refetchDerived(_ f: DerivedFile, songId: String) async throws {
+        let data = try await derivedBytes(f.url, songId: songId, unmeteredOnly: true)
+        if f.part == nil, (try? JSONDecoder().decode(RipsStore.BeatGridSidecar.self, from: data)) == nil {
+            throw Refusal(errorDescription: "unreadable beat grid")
+        }
+        guard !data.isEmpty else { throw Refusal(errorDescription: "empty stem") }
+        guard let folder = resolveBurnFolder(allowRePersist: false) else { return }
+        defer { if folder.scoped { folder.url.stopAccessingSecurityScopedResource() } }
+        let dest = folder.url.appendingPathComponent(f.name)
+        guard isLeftover(dest, songId: songId) else { return }   // swept, or landed by someone else
+        let kept = f.part.map { isKeptStem(songId, $0, at: dest, inUserFolder: folder.isUserFolder) } ?? true
+        try data.write(to: dest, options: .atomic)
+        guard !kept, let part = f.part, var hold = temporaryHolds[songId] else { return }
+        hold.stemBytes?[part] = data.count
+        if hold.userFolderFiles?[f.name] != nil, let m = Self.modificationMs(dest) { hold.userFolderFiles?[f.name] = m }
+        temporaryHolds[songId] = hold
+        save()
+    }
+
+    /// Put the new recording where the saved one is, in one turn: same folder, same file name, so
+    /// the row stays what it was (a download, or a temporary hold with its expiry). The write is
+    /// atomic: if it fails the old file is untouched. False = the song changed or came into use
+    /// while the bytes arrived; nothing was written.
+    private func placeNewRecording(_ data: Data, over item: BurnItem, entry: RipsStore.ManifestEntry) throws -> Bool {
+        let id = item.songId
+        guard items[id] == item, !isInUse(id), rips.manifest[id]?.rippedAt == entry.rippedAt,
+              let (dir, scoped) = itemDir(item) else { return false }
+        defer { if scoped { dir.stopAccessingSecurityScopedResource() } }
+        let url = dir.appendingPathComponent(item.audioFileName)
+        guard FileManager.default.fileExists(atPath: url.path) else { throw Refusal(errorDescription: "the saved file is gone") }
+        // (a picked-folder file another device rewrote is no longer the hold's: it stays that way)
+        let wasOurs = temporaryHolds[id].map { Self.userFolderFileIsOurs(url, in: $0) } ?? false
+        try data.write(to: url, options: .atomic)
+
+        if !item.sidecarFileName.isEmpty {
+            let (s, a) = lookup?(SongVariant.baseId(id)) ?? (nil, nil)
+            let sidecar = Self.buildSidecar(songId: id, fallback: (id: id, title: item.title, artist: item.artist),
+                                            song: s, album: a, entry: entry)
+            try? Data(sidecar.utf8).write(to: dir.appendingPathComponent(item.sidecarFileName), options: .atomic)
+        }
+        var row = item
+        row.bpm = entry.bpm; row.musicalKey = entry.musicalKey; row.camelot = entry.camelot
+        row.durationMs = entry.durationMs
+        row.bytes = data.count; row.rippedAt = entry.rippedAt; row.downloadedAt = now
+        row.replacingSince = nil
+        items[id] = row
+        // A hold knows its file by size and modification time: still ours, same expiry.
+        if var hold = temporaryHolds[id], hold.audio {
+            hold.audioBytes = data.count
+            if wasOurs, hold.userFolderFiles?[item.audioFileName] != nil, let m = Self.modificationMs(url) {
+                hold.userFolderFiles?[item.audioFileName] = m
+            }
+            temporaryHolds[id] = hold
+        }
+        recordingReplaced(id, rippedAt: entry.rippedAt)
+        followRealignments(landed: id)
+        save()
+        DiagLog.shared.log("storage", "re-recorded \(id): saved file replaced (\(item.bytes) → \(data.count) bytes)")
+        return true
     }
 
     // MARK: EDITION-KEYED resolution (clean + explicit side by side)
@@ -1572,7 +1900,9 @@ final class BurnStore {
     /// BPM + a downbeat-at-0 assumption). The grid is measured on the file the deck opens, so the
     /// downbeat is relative to the song's 0:00 either way (cut from 0; windowed album from startMs).
     func beatGrid(forSong songId: String) -> (bpm: Double?, firstDownbeatMs: Int?, steady: Bool?)? {
-        guard let e = rips.manifest[songId], e.beatGridBpm != nil || e.firstDownbeatMs != nil else { return nil }
+        // (withheld: the library's grid was measured on a recording this device hasn't got yet)
+        guard !rips.withheldIds.contains(songId),
+              let e = rips.manifest[songId], e.beatGridBpm != nil || e.firstDownbeatMs != nil else { return nil }
         return (e.beatGridBpm, e.firstDownbeatMs, e.steady)
     }
 
@@ -2363,7 +2693,8 @@ final class BurnStore {
             // Resolve freshness against the dir the EXISTING item was actually written to.
             if let existing = items[song.id], existing.state == .ready,
                let (exDir, exScoped) = itemDir(existing) {
-                let fresh = isFresh(existing, dir: exDir, rippedAt: rips.manifest[song.id]?.rippedAt)
+                let replaced = rips.manifest[song.id].map { Self.isNewerRecording($0, than: existing) } ?? false
+                let fresh = !replaced && isFresh(existing, dir: exDir, rippedAt: rips.manifest[song.id]?.rippedAt)
                 if exScoped { exDir.stopAccessingSecurityScopedResource() }
                 if fresh {
                     result.burned += 1
@@ -2382,6 +2713,11 @@ final class BurnStore {
                 items[song.id] = errorItem(song, message: why)
                 result.notRipped += 1
                 continue
+            }
+            // This download replaces an older recording: what was made from that one goes when the
+            // new file lands (a failed attempt leaves the mark for the next one).
+            if let old = items[song.id], old.replacingSince == nil, Self.isNewerRecording(entry, than: old) {
+                items[song.id]?.replacingSince = now
             }
             // MUST-1: the rips bucket is private — a playable URL costs a presign round
             // trip. Longer TTL than interactive playback (6h): this download may sit
@@ -2407,6 +2743,10 @@ final class BurnStore {
                 result.notRipped += 1
                 continue
             }
+
+            // (the old file is out of play from here, so the new stems are offered)
+            let replacingSince = items[song.id]?.replacingSince
+            if replacingSince != nil, rips.withheldIds.contains(song.id) { rips.withheldIds.remove(song.id) }
 
             // BACKGROUND PATH: hand the durable mp3 to a background download task that survives
             // suspend. Pre-render the sidecar HERE (on the main actor) so the nonisolated
@@ -2440,7 +2780,8 @@ final class BurnStore {
                     durationMs: entry.durationMs,
                     startMs: entry.source == "analog" ? entry.startMs : nil,
                     bytes: 0, rippedAt: entry.rippedAt, downloadedAt: now,
-                    state: .downloading, error: nil, wasAppStorage: !isUserFolder)
+                    state: .downloading, error: nil, wasAppStorage: !isUserFolder,
+                    replacingSince: replacingSince)
                 save()   // incremental persistence — survive relaunch mid-flight
                 transfers.enqueueDownload(url: durableURL, token: rips.token,
                                           profileId: rips.profileIdProvider(), record: record)
@@ -2485,6 +2826,7 @@ final class BurnStore {
                     bytes: data.count, rippedAt: entry.rippedAt, downloadedAt: now,
                     state: .ready, error: nil,
                     wasAppStorage: !isUserFolder)
+                if let replacingSince { recordingReplaced(song.id, rippedAt: entry.rippedAt, since: replacingSince) }
                 followRealignments(landed: song.id)
                 pin(songIds: [song.id], reason: pinReason)
                 result.burned += 1
@@ -2783,7 +3125,7 @@ final class BurnStore {
                  audioFileName: "", sidecarFileName: "", source: "digital",
                  bpm: nil, musicalKey: nil, camelot: nil, durationMs: nil, startMs: nil,
                  bytes: 0, rippedAt: nil, downloadedAt: now, state: .error, error: message,
-                 wasAppStorage: nil)
+                 wasAppStorage: nil, replacingSince: items[song.id]?.replacingSince)   // (a retry still replaces it)
     }
 
     /// Stable de-dupe preserving first-seen order (don't double-download a repeated song).

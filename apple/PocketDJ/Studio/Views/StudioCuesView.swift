@@ -82,6 +82,7 @@ struct StudioCuesView: View {
         }
         .background(Theme.bg)
         .onChange(of: selectedSongId) { cueNotice = nil }
+        .holdsRecording(of: selectedSongId)
         // Rename lives in an alert (works identically on iPhone/iPad/macOS, no custom sheet).
         // Blank collapses to nil in the store, restoring the slot-number default label.
         .alert("Rename Cue", isPresented: $showRename) {

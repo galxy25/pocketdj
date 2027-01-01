@@ -286,6 +286,16 @@ final class AudioAnalysisCache {
         revision &+= 1
     }
 
+    /// The song's audio is another recording now (its size may well be the same): analyse again.
+    func forget(songId: String) {
+        let keys = Set(full.keys).union(quick.keys).filter { $0.songId == songId }
+        guard !keys.isEmpty else { return }
+        for k in keys { full[k] = nil; quick[k] = nil; usedAt[k] = nil }
+        latestKey[songId] = nil
+        revision &+= 1
+        scheduleSave()
+    }
+
     /// Debounced; the encode is on the main actor (small), the write is not.
     private func scheduleSave() {
         saveTask?.cancel()

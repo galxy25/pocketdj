@@ -133,6 +133,7 @@ struct StudioNewSampleFromTrackView: View {
         #endif
         // Resolve the ladder (and load / unload the audition preview) whenever the selection moves.
         .task(id: selectedSongId) { await resolveSource() }
+        .holdsRecording(of: selectedSongId)
         // Closing the sheet stops the audition + releases the source file's security scope (held by
         // the engine since the preview load — the editor's onDisappear contract). The stem-mode
         // player releases ITS stem-folder scope in stop().
@@ -905,4 +906,25 @@ struct StudioNewSampleFromTrackView: View {
     private func songLengthSeconds(_ song: IndexSong) -> Double {
         max(0.001, Double(songLengthMs(song)) / 1000)
     }
+}
+
+// MARK: - Recording hold
+
+/// While an editor has a catalog song open, its saved audio is never replaced under the user's
+/// in/out points (`BurnStore.EditorHold`). Lasts as long as the editor's state: a tab switched
+/// away from keeps its points, so it keeps the hold.
+private struct RecordingHoldModifier: ViewModifier {
+    @Environment(BurnStore.self) private var burns
+    @State private var hold = BurnStore.EditorHold()
+    private let songId: String?
+
+    init(songId: String?) { self.songId = songId }
+
+    func body(content: Content) -> some View {
+        content.onChange(of: songId, initial: true) { burns.hold(songId, for: hold) }
+    }
+}
+
+extension View {
+    func holdsRecording(of songId: String?) -> some View { modifier(RecordingHoldModifier(songId: songId)) }
 }

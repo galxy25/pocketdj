@@ -61,6 +61,8 @@ final class MixStreamLoader {
         fileprivate var taskId: Int?
         fileprivate var retries = 0
         fileprivate var startedAt = Date()
+        /// The library's `rippedAt` when the stream opened: the recording these bytes are.
+        fileprivate var rippedAt: Double?
         /// Fallback source when the analog cut 404s/403s: the presigned album side.
         fileprivate var sideFallback: (() async -> URL?)?
 
@@ -273,6 +275,7 @@ final class MixStreamLoader {
         FileManager.default.createFile(atPath: file.path, contents: nil)
         let s = Stream(songId: songId, fileURL: file, title: title, artist: artist)
         s.origin = origin
+        s.rippedAt = entry.rippedAt
         streams[songId] = s
         recentFailures[songId] = nil
         // A queued/in-flight BACKGROUND burn of the same file would download it twice — the
@@ -570,7 +573,7 @@ final class MixStreamLoader {
         // scope through `BurnStore.localURLForPlayback` when it swaps over).
         if s.adoptable,
            let adopted = burns.adoptStreamedFile(songId: s.songId, title: s.title, artist: s.artist,
-                                                 from: s.fileURL, origin: s.origin) {
+                                                 from: s.fileURL, origin: s.origin, streamedRippedAt: s.rippedAt) {
             s.finalURL = adopted
         }
         let secs = Date().timeIntervalSince(s.startedAt)

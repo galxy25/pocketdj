@@ -735,11 +735,8 @@ struct PocketDJApp: App {
             (mix?.streamingSongIds ?? []).union(setlistPlayer?.pinnedStreamIds ?? [])
         }
         // A song that is playing, coming up or on a deck never has its boundaries corrected under it.
-        burns.songsInUse = { [weak mix, weak setlistPlayer, weak mixStreamer] in
-            var ids = setlistPlayer?.idsAroundPlayhead ?? []
-            ids.formUnion(mix?.loadedSongIds ?? [])
-            if let mixStreamer { ids.formUnion(mixStreamer.stemSets.keys); ids.formUnion(mixStreamer.streams.keys) }
-            return ids
+        burns.songsInUse = { [weak mix, weak setlistPlayer, weak mixStreamer, weak player] in
+            BurnStore.songsInUse(setlist: setlistPlayer, player: player, mix: mix, streamer: mixStreamer)
         }
         mix.streamer = mixStreamer
         // Now Playing stems stream through the same loader's stem lane (one transfer per song).
@@ -1549,6 +1546,14 @@ struct PocketDJApp: App {
             case .unmetered: return .max
             case .expensive, .constrained: return ready == 0 ? 2 : 0
             default: return 0
+            }
+        }
+        // A re-recorded song's saved file is replaced on its own, on an unmetered network only.
+        burns.mayRefreshReplacedRips = { safetyNetwork.current == .unmetered }
+        burns.onRecordingReplaced = { songId in
+            for id in Set([songId, SongVariant.baseId(songId)]) {
+                LoudnessCache.shared.forget(songId: id)
+                AudioAnalysisCache.shared.forget(songId: id)
             }
         }
         setlistPlayer.safetyBufferFetch = { [weak burns] rows in

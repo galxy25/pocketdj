@@ -101,6 +101,8 @@ final class RipsStore {
         /// Epoch-ms when this rip completed + uploaded (the server emits `Date.now()`).
         /// Optional for backward-compat with older manifest entries that predate it.
         var rippedAt: Double? = nil
+        /// Size of the uploaded audio file. nil / 0 = the server didn't know.
+        var bytes: Int? = nil
         /// ANALOG only: the per-song CUT chunk (`rips/<songId>.cut.mp3`) sliced out of the album,
         /// for the burn's individual-track export (DJ software). nil ⇒ album-only (no cut). The
         /// album `key` + `startMs` remain the playback source (cut is burn-only).
@@ -454,8 +456,9 @@ final class RipsStore {
 
     /// Runs in the same turn a manifest is adopted (the burn store's boundary change-over).
     @ObservationIgnored var onManifestLoaded: (() -> Void)?
-    /// Songs whose files on this device still belong to boundaries the library has corrected:
-    /// the library's redone stems and beat grid don't fit them, so they aren't offered.
+    /// Songs whose files on this device still belong to boundaries the library has corrected, or
+    /// to a recording it has replaced: the library's redone stems and beat grid don't fit them,
+    /// so they aren't offered.
     var withheldIds: Set<String> = []
 
     /// Adopt a polled job view ONLY when it actually changed. The 2s `pollToReady` loop (and
@@ -1053,8 +1056,11 @@ final class RipsStore {
     }
 
     /// GET raw bytes from a public URL (the analog cut chunk). Throws offline / on non-2xx.
-    func downloadBytes(_ url: URL) async throws -> Data {
+    /// `unmeteredOnly`: bytes nobody asked for; refused on cellular / a hotspot / Low Data Mode.
+    func downloadBytes(_ url: URL, unmeteredOnly: Bool = false) async throws -> Data {
         var req = URLRequest(url: url); req.timeoutInterval = 30
+        if unmeteredOnly { req.allowsExpensiveNetworkAccess = false; req.allowsConstrainedNetworkAccess = false }
+        req.cachePolicy = .reloadIgnoringLocalCacheData   // redone stems / grids reuse the same URL
         let (data, resp) = try await session.data(for: req)
         if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw RipError.serverError(nil)
@@ -2557,6 +2563,27 @@ final class RipsStore {
             throw RipError.serverError(nil)
         }
         return (data, entry)
+    }
+
+    /// The library's CURRENT recording of a song, to replace an older saved one. Never from a
+    /// cache (a re-rip keeps the same URL) and never a partial body.
+    func downloadCurrentRip(_ songId: String) async throws -> Data {
+        var source = cachedURL(songId)
+        if hasServer { source = try await presignedURL(for: songId) }
+        guard let url = source else { throw RipError.serverError(nil) }
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.allowsExpensiveNetworkAccess = false      // the path may change mid-download
+        request.allowsConstrainedNetworkAccess = false
+        applyAuth(&request, token: token)
+        let (data, response) = try await session.data(for: request)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw RipError.serverError("HTTP \(http.statusCode)")
+        }
+        guard !data.isEmpty, Int64(data.count) >= response.expectedContentLength else {
+            throw RipError.serverError("incomplete download")
+        }
+        return data
     }
 
     /// ONE platform truth for "app-managed PocketDJ state lives in Caches, not Application
