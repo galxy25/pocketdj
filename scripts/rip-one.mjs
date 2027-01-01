@@ -73,7 +73,7 @@ function cleanupScratch() {
 const RIP_TEST_TIMINGS = [
   ['RIP_TEST_SETTLE_MS', '--settle-ms'], ['RIP_TEST_TAIL_MS', '--tail-ms'],
   ['RIP_TEST_PLAY_START_MS', '--play-start-timeout-ms'], ['RIP_TEST_AH_FILE_MS', '--ah-file-timeout-ms'],
-  ['RIP_TEST_MAX_SECONDS', '--max-seconds'], ['RIP_TEST_PLAY_MS', '--play-timeout-ms'],
+  ['RIP_TEST_MAX_SECONDS', '--max-seconds'], ['RIP_TEST_PLAY_MS', '--play-timeout-ms'], ['RIP_TEST_QUIET_MS', '--quiet-timeout-ms'],
 ].flatMap(([env, flag]) => (process.env[env] ? [flag, process.env[env]] : []));
 mkdirSync(TMP, { recursive: true });
 
@@ -251,6 +251,10 @@ async function main() {
     // rip server treats them as terminal instead of re-playing the song 6 times in real time.
     // Any OTHER play-failed (e.g. the track isn't in the library yet: iCloud sync lag) stays
     // 'no-match' and keeps its retries.
+    // Music stopped partway: a fragment, whatever its length adds up to. Retried like any short capture.
+    if (ripTrack?.status === 'stopped-early') fail(`short-capture: ${ripTrack.err}`, 'short-capture');
+    // Music would not confirm it had stopped, so nothing was recorded. A machine problem, not the song's.
+    if (ripTrack?.status === 'music-not-quiet') fail(ripTrack.err, 'host-applescript-timeout');
     if (ripTrack?.status === 'wrong-track') fail(ripTrack.err || 'Music played a different track', 'wrong-track');
     if (ripTrack?.status === 'play-failed' && /no playable asset/.test(ripTrack.err || '')) fail(ripTrack.err, 'unplayable-row');
     // A dead Music/AppleEvent layer on this machine is a HOST failure (the server pauses the host and

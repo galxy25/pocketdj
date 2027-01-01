@@ -143,6 +143,17 @@ export function trailingTrimMs({ durationMs, expectedMs, silences, padMs = LENGT
   return cut < durationMs - 50 ? Math.round(cut) : null;
 }
 
+/// How much of a silent START to cut. Recording begins before Music is asked to play, and a slow
+/// library search leaves many seconds of nothing in front of the song. Cuts only silence, and only
+/// as much as the capture is over its expected length, so a song's own quiet intro is kept.
+export function leadingTrimMs({ durationMs, expectedMs, silences, padMs = LENGTH_GUARD_DEFAULTS.trimPadMs, startSlackMs = 150, minMs = 1_000 }) {
+  if (!(durationMs > 0) || !(expectedMs > 0) || durationMs <= expectedMs) return null;
+  const first = (silences || [])[0];
+  if (!first || first.startMs > startSlackMs || first.endMs == null) return null;
+  const cut = Math.min(first.endMs - padMs, durationMs - expectedMs);
+  return cut >= minMs ? Math.round(cut) : null;
+}
+
 // ── manifest audit + repair bookkeeping (POST /rip-repair) ─────────────────────────────────
 
 /// Audit the manifest's MEASURED durationMs against the catalog with the same rule. Only
@@ -239,6 +250,22 @@ export function guardCaptureFile(file, { expectedMs, musicMs = null, analog = fa
         renameSync(tmp, file);
         log(`LENGTH-GUARD trimmed silent tail ${(measuredMs / 1000).toFixed(1)}s → ${(after / 1000).toFixed(1)}s`);
         trimmedFromMs = measuredMs; measuredMs = after;
+      } else { try { rmSync(tmp, { force: true }); } catch { /* best effort */ } }
+    }
+  }
+  if (cfg.enabled && measuredMs && expectedMs > 0 && measuredMs > expectedMs) {
+    const r = spawnSync(ffmpeg, ['-hide_banner', '-nostats', '-t', '90', '-i', file,
+      '-af', `silencedetect=noise=${cfg.silenceDb}dB:d=${cfg.silenceMinMs / 1000}`, '-f', 'null', '-'], { encoding: 'utf8' });
+    const cut = leadingTrimMs({ durationMs: measuredMs, expectedMs, silences: parseSilences(r.stderr), padMs: cfg.trimPadMs });
+    if (cut) {
+      const tmp = file.replace(/(\.[^.]+)?$/, '.lead$1');
+      const t = spawnSync(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-ss', (cut / 1000).toFixed(3), '-i', file,
+        '-map', '0:a:0', '-c', 'copy', tmp], { encoding: 'utf8' });
+      const after = t.status === 0 ? probeDurationMs(tmp, { ffprobe }) : null;
+      if (after) {
+        renameSync(tmp, file);
+        log(`LENGTH-GUARD trimmed silent start ${(measuredMs / 1000).toFixed(1)}s → ${(after / 1000).toFixed(1)}s`);
+        trimmedFromMs = trimmedFromMs || measuredMs; measuredMs = after;
       } else { try { rmSync(tmp, { force: true }); } catch { /* best effort */ } }
     }
   }

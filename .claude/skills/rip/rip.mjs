@@ -35,7 +35,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { loadLibraryXML, loadLibraryTSV, indexLibrary, findInLibrary, playerOnTrack } from '../../../scripts/lib/am-match.mjs';
-import { waitUntilPlaying, parsePlayerProbe, PROBE_SCRIPT } from '../../../scripts/lib/music-health.mjs';
+import { waitUntilPlaying, ensureQuiet, watchToEnd, PAUSE_SCRIPT } from '../../../scripts/lib/music-health.mjs';
 import { playByIdScript, searchPlayScript, DISMISS_LOCATE_SCRIPT } from '../../../scripts/lib/music-play-scripts.mjs';
 
 // ---------------- args ----------------
@@ -78,6 +78,8 @@ const TAIL_MS = parseInt(args['tail-ms'] || '1200', 10);     // record a moment 
 // player starts in well under a second; anything past a few seconds is a wedged playback engine
 // (2026-08-12), not a slow one. Kept short so a wedge fails in ~20s instead of burning a whole
 // song length before reporting a file that never existed.
+// How long Music gets to confirm it has stopped, before a recording starts and after it ends.
+const QUIET_TIMEOUT_MS = parseInt(args['quiet-timeout-ms'] || '60000', 10);
 const PLAY_START_TIMEOUT_MS = parseInt(args['play-start-timeout-ms'] || '20000', 10);
 // How long after playback is CONFIRMED to wait for Audio Hijack's recording file to appear.
 // AH creates the file when the session starts recording (which happened before `play`), so this
@@ -330,8 +332,7 @@ function searchAndPlay(artist, title, expectedSec = 0) {
   if (!r.ok) return playError(r);
   return { ok: true, durationSec: parseFloat(r.out) || 0, err: r.err };
 }
-const playerState = () => osa(PROBE_SCRIPT, 15000).out;
-const pauseMusic = () => osa('tell application "Music" to pause', 15000);
+const pauseMusic = () => osa(PAUSE_SCRIPT, 15000);
 // A new file in the AH recordings dir that wasn't there when this capture began.
 const newAhFile = (before) => fs.readdirSync(AH_REC_DIR).find((f) => !before.has(f) && !f.startsWith('.')) || null;
 
@@ -353,6 +354,14 @@ async function ripOne(p) {
   const startMs = Date.now();
   const before = new Set(fs.readdirSync(AH_REC_DIR));
   const tags = { artist: p.artist, title: p.title, album: p.hit?.album || '', track: String(p.pos), comment: `PocketDJ rip · ${p.songId}` };
+  // 0) Music must CONFIRM it is not playing before anything is recorded; otherwise whatever it is
+  // still playing becomes the start of this song (see LEFTOVER AUDIO in music-health.mjs).
+  const quiet = await ensureQuiet({ osa, sleep, timeoutMs: QUIET_TIMEOUT_MS });
+  if (!quiet.quiet) {
+    return { ...p, status: 'music-not-quiet',
+      err: `Music did not confirm it had stopped within ${QUIET_TIMEOUT_MS}ms (last state=${quiet.lastState}`
+        + `${quiet.lastError ? `, ${quiet.lastError}` : ''}); not recording over it` };
+  }
   // 1) start recording (AH records to its Recorder folder)
   let r = AH.start();
   if (!r.ok) return { ...p, status: 'ah-start-failed', err: r.err };
@@ -402,7 +411,13 @@ async function ripOne(p) {
   // record the wrong song under this song's name. Prove the player is on the track we asked
   // for before a single byte is attributed to it.
   {
-    const cur = osa('tell application "Music" to return name of current track', 15000);
+    let cur = osa('tell application "Music" to return name of current track', 15000);
+    for (let i = 0; i < 2 && !cur.ok; i++) { await sleep(1000); cur = osa('tell application "Music" to return name of current track', 15000); }
+    if (!cur.ok) {  // no answer is not a wrong answer: 'wrong-track' is final, so never guess it
+      AH.stop();
+      pauseMusic();
+      return { ...p, status: 'music-not-quiet', durationSec: pr.durationSec, err: `Music did not say which track is playing (${cur.err || 'no answer'})` };
+    }
     const got = cur.ok ? String(cur.out || '') : '';
     if (!playerOnTrack(p.title, got)) {
       AH.stop();
@@ -429,30 +444,24 @@ async function ripOne(p) {
   // 3) wait for the track to finish (cap = duration + tail + slack, or --max-seconds for samples)
   let capMs = pr.durationSec * 1000 + TAIL_MS + 8000;
   if (MAX_SECONDS) capMs = Math.min(capMs, MAX_SECONDS * 1000);
-  const t0 = Date.now();
-  let sawPlaying = health.started; // proven above — a non-playing probe from here IS an ending
-  while (Date.now() - t0 < capMs) {
-    await sleep(2000);
-    if (MAX_SECONDS && Date.now() - t0 >= MAX_SECONDS * 1000) break;
-    const probe = parsePlayerProbe(playerState()); // position is null (not 0!) when absent
-    if (probe.state === 'playing') sawPlaying = true;
-    // "not playing" means ENDED only because we PROVED it started. Without that proof this
-    // break is also how "never started" exits after one 2s tick, silently, as if it had
-    // finished — the exact ambiguity that hid the wedge.
-    else if (sawPlaying) break;                                  // stopped/paused = ended
-    else continue;                                               // never started: keep watching
-    if (pr.durationSec && probe.position != null && probe.position >= pr.durationSec - 0.4) break; // reached end
-  }
+  // health.started proved it is playing, so a stop Music REPORTS is an ending. No answer is not.
+  const watched = await watchToEnd({ osa, sleep, capMs, durationSec: MAX_SECONDS ? 0 : pr.durationSec });
+  if (watched.unanswered) console.log(`  Music did not answer ${watched.unanswered} state check(s); kept recording`);
   await sleep(TAIL_MS);
   // 4) stop recording + pause Music
   AH.stop();
-  pauseMusic();
+  await ensureQuiet({ osa, sleep, timeoutMs: QUIET_TIMEOUT_MS });
   await sleep(SETTLE_MS + 1200); // let AH finalize/flush the file
   // 5) find the file AH just produced and move + tag it into OUT_DIR
   let src = fs.readdirSync(AH_REC_DIR).filter(f => !before.has(f) && !f.startsWith('.'))
     .map(f => path.join(AH_REC_DIR, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0]
     || newestFileSince(AH_REC_DIR, startMs);
   if (!src) return { ...p, status: 'no-recording', durationSec: pr.durationSec, err: 'no new file in recordings dir (check the shortcut runs the session + recorder folder)' };
+  if (watched.end === 'stopped-early') {
+    try { fs.rmSync(src); } catch { /* best effort */ }
+    return { ...p, status: 'stopped-early', durationSec: pr.durationSec,
+      err: `Music ${watched.lost ? 'stopped answering' : 'stopped'} at ${watched.positionSec.toFixed(1)}s of ${pr.durationSec.toFixed(1)}s` };
+  }
   const dest = finalize(src, p.base, tags);
   return { ...p, status: 'ok', durationSec: pr.durationSec, file: path.basename(dest) };
 }

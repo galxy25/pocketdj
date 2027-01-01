@@ -117,6 +117,67 @@ export async function waitUntilPlaying({
   }
 }
 
+// ── LEFTOVER AUDIO (2026-12-31) ─────────────────────────────────────────────────────────────────
+// On a Mac too busy to answer, one state probe timed out while "Circus Circus Free$tyle" was being
+// captured. The empty answer was read as "the track ended", the recording stopped at 125 s, and the
+// `pause` that followed timed out as well, so Music played on. The next capture started recording
+// during that, and 30 s of the old song was saved as the start of "Higher Ground". Hence two rules:
+// never start recording until Music has SAID it is not playing, and never take silence from Music
+// as an ending.
+export const PAUSE_SCRIPT = 'tell application "Music" to pause';
+
+// Pause Music and wait for it to confirm. Returns { quiet, lastState, lastError, attempts }.
+export async function ensureQuiet({ osa, sleep, now = Date.now, timeoutMs = 60_000, pollMs = 500, probeTimeoutMs = 15_000 } = {}) {
+  const t0 = now();
+  let attempts = 0, lastState = 'unknown', lastError = null;
+  for (;;) {
+    attempts += 1;
+    const sent = await osa(PAUSE_SCRIPT, probeTimeoutMs);
+    if (sent && !sent.ok) lastError = sent.err || lastError;
+    const r = await osa(PROBE_SCRIPT, probeTimeoutMs);
+    const p = parsePlayerProbe(r && r.ok ? r.out : '');
+    lastState = p.state;
+    if (p.ok && (p.state === 'paused' || p.state === 'stopped')) return { quiet: true, lastState, lastError: null, attempts };
+    if (!p.ok) lastError = (r && r.err) || p.error || lastError;
+    if (now() - t0 >= timeoutMs) return { quiet: false, lastState, lastError, attempts };
+    await sleep(pollMs);
+  }
+}
+
+// Watch a track that is PROVEN to be playing until it ends. Returns { end, positionSec, unanswered }:
+//   'finished'       it reached its end (or the time limit ran out, as before)
+//   'stopped-early'  Music said it stopped well before the end: the capture is a fragment
+// An unanswered probe is neither: the position is carried forward by the clock until Music answers.
+// After `lostMs` without one answer it may have quit or crashed, so that counts as 'stopped-early' (lost).
+export async function watchToEnd({ osa, sleep, now = Date.now, durationSec = 0, capMs, pollMs = 2_000,
+  probeTimeoutMs = 15_000, earlySlackSec = 6, lostMs = 90_000 } = {}) {
+  const t0 = now();
+  let pos = 0, posAt = t0, unanswered = 0;
+  const estimate = () => pos + (now() - posAt) / 1000;
+  while (now() - t0 < capMs) {
+    await sleep(pollMs);
+    // The estimate is taken BEFORE asking: a slow answer must not make a stop look later than it was.
+    const before = estimate();
+    const r = await osa(PROBE_SCRIPT, probeTimeoutMs);
+    const p = parsePlayerProbe(r && r.ok ? r.out : '');
+    if (!p.ok) {
+      unanswered += 1;
+      if (now() - posAt >= lostMs) return { end: 'stopped-early', lost: true, positionSec: pos, unanswered };
+      if (durationSec > 0 && estimate() >= durationSec) return { end: 'finished', positionSec: estimate(), unanswered };
+      continue;
+    }
+    if (p.state !== 'playing') {
+      // A paused player still knows its position; a stopped one answers none, or 0.
+      const at = p.state === 'paused' && p.position ? p.position : before;
+      const early = durationSec > 0 && at < durationSec - earlySlackSec;
+      return { end: early ? 'stopped-early' : 'finished', positionSec: at, unanswered };
+    }
+    if (p.position != null) { pos = p.position; posAt = now(); }
+    if (durationSec > 0 && p.position != null && p.position >= durationSec - 0.4) return { end: 'finished', positionSec: p.position, unanswered };
+  }
+  return { end: 'finished', positionSec: estimate(), unanswered };
+}
+
 // Does Music answer a LIBRARY query? (The oracle for "the app is back up and scriptable".)
 export async function musicAlive({ osa, timeoutMs = 20_000 } = {}) {
   try {

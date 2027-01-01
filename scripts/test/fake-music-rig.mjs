@@ -25,7 +25,10 @@
 //   PDJ_FAKE_PLAY_OUT      what the play-by-persistent-ID script answers (e.g. UNPLAYABLE).
 //   PDJ_FAKE_PLAY_HANG=1   that script never answers: Music has its modal "Locate" alert up.
 //   PDJ_FAKE_DIALOG        what the alert-cancelling script answers (DISMISSED | OTHER | NONE).
-import { appendFileSync, writeFileSync, existsSync, readFileSync, mkdirSync } from 'node:fs';
+//   PDJ_FAKE_PAUSE_IGNORED=1   `pause` is accepted and Music plays on (a Mac too busy to act on it).
+//   PDJ_FAKE_NO_ANSWER=a-b     state checks number a..b after a play get no answer (exit 1).
+//   PDJ_FAKE_STOP_AT=n         the player is paused from state check n after a play onwards.
+import { appendFileSync, writeFileSync, existsSync, readFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const argv = process.argv.slice(2);
@@ -42,6 +45,9 @@ const ARTIST = process.env.PDJ_FAKE_ARTIST || 'Fake Artist';
 const note = (kind, detail) => { if (LOG) { try { appendFileSync(LOG, `${kind}\t${String(detail).replace(/\s+/g, ' ').slice(0, 300)}\n`); } catch { /* ignore */ } } };
 const bump = () => { let n = 0; try { n = parseInt(readFileSync(COUNTER, 'utf8'), 10) || 0; } catch { /* first */ } writeFileSync(COUNTER, String(n + 1)); return n; };
 const healed = () => !!(HEAL_FLAG && existsSync(HEAL_FLAG));
+// Music starts out playing something else; `pause` stops it, an accepted `play` starts it again.
+const PAUSED = `${COUNTER}.paused`, CHECKS = `${COUNTER}.checks`;
+const started = () => { rmSync(PAUSED, { force: true }); writeFileSync(CHECKS, '0'); };
 const playing = () => MODE === 'healthy' || (MODE === 'wedged-then-healthy' && healed());
 
 if (argv[0] === '-e') {                          // ---- osascript ----
@@ -53,6 +59,7 @@ if (argv[0] === '-e') {                          // ---- osascript ----
     if (process.env.PDJ_FAKE_PLAY_HANG) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60_000);
     console.log(process.env.PDJ_FAKE_PLAY_OUT); process.exit(0);
   }
+  if (/to pause$/.test(script)) { note('music-pause', ''); if (!process.env.PDJ_FAKE_PAUSE_IGNORED) writeFileSync(PAUSED, '1'); process.exit(0); }
   if (/is running/.test(script)) { console.log(healed() ? 'yes' : 'no'); process.exit(0); }
   if (/to quit/.test(script)) { note('music-quit', ''); process.exit(0); }
   if (/to launch/.test(script)) {                // the relaunch is what "fixes" the wedge
@@ -68,6 +75,13 @@ if (argv[0] === '-e') {                          // ---- osascript ----
     // THE POINT: a wedged Music answers this — with "stopped" and a `missing value` position —
     // forever, while accepting every play command without error.
     if (!playing()) { console.log('stopped|missing value'); process.exit(0); }
+    if (existsSync(PAUSED)) { console.log('paused|0.0'); process.exit(0); }
+    if (existsSync(CHECKS)) {
+      const n = (parseInt(readFileSync(CHECKS, 'utf8'), 10) || 0) + 1; writeFileSync(CHECKS, String(n));
+      const [from, to] = (process.env.PDJ_FAKE_NO_ANSWER || '0-0').split('-').map(Number);
+      if (n >= from && n <= to) { console.error('AppleEvent timed out. (-1712)'); process.exit(1); }
+      if (process.env.PDJ_FAKE_STOP_AT && n >= Number(process.env.PDJ_FAKE_STOP_AT)) { console.log('paused|3.0'); process.exit(0); }
+    }
     console.log(`playing|${(bump() * 0.5).toFixed(1)}`);
     process.exit(0);
   }
@@ -76,12 +90,12 @@ if (argv[0] === '-e') {                          // ---- osascript ----
   if (/every track/.test(script)) {
     const hit = script.includes(JSON.stringify(TITLE)) && script.includes(JSON.stringify(ARTIST));
     if (!hit) { note('search-none', ''); console.log('NONE'); process.exit(0); }
-    note('play-accepted', 'search');
+    note('play-accepted', 'search'); started();
     console.log('180');
     process.exit(0);
   }
   if (/\bplay t\b|\bplay\b/.test(script) && /library playlist 1/.test(script)) {
-    note('play-accepted', '');                   // accepted without error in BOTH modes…
+    note('play-accepted', ''); started();                 // accepted without error in BOTH modes…
     console.log('180');                          // …and duration answers from METADATA regardless
     process.exit(0);
   }
