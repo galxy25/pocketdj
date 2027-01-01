@@ -56,6 +56,10 @@ enum DJSetPlanner {
         /// (Levi's 2026-11-10 drive: GoldLink / Cousin Stizz alternating, four skips). Empty =
         /// unknown, never blocked.
         var artists: Set<String> = []
+        /// RIP AHEAD (only read when `plan` gets a `ripRemainingMs`): the song's length, and whether
+        /// it can blend now, once its rip lands, or never.
+        var lengthMs: Int?
+        var readiness: RipAhead.Readiness = .never
 
         init(uid: UUID = UUID(), songId: String, bpm: Double? = nil, camelot: String? = nil,
              genre: String? = nil, year: Int? = nil, collections: Set<String> = [],
@@ -206,8 +210,13 @@ enum DJSetPlanner {
 
     /// Re-orders `upcoming`. Returns every upcoming uid exactly once, `fixed` rows at their
     /// original indexes, plus `state` with `current` accounted (see the type doc).
+    ///
+    /// `ripRemainingMs` (the time left in the current song) turns RIP AHEAD on: each free slot goes to
+    /// 1. the first song already being ripped that lands before the slot starts,
+    /// 2. else the best-scoring song that has its audio, or whose rip can land by then,
+    /// 3. else (nothing can blend yet) the LONGEST song: it buys the time to rip the ones after it.
     static func plan(current: Candidate?, upcoming: [Candidate], state: State,
-                     options: Options) -> (order: [UUID], state: State) {
+                     options: Options, ripRemainingMs: Int? = nil) -> (order: [UUID], state: State) {
         var committed = state
         var prev: Features?
         if let current {
@@ -229,6 +238,16 @@ enum DJSetPlanner {
         order.reserveCapacity(n)
         // The artists of the last `artistSpacing - 1` placed songs (the playing one first).
         var recentArtists: [Set<String>] = current.map { [$0.artists] } ?? []
+        // Rip ahead: when the slot being filled starts, what the capture lanes are doing, and when
+        // each rip already asked for (or chosen here) is usable.
+        var startsAt = max(0, ripRemainingMs ?? 0)
+        var lanes = RipAhead.Lanes()
+        var usableAt: [Int: Int] = [:]
+        if ripRemainingMs != nil {
+            for i in upcoming.indices {
+                if case .requested(let e) = upcoming[i].readiness { usableAt[i] = lanes.take(upcoming[i].lengthMs, elapsedMs: e) }
+            }
+        }
 
         for slot in 0..<n {
             let pick: Int
@@ -237,6 +256,7 @@ enum DJSetPlanner {
             } else {
                 let blocked = recentArtists.reduce(into: Set<String>()) { $0.formUnion($1) }
                 var spaced = free.filter { upcoming[$0].artists.isDisjoint(with: blocked) }
+                let allSpaced = spaced
                 // Scarcity: an artist with too many rows left to space out in the free slots
                 // remaining plays as soon as spacing allows — else the greedy pass spends the
                 // other artists first and the tail collapses into one or two.
@@ -246,9 +266,35 @@ enum DJSetPlanner {
                     upcoming[i].artists.contains { (left[$0, default: 0] - 1) * artistSpacing + 1 >= free.count }
                 }
                 if !urgent.isEmpty { spaced = urgent }
-                pick = best(free: spaced.isEmpty ? free : spaced, feats: feats, aged: aged, n: n,
-                            prev: prev, sim: &sim, options: options)
+                var pool = spaced.isEmpty ? free : spaced
+                var forced: Int?
+                if ripRemainingMs != nil {
+                    let inTime: (Int) -> Bool = { i in
+                        switch upcoming[i].readiness {
+                        case .ready: return true
+                        case .requested: return usableAt[i].map { $0 <= startsAt } ?? false
+                        case .rippable: return lanes.usableAt(upcoming[i].lengthMs) <= startsAt
+                        case .never: return false
+                        }
+                    }
+                    let can = allSpaced.contains(where: inTime) ? allSpaced.filter(inTime) : free.filter(inTime)
+                    if let first = can.filter({ usableAt[$0] != nil }).min() {
+                        forced = first
+                    } else if !can.isEmpty {
+                        pool = can
+                    } else {
+                        forced = longest(in: pool, upcoming: upcoming, waiting: usableAt)
+                    }
+                }
+                pick = forced ?? best(free: pool, feats: feats, aged: aged, n: n,
+                                      prev: prev, sim: &sim, options: options)
                 free.remove(pick)
+            }
+            if ripRemainingMs != nil {
+                if upcoming[pick].readiness == .rippable, lanes.usableAt(upcoming[pick].lengthMs) <= startsAt {
+                    lanes.take(upcoming[pick].lengthMs)
+                }
+                startsAt += RipAhead.length(upcoming[pick].lengthMs)
             }
             recentArtists.append(upcoming[pick].artists)
             if recentArtists.count > artistSpacing - 1 { recentArtists.removeFirst() }
@@ -261,6 +307,18 @@ enum DJSetPlanner {
             prev = carried(prev, feats[pick])
         }
         return (order, committed)
+    }
+
+    /// The song that buys the most rip time: the longest (up to `RipAhead.longestStallMs`), a song
+    /// whose rip is still on its way only when nothing else is left. Ties keep the queue's order.
+    private static func longest(in pool: Set<Int>, upcoming: [Candidate], waiting: [Int: Int]) -> Int? {
+        let idle = pool.filter { waiting[$0] == nil }
+        let from = idle.isEmpty ? pool : idle
+        let sane = from.filter { RipAhead.length(upcoming[$0].lengthMs) <= RipAhead.longestStallMs }
+        return (sane.isEmpty ? from : sane).sorted().max { a, b in
+            let x = RipAhead.length(upcoming[a].lengthMs), y = RipAhead.length(upcoming[b].lengthMs)
+            return x != y ? x < y : a > b
+        }
     }
 
     /// The "previous song" the next one is matched against: the placed song, with the last KNOWN

@@ -20,6 +20,11 @@ final class RipServerPlaybackProvider: TrackPlaybackProvider {
     let backend: PlaybackBackend = .ripServer
 
     private let rips: RipsStore
+    /// Wired by `SetlistPlayer`: rip ahead is choosing what the server captures.
+    var playingRipYields: (() -> Bool)?
+    /// Wired by `SetlistPlayer`: is this song still the playing row?
+    var stillPlaying: ((String) -> Bool)?
+    static var yieldSeconds: Double = 60
     private let player: PlayerEngine
 
     /// Stops the engine only while it still plays `songId` (a superseded rip play; a newer item on the engine is kept).
@@ -164,7 +169,18 @@ final class RipServerPlaybackProvider: TrackPlaybackProvider {
     /// "run when this client is idle" signal, and a client-side flush at stop would start a
     /// capture the moment the listener pressed ▶ again — the same interruption, one step later.
     /// A song heard on this Mac can still be ripped explicitly (collection Rip / Rip+Burn).
+    ///
+    /// With rip ahead on (`playingRipYields`: DJ / Mix Mode), the Macs' time belongs to songs that can
+    /// still blend: the playing song waits `yieldSeconds`, is dropped if it was skipped, and then
+    /// takes the server's idle lane, behind every song the queue is waiting for.
     func requestAsyncRip(_ songId: String) async {
+        if playingRipYields?() == true {
+            try? await Task.sleep(nanoseconds: UInt64(Self.yieldSeconds * 1_000_000_000))
+            guard stillPlaying?(songId) ?? true else { return }
+            guard await !rips.serverIsThisHost() else { return }
+            await rips.requestIdleRip(songId)
+            return
+        }
         if await rips.serverIsThisHost() {
             DiagLog.shared.log("rip", "passive rip deferred songId=\(songId) reason=same-host-capture")
             return

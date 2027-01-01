@@ -561,6 +561,11 @@ final class SetlistPlayer {
         // one the server queues for this session is tracked so it can be cancelled later.
         rips.playbackRipGate = { [weak self] id in self?.playbackRipAllowed(id) ?? true }
         rips.onPlaybackRipQueued = { [weak self] id in self?.notePlaybackRipQueued(id) }
+        coordinator.ripProvider.playingRipYields = { [weak self] in self?.ripAheadActive ?? false }
+        coordinator.ripProvider.stillPlaying = { [weak self] id in
+            guard let self, self.isRunning, self.index < self.queue.count else { return false }
+            return (self.interruptingSingle ?? self.queue[self.index]).matches(id)
+        }
         // P0-1 — a ▶ that reaches the IDLE engine (remote command, interruption `.ended`, widget,
         // intent) is routed through the SAME ladder the in-app panel uses
         // (`NowPlayingPanel.togglePlayPause`). Wired HERE, not in `armEngineHooks`, because it
@@ -3575,7 +3580,8 @@ final class SetlistPlayer {
             mixMode: buffering ? mixMode : NPMixModeState(), network: pf.network(),
             window: cfg.ahead, stemLockWindow: Self.prefetchAhead, cellular: cfg.cellular,
             currentStemsPartial: partial, currentStemsWanted: mixEngaged && (dsp?.stemMode ?? false),
-            isCatalogOwner: coordinator.isCatalogOwner(), fxLockSongs: fxLock.wantsFX)
+            isCatalogOwner: coordinator.isCatalogOwner(), fxLockSongs: fxLock.wantsFX,
+            ripPicks: ripAheadActive ? ripAheadPicks() : nil)
         let plan = NowPlayingPrefetcher.plan(input)
         if buffering {
             let line = "plan net=\(input.network.rawValue) song=\(cur.id) " + (plan.steps.isEmpty ? "(nothing to fetch)" : plan.steps.map(\.description).joined(separator: " → "))
@@ -4042,6 +4048,9 @@ final class SetlistPlayer {
     /// asked for again at every track start).
     @ObservationIgnored private var djMembershipLoaded = false
     @ObservationIgnored private var applyingDJOrder = false
+    /// The playing row DJ Mode last planned after (rip ahead asks for nothing before the order is known).
+    @ObservationIgnored private var djPlannedUid: UUID?
+    @ObservationIgnored private var lastRipAheadLine = ""
     @ObservationIgnored private var djReplanTask: Task<Void, Never>?
     @ObservationIgnored private var djFxPrng: UInt64 = 0
     @ObservationIgnored private var djTextureRun: (effect: MixEngine.Effect, peak: Double, left: Int)?
@@ -4986,7 +4995,8 @@ final class SetlistPlayer {
         if i == index + 1, it.djUserNext { return true }
         if it.djDeferrals >= Self.djMaxDeferrals { return true }
         if albumLinked.contains(i) { return true }
-        if ripInFlight(it) { return true }
+        // Rip ahead places a song being ripped by when it lands (the planner keeps those first in line).
+        if ripInFlight(it), !ripAheadActive { return true }
         let lane = laneAudioId(it, isCurrent: false)
         if prefetcher?.isFetchingSong(lane) == true { return true }
         if let s = bufferStream?(playedResolveId(it)), !s.failed, !s.isComplete { return true }
@@ -5018,6 +5028,10 @@ final class SetlistPlayer {
                                        fixed: fixed, artists: f?.artists ?? [])
         c.deferrals = it.djDeferrals
         c.anchor = anchor
+        if ripAheadActive {
+            c.lengthMs = it.lengthMs
+            c.readiness = ripReadiness(it)
+        }
         return c
     }
 
@@ -5027,7 +5041,14 @@ final class SetlistPlayer {
         djReplanPendingReason = nil
         if reason == DJReplanReason.analysis.rawValue { djAnalysisReplanCount &+= 1 }
         guard djActive, isRunning, !isHeldForResume, index < queue.count else { return }
-        defer { applyDJSoundEnd() }   // the next row changed: the current song may have joined or left an album run
+        defer {
+            applyDJSoundEnd()   // the next row changed: the current song may have joined or left an album run
+            // The order is settled for this song: now its rips may be asked for.
+            if djPlannedUid != queue[index].uid {
+                djPlannedUid = queue[index].uid
+                if ripAheadActive { scheduleStemLockReplan() }
+            }
+        }
         let lo = index + 1
         let hi = min(queue.count, lo + Self.djPlanWindow)
         let state = djMode.planner ?? DJSetPlanner.State(seed: AutoTransition.fxSeed(firstSongId: queue.first?.id, count: queue.count))
@@ -5041,7 +5062,8 @@ final class SetlistPlayer {
         let rows = lo < hi ? (lo..<hi).map {
             djCandidate(queue[$0], fixed: fixed[$0 - lo], anchor: $0 == lo && queue[$0].djUserNext)
         } : []
-        let result = DJSetPlanner.plan(current: current, upcoming: rows, state: state, options: djModeSettings().plannerOptions)
+        let result = DJSetPlanner.plan(current: current, upcoming: rows, state: state, options: djModeSettings().plannerOptions,
+                                       ripRemainingMs: ripAheadActive ? ripRemainingMs() : nil)
         djMode.planner = result.state
         let before = rows.map(\.uid)
         guard result.order != before,
@@ -5859,6 +5881,10 @@ final class SetlistPlayer {
     /// Mode row that was Apple-Music-only is RIPPED now — re-plan so its song (+ stems) buffer.
     func noteRipLanded(_ songId: String) {
         guard mixMode.enabled, isRunning, index < queue.count else { return }
+        // A song further back just became mixable: DJ Mode may bring it forward.
+        if ripAheadActive, djActive, queue[(index + 1)...].prefix(Self.djPlanWindow).contains(where: { $0.matches(songId) }) {
+            scheduleDJReplan(reason: .analysis)
+        }
         let window = protectedWindowSongIds()
         guard window.contains(songId) || window.contains(SongVariant.baseId(songId)) else { return }
         NPMixMode.log("rip landed song=\(songId) — buffering it")
@@ -8334,6 +8360,49 @@ extension SetlistPlayer {
         } else {
             cancelRipIds([id], reason: "late-outside-window")
         }
+    }
+
+    /// RIP AHEAD is choosing what the server captures: the owner's Now Playing with Mix Mode (or DJ
+    /// Mode, which implies it) buffering. Only the live queue; nothing is ripped for a playlist.
+    var ripAheadActive: Bool { mixModeBuffering && rips.hasServer && coordinator.isCatalogOwner() }
+
+    /// Milliseconds left in the playing song (an unknown length counts as the default).
+    func ripRemainingMs() -> Int {
+        max(0, RipAhead.length(currentDurationMs()) - sessionPositionMs())
+    }
+
+    /// Can this row blend: now, once its rip lands, or never?
+    func ripReadiness(_ it: Item) -> RipAhead.Readiness {
+        let id = laneAudioId(it, isCurrent: false)
+        let t = prefetchSource(it, local: hasDeviceFile(it) || prefetchedCutFile?(id) != nil, audioId: id)
+        switch t {
+        case .local, .ripped: return .ready
+        case .appleMusicOnly:
+            guard let job = rips.jobs[id] else { return .rippable }
+            switch job.phase {
+            case .error: return .never           // the server retries by itself; it is `.ready` if that works
+            case .ready: return .rippable        // the manifest hasn't caught up, or the rip is gone
+            case .uploading: return .requested(elapsedMs: RipAhead.length(it.lengthMs))
+            case .queued, .searching, .ripping, .streaming: return .requested(elapsedMs: job.progress?.elapsedMs ?? 0)
+            }
+        default: return .never
+        }
+    }
+
+    /// The rips to ask for now, in order. With DJ Mode on: none until it has planned past this song.
+    func ripAheadPicks() -> [String] {
+        guard isRunning, index < queue.count else { return [] }
+        if djActive, djPlannedUid != queue[index].uid { return [] }
+        let rows = queue[(index + 1)...].prefix(PlaybackRipWindow.ahead).map {
+            RipAhead.Row(id: laneAudioId($0, isCurrent: false), lengthMs: $0.lengthMs, readiness: ripReadiness($0))
+        }
+        let left = ripRemainingMs()
+        let picks = RipAhead.picks(remainingMs: left, rows: Array(rows))
+        let line = "rip ahead song=\(queue[index].id) left=\(left / 1000)s rows=" + rows.map {
+            switch $0.readiness { case .ready: return "R"; case .requested: return "w"; case .rippable: return "-"; case .never: return "x" }
+        }.joined() + " ask=\(picks.joined(separator: ","))"
+        if line != lastRipAheadLine { lastRipAheadLine = line; NPMixMode.log(line) }
+        return picks
     }
 
     /// Cancel every tracked rip that is no longer inside the window.

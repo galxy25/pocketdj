@@ -1207,6 +1207,25 @@ final class RipsStore {
         }
     }
 
+    /// A rip for when the Macs are idle: the server's `ahead` lane, behind every song someone is
+    /// waiting for. Not tracked by the playback window (nothing needs it soon). Never throws.
+    func requestIdleRip(_ songId: String) async {
+        if fencedStudioId(songId, path: "requestIdleRip") { return }
+        if cachedURL(songId) != nil || isRipInFlight(songId) || requesting.contains(songId) { return }
+        guard hasServer, let url = URL(string: "\(serverUrl)/rip-collection") else { return }
+        requesting.insert(songId)
+        defer { requesting.remove(songId) }
+        var post = URLRequest(url: url)
+        post.httpMethod = "POST"
+        post.setValue("application/json", forHTTPHeaderField: "content-type")
+        applyAuth(&post, token: token)
+        var body: [String: Any] = ["songIds": [songId], "ahead": true]
+        if ripFromCloud { body["ripFromCloud"] = true }
+        post.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        let status = ((try? await session.data(for: post))?.1 as? HTTPURLResponse)?.statusCode ?? -1
+        DiagLog.shared.log("rip", "idle rip songId=\(songId) http=\(status)")
+    }
+
     /// Outcome of an explicit, metadata-carrying import request (`requestRip`).
     enum RipRequestOutcome: Equatable {
         case ready          // already in the manifest — nothing to prepare
