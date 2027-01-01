@@ -2693,7 +2693,8 @@ final class BurnStore {
             // Resolve freshness against the dir the EXISTING item was actually written to.
             if let existing = items[song.id], existing.state == .ready,
                let (exDir, exScoped) = itemDir(existing) {
-                let fresh = isFresh(existing, dir: exDir, rippedAt: rips.manifest[song.id]?.rippedAt)
+                let replaced = rips.manifest[song.id].map { Self.isNewerRecording($0, than: existing) } ?? false
+                let fresh = !replaced && isFresh(existing, dir: exDir, rippedAt: rips.manifest[song.id]?.rippedAt)
                 if exScoped { exDir.stopAccessingSecurityScopedResource() }
                 if fresh {
                     result.burned += 1
