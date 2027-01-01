@@ -70,6 +70,9 @@ final class BurnStore {
         /// An explicit download is replacing an older RECORDING of this song, since this time
         /// (epoch ms). What was made from the old audio is dropped when the new file lands.
         var replacingSince: Double? = nil
+        /// The library date this file was checked against and found to be the same recording: a library
+        /// that was copied elsewhere dates every file anew. `rippedAt` stays, so stems keep their age.
+        var sameAsRippedAt: Double? = nil
 
         var id: String { songId }
     }
@@ -1553,7 +1556,9 @@ final class BurnStore {
         } else {
             for (id, e) in rips.manifest where e.realignedAt != nil { visit(id, e) }
             // A saved file the library has since re-recorded keeps its own stems until it is replaced.
-            held.formUnion(replacedSongIds())
+            // (One of the very same size is most likely the same recording under a new date: it keeps
+            // the library's stems and grid while it waits for its check.)
+            held.formUnion(replacedSongIds().filter { !mayBeSameRecording($0) })
         }
         if rips.withheldIds != held { rips.withheldIds = held }
         if changed { save() }
@@ -1634,6 +1639,7 @@ final class BurnStore {
     private static func isNewerRecording(_ e: RipsStore.ManifestEntry, than item: BurnItem) -> Bool {
         guard item.state == .ready, item.source != "analog", e.source != "analog",
               let new = e.rippedAt else { return false }
+        if let same = item.sameAsRippedAt, new <= same { return false }
         if let old = item.rippedAt { return new > old }
         return new > item.downloadedAt + clockSlackMs
     }
@@ -1644,7 +1650,54 @@ final class BurnStore {
         return localURL(forSong: songId) != nil
     }
 
-    private func replacedSongIds() -> [String] { items.keys.filter { isReplaced($0) }.sorted() }
+    /// Latest recordings first: those are the repairs someone is waiting for.
+    private func replacedSongIds() -> [String] {
+        items.keys.filter { isReplaced($0) }
+            .map { (id: $0, at: rips.manifest[$0]?.rippedAt ?? 0) }
+            .sorted { $0.at != $1.at ? $0.at > $1.at : $0.id < $1.id }.map(\.id)
+    }
+
+    /// A newer date on the same recording? Same size, and the same bytes in the middle of the song
+    /// (two captures never encode alike; the length alone can match). Costs one small request
+    /// instead of the whole song. false = different, or the server didn't answer with just that part;
+    /// throws = couldn't ask. The caller stamps the row (`stampSame`).
+    private func isSameBytes(_ item: BurnItem, _ entry: RipsStore.ManifestEntry, unmeteredOnly: Bool) async throws -> Bool {
+        let id = item.songId
+        guard let size = entry.bytes, size > 0, size == item.bytes, let at = entry.rippedAt,
+              let (dir, scoped) = itemDir(item) else { return false }
+        let n = min(size, Self.sameRecordingSample), from = (size - n) / 2
+        let mine: Data? = {
+            defer { if scoped { dir.stopAccessingSecurityScopedResource() } }
+            let url = dir.appendingPathComponent(item.audioFileName)
+            guard (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) == size,
+                  let h = try? FileHandle(forReadingFrom: url) else { return nil }
+            defer { try? h.close() }
+            guard (try? h.seek(toOffset: UInt64(from))) != nil else { return nil }
+            return try? h.read(upToCount: n)
+        }()
+        guard let mine, mine.count == n else { return false }
+        let theirs = try await rips.currentRipPart(id, from: from, count: n, unmeteredOnly: unmeteredOnly)
+        guard theirs == mine else {
+            provenDifferent[id] = at
+            if rips.manifest[id]?.rippedAt == at, isReplaced(id), !rips.withheldIds.contains(id) { rips.withheldIds.insert(id) }
+            return false
+        }
+        return true
+    }
+    /// One write of `items` for a batch: each write makes every list on screen look at its files again.
+    private func stampSame(_ checked: [(item: BurnItem, at: Double)]) {
+        var rows = items
+        for c in checked where rows[c.item.songId] == c.item { rows[c.item.songId]?.sameAsRippedAt = c.at }
+        items = rows
+        save()
+    }
+    private static let sameRecordingSample = 16_384
+    /// Library dates whose bytes were compared with the saved file and differed (or couldn't be).
+    @ObservationIgnored private var provenDifferent: [String: Double] = [:]
+    private func mayBeSameRecording(_ id: String) -> Bool {
+        guard let item = items[id], let e = rips.manifest[id], let size = e.bytes, size > 0 else { return false }
+        return size == item.bytes && provenDifferent[id] != e.rippedAt
+    }
 
     /// In use under any edition: the queue may name the base song while a variant's file plays.
     private func isInUse(_ songId: String) -> Bool {
@@ -1694,7 +1747,7 @@ final class BurnStore {
     }
 
     private func runRefreshPass() async {
-        var replaced = 0, derived = 0, failed = 0, waiting = 0, tries = 0
+        var replaced = 0, same = 0, derived = 0, failed = 0, waiting = 0, tries = 0
         func mayTry(_ key: String) -> Bool { (refreshFailures[key]?.retryAt ?? 0) <= clockMs() }
         func mayGoOn() -> Bool { tries < Self.refreshMaxPerPass && mayRefreshReplacedRips() && !rips.authHoldoff }
         /// Returns whether the pass goes on. No network / no space: the next song would fail too.
@@ -1707,11 +1760,37 @@ final class BurnStore {
             return error is RipsStore.RipError || error is Refusal
         }
         var goOn = true
+        var checked: [(item: BurnItem, at: Double)] = []
+        // The stems and beat grid that were saved with the old audio, once the library has them again.
+        func refetchOwed() async {
+            for (id, files) in goOn ? owedDerived() : [] where goOn && mayGoOn() {
+                let key = "stems of \(id)"
+                guard mayTry(key) else { continue }
+                guard !isInUse(id) else { waiting += 1; continue }
+                tries += 1
+                do {
+                    for f in files { try await refetchDerived(f, songId: id) }
+                    refreshFailures[key] = nil
+                    derived += 1
+                } catch is CancellationError { waiting += 1    // replaced again meanwhile
+                } catch { goOn = noteFailure(key, error) }
+            }
+        }
+        await refetchOwed()     // first: songs replaced earlier are without their stems until then
         let ids = replacedSongIds()
         for id in ids where goOn && mayGoOn() {
             guard isReplaced(id), let item = items[id], let entry = rips.manifest[id], mayTry(id) else { continue }
             let file = savedFile(item)
             guard file.exists else { localURLMemo.removeValue(forKey: id); continue }   // gone: nothing to replace
+            do {
+                // (only the row's date changes, so a song in use can be checked too)
+                if let at = entry.rippedAt, try await isSameBytes(item, entry, unmeteredOnly: true) {
+                    same += 1; refreshFailures[id] = nil
+                    checked.append((item, at))
+                    if checked.count == 50 { stampSame(checked); checked = [] }
+                    continue
+                }
+            } catch { goOn = noteFailure(id, error); continue }
             guard file.writable, !isInUse(id) else { waiting += 1; continue }
             tries += 1
             do {
@@ -1721,20 +1800,10 @@ final class BurnStore {
                 refreshFailures[id] = nil
             } catch { goOn = noteFailure(id, error) }
         }
-        // The stems and beat grid that were saved with the old audio, once the library has them again.
-        for (id, files) in goOn ? owedDerived() : [] where goOn && mayGoOn() {
-            let key = "stems of \(id)"
-            guard mayTry(key) else { continue }
-            guard !isInUse(id) else { waiting += 1; continue }
-            tries += 1
-            do {
-                for f in files { try await refetchDerived(f, songId: id) }
-                refreshFailures[key] = nil
-                derived += 1
-            } catch is CancellationError { waiting += 1    // replaced again meanwhile
-            } catch { goOn = noteFailure(key, error) }
-        }
-        let summary = "re-recorded songs: found=\(ids.count) replaced=\(replaced) stems=\(derived) waiting=\(waiting) failed=\(failed)"
+        if !checked.isEmpty { stampSame(checked) }
+        if same > 0 { followRealignments() }
+        await refetchOwed()
+        let summary = "re-recorded songs: found=\(ids.count) replaced=\(replaced) same=\(same) stems=\(derived) waiting=\(waiting) failed=\(failed)"
         if summary != lastRefreshSummary { DiagLog.shared.log("storage", summary) }
         lastRefreshSummary = summary
     }
@@ -2693,8 +2762,17 @@ final class BurnStore {
             // Resolve freshness against the dir the EXISTING item was actually written to.
             if let existing = items[song.id], existing.state == .ready,
                let (exDir, exScoped) = itemDir(existing) {
-                let replaced = rips.manifest[song.id].map { Self.isNewerRecording($0, than: existing) } ?? false
-                let fresh = !replaced && isFresh(existing, dir: exDir, rippedAt: rips.manifest[song.id]?.rippedAt)
+                var replaced = false, newerDate = false
+                if let e = rips.manifest[song.id], Self.isNewerRecording(e, than: existing) {
+                    newerDate = true
+                    do {
+                        replaced = try await !isSameBytes(existing, e, unmeteredOnly: false)
+                        if !replaced, let at = e.rippedAt { stampSame([(existing, at)]) }
+                    } catch {}      // couldn't ask: the playable file stays, and is checked again later
+                }
+                // (past the byte check only the file itself counts, not the library's date)
+                let byFile = newerDate || existing.sameAsRippedAt != nil
+                let fresh = !replaced && isFresh(existing, dir: exDir, rippedAt: byFile ? nil : rips.manifest[song.id]?.rippedAt)
                 if exScoped { exDir.stopAccessingSecurityScopedResource() }
                 if fresh {
                     result.burned += 1
@@ -2737,6 +2815,11 @@ final class BurnStore {
                 presigned = try? await rips.presignedURL(for: song.id, ttlSeconds: 21_600)
             }
             guard let durableURL = presigned else {
+                // An older recording that plays is better than an error row; it is replaced later.
+                if let old = items[song.id], old.state == .ready, old.replacingSince != nil, hasLocalFile(forSong: song.id) {
+                    result.failed += 1
+                    continue
+                }
                 items[song.id] = errorItem(song, message: rips.isAuthRejected
                     ? "import server rejected this device's token — re-enter it in Settings ▸ Import server"
                     : "couldn't get a playback URL — check the rip server")
