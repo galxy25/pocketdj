@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-29T13:33:07Z",
+ "generatedAt": "2027-01-01T14:02:27Z",
  "source": "data/artist-descent.json",
  "rule": "eligible-black: blackArtist true AND (verified OR manual); collab: any lead",
  "credits": [
@@ -1977,6 +1977,7 @@
   "Gloria Gaynor",
   "Gnarls Barkley",
   "Goapele",
+  "God's Property & Kirk Franklin",
   "GoldLink",
   "GoldLink x Hare Squead",
   "Gonaboy",
