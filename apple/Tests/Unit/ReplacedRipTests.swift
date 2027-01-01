@@ -42,6 +42,7 @@ final class ReplacedRipTests: XCTestCase {
         let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: config))
         let burns = BurnStore(rips: rips, fileURL: dir.appendingPathComponent("ledger.json"))
         burns.appBurnsDirOverride = dir
+        burns.audioLengthMs = { _, _ in 180_000 }   // the bodies here are short strings
         return (rips, burns)
     }
 
@@ -107,6 +108,120 @@ final class ReplacedRipTests: XCTestCase {
         await load([id: entry(rippedAt: 2000)], rips, burns)
         XCTAssertEqual(ReplacedRipStub.count, 1, "no retry storm: it waits before trying again")
         XCTAssertEqual(try audio(burns), old)
+
+        burns.clockMs = { Date().timeIntervalSince1970 * 1000 + 11 * 60_000 }
+        await load([id: entry(rippedAt: 2000)], rips, burns)
+        XCTAssertEqual(try audio(burns), new, "the wait is over")
+    }
+
+    /// A server answer about one song says nothing about the next.
+    func testOneSongsServerErrorDoesNotStopTheNext() async throws {
+        let (rips, burns, _) = try await saved(["sng_d", "sng_e"])
+        ReplacedRipStub.failing = "sng_d"
+        await load(["sng_d": entry(rippedAt: 2000), "sng_e": entry("sng_e", rippedAt: 2000)], rips, burns)
+        XCTAssertEqual(try audio(burns, "sng_d"), old)
+        XCTAssertEqual(try audio(burns, "sng_e"), new)
+    }
+
+    // MARK: The right bytes
+
+    func testAnIncompleteBodyIsRefused() async throws {
+        let (rips, burns, _) = try await saved()
+        ReplacedRipStub.contentLength = new.count + 5
+        await load([id: entry(rippedAt: 2000)], rips, burns)
+        XCTAssertEqual(ReplacedRipStub.count, 1)
+        XCTAssertEqual(try audio(burns), old)
+    }
+
+    func testBytesThatAreNotTheSongAreRefusedAndNotRetriedAtOnce() async throws {
+        var wrongSize = entry(rippedAt: 2000), wrongLength = wrongSize, good = wrongSize
+        wrongSize.bytes = new.count + 1
+        wrongLength.durationMs = 240_000
+        good.bytes = new.count; good.durationMs = 185_000
+        for (e, length) in [(wrongSize, 180_000), (wrongLength, 180_000), (good, nil)] as [(RipsStore.ManifestEntry, Double?)] {
+            let (rips, burns, _) = try await saved()
+            burns.audioLengthMs = { _, _ in length }
+            await load([id: e], rips, burns)
+            await load([id: e], rips, burns)
+            XCTAssertEqual(ReplacedRipStub.count, 1, "tried once, then it waits")
+            XCTAssertEqual(try audio(burns), old)
+            XCTAssertEqual(burns.items[id]?.rippedAt, 1000)
+        }
+        let (rips, burns, _) = try await saved()
+        await load([id: good], rips, burns)
+        XCTAssertEqual(try audio(burns), new)
+    }
+
+    func testTheLengthIsReadFromRealAudio() async throws {
+        let mp3 = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "stream-tone-12s", withExtension: "mp3"))
+        let ms = await BurnStore.decodedLengthMs(try Data(contentsOf: mp3), ext: "mp3")
+        XCTAssertEqual(try XCTUnwrap(ms), 12_000, accuracy: 500)
+        let none = await BurnStore.decodedLengthMs(Data("<html>not audio</html>".utf8), ext: "mp3")
+        XCTAssertNil(none)
+    }
+
+    // MARK: Changed meanwhile
+
+    func testAFileThatVanishedIsNotDownloadedForNothing() async throws {
+        let (rips, burns, dir) = try await saved()
+        let file = dir.appendingPathComponent(try XCTUnwrap(burns.items[id]?.audioFileName))
+        XCTAssertNotNil(burns.localURL(forSong: id))   // remembered
+        try FileManager.default.removeItem(at: file)
+        await load([id: entry(rippedAt: 2000)], rips, burns)
+        XCTAssertEqual(ReplacedRipStub.count, 0)
+
+        // It vanishes while the bytes arrive: refused, and not fetched again at once.
+        let (rips2, burns2, dir2) = try await saved()
+        let file2 = dir2.appendingPathComponent(try XCTUnwrap(burns2.items[id]?.audioFileName))
+        burns2.audioLengthMs = { _, _ in try? FileManager.default.removeItem(at: file2); return 180_000 }
+        await load([id: entry(rippedAt: 2000)], rips2, burns2)
+        XCTAssertEqual(ReplacedRipStub.count, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file2.path))
+        try old.write(to: file2)
+        await load([id: entry(rippedAt: 2000)], rips2, burns2)
+        XCTAssertEqual(ReplacedRipStub.count, 1)
+    }
+
+    /// `audioLengthMs` runs between the download and the swap: what happens there happened meanwhile.
+    func testARowThatChangedDuringTheDownloadIsNotOverwritten() async throws {
+        let (rips, burns, _) = try await saved()
+        var forgotten = 0
+        burns.onRecordingReplaced = { _ in forgotten += 1 }
+        var landed: BurnStore.BurnItem?
+        burns.audioLengthMs = { [unowned burns] _, _ in
+            _ = await burns.burn([(id: "sng_d", title: "D", artist: "X")])
+            landed = burns.items["sng_d"]
+            return 180_000
+        }
+        await load([id: entry(rippedAt: 2000)], rips, burns)
+        XCTAssertEqual(landed?.rippedAt, 2000)
+        XCTAssertEqual(burns.items[id], landed)
+        XCTAssertEqual(forgotten, 1, "only the explicit download replaced it")
+    }
+
+    func testARecordingReplacedAgainDuringTheDownloadIsNotSavedUnderTheOldDate() async throws {
+        let (rips, burns, _) = try await saved()
+        let newest = entry(rippedAt: 3000)
+        burns.audioLengthMs = { _, _ in rips.setManifest(["sng_d": newest]); return 180_000 }
+        await load([id: entry(rippedAt: 2000)], rips, burns)
+        XCTAssertEqual(try audio(burns), old)
+        XCTAssertEqual(burns.items[id]?.rippedAt, 1000)
+        await load([id: newest], rips, burns)
+        XCTAssertEqual(burns.items[id]?.rippedAt, 3000)
+    }
+
+    /// A stream that began before the re-recording carries the OLD audio.
+    func testAStreamOfTheOldRecordingIsSavedUnderItsOwnDate() async throws {
+        let dir = try makeDir()
+        let (rips, burns) = makeStores(dir)
+        rips.setManifest([id: entry(rippedAt: 2000)])
+        let temp = dir.appendingPathComponent("stream.tmp")
+        try old.write(to: temp)
+        XCTAssertNotNil(burns.adoptStreamedFile(songId: id, title: "D", artist: "X", from: temp, streamedRippedAt: 1000))
+        XCTAssertEqual(burns.items[id]?.rippedAt, 1000)
+        ReplacedRipStub.body = new
+        await load([id: entry(rippedAt: 2000)], rips, burns)
+        XCTAssertEqual(try audio(burns), new)
     }
 
     /// Without a network the first failure ends the pass; the other songs aren't tried one by one.
@@ -158,6 +273,29 @@ final class ReplacedRipTests: XCTestCase {
         burns.songsInUse = { [] }
         await load([id: entry(rippedAt: 2000)], rips, burns)
         XCTAssertEqual(try audio(burns), new)
+    }
+
+    /// The app's rule: a loaded row counts, playing or paused.
+    func testAPausedSongIsInUse() {
+        let player = PlayerEngine()
+        player.retitleInPlace(title: "D", artist: "X", songId: id)
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertEqual(BurnStore.songsInUse(setlist: nil, player: player, mix: nil, streamer: nil), [id])
+        XCTAssertEqual(BurnStore.songsInUse(setlist: nil, player: nil, mix: nil, streamer: nil), [])
+    }
+
+    func testASongOpenInAnEditorWaitsUntilTheEditorLetsGo() async throws {
+        let (rips, burns, _) = try await saved(["sng_d", "sng_e"])
+        let m = ["sng_d": entry(rippedAt: 2000), "sng_e": entry("sng_e", rippedAt: 2000)]
+        var editor: BurnStore.EditorHold? = BurnStore.EditorHold()
+        burns.hold("sng_d", for: try XCTUnwrap(editor))
+        await load(m, rips, burns)
+        XCTAssertEqual(try audio(burns, "sng_d"), old)
+        XCTAssertEqual(try audio(burns, "sng_e"), new)
+
+        editor = nil   // closed
+        await load(m, rips, burns)
+        XCTAssertEqual(try audio(burns, "sng_d"), new)
     }
 
     // MARK: Which is newer
@@ -220,6 +358,19 @@ final class ReplacedRipTests: XCTestCase {
     /// In a picked folder the hold also knows its file by modification time: after the swap the
     /// expiry sweep must still recognise it as ours.
     func testATemporaryFileInAPickedFolderIsStillRecognisedAsOurs() async throws {
+        let (before, after, file) = try await replaceInPickedFolder(rewrittenElsewhere: false)
+        XCTAssertNotEqual(before, after)
+        XCTAssertEqual(after, try XCTUnwrap(BurnStore.modificationMs(file)), accuracy: 2000)
+    }
+
+    /// Another device rewrote the file in the shared folder: the swap doesn't make it ours to delete.
+    func testAFileAnotherDeviceRewroteIsNotClaimedByTheSwap() async throws {
+        let (before, after, _) = try await replaceInPickedFolder(rewrittenElsewhere: true)
+        XCTAssertEqual(before, after)
+    }
+
+    /// The modification time the hold recorded before and after the swap, and the file.
+    private func replaceInPickedFolder(rewrittenElsewhere: Bool) async throws -> (Double, Double, URL) {
         let dir = try makeDir(), picked = try makeDir()
         let (rips, burns) = makeStores(dir)
         let settings = SettingsStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
@@ -231,22 +382,27 @@ final class ReplacedRipTests: XCTestCase {
         var hold = try XCTUnwrap(burns.temporaryHolds[id])
         let name = try XCTUnwrap(burns.items[id]?.audioFileName)
         XCTAssertNotNil(hold.userFolderFiles?[name])
-        hold.userFolderFiles?[name] = 1   // written long ago
+        let file = picked.appendingPathComponent(name)
+        let longAgo = Date(timeIntervalSince1970: 1_700_000_000)
+        hold.userFolderFiles?[name] = longAgo.timeIntervalSince1970 * 1000
         burns.injectHoldForTesting(hold)
+        if !rewrittenElsewhere {
+            try FileManager.default.setAttributes([.modificationDate: longAgo], ofItemAtPath: file.path)
+        }
 
         ReplacedRipStub.body = new
         await load([id: entry(rippedAt: 2000)], rips, burns)
-        let file = picked.appendingPathComponent(name)
         XCTAssertEqual(try Data(contentsOf: file), new, "replaced where it lives")
         XCTAssertEqual(burns.items[id]?.wasAppStorage, false)
-        XCTAssertEqual(try XCTUnwrap(burns.temporaryHolds[id]?.userFolderFiles?[name]),
-                       try XCTUnwrap(BurnStore.modificationMs(file)), accuracy: 2000)
+        return (longAgo.timeIntervalSince1970 * 1000,
+                try XCTUnwrap(burns.temporaryHolds[id]?.userFolderFiles?[name]), file)
     }
 
     // MARK: Stems, beat grid, measurements
 
+    private let grid = Data(#"{"beatsMs":[0,500],"downbeatsMs":[0]}"#.utf8)
+
     private func plantDerived(_ dir: URL, at date: Date) throws {
-        let grid = Data(#"{"beatsMs":[0,500],"downbeatsMs":[0]}"#.utf8)
         for name in ["vocals", "drums", "bass", "other"].map({ "stem-sng_d-\($0).mp3" }) + ["analysis-sng_d.json"] {
             let u = dir.appendingPathComponent(name)
             try (name.hasSuffix("json") ? grid : Data("stem".utf8)).write(to: u)
@@ -269,8 +425,9 @@ final class ReplacedRipTests: XCTestCase {
         XCTAssertNil(rips.beatgridSidecarURL(forSong: id))
         XCTAssertNil(burns.beatGrid(forSong: id), "measured on the new recording")
 
-        // Replaced: the other way round, in the same turn.
+        // Replaced: the other way round, in the same turn. (The new ones can't be fetched yet.)
         burns.songsInUse = { [] }
+        ReplacedRipStub.failing = "/stems/"
         await load([id: entry(rippedAt: 2000, derived: true)], rips, burns)
         XCTAssertEqual(try audio(burns), new)
         XCTAssertFalse(burns.stemsBurned(forSong: id))
@@ -280,6 +437,118 @@ final class ReplacedRipTests: XCTestCase {
         XCTAssertNotNil(rips.beatgridSidecarURL(forSong: id))
         XCTAssertEqual(burns.beatGrid(forSong: id)?.bpm, 120)
         XCTAssertFalse(makeStores(dir).1.stemsBurned(forSong: id), "…and after a relaunch")
+    }
+
+    /// Saved stems and grid come back on their own once the library has the new ones, as downloads.
+    func testSavedStemsAndBeatGridAreFetchedAgain() async throws {
+        let (rips, burns, dir) = try await saved()
+        try plantDerived(dir, at: Date(timeIntervalSinceNow: -60))
+        ReplacedRipStub.grid = grid
+        await load([id: entry(rippedAt: 2000)], rips, burns)   // re-recorded, not separated yet
+        XCTAssertEqual(ReplacedRipStub.count, 1)
+        XCTAssertFalse(burns.stemsBurned(forSong: id))
+
+        await load([id: entry(rippedAt: 2000, derived: true)], rips, burns)
+        XCTAssertEqual(ReplacedRipStub.count, 6, "four stems and the grid")
+        XCTAssertTrue(burns.stemsBurned(forSong: id))
+        XCTAssertTrue(burns.beatgridBurned(forSong: id))
+        XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("stem-sng_d-bass.mp3")), new)
+        XCTAssertNil(burns.temporaryHolds[id], "downloads stay downloads")
+
+        await load([id: entry(rippedAt: 2000, derived: true)], rips, burns)
+        XCTAssertEqual(ReplacedRipStub.count, 6, "settled")
+    }
+
+    /// Only the part that was held comes back, still temporary, with the same expiry.
+    func testATemporaryStemStaysTemporary() async throws {
+        let dir = try makeDir()
+        let (rips, burns) = makeStores(dir)
+        ReplacedRipStub.body = old
+        rips.setManifest([id: entry(rippedAt: 1000)])
+        _ = await burns.bufferForSafety([(id: id, title: "D", artist: "X")])
+        rips.setManifest([id: entry(rippedAt: 1000, derived: true)])
+        _ = await burns.burnStemPart(forSong: id, part: "vocals", origin: .buffer)
+        let hold = try XCTUnwrap(burns.temporaryHolds[id])
+        XCTAssertEqual(hold.stemParts, ["vocals"])
+        let stem = dir.appendingPathComponent("stem-sng_d-vocals.mp3")
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -60)], ofItemAtPath: stem.path)
+
+        ReplacedRipStub.body = new
+        await load([id: entry(rippedAt: 2000, derived: true)], rips, burns)
+        XCTAssertEqual(try Data(contentsOf: stem), new)
+        let after = try XCTUnwrap(burns.temporaryHolds[id])
+        XCTAssertEqual(after.stemParts, ["vocals"])
+        XCTAssertEqual(after.stemBytes?["vocals"], new.count)
+        XCTAssertEqual(after.expiresAtMs, hold.expiresAtMs)
+        XCTAssertEqual(burns.stemPartsBurned(forSong: id).count, 1)
+    }
+
+    /// Playback gets to a leftover of a download first: what it writes there is a download too.
+    func testTheBufferLaneDoesNotMakeADownloadedStemTemporary() async throws {
+        let (rips, burns, dir) = try await saved()
+        try plantDerived(dir, at: Date(timeIntervalSinceNow: -60))
+        await load([id: entry(rippedAt: 2000)], rips, burns)
+        burns.mayRefreshReplacedRips = { false }
+        await load([id: entry(rippedAt: 2000, derived: true)], rips, burns)
+        _ = await burns.burnStemPart(forSong: id, part: "vocals", origin: .buffer)
+        XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("stem-sng_d-vocals.mp3")), new)
+        XCTAssertNil(burns.temporaryHolds[id])
+        _ = await burns.burnStems(forSong: id, origin: .buffer)
+        XCTAssertTrue(burns.stemsBurned(forSong: id))
+        XCTAssertNil(burns.temporaryHolds[id])
+    }
+
+    /// The new recording was made about when the old stems were saved: their date alone can't tell.
+    func testOldStemsGoEvenWhenTheDatesAreClose() async throws {
+        let (rips, burns, dir) = try await saved()
+        try plantDerived(dir, at: Date(timeIntervalSinceNow: -60))
+        await load([id: entry(rippedAt: Date().timeIntervalSince1970 * 1000 - minute)], rips, burns)
+        XCTAssertEqual(try audio(burns), new)
+        XCTAssertFalse(burns.stemsBurned(forSong: id))
+        XCTAssertFalse(burns.beatgridBurned(forSong: id))
+    }
+
+    /// An explicit Download drops what belongs to the old audio when the new file LANDS.
+    func testAFailedExplicitDownloadForgetsNothing() async throws {
+        let (rips, burns, _) = try await saved()
+        burns.mayRefreshReplacedRips = { false }
+        await load([id: entry(rippedAt: burns.items[id]!.downloadedAt + 60 * minute)], rips, burns)
+        var forgotten: [String] = []
+        burns.onRecordingReplaced = { forgotten.append($0) }
+        ReplacedRipStub.status = 500
+        _ = await burns.burn([(id: id, title: "D", artist: "X")])
+        XCTAssertEqual(burns.items[id]?.state, .error)
+        XCTAssertEqual(forgotten, [])
+        ReplacedRipStub.status = 200
+        _ = await burns.burn([(id: id, title: "D", artist: "X")])
+        XCTAssertEqual(try audio(burns), new)
+        XCTAssertEqual(forgotten, [id], "the retry still replaces the old recording")
+        XCTAssertNil(burns.items[id]?.replacingSince)
+    }
+
+    /// iOS: the same, when the background download finishes. Stems fetched meanwhile are kept.
+    func testABackgroundDownloadReplacesTheRecordingWhenItLands() async throws {
+        let (rips, _, dir) = try await saved()
+        try plantDerived(dir, at: Date(timeIntervalSinceNow: -60))
+        let transfers = TransferCoordinator(fileURL: dir.appendingPathComponent("transfers.json"), realSession: false)
+        let burns = BurnStore(rips: rips, transfers: transfers, fileURL: dir.appendingPathComponent("ledger.json"))
+        burns.appBurnsDirOverride = dir
+        burns.mayRefreshReplacedRips = { false }
+        ReplacedRipStub.grid = grid
+        var forgotten: [String] = []
+        burns.onRecordingReplaced = { forgotten.append($0) }
+        await load([id: entry(rippedAt: burns.items[id]!.downloadedAt + minute, derived: true)], rips, burns)
+        _ = await burns.burn([(id: id, title: "D", artist: "X")])
+        XCTAssertEqual(burns.items[id]?.state, .downloading)
+        XCTAssertEqual(forgotten, [])
+
+        let record = try XCTUnwrap(transfers.records.first { $0.songId == id })
+        try new.write(to: dir.appendingPathComponent(record.audioFileName))   // what the delegate does
+        burns.finalizeBurn(record: record, bytes: new.count)
+        XCTAssertEqual(forgotten, [id])
+        XCTAssertNil(burns.items[id]?.replacingSince)
+        XCTAssertTrue(burns.stemsBurned(forSong: id))
+        XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("stem-sng_d-vocals.mp3")), new)
     }
 
     /// An explicit Download replaces the file through its own path: same rule.
@@ -338,18 +607,23 @@ final class ReplacedRipTests: XCTestCase {
     }
 }
 
-/// Serves one body / status to every request and records what was asked for.
+/// Serves one body / status to every request (the beat grid may have its own) and records what was
+/// asked for. Paths containing `failing` get a 500.
 private final class ReplacedRipStub: URLProtocol {
     private static let lock = NSLock()
     static var body = Data()
     static var status = 200
     static var offline = false
+    static var grid: Data?
+    static var failing: String?
+    static var contentLength: Int?
     private static var asked: [String] = []
     static var paths: [String] { lock.withLock { asked } }
     static var count: Int { paths.count }
 
     static func reset() {
         body = Data(); status = 200; offline = false
+        grid = nil; failing = nil; contentLength = nil
         lock.withLock { asked = [] }
     }
 
@@ -364,9 +638,11 @@ private final class ReplacedRipStub: URLProtocol {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
             return
         }
-        let response = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: "HTTP/1.1", headerFields: nil)!
+        let status = Self.failing.map(path.contains) == true ? 500 : Self.status
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1",
+                                       headerFields: Self.contentLength.map { ["Content-Length": "\($0)"] })!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Self.body)
+        client?.urlProtocol(self, didLoad: path.hasSuffix(".json") ? Self.grid ?? Self.body : Self.body)
         client?.urlProtocolDidFinishLoading(self)
     }
 }

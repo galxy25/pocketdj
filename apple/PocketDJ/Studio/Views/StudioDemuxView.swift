@@ -124,6 +124,7 @@ struct StudioDemuxView: View {
             #endif
         }
         .onDisappear { resolveTask?.cancel(); player.stop() }
+        .holdsRecording(of: source?.songId)
     }
 
     // MARK: - Source picker

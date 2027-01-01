@@ -101,6 +101,8 @@ final class RipsStore {
         /// Epoch-ms when this rip completed + uploaded (the server emits `Date.now()`).
         /// Optional for backward-compat with older manifest entries that predate it.
         var rippedAt: Double? = nil
+        /// Size of the uploaded audio file. nil / 0 = the server didn't know.
+        var bytes: Int? = nil
         /// ANALOG only: the per-song CUT chunk (`rips/<songId>.cut.mp3`) sliced out of the album,
         /// for the burn's individual-track export (DJ software). nil ⇒ album-only (no cut). The
         /// album `key` + `startMs` remain the playback source (cut is burn-only).
@@ -1054,8 +1056,10 @@ final class RipsStore {
     }
 
     /// GET raw bytes from a public URL (the analog cut chunk). Throws offline / on non-2xx.
-    func downloadBytes(_ url: URL) async throws -> Data {
+    /// `unmeteredOnly`: bytes nobody asked for; refused on cellular / a hotspot / Low Data Mode.
+    func downloadBytes(_ url: URL, unmeteredOnly: Bool = false) async throws -> Data {
         var req = URLRequest(url: url); req.timeoutInterval = 30
+        if unmeteredOnly { req.allowsExpensiveNetworkAccess = false; req.allowsConstrainedNetworkAccess = false }
         req.cachePolicy = .reloadIgnoringLocalCacheData   // redone stems / grids reuse the same URL
         let (data, resp) = try await session.data(for: req)
         if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
@@ -2569,6 +2573,8 @@ final class RipsStore {
         guard let url = source else { throw RipError.serverError(nil) }
         var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.allowsExpensiveNetworkAccess = false      // the path may change mid-download
+        request.allowsConstrainedNetworkAccess = false
         applyAuth(&request, token: token)
         let (data, response) = try await session.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
