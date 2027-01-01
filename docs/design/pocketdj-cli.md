@@ -226,6 +226,7 @@ pocketdj [--json] [--timeout SEC] [--no-launch] <command>
   rip status (--job ID... | --song ID...)
   collections list [--kind pocket|playlist]
   collections add --collection playlist:ID|pocket:ID (--song ID... | --apple-music-id ID...)
+  collections import [FILE|-] [--merge | --replace | --keep-both] [--content BASE64]   (see "collections import" below)
   settings list | get [KEY...] | set --key KEY --value VALUE          (KEY is from the allowlist, see §12)
   app open [--tab browser|history|playlists|mix|producer|jukebox|games|settings] | quit [--force] | authorize-music
   setup [--json]                                                     (what is still pending, with exact commands)
@@ -273,7 +274,104 @@ per-id). The POST is idempotent, so unknown membership still POSTs; `--force` PO
 | 5 | CLI access disabled, or the caller was rejected |
 | 6 | timeout |
 | 7 | protocol mismatch |
+| 8 | conflict: `collections import` found a different copy in the library and wrote nothing (`--merge`, `--replace` or `--keep-both` resolves it) |
 | 70 | internal |
+
+## collections import
+
+`pocketdj collections import FILE [--merge | --replace | --keep-both] [--json]` imports a `.playlist.pocketdj.zip` or
+`.pocket.pocketdj.zip` (the same files the app's Open-in and picker take). It is the same import path the app
+uses (`CollectionsStore.importCollectionFile`), so the two cannot disagree.
+
+**Input.** `FILE` is a path; `-` reads binary stdin, which is read only when stdin is a pipe or a redirected file.
+The tool is sandboxed and may not open an arbitrary path. When it can't, the error names the exact form:
+`pocketdj collections import - < FILE`. Over MCP the tool takes `file` (a path) or `content` (the bytes as
+base64). The file goes over the socket as base64 inside the 4 MiB frame limit, which is not raised. A file over
+the budget (about 3 MB) is refused with a hint to import it in the app. The frame encoder does not escape `/`, which base64 uses heavily, so the budget holds in the worst case; a test encodes a real frame at the limit. A full `.pocketdj.zip` backup is refused:
+it carries settings and edits, which the command line does not import.
+
+**Identity.** Playlists and pockets carry two additive, optional fields: `importSourceId` (the id the collection
+had in the file it came from; a copy of a copy keeps the first id) and `importFingerprint` (a SHA-256 of the
+file's content, computed before any id is minted). Both are nil on data written before they existed. The
+fingerprint covers names, chapter names and order, every node in order, and pockets BY CONTENT: a pocket's songs,
+albums, notes, repeats and child pockets, recursively. Pocket ids are minted per device, so they are not hashed.
+It excludes timestamps, node ids, JSON key order and Apple Music links. Exports stamp both, and the PWA ignores
+the extra keys.
+
+**Decision (`CollectionImportPlanner`).**
+
+| Situation | Outcome | Writes |
+|---|---|---|
+| Some copy with the same source id has the file's fingerprint, stored at import or CURRENT (its content now fingerprints the same) | `already_imported` | nothing (no `save()`, so the document's mtime does not move) |
+| Same source id, no copy matches | `conflict` (`changed_since_import`) against the first copy | nothing |
+| No source match; an un-stamped collection (older import or native) with the same id or the same name (trimmed, case-insensitive) whose current content fingerprints the same | `already_imported` | nothing |
+| Same as above, content differs | `conflict` (`different_content`) | nothing |
+| Anything else (including two different sources with the same name) | `imported` | one insert |
+
+Every copy from the same source is checked, not only the first, so a copy kept by `--keep-both` is recognised when
+its file comes back. A user's edits to an imported copy do not change its stored fingerprint, and the current
+content is checked too, so re-importing the file is still `already_imported`. `--keep-both` imports a separate copy
+on a conflict, with fresh ids.
+
+**Resolving a conflict (`--merge`, `--replace`, `--keep-both`).** Without a flag a conflict writes nothing and exits 8,
+as above. Pass one flag and the copy in the library is resolved in one save (`CollectionsStore.resolve`):
+
+- `--merge` merges the file into your copy, which is the base. Same songs are one member; a song the file has under
+  another id but the same recording stays as your copy's; a clean and an explicit version both stay; the larger
+  repeat count wins; a song you removed earlier stays out and is listed under `leftOut`. A switch on in either
+  version stays on, and `settingsKept` names it. Outcome `merged`, exit 0 (1 when songs in the file are missing from
+  the library, as for `imported`).
+- `--replace` makes your copy the file's contents, keeping your copy's id. Outcome `replaced`, exit 0. Replacing a
+  collections `.json` is refused (exit 2): that file merges by id, so use `--merge` or no flag.
+- `--keep-both` is the existing behaviour, with the copy marked as kept apart.
+- Two of the three flags together exit 2. With no conflict the flag changes nothing: a new file is imported and a
+  known one is `already_imported`.
+- The version the merge or replace replaced is stored for 180 days; the outcome carries `undoUntil` with the date.
+- If the copy changed while the file was read, or a newer PocketDJ wrote it, nothing is written and the outcome is
+  `changed` or `not_readable` (exit 1). Run the command again.
+
+Over the wire the choice is `resolve`: `"merge"`, `"replace"` or `"keepBoth"`. `keepBoth: true` is still accepted.
+Merged and replaced outcomes carry `collection`, `name`, `added`, `removed`, `sameRecording` (kept and other ids),
+`leftOut:{count,songs}`, `settingsKept`, `unresolved` and `undoUntil`.
+
+**Conflict detail.** Song lists are the songs the collection plays, including the songs of its pockets. Albums
+and pockets are compared by content and counted. When the songs match but the order, pockets or notes do not, the
+message says so; it never says "different songs" unless songs differ.
+
+`differences` lists what differs, in this order: `songs`, `albums or pockets`, `order`,
+`names, notes, repeats, targets or duplicates`, and then `Clean only` and/or `Black artists only` when the file turns
+that switch on and the copy has it off (such a file is a conflict, never already imported). Each is computed on its
+own, so a rename with new songs names both.
+The last one covers the non-membership content (names, descriptions, chapter names, node text, notes, repeat
+counts, targets) and a song listed a different number of times. A repeated song is a duplicate, not a reordering:
+`order` compares the distinct members. The "only in the file" and "only in yours" lines appear only when their
+count is above zero. `detailsDiffer` is the flag behind the last entry. Known limit: a difference that only
+shows in a pocket's internal songs counts as songs, not as details.
+
+**What counts as a PocketDJ file.** A zip is a backup only if it has one of the backup's entries (`sources.json`,
+`pockets.json`, ...) or a manifest with `app: "pocketdj"`; a PWA backup has no `kind`, but it has those entries.
+Any other zip is `not a PocketDJ file`. A JSON object with no playlists, pockets or folders is refused the same way.
+
+**Outcome JSON** (`data`): `outcome` is one of `imported` (`collection`, `kind`, `name`, `songCount`, `keptBoth`,
+`unresolved:{count, songs:[{id,title}]}`), `already_imported` (`collection`, `name`), `conflict` (`reason`,
+`collection`, `name`, `fileSongCount`, `librarySongCount`, `onlyInFile:{count,songs}`, `onlyInLibrary:{count,songs}`,
+`albumsOrPocketsOnlyInFile`, `albumsOrPocketsOnlyInLibrary`, `orderDiffers`, `detailsDiffer`, `differences`), or
+`merged_collections` (a collections `.json` or a full backup, merged by id as before; `playlists` and `pockets`
+count what was added, `updated` counts items already here that gained content, and `collection` and `name` are
+present when something new opened). A merge that only updates items reports `updated` and says nothing new was
+added. The CLI text says "updated N collections" for it. `collection` is `playlist:ID` or
+`pocket:ID`, the form `collections add` takes. Lists are capped at 20 songs; `count` is the full number.
+
+**Unresolved songs.** A song the live catalog cannot supply and the file's own `items.json` snapshot does not
+contain. The file is still imported, the exit code is `1` (partial), and up to 20 ids and titles are listed. The
+report says these songs are "in the playlist but not available in your library yet", because they are in it.
+Slim files (no snapshot) resolve only through the live catalog. The catalog is loaded before the import runs,
+since a cold launch from the command line can arrive first.
+
+**Errors** (exit `2`, plain message): unreadable, not a PocketDJ file, empty (no songs), full backup, too large,
+and a sandbox permission error (with the `< FILE` form).
+
+**Onboarding.** The command is vetoed during first-run setup, the same as `collections add`.
 
 ## 7. Adding a command
 

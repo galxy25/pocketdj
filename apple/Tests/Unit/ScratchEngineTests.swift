@@ -48,7 +48,7 @@ final class ScratchEngineTests: XCTestCase {
         let url = try makeSineWAV(seconds: 10)
         var ended = 0
         d.onReachedEnd = { ended += 1 }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 3, songId: "x", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 3, songId: "x", play: true, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.beginScratch())
         XCTAssertTrue(d.isScratching)
@@ -74,7 +74,7 @@ final class ScratchEngineTests: XCTestCase {
     func testPausedDeckStaysPausedAtTheHead() async throws {
         let d = try makeDSP()
         let url = try makeSineWAV(seconds: 10)
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 4, songId: "x", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 4, songId: "x", play: false, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.beginScratch())
         await wait("armed") { d.scratchHead != nil }
@@ -90,7 +90,7 @@ final class ScratchEngineTests: XCTestCase {
     func testLiftBeforeTheWindowIsReadyChangesNothing() async throws {
         let d = try makeDSP()
         let url = try makeSineWAV(seconds: 10)
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 3, songId: "x", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 3, songId: "x", play: true, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.beginScratch())
         d.endScratch()                                         // same turn: nothing armed yet
@@ -107,7 +107,7 @@ final class ScratchEngineTests: XCTestCase {
         let url = try makeSineWAV(seconds: 10)
         var ended = 0
         d.onReachedEnd = { ended += 1 }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 3, songId: "x", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 3, songId: "x", play: true, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.beginScratch())
         await wait("armed") { d.scratchHead != nil }
@@ -127,7 +127,7 @@ final class ScratchEngineTests: XCTestCase {
     func testPauseMidScratchParksAtTheHead() async throws {
         let d = try makeDSP()
         let url = try makeSineWAV(seconds: 10)
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 3, songId: "x", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 3, songId: "x", play: true, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.beginScratch())
         await wait("armed") { d.scratchHead != nil }
@@ -144,7 +144,7 @@ final class ScratchEngineTests: XCTestCase {
     func testSeekMidScratchEndsItAtTheRequestedSpot() async throws {
         let d = try makeDSP()
         let url = try makeSineWAV(seconds: 10)
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 3, songId: "x", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 3, songId: "x", play: true, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.beginScratch())
         await wait("armed") { d.scratchHead != nil }
@@ -162,7 +162,7 @@ final class ScratchEngineTests: XCTestCase {
         let d = try makeDSP()
         d.profileStemResolve = { $0 == id ? urls : nil }
         let url = try makeSineWAV(seconds: 6)
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 1, songId: id, play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 1, songId: id, play: true, stemKey: id ?? "")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.setStemMode(true))
         await wait("stems on air") { d.stemsOnAir && d.stemHandover == nil }
@@ -185,7 +185,7 @@ final class ScratchEngineTests: XCTestCase {
         let url = try makeSineWAV(seconds: 10)
         var ended = 0
         d.onReachedEnd = { ended += 1 }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 6, songId: "x", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 6, songId: "x", play: true, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.beginScratch())
         await wait("armed") { d.scratchHead != nil }
@@ -204,7 +204,7 @@ final class ScratchEngineTests: XCTestCase {
     func testResumeMidPausedScratchCancelsIt() async throws {
         let d = try makeDSP()
         let url = try makeSineWAV(seconds: 10)
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 4, songId: "x", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 4, songId: "x", play: false, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.beginScratch())
         await wait("armed") { d.scratchHead != nil }
@@ -224,7 +224,7 @@ final class ScratchEngineTests: XCTestCase {
     func testReTouchDuringTheReleaseTakesTheRecordBack() async throws {
         let d = try makeDSP()
         let url = try makeSineWAV(seconds: 20)
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 10, songId: "x", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 10, songId: "x", play: true, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.beginScratch())
         await wait("armed") { d.scratchHead != nil }
@@ -250,10 +250,10 @@ final class ScratchEngineTests: XCTestCase {
     func testPausedScratchAfterADisengageStillMovesTheHead() async throws {
         let d = try makeDSP()
         let url = try makeSineWAV(seconds: 10)
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 2, songId: "a", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 2, songId: "a", play: true, stemKey: "a")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         d.disengage()                                            // engine.stop()
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 4, songId: "b", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 4, songId: "b", play: false, stemKey: "b")
         XCTAssertTrue(d.beginScratch())
         await wait("armed") { d.scratchHead != nil }
         d.scratchMove(deltaSeconds: 2)

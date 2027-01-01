@@ -98,6 +98,26 @@ final class PlaybackSessionStore {
         var djUserNext: Bool? = nil
         /// SMART SHUFFLE: a sprinkled recommendation row. Additive-optional; nil = a source row.
         var smartRec: Bool? = nil
+        /// A clean stamp the Clean versions chip made (np-filters §8.3), so turning the chip off clears exactly it.
+        var sessionClean: Bool? = nil
+        /// The row's identity (`SetlistPlayer.Item.uid`), so set-aside anchors still point at it after a relaunch.
+        var uid: UUID? = nil
+        /// The edition the row had before a Clean lock (`SetlistPlayer.Item.preLock`), back when the chip turns off.
+        var preLock: PreLockRow? = nil
+    }
+
+    /// The pre-lock edition of a row (np-filters R2). Additive-optional, like the Row fields around it.
+    struct PreLockRow: Codable, Equatable {
+        var variant: String?
+        var editionCatalogId: String?
+    }
+
+    /// A row the listening filters have set aside (np-filters §8.2), with the anchor it returns after.
+    struct SetAsideRow: Codable, Equatable {
+        var row: Row
+        var anchor: UUID
+        var black: Bool
+        var clean: Bool
     }
 
     struct Snapshot: Codable, Equatable {
@@ -106,6 +126,8 @@ final class PlaybackSessionStore {
         var sessionId: String
         var source: SourceRef
         var queue: [Row]
+        /// Rows the listening filters set aside (np-filters §8.2). Additive-optional: nil or empty = none.
+        var setAside: [SetAsideRow]? = nil
         /// The cursor: `queue[0..<index]` = played this run, `queue[index]` = current.
         var index: Int
         /// Position within the CURRENT song (ms from the song's own 0:00 — never a
@@ -141,6 +163,10 @@ final class PlaybackSessionStore {
         /// The session's "Black artists only" switch (`SetlistPlayer.blackOnlySession`). Optional and
         /// absent ⇒ off, so pre-feature snapshots decode unchanged. No schema bump.
         var blackOnlySession: Bool? = nil
+        /// The Now Playing listening filters' chip choices for THIS session (np-filters §8.1). nil = untouched:
+        /// the playing collection's saved setting decides. Optional, so older snapshots decode with both absent.
+        var blackOnlyChoice: FilterChoice? = nil
+        var cleanOnlyChoice: FilterChoice? = nil
         /// Epoch ms of the last write (informational — a session never expires on its own).
         var updatedAt: Double
     }

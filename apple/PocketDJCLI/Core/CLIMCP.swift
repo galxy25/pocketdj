@@ -92,6 +92,9 @@ enum MCPToolCatalog {
         case .one(let label):
             props[label] = .object(["type": .string("string"), "description": .string("<\(label)>")])
             required.append(label)
+        case .optionalOne(let label):
+            props[label] = .object(["type": .string("string"),
+                                    "description": .string("<\(label)> (optional; a command may take its value another way)")])
         case .many(let label):
             props[label] = .object([
                 "type": .string("array"), "minItems": .int(1),
@@ -161,7 +164,7 @@ enum MCPToolCatalog {
         var positionals: [String] = []
         switch c.positionals {
         case .none: break
-        case .one(let label): if let s = arguments[label]?.stringValue { positionals.append(s) }
+        case .one(let label), .optionalOne(let label): if let s = arguments[label]?.stringValue { positionals.append(s) }
         case .many(let label), .optionalMany(let label): positionals = (arguments[label]?.arrayValue ?? []).compactMap(\.stringValue)
         }
         if !positionals.isEmpty { out.append("--"); out += positionals }

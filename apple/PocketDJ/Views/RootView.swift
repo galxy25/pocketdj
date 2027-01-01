@@ -158,7 +158,13 @@ struct RootView: View {
             // Every item context menu's "Add to Playlist › More…" presents from here (sheets
             // and the expanded overlay inside carry their own host where they show item menus).
             .addToPlaylistHost()
+            // YouTube's player must stay visible while a YouTube song plays (docs/design/youtube-source.md).
+            .overlay { youtubeOverlay }
         #endif
+    }
+
+    @ViewBuilder private var youtubeOverlay: some View {
+        if let yt = coordinator.youtube { YouTubePlayerOverlay(provider: yt) }
     }
 
     /// The iPhone/iPad/Mac/Vision shell (everything RootView has always been). A separate
@@ -384,7 +390,7 @@ struct RootView: View {
             // session and a mix snapshot may restore held side by side — whichever the user
             // plays first becomes the audio owner through the normal arbiter paths.
             mix.restorePersistedMixIfIdle()
-            Task { await rips.refreshManifest() }   // learn what's already ripped (public S3)
+            Task { await rips.loadManifestAtLaunch() }   // learn what's already ripped (public S3)
             // Testing seam: `PDJ_START_SECTION=Settings` lands on a section headlessly.
             // Accepts either the pinned token ("Performance") or the visible title ("Producer").
             if let raw = ProcessInfo.processInfo.environment["PDJ_START_SECTION"],
@@ -807,7 +813,7 @@ struct RootView: View {
     /// music the jukebox's guests are hearing.
     private var jukeboxIconMode: JukeboxIconMode {
         let audible = sequencer.isRunning &&
-            (coordinator.activeBackend == .appleMusic ? coordinator.isPlaying : player.isPlaying)
+            ((coordinator.activeBackend == .appleMusic || coordinator.activeBackend == .youtube) ? coordinator.isPlaying : player.isPlaying)
         return JukeboxIconMode.resolve(sessionActive: jukebox.session != nil, isPlaying: audible)
     }
 

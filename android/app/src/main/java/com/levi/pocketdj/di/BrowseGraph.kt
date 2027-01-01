@@ -241,6 +241,8 @@ class BrowseGraph(private val app: AppGraph) : FeatureModule {
 
     /** Synchronous mirror of "Apple Music is signed in" (the transport's canSync is read off suspend paths). */
     private val amSignedIn = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** Synchronous mirror of "Apple Music is switched off" ("YouTube only" mode). */
+    private val amOff = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private val releaseFeedLazy: Lazy<com.levi.pocketdj.data.recs.ReleaseFeedService> = lazy {
         val tokens = com.levi.pocketdj.data.applemusic.DefaultAppleMusicTokens(app.musicKitDevTokenClient, app.settings)
@@ -254,6 +256,7 @@ class BrowseGraph(private val app: AppGraph) : FeatureModule {
             file = java.io.File(app.appContext.filesDir, com.levi.pocketdj.data.recs.ReleaseFeedService.FILE_NAME),
             scope = app.appScope + Dispatchers.IO,
         )
+        svc.appleMusicOff = { amOff.get() }
         svc.ownsRelease = com.levi.pocketdj.data.recs.ReleaseOwnershipProbes.ownership { ownedCatalogIndexOrNull() }
         svc.ownsReleaseVersion = com.levi.pocketdj.data.recs.ReleaseOwnershipProbes.version { ownedCatalogIndexOrNull() }
         svc.playsForArtist = { id -> releasePlaysForArtist(id) }
@@ -330,7 +333,7 @@ class BrowseGraph(private val app: AppGraph) : FeatureModule {
         app.appScope.launch(Dispatchers.IO) {
             val feed = releaseFeed
             // Mirror the sign-in from the SAME stream the seed combines on (set before the combine sees it).
-            val signedInFlow = app.settings.settings.map { it.hasAppleMusic }
+            val signedInFlow = app.settings.settings.onEach { amOff.set(!it.useAppleMusic) }.map { it.hasAppleMusic }
                 .onEach { amSignedIn.set(it) }.distinctUntilChanged()
             // Build the ownership index as soon as a catalog lands (not on the first render-path read).
             launch { app.catalogRepository.catalogFlow.collect { c -> if (c != null) ownedCatalogIndexOrNull() } }

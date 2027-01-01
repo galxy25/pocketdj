@@ -30,6 +30,7 @@ func localSetupFacts() -> CLISetupFacts {
                          consoleSession: nil, screenLocked: nil, appURL: app, cliURL: cliURL)
 }
 CLISetupProbe.local = { localSetupFacts() }
+StreamRemoteCommand.runner = { RemoteRunner.run($0) }
 
 func emit(_ response: CLIResponse, command: String, type: (any CLICommand.Type)?, code: CLIExitCode, json: Bool) -> Never {
     if json {
@@ -52,6 +53,8 @@ do { inv = try CLIArgumentParser.parse(rawArgs) }
 catch let e as CLIUsageError { fail(.badRequest, e.message, hint: e.hint, json: wantsJSON) }
 catch { fail(.internalError, "\(error)", json: wantsJSON) }
 inv.stdinIsTTY = isatty(0) != 0
+// Binary stdin (`collections import - < FILE`) is read only when stdin is a pipe or a redirected file.
+if !inv.stdinIsTTY { inv.stdinData = { FileHandle.standardInput.readDataToEndOfFile() } }
 
 if inv.isHelp {
     out(CLICommandRegistry().helpText(topic: inv.positionals))

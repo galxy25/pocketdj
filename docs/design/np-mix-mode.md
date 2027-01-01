@@ -95,7 +95,7 @@ Turning Mix Mode ON auto-expands the panel once (it writes `nowPlayingMixExpande
 | `.engaged` | "Mixing" (filled accent dot, today's engaged dot) | The DSP owns the audio. |
 | `.buffering(fraction)` | "Buffering 42%" | The current track's local copy is downloading (it plays meanwhile from its stream). Controls are visible but disabled, with the progress in the chip. Phase 3 removes most of this state (the DSP plays the growing file). |
 | `.stemsLoading` | "Loading stems…" | Today's existing label, unchanged. |
-| `.ripping` | "Ripping — mixable next play" | Owner only: an Apple-Music-only row is being ripped; this play stays on the AM stream. |
+| `.ripping` | "Apple Music only" (same words as no rip, so retries never move the panel) | Owner only: an Apple-Music-only row is being ripped; this play stays on the AM stream. |
 | `.unavailable(reason)` | "Apple Music only", "Live capture", "Offline", "Download failed" | Nothing local can exist for this play. The row explains why; controls hidden (F4's "hide, don't grey" rule stays for the truly impossible case). |
 | `.suspended` | "Paused — Mix tab is live" | A Mix-tab session is playing (one DSP surface at a time). |
 
@@ -110,7 +110,7 @@ appears on the Up Next rows.
 | Pinned burn / studio / profile item | Today's F4 panel (tempo, pitch, gain, FX grid, stems + Stem Lock). With Mix Mode on, its stems are prefetched so the Stems toggle is instant. |
 | Ripped song (digital or vinyl), not on device | Phase 2: "Buffering n%" while the rip downloads (the song plays from the presigned AVPlayer stream meanwhile); when the file lands, playback moves to the local file at the same position automatically (same bytes, §4.2) and the controls go live. Phase 3: the row STARTS in the DSP on the growing file, so controls are live from the first second. |
 | Apple-Music-sourced song that IS ripped | With Mix Mode on the session prefers the rip over the AM stream (§2.4), so it behaves like the row above. A row that already started on AM (Mix Mode turned on mid-song) shows "Ready — tap a control to switch to the local copy" once the local file lands (§4.3). |
-| Apple-Music-only song (not ripped) | Owner: `.ripping` ("mixable next play"); this play stays on AM, no controls. Non-owner (hybrid/public user): `.unavailable("Apple Music only")`. |
+| Apple-Music-only song (not ripped) | Owner: `.ripping` ("Apple Music only"); this play stays on AM, no controls. Non-owner (hybrid/public user): `.unavailable("Apple Music only")`. |
 | Live capture (stream-through-rip HLS), `am:` Jukebox catalog-only id | `.unavailable`. |
 
 ### 1.4 Turning Mix Mode on mid-song
@@ -625,7 +625,8 @@ rules (verify at the committed tip, the XcodeGen test-count trap: check the COUN
    you don't touch.
 3. **Expiry clock:** fixed 48 h from download, or does replaying in Mix Mode restart it? **Default:
    fixed from download**, but never deleted while it is playing or queued in the window.
-4. **Mix Mode lifetime:** per session like the Stem Lock, or sticky? **Default: per session, plus a
+4. **Superseded 2026-12-30:** Mix Mode is remembered across plays and launches; the "Start new sessions" switch is gone.
+   Original question — **Mix Mode lifetime:** per session like the Stem Lock, or sticky? **Default: per session, plus a
    Settings "Start new sessions in Mix Mode" (off).**
 5. **Stem Lock's prefetches** (permanent today): should they become temporary too? **Default: yes**
    (they are speculative; any explicit Download / Mix pins them).
@@ -779,7 +780,7 @@ locked phone, CarPlay card after the hand-off) is owed.
   the chip says "Apple Music only" ONLY for a row with no rip of its edition — a ripped AM row
   falls through to the local-copy states ("Buffering n%", "Download failed", "Cellular — buffering
   off", …); an edition-substituted row whose edition isn't ripped shows the owner
-  "Ripping explicit edition — mixable next play" (`.rippingEdition`) while that capture is in
+  "Apple Music only" (`.rippingEdition`) while that capture is in
   flight, public users "Apple Music only"; the owner's rip-ahead asks for the `<base>_<edition>`
   id and never for an edition whose catalog id is unknown (the `EditionPolicy.lazyRipId` gate).
 - **MUST — rule A, edition-agnostic instrumental (Levi's second repro: Stem Lock with vocals

@@ -183,12 +183,18 @@ final class CollectionStallFixTests: XCTestCase {
                         expected = EditionPolicy.decide(song: songsById[row.id],
                                                         collectionCleanOnly: true,
                                                         preferExplicitRaw: raw)
-                        XCTAssertTrue(row.editionLocked)
+                        // A clean-only run locks the frozen row; a preference run leaves its lock state alone.
+                        XCTAssertEqual(row.editionLocked == true, cleanOnly)
                         XCTAssertEqual(row.editionCatalogId, expected.catalogId)
                         XCTAssertEqual(row.variant, items[i].variant)   // frozen wins
                     } else if cleanOnly {
+                        // A clean-only run locks every row; an explicit song with a clean cut freezes to .clean.
                         XCTAssertTrue(row.editionLocked)
-                        XCTAssertNil(row.variant)
+                        let clean = EditionPolicy.decide(song: songsById[row.id],
+                                                         collectionCleanOnly: true,
+                                                         preferExplicitRaw: raw)
+                        XCTAssertEqual(row.variant, clean.edition == .clean ? .clean : nil)
+                        XCTAssertEqual(row.editionCatalogId, clean.edition == .clean ? clean.catalogId : nil)
                     } else {
                         expected = EditionPolicy.decide(song: songsById[row.id],
                                                         collectionCleanOnly: false,

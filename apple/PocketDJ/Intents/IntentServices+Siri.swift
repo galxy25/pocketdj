@@ -20,13 +20,16 @@ extension IntentServices {
         let p = setlistPlayer
         let npAudible = p.isRunning && p.isNowPlayingOwner
         if !npAudible, mix.isRunning || mix.autoMixing, let t = mix.nowPlaying { return t.songId }
-        return p.currentSongId ?? mix.nowPlaying?.songId
+        return p.nowShowingSongId ?? mix.nowPlaying?.songId
     }
 
     /// An entity for a song id — catalog rows, or (a studio / not-in-catalog track) whatever the
     /// running queue knows about it.
     func songEntity(id: String) -> SongEntity? {
         if let s = app.songsById[id] { return SongEntity(s) }
+        if let it = setlistPlayer.nowShowingItem, it.id == id {   // a single over the set: what sounds, even not in the catalog
+            return SongEntity(id: id, title: it.title, artist: it.artist)
+        }
         if let it = setlistPlayer.queue.first(where: { $0.id == id }) {
             return SongEntity(id: id, title: it.title, artist: it.artist)
         }
@@ -172,7 +175,9 @@ extension IntentServices {
         }
         var turnedOn = false
         if SetlistPlayer.mixModeSupported, !p.mixMode.enabled {
-            p.setMixMode(true)                      // the NP capsule — buffers this + upcoming
+            // The NP capsule: buffers this + upcoming. A stem request is not a mode choice, so later
+            // plays don't start in Mix Mode because of it.
+            p.setMixMode(true, remember: false)
             turnedOn = true
         }
         let lead = turnedOn ? "Mix Mode is on, but " : ""

@@ -45,9 +45,12 @@ final class PlatterDetailLibraryTests: XCTestCase {
         return CollectionsStore(fileURL: url)
     }
 
-    private let queue: [(id: String, title: String, artist: String, lengthMs: Int?, repeatCount: Int?)] = [
-        (id: "sng_a", title: "Alpha", artist: "Artist A", lengthMs: 120_000, repeatCount: nil),
-        (id: "amrec_555", title: "Found It", artist: "Artist B", lengthMs: 200_000, repeatCount: 2),
+    private let queue: [(id: String, title: String, artist: String, lengthMs: Int?, repeatCount: Int?,
+                         variant: SongVariant?, editionLocked: Bool)] = [
+        (id: "sng_a", title: "Alpha", artist: "Artist A", lengthMs: 120_000, repeatCount: nil,
+         variant: nil, editionLocked: false),
+        (id: "amrec_555", title: "Found It", artist: "Artist B", lengthMs: 200_000, repeatCount: 2,
+         variant: nil, editionLocked: false),
     ]
 
     func testMaterializeBuildsFromQueueRows() {
@@ -71,7 +74,8 @@ final class PlatterDetailLibraryTests: XCTestCase {
         let first = s.materializeNowPlayingSetlist(name: "One", queue: queue)
         let second = s.materializeNowPlayingSetlist(name: "Two",
                                                     queue: [(id: "sng_z", title: "Z", artist: "Z",
-                                                             lengthMs: nil, repeatCount: nil)])
+                                                             lengthMs: nil, repeatCount: nil,
+                                                             variant: nil, editionLocked: false)])
         // The existing doc wins untouched — no rebuild, no rename, no duplicate.
         XCTAssertEqual(second?.id, first?.id)
         XCTAssertEqual(second?.name, "One")

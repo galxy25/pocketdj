@@ -116,7 +116,10 @@ internal fun androidx.compose.foundation.layout.ColumnScope.SourceSyncMenuItems(
     onLink: (() -> Unit)?,
     prefix: String = "pocket",
     linkedName: String? = null,
+    /** "YouTube only" mode: false hides the whole Apple Music source block. */
+    appleMusicOn: Boolean = true,
 ) {
+    if (!appleMusicOn) return
     if (!hasSource) {
         if (onLink != null) {
             HorizontalDivider()

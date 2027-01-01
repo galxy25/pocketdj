@@ -1,0 +1,10 @@
+{
+  "comment": "What a song can do, by source. Apple (PlaybackCapabilities.swift) and Android (PlaybackCapabilities.kt) both test against this file. docs/design/youtube-source.md 'What a YouTube song can and can't do'.",
+  "capabilities": ["play", "background", "carPlay", "mix", "stems", "rip", "offline", "tv"],
+  "cases": [
+    { "songId": "yt_dQw4w9WgXcQ", "source": "youtube", "allowed": ["play"] },
+    { "songId": "sng_abc123", "source": "catalog", "allowed": ["play", "background", "carPlay", "mix", "stems", "rip", "offline", "tv"] },
+    { "songId": "amrec_1440857781", "source": "catalog", "allowed": ["play", "background", "carPlay", "mix", "stems", "rip", "offline", "tv"] },
+    { "songId": "yt_", "source": "catalog", "allowed": ["play", "background", "carPlay", "mix", "stems", "rip", "offline", "tv"] }
+  ]
+}

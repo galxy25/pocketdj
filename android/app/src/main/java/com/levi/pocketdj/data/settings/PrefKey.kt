@@ -61,6 +61,12 @@ object LegacyPrefKeys {
     val JUKEBOX_TOKEN = PrefKey.string("jukeboxToken")
     val JUKEBOX_TOKENS_REQUIRED = PrefKey.boolean("jukeboxTokensRequiredByDefault", true)
     val ONLINE_SEARCH_ENABLED = PrefKey.boolean("onlineSearchEnabled", false)
+    /** Settings > YouTube (docs/design/youtube-source.md): search + play YouTube songs. On by default. */
+    val YOUTUBE_ENABLED = PrefKey.boolean("youtubeEnabled", true)
+    /** "I subscribe to YouTube Music" (phase 6b): search lists YouTube Music's own tracks first. Off by default. */
+    val YOUTUBE_MUSIC_SUBSCRIBER = PrefKey.boolean("youtubeMusicSubscriber", false)
+    /** "YouTube only" mode (docs/design/youtube-source.md, Service modes): false hides every Apple Music feature. On by default. */
+    val USE_APPLE_MUSIC = PrefKey.boolean("useAppleMusic", true)
     val INSTALL_ID = PrefKey.string("installId")
     val BROWSE_SNAPSHOT_JSON = PrefKey.string("browseSnapshotJson")
     val COLLECTION_SORT = PrefKey.string("collectionSort", "name")

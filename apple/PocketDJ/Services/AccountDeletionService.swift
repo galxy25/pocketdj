@@ -41,7 +41,7 @@ final class AccountDeletionService {
     static let cloudDocKeys: [String] = [
         "profile", "collections", "edits", "favorites", "play-stats", "play-history",
         "collection-activity", "timeline-cues", "mix-sessions", "playback-session", "mix-decks",
-        "discover-adds", "imported-songs", "profile-source", "apple-music-library", "studio-cues",
+        "discover-adds", "imported-songs", "youtube-songs", "profile-source", "apple-music-library", "studio-cues",
         "game-scores", "puzzle-decisions", "rec-key",
         // The recommendation pair. "rec-feedback" was registered with CloudSyncService but never
         // listed here — every 👍/👎 the user ever gave survived an account deletion in his private
@@ -102,6 +102,8 @@ final class AccountDeletionService {
     private let edits: EditsStore
     private let discoverAdds: DiscoverAddsStore
     private let importedSongs: ImportedSongsStore
+    /// Set by the app after construction (keeps the init and its tests unchanged).
+    var youtubeSongs: YouTubeSongsStore?
     /// The on-device Apple Music library index (cloud key "apple-music-library").
     private let appleMusicLibrary: AppleMusicLibraryStore
     /// The per-profile "Pocket DJ" custom-audio source. A real synced store (cloud key
@@ -203,6 +205,13 @@ final class AccountDeletionService {
         self.profile = profile
     }
 
+    /// Erase the listener's performance log (Settings "Reset everything" calls this too).
+    func eraseListeningLog() async {
+        // The play in flight is discarded first, so nothing of it lands in the cleared log.
+        setlistPlayer.discardOpenPerformance()
+        await setlistPlayer.performance?.clear()
+    }
+
     /// Delete the account and every trace of the user's data. Idempotent-ish and total: safe to
     /// run to completion regardless of iCloud state, and every step runs even if an earlier one
     /// fails. See the type doc for the order rationale.
@@ -216,14 +225,21 @@ final class AccountDeletionService {
         // every in-flight background transfer. Nothing here throws; `jukebox.end` swallows its
         // own network error internally.
         await jukebox.end()
+        setlistPlayer.discardOpenPerformance()   // before stop(), which would otherwise store the play in flight
         setlistPlayer.stop()
         mix.ejectAll()
         cancelTransfers()
+        // Shadow DJ: the performance log is the listener's own data. Erase it with the account.
+        await setlistPlayer.performance?.clear()
 
         // ── 2) DELETE THE CLOUD COPIES (before the local wipe) ───────────────
         // Every private-CloudKit PDJDoc record. Best-effort: no account / iCloud offline
         // throws here — we log and press on so the local wipe still completes. The delete is
         // idempotent (already-gone records are success), so a partial cloud state never fails.
+        // Sync passes stop before the cloud delete, and a pass that is running finishes first: a save that landed after the
+        // delete would bring the record back. The defer ends the pause on every exit, including a cancelled erase.
+        _ = await cloudSync.pauseForErase()
+        defer { cloudSync.resumeAfterErase() }
         if cloudDeleteEnabled() {
             do {
                 try await cloudDatabase.deleteAll(Self.cloudDocKeys)
@@ -257,6 +273,11 @@ final class AccountDeletionService {
         edits.clearAll()
         discoverAdds.clear()
         importedSongs.clear()
+        youtubeSongs?.clear()
+        if let u = YouTubeMatcher.defaultURL { try? FileManager.default.removeItem(at: u) }
+        if let u = YouTubeLibrary.linksURL { try? FileManager.default.removeItem(at: u) }
+        if let u = YouTubeLibrary.syncedURL { try? FileManager.default.removeItem(at: u) }
+        StreamingTokenStore(service: "com.levi.pocketdj.google").clear() // the YouTube sign-in
         appleMusicLibrary.clear()
         profileSource.clear()        // wipes both the JSON metadata AND profile-audio/ (originals + stems)
         playlistWriteBack.clear()

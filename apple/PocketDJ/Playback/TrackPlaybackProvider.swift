@@ -66,12 +66,14 @@ extension TrackPlaybackProvider {
 enum PlaybackBackend: String, Hashable {
     case ripServer
     case appleMusic
+    case youtube
 
     /// Short "via …" label for the inline player's backend indicator.
     var viaLabel: String {
         switch self {
         case .ripServer:  return "via rip"
         case .appleMusic: return "via Apple Music"
+        case .youtube:    return "via YouTube"
         }
     }
 }

@@ -87,14 +87,14 @@ class AppleMusicBackend(
      */
     suspend fun canPlayFullTrackCached(): Boolean {
         if (!isArm()) return false
-        if (settings.current().musicUserToken.isBlank()) return false
+        if (!settings.current().hasAppleMusic) return false
         return devTokenClient.cachedTokenOrNull() != null
     }
 
     suspend fun canPlayFullTrack(): Boolean {
         if (!isArm()) return false
         val s = settings.current()
-        if (s.musicUserToken.isBlank()) return false
+        if (!s.hasAppleMusic) return false
         // Ensure a dev token is warm (pre-fetch, non-blocking failure → false).
         if (devTokenClient.cachedTokenOrNull() == null) {
             runCatching { devTokenClient.developerToken() }

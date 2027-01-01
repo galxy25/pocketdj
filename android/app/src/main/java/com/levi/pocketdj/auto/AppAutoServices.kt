@@ -66,7 +66,7 @@ class AppAutoData(private val app: AppGraph) : AutoLibraryData {
     init {
         app.appScope.launch {
             app.settings.settings.collect {
-                val now = it.musicUserToken.isNotBlank()
+                val now = it.hasAppleMusic
                 if (now != amSignedIn) { amSignedIn = now; onLibraryChanged() }
             }
         }

@@ -14,6 +14,7 @@ struct PocketDetailView: View {
     /// Optional like the other app-scoped services: always injected, but a preview/test host
     /// rendering this standalone should degrade rather than trap.
     @Environment(PlaylistAppleMusicSync.self) private var playlistSync: PlaylistAppleMusicSync?
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
     @Environment(RowSelection.self) private var rowSelection
     @Environment(\.dismiss) private var dismiss
     let pocketId: String
@@ -402,7 +403,10 @@ struct PocketDetailView: View {
             Label("Remove duplicates", systemImage: "square.on.square.dashed")
         }
         .accessibilityIdentifier("pocket-remove-duplicates")
-        if pocket?.hasSource == true {
+        // YouTube-only mode (SettingsStore.useAppleMusic == false): no Apple Music link/sync controls.
+        if settings?.useAppleMusic == false {
+            EmptyView()
+        } else if pocket?.hasSource == true {
             sourceSyncMenuItems
         } else if !linkableSources.isEmpty {
             Divider()
@@ -509,7 +513,8 @@ struct PocketDetailView: View {
 
     /// Manual sync + user feedback (runs regardless of the auto-sync toggles).
     private func syncFromSourceNow() {
-        if collections.syncPocketFromSourceNow(pocketId) {
+        let report = collections.syncPocketFromSourceNowReport(pocketId)
+        if report.changed {
             let source = pocket?.sourceName ?? "source"
             syncResult = "Updated from \(source)."
         } else if collections.sourcePlaylist(forPocket: pocketId) == nil {
@@ -517,6 +522,7 @@ struct PocketDetailView: View {
         } else {
             syncResult = "Already in sync."
         }
+        if let hold = report.holdMessage { syncResult = report.changed ? "\(syncResult) \(hold)" : hold }
     }
 
     /// `<sanitized name>.pocket.pdjcollection` — the extension is written EXPLICITLY (see the

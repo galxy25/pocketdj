@@ -107,6 +107,11 @@ final class RipsStore {
         var cutKey: String? = nil
         var cutBytes: Int? = nil
         var cutRippedAt: Double? = nil
+        /// ANALOG only: epoch-ms the song's boundaries on its side were CORRECTED. Written in the
+        /// SAME manifest write as the new `startMs` and the redone cut / stems / beat grid / lyrics,
+        /// each under a NEW key. Without it a changed `startMs` never moves a saved copy
+        /// (`BurnStore.Realignment`).
+        var realignedAt: Double? = nil
         // Beat-grid analysis (the mix-analysis indexer; all optional ⇒ back-compat). Measured on the
         // burned file the deck opens (digital mp3 / analog per-song cut), so `firstDownbeatMs` is
         // relative to the song's 0:00 and `beatGridBpm` is preferred over the catalog BPM for
@@ -324,6 +329,8 @@ final class RipsStore {
     init(ripsBase: URL? = nil, session: URLSession = .shared) {
         self.ripsBaseOverride = ripsBase
         self.session = session
+        // A test's store never reads or writes the app's own copy.
+        manifestCopyURL = ripsBase == nil && session === URLSession.shared ? Self.defaultManifestCopyURL : nil
     }
 
     // MARK: Studio-id fence (spec §8 defense-in-depth)
@@ -362,6 +369,46 @@ final class RipsStore {
     /// newest arrival; a superseded decode is discarded.
     @ObservationIgnored private var manifestResponseGen = 0
 
+    /// A manifest from the network was read this launch.
+    @ObservationIgnored private(set) var manifestLoaded = false
+    /// The last manifest that was read, so a launch without a network still knows where the
+    /// songs on an album side end. nil = keep no copy.
+    @ObservationIgnored var manifestCopyURL: URL?
+
+    nonisolated static var defaultManifestCopyURL: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("pocketdj-rips-manifest.json")
+    }
+
+    /// The launch load: the saved copy first, then the network until it answers. One try at launch
+    /// was not enough: opened offline (2026-12-31), the app cut vinyl songs at 3:30 until
+    /// something else happened to refresh the manifest.
+    func loadManifestAtLaunch(firstRetry: TimeInterval = 2, longestRetry: TimeInterval = 60) async {
+        await adoptManifestCopy()
+        var wait = firstRetry
+        while !Task.isCancelled {
+            await refreshManifest()
+            if manifestLoaded { return }
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            wait = min(wait * 2, longestRetry)
+        }
+    }
+
+    private func adoptManifestCopy() async {
+        guard manifest.isEmpty, let url = manifestCopyURL else { return }
+        let base = ripsBase
+        let saved = await Task.detached(priority: .userInitiated) { () -> [String: ManifestEntry]? in
+            guard let data = try? Data(contentsOf: url),
+                  let from = try? String(contentsOf: url.appendingPathExtension("base"), encoding: .utf8),
+                  from == base.absoluteString else { return nil }
+            return try? JSONDecoder().decode([String: ManifestEntry].self, from: data)
+        }.value
+        // Anything the network brought meanwhile is newer.
+        guard let saved, !saved.isEmpty, manifest.isEmpty, manifestResponseGen == 0 else { return }
+        manifest = saved
+        onManifestLoaded?()
+    }
+
     /// Load the public manifest (cached songs). Safe to call repeatedly.
     func refreshManifest() async {
         var request = URLRequest(url: manifestURL)
@@ -378,12 +425,20 @@ final class RipsStore {
             // actor was a steady idle-stall source. Publishing only on a real change keeps an
             // unchanged manifest from invalidating every mounted row.
             let old = manifest
+            let copy = manifestCopyURL, base = ripsBase
             let decoded = try await Task.detached(priority: .utility) { () -> [String: ManifestEntry]? in
                 let m = try JSONDecoder().decode([String: ManifestEntry].self, from: data)
+                if let copy, m != old || !FileManager.default.fileExists(atPath: copy.path) {
+                    try? data.write(to: copy, options: .atomic)
+                    try? Data(base.absoluteString.utf8).write(to: copy.appendingPathExtension("base"), options: .atomic)
+                }
                 return m == old ? nil : m
             }.value
+            manifestLoaded = true
             guard manifestResponseGen == gen else { return }   // a newer response arrived — defer to it
             if let decoded { manifest = decoded }
+            // Songs held back while in use get another chance even when nothing else changed.
+            if decoded != nil || !withheldIds.isEmpty { onManifestLoaded?() }
             pruneFinishedStemJobs()
         } catch { /* offline — keep whatever we have */ }
     }
@@ -395,7 +450,13 @@ final class RipsStore {
         for id in stemJobs.keys where isStemmed(id) { stemJobs[id] = nil }
     }
 
-    func setManifest(_ m: [String: ManifestEntry]) { manifest = m }   // test seam
+    func setManifest(_ m: [String: ManifestEntry]) { manifest = m; onManifestLoaded?() }   // test seam
+
+    /// Runs in the same turn a manifest is adopted (the burn store's boundary change-over).
+    @ObservationIgnored var onManifestLoaded: (() -> Void)?
+    /// Songs whose files on this device still belong to boundaries the library has corrected:
+    /// the library's redone stems and beat grid don't fit them, so they aren't offered.
+    var withheldIds: Set<String> = []
 
     /// Adopt a polled job view ONLY when it actually changed. The 2s `pollToReady` loop (and
     /// the 3s stem poll) re-published an IDENTICAL value each tick per in-flight rip — and the
@@ -448,7 +509,7 @@ final class RipsStore {
     /// `cachedURL`, so they resolve server-offline (pure public-S3 reads). Keys are stored
     /// explicitly, so the URL is correct regardless of mp3/flac format.
     func stemURLs(forSong songId: String) -> [String: URL]? {
-        Self.stemURLs(for: manifest[songId], ripsBase: ripsBase)
+        withheldIds.contains(songId) ? nil : Self.stemURLs(for: manifest[songId], ripsBase: ripsBase)
     }
     nonisolated static func stemURLs(for entry: ManifestEntry?, ripsBase: URL) -> [String: URL]? {
         guard let s = entry?.stems else { return nil }
@@ -466,7 +527,7 @@ final class RipsStore {
     /// Public URL of the per-beat analysis sidecar (`rips/analysis/<songId>.json`), nil when none.
     /// Built off the same public ripsBase as stems/cuts, so it resolves server-offline.
     func beatgridSidecarURL(forSong songId: String) -> URL? {
-        guard let key = manifest[songId]?.beatgrid, !key.isEmpty else { return nil }
+        guard !withheldIds.contains(songId), let key = manifest[songId]?.beatgrid, !key.isEmpty else { return nil }
         return ripsBase.appendingPathComponent(key)
     }
 
@@ -887,11 +948,12 @@ final class RipsStore {
     /// cue via `live == true` (the coordinator's rip provider records `lastCueDropped`).
     @discardableResult
     func play(_ song: (id: String, title: String, artist: String), startMs: Int? = nil,
-              atMs: Int? = nil, playback: Bool = false, leadIn: Bool = false) async throws -> NowPlaying {
+              atMs: Int? = nil, playback: Bool = false, leadIn: Bool = false,
+              maxWaitSeconds: Int? = nil) async throws -> NowPlaying {
         // BOUNDED: this is the interactive ▶ path. A queued rip must fail fast so the caller
         // can stream instead / advance honestly, never park mid-await (see the constant).
         let url = try await ensureURL(song.id, allowLive: true,
-                                      maxWaitSeconds: Self.interactivePlayWaitSeconds,
+                                      maxWaitSeconds: maxWaitSeconds ?? Self.interactivePlayWaitSeconds,
                                       playback: playback)
         // A CANCELLED play (a superseding skip / the set's stall hop) must not stamp
         // `nowPlaying`: the set ADOPTS a nowPlaying change as a jump onto that row, so a late
@@ -966,7 +1028,7 @@ final class RipsStore {
     }
 
     /// A capture of `songId` is in flight on the rip server (queued … uploading) — the Now
-    /// Playing Mix Mode chip's "Ripping — mixable next play" (owner only; the caller gates).
+    /// Playing Mix Mode chip's `.ripping` (owner only; the caller gates).
     func isRipInFlight(_ songId: String) -> Bool {
         jobs[songId].map { Self.inFlightPhases.contains($0.phase) } ?? false
     }
@@ -1143,6 +1205,25 @@ final class RipsStore {
             // Silent to playback, but never invisible to diagnostics.
             DiagLog.shared.log("rip", "passive rip failed songId=\(songId) error=\((error as NSError).domain)#\((error as NSError).code)")
         }
+    }
+
+    /// A rip for when the Macs are idle: the server's `ahead` lane, behind every song someone is
+    /// waiting for. Not tracked by the playback window (nothing needs it soon). Never throws.
+    func requestIdleRip(_ songId: String) async {
+        if fencedStudioId(songId, path: "requestIdleRip") { return }
+        if cachedURL(songId) != nil || isRipInFlight(songId) || requesting.contains(songId) { return }
+        guard hasServer, let url = URL(string: "\(serverUrl)/rip-collection") else { return }
+        requesting.insert(songId)
+        defer { requesting.remove(songId) }
+        var post = URLRequest(url: url)
+        post.httpMethod = "POST"
+        post.setValue("application/json", forHTTPHeaderField: "content-type")
+        applyAuth(&post, token: token)
+        var body: [String: Any] = ["songIds": [songId], "ahead": true]
+        if ripFromCloud { body["ripFromCloud"] = true }
+        post.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        let status = ((try? await session.data(for: post))?.1 as? HTTPURLResponse)?.statusCode ?? -1
+        DiagLog.shared.log("rip", "idle rip songId=\(songId) http=\(status)")
     }
 
     /// Outcome of an explicit, metadata-carrying import request (`requestRip`).

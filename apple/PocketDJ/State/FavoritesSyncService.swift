@@ -55,6 +55,8 @@ final class FavoritesSyncService {
     /// is cross-contamination — and opting into two-way sync would then tombstone-erase them.
     /// Wired to `settings.applyOwnerFavoritesSeed` (a one-time onboarding/Settings choice).
     @ObservationIgnored var seedOptIn: () -> Bool = { false }
+    /// "YouTube only" mode (SettingsStore.useAppleMusic == false): no pass and no push at all.
+    @ObservationIgnored var enabled: () -> Bool = { true }
 
     /// Whether two-way sync is EFFECTIVELY on for this install (owner grant or user opt-in).
     var isTwoWayEnabled: Bool { isOwner == true || userOptIn() }
@@ -83,7 +85,7 @@ final class FavoritesSyncService {
     /// Called at launch and on foreground. Resolves the gate, then runs the owner sync or
     /// the tester seed. Never throws — failures land in `lastError`.
     func run() async {
-        guard !isSyncing else { return }
+        guard enabled(), !isSyncing else { return }
         isSyncing = true
         defer { isSyncing = false }
 
@@ -112,6 +114,10 @@ final class FavoritesSyncService {
     /// with no Apple Music identity (vinyl / My Digital / Studio), or when the account
     /// isn't currently writable — the entry simply stays pending.
     func pushNow(_ entry: FavoritesStore.Entry) async {
+        guard enabled() else {
+            AMSyncDiag.emit("skip op=favorites-push song=\(entry.songId) reason=apple-music-disabled")
+            return
+        }
         guard isTwoWayEnabled else {
             AMSyncDiag.emit("skip op=favorites-push song=\(entry.songId) reason=two-way-off owner=\(Self.gateText(isOwner: isOwner, optIn: userOptIn()))")
             return
@@ -195,7 +201,14 @@ final class FavoritesSyncService {
         AMSyncDiag.attempt(op: "ratings-pull", ownerGate: Self.gateText(isOwner: isOwner, optIn: userOptIn()), count: pairs.count)
         var loved = Set<String>()
         for batch in AppleMusicFavorites.batches(pairs.map(\.appleMusicId)) {
-            guard let req = AppleMusicFavorites.ratingsRequest(appleMusicIds: batch) else { continue }
+            // `ratingsRequest` is nil only for an EMPTY batch or a URL that cannot be built. Neither depends on
+            // the id text (`batches` never yields an empty batch, and the ids are percent-encoded as query
+            // values), so no single id can make this nil forever. A nil still aborts the pass: skipping the
+            // batch would leave its songs out of `loved` and un-favorite them.
+            guard let req = AppleMusicFavorites.ratingsRequest(appleMusicIds: batch) else {
+                AMSyncDiag.emit("fail op=ratings-pull kind=other reason=request-nil count=\(batch.count) streak=\(AMSyncDiag.noteFailure())")
+                throw StreamingError.notConfigured
+            }
             // A partial read looks IDENTICAL to "these songs are no longer loved", so any
             // batch we cannot fully trust must abort the whole reconcile rather than
             // contribute an under-populated set. Two distinct failure modes, both fatal to

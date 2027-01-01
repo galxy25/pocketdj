@@ -30,6 +30,20 @@ final class FakeControlBackend: CLIControlBackend {
     }
     func catalogSearch(term: String, limit: Int) -> [CLIJSONValue] { [.object(["id": .string("1"), "title": .string(term)])] }
     func collections(kind: String?) -> [CLIJSONValue] { collectionsOut }
+    var imported: [(Data, Bool)] = []
+    var importError: Error?
+    func importCollection(data: Data, keepBoth: Bool) async throws -> CLIJSONValue {
+        imported.append((data, keepBoth))
+        if let importError { throw importError }
+        return .object(["outcome": .string("already_imported")])
+    }
+
+    var undone: [String] = []
+    func undoCollection(key: String) throws -> CLIJSONValue {
+        undone.append(key)
+        return .object(["outcome": .string("undone")])
+    }
+
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue] {
         addedTo.append((collectionId, songIds))
         return songIds.map { .object(["songId": .string($0), "outcome": .string("added")]) }
@@ -81,7 +95,7 @@ final class CLIControlServiceTests: XCTestCase {
         let expected: Set<String> = [
             "playback.now-playing", "playback.play", "playback.pause", "playback.toggle", "playback.next",
             "playback.previous", "playback.enqueue", "catalog.find", "rip.queue", "rip.status",
-            "collections.list", "collections.add", "settings.get", "settings.set",
+            "collections.list", "collections.add", "collections.import", "collections.undo", "settings.get", "settings.set",
             "app.open", "app.quit", "app.authorize-music",
         ]
         XCTAssertEqual(Set(service().handlers().keys), expected)
@@ -186,6 +200,71 @@ final class CLIControlServiceTests: XCTestCase {
         let ok = await call("collections.add", ["collection": .string("playlist:pl1"), "ids": .array([.string("s1")]), "kind": .string("song")])
         XCTAssertEqual(backend.addedTo.first?.0, "playlist:pl1")
         XCTAssertEqual(ok.data?["results"]?.arrayValue?.first?["outcome"]?.stringValue, "added")
+    }
+
+    // MARK: collections import (the bytes, the frame budget, the error mapping)
+
+    func testCollectionsImportPassesTheBytesAndKeepBoth() async {
+        let r = await call("collections.import", ["bytes": .string(Data("hello".utf8).base64EncodedString()),
+                                                   "keepBoth": .bool(true)])
+        XCTAssertEqual(backend.imported.first?.0, Data("hello".utf8))
+        XCTAssertEqual(backend.imported.first?.1, true)
+        XCTAssertEqual(r.data?["outcome"]?.stringValue, "already_imported")
+    }
+
+    /// The undo key a resolved import reports goes to the backend unchanged; without a key nothing is called.
+    func testCollectionsUndoPassesTheKeyToTheBackend() async {
+        let was = CollectionsStore.versionActionsEnabled
+        CollectionsStore.versionActionsEnabled = true
+        defer { CollectionsStore.versionActionsEnabled = was }
+        let r = await call("collections.undo", ["undo": .string("pl|key")])
+        XCTAssertEqual(backend.undone, ["pl|key"])
+        XCTAssertEqual(r.data?["outcome"]?.stringValue, "undone")
+        let missing = await call("collections.undo", [:])
+        XCTAssertEqual(code(missing), .badRequest)
+        XCTAssertEqual(backend.undone, ["pl|key"], "no key, nothing reaches the backend")
+    }
+
+    func testMergeAndReplaceAreRefusedBeforeTheBackendWhileVersionActionsAreOff() async {
+        let was = CollectionsStore.versionActionsEnabled
+        CollectionsStore.versionActionsEnabled = false
+        defer { CollectionsStore.versionActionsEnabled = was }
+        for resolve in ["merge", "replace"] {
+            let r = await call("collections.import", ["bytes": .string(Data("hello".utf8).base64EncodedString()),
+                                                       "resolve": .string(resolve)])
+            XCTAssertEqual(code(r), .badRequest, "\(resolve) is refused")
+            XCTAssertTrue(r.error?.message.contains("not in this build") ?? false)
+        }
+        XCTAssertTrue(backend.imported.isEmpty, "nothing reaches the store")
+        let keep = await call("collections.import", ["bytes": .string(Data("hello".utf8).base64EncodedString()),
+                                                     "resolve": .string("keepBoth")])
+        XCTAssertEqual(keep.data?["outcome"]?.stringValue, "already_imported", "keep-both still works as the plain import")
+    }
+
+    func testCollectionsImportRejectsBadBase64BeforeTheBackend() async {
+        let r = await call("collections.import", ["bytes": .string("not base64!!")])
+        XCTAssertEqual(code(r), .badRequest)
+        XCTAssertTrue(backend.imported.isEmpty)
+    }
+
+    func testCollectionsImportRefusesAFileOverTheBudgetBeforeTheBackend() async {
+        let big = Data(count: CollectionImportLimits.maxBytes + 1).base64EncodedString()
+        let r = await call("collections.import", ["bytes": .string(big)])
+        XCTAssertEqual(code(r), .badRequest)
+        XCTAssertEqual(r.error?.message, CollectionImportLimits.tooLargeMessage)
+        XCTAssertTrue(backend.imported.isEmpty)
+    }
+
+    func testCollectionsImportMapsAFileErrorToABadRequestWithItsMessage() async {
+        backend.importError = CollectionImportError.notPocketDJFile
+        let r = await call("collections.import", ["bytes": .string(Data("x".utf8).base64EncodedString())])
+        XCTAssertEqual(code(r), .badRequest)
+        XCTAssertEqual(r.error?.message, CollectionImportError.notPocketDJFile.errorDescription)
+    }
+
+    func testCollectionsImportNeedsTheFullApp() async {
+        let r = await call("collections.import", ["bytes": .string("")], full: false)
+        XCTAssertEqual(code(r), .appRequired)
     }
 
     func testCollectionsListRejectsUnknownKind() async {

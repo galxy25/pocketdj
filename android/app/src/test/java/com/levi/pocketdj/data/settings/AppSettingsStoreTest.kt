@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -80,6 +81,42 @@ class AppSettingsStoreTest {
         assertTrue(settings.onlineSearchEnabled)
         assertFalse(settings.jukeboxTokensRequiredByDefault)
         assertTrue(settings.hasRipServer)
+    }
+
+    @Test
+    fun useAppleMusic_defaultsOn_andRoundTrips() = runBlocking {
+        val (store, _) = newStore("use-apple-music")
+        assertTrue(store.current().useAppleMusic)
+        assertTrue(store.current().appleMusicOn)
+        store.setUseAppleMusic(false)
+        assertFalse(store.current().useAppleMusic)
+        assertFalse(store.current().appleMusicOn)
+        store.setUseAppleMusic(true)
+        assertTrue(store.current().useAppleMusic)
+    }
+
+    @Test
+    fun useAppleMusic_persistsUnderItsPinnedKey() = runBlocking {
+        val (store, dataStore) = newStore("use-apple-music-persist")
+        store.setUseAppleMusic(false)
+        val raw = dataStore.data.first()
+        assertEquals(false, raw[androidx.datastore.preferences.core.booleanPreferencesKey("useAppleMusic")])
+        // A doc written by a build without the key decodes to the default (on).
+        dataStore.edit { it.remove(androidx.datastore.preferences.core.booleanPreferencesKey("useAppleMusic")) }
+        assertTrue(store.current().useAppleMusic)
+    }
+
+    @Test
+    fun youtubeOnly_hidesAStoredAppleMusicToken() = runBlocking {
+        val (store, _) = newStore("youtube-only-token")
+        store.setMusicUserToken("mut-123")
+        assertTrue(store.current().hasAppleMusic)
+        store.setUseAppleMusic(false)
+        val s = store.current()
+        assertTrue(s.hasAppleMusicToken) // kept, so switching back on needs no new sign-in
+        assertFalse(s.hasAppleMusic) // every Apple Music gate reads this
+        store.setUseAppleMusic(true)
+        assertTrue(store.current().hasAppleMusic)
     }
 
     @Test

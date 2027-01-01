@@ -100,12 +100,15 @@ struct CLICommandRegistry {
         RipStatusCommand.self,
         CollectionsListCommand.self,
         CollectionsAddCommand.self,
+        CollectionsImportCommand.self,
+        CollectionsUndoCommand.self,
         SettingsListCommand.self,
         SettingsGetCommand.self,
         SettingsSetCommand.self,
         AppOpenCommand.self,
         AppQuitCommand.self,
         AppAuthorizeMusicCommand.self,
+        StreamRemoteCommand.self,
     ]
 
     /// The wire commands the app must answer when it is the full app (`needsFullApp`). The headless
@@ -166,7 +169,7 @@ struct CLICommandRegistry {
             "",
             "exit codes: 0 ok · 1 partial/not found/busy · 2 usage · 3 agent unreachable (or app required)",
             "            4 not authorized / setup incomplete · 5 CLI access disabled/rejected · 6 timeout",
-            "            7 protocol mismatch · 70 internal",
+            "            7 protocol mismatch · 8 conflict (nothing written) · 70 internal",
         ]
         return lines.joined(separator: "\n")
     }

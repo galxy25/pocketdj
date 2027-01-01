@@ -408,7 +408,9 @@ private fun ShellContent(graph: AppGraph, startTab: PocketDjDestination) {
         ) { innerPadding ->
             ShellNavHost(navController, startTab, appSnackbar, graph, Modifier.padding(innerPadding))
             // COL-8: large-batch Apple Music write-back confirmation (renders nothing while idle).
-            com.levi.pocketdj.screens.collections.WriteBackConfirmDialog(graph.collections)
+            // "YouTube only" mode: never (the batch is also never parked while Apple Music is off).
+            val amOn = androidx.compose.runtime.produceState(true, graph) { graph.settings.settings.collect { value = it.useAppleMusic } }.value
+            if (amOn) com.levi.pocketdj.screens.collections.WriteBackConfirmDialog(graph.collections)
         }
     }
 }

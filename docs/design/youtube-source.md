@@ -166,9 +166,66 @@ Without an extension, a few dozen users would use it up. Before a public release
    sequencer hand-off and skip rules, search UI and "Add to…", link paste, web fallback.
 4. **Play and search, Android**: same as 3.
 5. **Matching**: "Find on YouTube", the shared match table, catalog back-match.
+   Built 2026-11-29: any catalog row nothing else can play (no Apple Music, no rip) plays its YouTube match, as the
+   LAST provider (iOS `PlaybackCoordinator.providers`) / rung (Android `Rung.YOUTUBE_MATCH`, after rip-on-demand).
+   `YouTubeMatcher` (both platforms) tries the row's `youtubeUrl`, then a per-device answer file
+   (`youtube-matches.json`, ids only; misses retried after 7 days, a busy server never cached), then `/match`.
+   Account deletion removes the file.
 6. **Google sign-in + playlist import/write-back**, both platforms.
+   Built 2026-11-29 (sign-in, import, write-back). OAuth consent screen "PocketDJ" in project
+   academic-ratio-516205-m1, Testing mode (test users only; refresh tokens last 7 days until verification).
+   Clients: Apple `452398796003-euvr4s1r5u4hrie12vm0hco365gbb5du` (PKCE via ASWebAuthenticationSession, refresh
+   token in the Keychain); Android `452398796003-t56aojrpiu01k5lsbiuaojh3v2j55lvt` (package + Play app-signing SHA-1
+   8B:59:…:61:83; Play services AuthorizationClient, no stored token). `YouTubeLibrary.importAll`: LM (else LL)
+   as "Liked Music (YouTube)", then every owned playlist; `youtube-playlist-links.json` maps each to its PocketDJ
+   playlist so re-imports append in place.
+   Write-back (same "Sync my playlists and Liked Music" button, add-only): `youtube-playlist-synced.json` keeps
+   each linked playlist's video ids after the last sync; YouTube songs in the PocketDJ playlist that are neither
+   on YouTube now nor in that snapshot go up (`playlistItems.insert`, or `videos.rate like` for Liked Music), so
+   a song removed on YouTube stays removed. Capped at 40 writes (2,000 units) per sync; a 403 (quota) stops the
+   run and the rest go next time. Removes and reorders are not sent (deferred; deleting on someone's YouTube
+   account from a stale device is the riskier direction). Non-YouTube songs aren't pushed.
 7. **Release**: privacy policy, store labels, OAuth verification, quota extension request, release
    notes, App Store 1.0.6 / Play 1.2.0.
+   Done 2026-11-29: privacy policy §6.1 (YouTube API Services disclosures) live at legal.pocket-dj.com/privacy/;
+   OAuth Branding has home page, privacy and terms links and authorized domain pocket-dj.com; Data Access lists
+   the sensitive `youtube` scope. Left: demo video of sign-in → consent → import → sync on a device, then
+   "Publish app" + submit verification; quota extension form (needs the same video and the compliance answers
+   below); Search Console ownership of pocket-dj.com if Google asks.
+   Scope justification (for the verification form): "PocketDJ reads the signed-in person's own playlists and
+   Liked Music (playlists.list mine=true, playlistItems.list) to show them as playlists in the app, and adds
+   songs the person adds to those playlists in PocketDJ back to the same YouTube playlists (playlistItems.insert)
+   or likes them (videos.rate). youtube.readonly cannot write, and no narrower scope allows playlistItems.insert
+   and videos.rate. PocketDJ never deletes, uploads, comments or subscribes."
+
+## YouTube Music subscribers (Levi, 2026-11-29: "YouTube Music subscription users are a target")
+
+YouTube Music has no public playback or library API. Everything below uses the YouTube Data API (a YouTube
+Music library is YouTube data: its playlists are YouTube playlists, and its likes are the "LM" liked-music list)
+or YouTube's own apps.
+
+1. **Their library comes in.** With Google sign-in (phase 6): import every playlist (`playlists.list mine=true`,
+   which includes playlists made in the YouTube Music app) and Liked Music (`playlistItems.list playlistId=LM`;
+   fall back to `LL` liked videos). Imports are linked playlists, so later changes sync both ways.
+2. **Their PocketDJ playlists show up in YouTube Music.** "Save to YouTube" and write-back create normal YouTube
+   playlists, which YouTube Music lists under Library.
+3. **Prefer YouTube Music tracks.** Search ranks "Artist - Topic" uploads (the audio tracks YouTube Music plays)
+   above music videos, lyric videos and re-uploads, and "Find on YouTube" matches to the Topic track first (done
+   in the server's `matchScore`). A "Songs / Videos" toggle in search filters to Topic tracks only.
+4. **Premium in the player.** The embedded player honours the viewer's YouTube session: a subscriber signed in to
+   YouTube in the player's web view gets Premium playback (no ads). Settings > YouTube > "Sign in to YouTube"
+   opens youtube.com sign-in in the same web view data store the player uses. (Google blocks OAuth in embedded
+   web views, but a plain youtube.com session is allowed; if Google refuses it, we show the ads-included player.)
+5. **Background and car listening hand off to YouTube Music.** Our player can't play in the background or in the
+   car (YouTube's terms). For a subscriber, the YouTube Music app can. "Open in YouTube Music" (song, playlist or
+   "continue in YouTube Music" from Now Playing) opens `music.youtube.com/watch?v=<id>&list=<playlist>`, which
+   the YouTube Music app takes over on iPhone and Android. With a linked playlist, the whole collection continues
+   there. Offered automatically when the app goes to the background during a YouTube row: "Keep listening in
+   YouTube Music".
+6. **Settings > Music services** gets a "YouTube Music subscriber" switch (default off) that turns on 3's Songs
+   filter by default, 5's hand-off prompt, and shows 4's sign-in.
+
+Phase 6 (sign-in + sync) builds 1 and 2; a new phase 6b builds 3-6, before the public release.
 
 ## Open (defaults in use until Levi says otherwise)
 

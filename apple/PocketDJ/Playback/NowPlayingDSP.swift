@@ -229,7 +229,12 @@ final class NowPlayingDSP {
     private var _volume = 1.0
     private var _effectOn: [String: Bool] = [:]
     private var _effectStrength: [String: Double] = [:]
-    private var _stemMode = false
+    /// The voice of record changed (stems on air, or the full song back on air). Fired after the flip, so
+    /// a performance span settles on what was actually heard from that moment.
+    @ObservationIgnored var onStemsOnAirChanged: (() -> Void)?
+    private var _stemMode = false {
+        didSet { if _stemMode != oldValue { onStemsOnAirChanged?() } }
+    }
     private var _stemMuted: Set<String> = []
     private var _stemVol: [String: Double] = [:]
 
@@ -241,6 +246,9 @@ final class NowPlayingDSP {
     private(set) var duration: Double = 0
     /// The song whose audio this engine currently owns (nil when idle).
     private(set) var loadedSongId: String?
+    /// The key the current engagement's STEMS are stored, requested and matched under. It is the song
+    /// id, except for a clean-only locked row, whose stems come only from `<base>_clean` (never the base).
+    private(set) var stemSongId: String?
     /// True when the engaged song has burned stems on disk (drives the stem sub-section; a track can
     /// be DSP-able for tempo/pitch/gain/effects yet have NO stems).
     private(set) var stemsAvailable = false
@@ -271,6 +279,25 @@ final class NowPlayingDSP {
     /// Fired when the engaged song's slice plays to its natural end — `SetlistPlayer` owns this to
     /// auto-advance the set while the DSP owns the audio (the AVPlayer's own end hooks are idle then).
     @ObservationIgnored var onReachedEnd: (() -> Void)?
+
+    /// SHADOW DJ (stage A): fired by the PUBLIC listener setters only (`setRate`, `setPitch`,
+    /// `setVolume`, `setEffect`, `setEffectStrength`, `setStemMode`, `toggleStemMute`,
+    /// `setStemVolume`), and only when the value really changed. Never by the machine paths
+    /// (`applyCarriedEffects`, `applyCarriedStemControls`, `applyStemMode`, `resetControls`, the DJ
+    /// overlays). It fires AFTER the value is set, so the handler reads the new settings.
+    @ObservationIgnored var onListenerMove: ((ListenerMove) -> Void)?
+    /// Reports a listener move only while the DSP is engaged and sounding. A setter that runs while
+    /// nothing is engaged changes the stored value, but nothing was heard, so it is not a move.
+    private func reportListenerMove(_ m: ListenerMove) {
+        guard isEngaged else { return }
+        onListenerMove?(m)
+    }
+    /// SHADOW DJ (stage A): fires when a seek is about to move the playhead (song ms: from, to). Recording
+    /// settles the heard time up to `from` and restarts at `to`, so a jump is never counted as heard.
+    @ObservationIgnored var onWillSeek: ((Int, Int) -> Void)?
+    /// SHADOW DJ (stage A): fires when DJ automation starts (true) or ends (false): a fade, an ease, a hand-back.
+    @ObservationIgnored var onAutomationChanged: ((Bool) -> Void)?
+    @ObservationIgnored private var lastAutomating = false
 
     init(burns: BurnStore) {
         self.burns = burns
@@ -622,7 +649,7 @@ final class NowPlayingDSP {
     /// playing). Opening the file is synchronous on the main actor — the same as `MixEngine.loadFile` /
     /// `StemPlayer.load`; a very large analog side could hitch here (see the header note).
     func engage(url: URL, startMs: Int?, lengthMs: Int?, atSeconds: Double, songId: String?,
-                play: Bool, release: (() -> Void)? = nil) {
+                play: Bool, release: (() -> Void)? = nil, stemKey: String) {
         build()
         guard built else { release?(); return }
         guard let f = try? AVAudioFile(forReading: url) else { release?(); return }   // unreadable / corrupt
@@ -646,8 +673,10 @@ final class NowPlayingDSP {
         segStartFrame = segStart
         segEndFrame = segStart + count
         duration = Double(count) / sr
+        djSoundEnd = nil
         loadedSongId = songId
-        stemsAvailable = songId.map { stemsObtainable($0) } ?? false
+        stemSongId = stemKey
+        stemsAvailable = stemSongId.map { stemsObtainable($0) } ?? false
         isEngaged = true
         startProbe()
 
@@ -674,7 +703,8 @@ final class NowPlayingDSP {
     /// no runway under `requireRunway`).
     @discardableResult
     func engageStreaming(_ s: MixStreamLoader.Stream, lengthMs: Int?, atSeconds: Double, songId: String?,
-                         play: Bool, atTrackStart: Bool = true, requireRunway: Bool = false) -> Bool {
+                         play: Bool, atTrackStart: Bool = true, requireRunway: Bool = false,
+                         stemKey: String) -> Bool {
         build()
         guard built, !s.failed else { return false }
         // The AVAudioFile-decodes-by-EXTENSION trap: a growing file under a neutral name would open
@@ -702,9 +732,11 @@ final class NowPlayingDSP {
         mainURL = url
         isStreamingMain = true
         mainStreamWindowMs = lengthMs
+        djSoundEnd = nil
         duration = Double(lengthMs ?? Self.fallbackDurationMs) / 1000   // provisional until the header
         loadedSongId = songId
-        stemsAvailable = songId.map { stemsObtainable($0) } ?? false
+        stemSongId = stemKey
+        stemsAvailable = stemSongId.map { stemsObtainable($0) } ?? false
         isEngaged = true
         startProbe()
         firstAudioOwed = true
@@ -768,6 +800,7 @@ final class NowPlayingDSP {
     /// frontier, never from 0:00). Paused: the target is where ▶ resumes.
     func seek(toSongSeconds t: Double) {
         guard isEngaged else { return }
+        onWillSeek?(Int(currentTime * 1000), Int(max(0, t) * 1000))
         cancelScratch()                                  // a seek ends a scratch (the caller names the position)
         if djReturn != nil { settleDJReturn() }
         if djPhase != .idle { djCut(reason: "seek") }   // a seek cuts the tail (np-dj-mode §3)
@@ -813,10 +846,12 @@ final class NowPlayingDSP {
         isPlaying = false
         isEngaged = false
         loadedSongId = nil
+        stemSongId = nil
         stemsAvailable = false
         stemPartsRequired = nil
         pausedAt = 0
         duration = 0
+        djSoundEnd = nil
         clockNode = nil
         clockSR = 0
         segStartSongSeconds = 0
@@ -1140,41 +1175,52 @@ final class NowPlayingDSP {
 
     func setRate(_ rate: Double) {
         djListenerTookControl("tempo")
+        let before = _rate
         _rate = min(max(rate, MixEngine.rateRange.lowerBound), MixEngine.rateRange.upperBound)
         applyRate()
         listenerChangedUnderAutomation()
+        if _rate != before { reportListenerMove(ListenerMove(kind: .tempo, param: nil, value: _rate, flag: nil)) }
     }
 
     func setPitch(_ semitones: Double) {
         djListenerTookControl("pitch")
+        let before = _pitch
         _pitch = min(max(semitones, MixEngine.pitchRange.lowerBound), MixEngine.pitchRange.upperBound)
         applyPitch()
         listenerChangedUnderAutomation()
+        if _pitch != before { reportListenerMove(ListenerMove(kind: .pitch, param: nil, value: _pitch, flag: nil)) }
     }
 
     func setVolume(_ v: Double) {
+        let before = _volume
         _volume = min(max(v, MixEngine.volumeRange.lowerBound), MixEngine.volumeRange.upperBound)
         applyVolume()
+        if _volume != before { reportListenerMove(ListenerMove(kind: .volume, param: nil, value: _volume, flag: nil)) }
     }
 
     func setEffect(_ effect: MixEngine.Effect, enabled: Bool) {
         djListenerTookControl("effect")
+        let before = isEnabled(effect)
         _effectOn[effect.rawValue] = enabled
         effectRampScale[effect.rawValue] = nil   // the listener's hand beats an FX Lock ramp-in
         applyEffect(effect)
         listenerChangedUnderAutomation()
         onUserEffectChange?()
         logProbe("fx-user")
+        if enabled != before { reportListenerMove(ListenerMove(kind: .effectToggle, param: effect.rawValue, value: nil, flag: enabled)) }
     }
 
     func setEffectStrength(_ effect: MixEngine.Effect, _ strength: Double) {
         djListenerTookControl("effect")
+        let before = self.strength(effect)
         _effectStrength[effect.rawValue] = min(max(strength, 0), 1)
         effectRampScale[effect.rawValue] = nil
         applyEffect(effect)
         listenerChangedUnderAutomation()
         onUserEffectChange?()
         logProbe("fx-user")
+        let after = self.strength(effect)
+        if after != before { reportListenerMove(ListenerMove(kind: .effectStrength, param: effect.rawValue, value: after, flag: nil)) }
     }
 
     // MARK: - FX Lock seams (`SetlistPlayer` drives these — see `FXLock`)
@@ -1292,15 +1338,17 @@ final class NowPlayingDSP {
         // runs on the main chain once the hand-back lands). After it, the stems are the
         // INCOMING's on the main chain — the fade carries on.
         if djPhase != .idle, djRun?.incomingEngaged != true { djCut(reason: "stems toggled", restart: true) }
+        let before = stemMode
         let ok = applyStemMode(on)
         if ok { onUserStemChange?() }
+        if ok, stemMode != before { reportListenerMove(ListenerMove(kind: .stemMode, param: nil, value: nil, flag: stemMode)) }
         return ok
     }
 
     /// `setStemMode` minus the user-change notification — the Stem Lock's carry-forward.
     @discardableResult
     func applyStemMode(_ on: Bool) -> Bool {
-        guard isEngaged, built, let songId = loadedSongId else { return false }
+        guard isEngaged, built, let songId = stemSongId else { return false }
         cancelScratch(resumePlayback: true)      // stems take the deck back from a scratch at its head
         stemIntentGen &+= 1                      // any in-flight fetch for the old intent is stale
         stemFetchTask?.cancel(); stemFetchTask = nil
@@ -1365,7 +1413,7 @@ final class NowPlayingDSP {
         stemFetchTask = Task { @MainActor [weak self] in
             let ok = await fetch(songId)
             guard let self, !Task.isCancelled, self.stemIntentGen == gen, self.isEngaged,
-                  self.loadedSongId == songId, self._stemHandover == .toStems else { return }
+                  self.stemSongId == songId, self._stemHandover == .toStems else { return }
             self.stemFetchTask = nil
             if ok, self.wireStems() {
                 self.advanceStemHandover()
@@ -1525,7 +1573,7 @@ final class NowPlayingDSP {
             if was { startScheduled(stemMode: true, fromSongSeconds: from) } else { pausedAt = pos }
         }
         NPLog.trace("npdsp → stems @\(String(format: "%.2f", pos))s")
-        if _stemMode, let id = loadedSongId { onStemsOnAir?(id) }
+        if _stemMode, let id = stemSongId { onStemsOnAir?(id) }
         refreshStemMonitor()
     }
 
@@ -2039,12 +2087,16 @@ final class NowPlayingDSP {
         if djPhase != .idle, djRun?.incomingEngaged != true { djCut(reason: "stem mute", restart: true) }
         applyStemGains()
         onUserStemChange?()
+        reportListenerMove(ListenerMove(kind: .stemMute, param: name, value: nil, flag: _stemMuted.contains(name)))
     }
 
     func setStemVolume(_ name: String, _ v: Double) {
+        let before = stemVolume(name)
         _stemVol[name] = min(max(v, 0), 1)
         applyStemGains()
         onUserStemChange?()
+        let after = stemVolume(name)
+        if after != before { reportListenerMove(ListenerMove(kind: .stemVolume, param: name, value: after, flag: nil)) }
     }
 
     /// STEM LOCK: state the carried per-part mutes + gains (no user-change notification). Applied
@@ -2073,7 +2125,7 @@ final class NowPlayingDSP {
     /// valid. A part whose format would need a reconnect on the running graph is left out
     /// (Demucs parts share one format — not seen in practice).
     func stemPartsLanded(_ songId: String, attempt: Int = 0) {
-        guard built, isEngaged, loadedSongId == songId, !stemFiles.isEmpty, stemFrontier == nil,
+        guard built, isEngaged, stemSongId == songId, !stemFiles.isEmpty, stemFrontier == nil,
               stemStream == nil, stemFiles.count < MixEngine.stemNames.count else { return }
         guard stemFade == nil else { retryJoin(songId, attempt); return }
         guard let got = burns.localStemPartURLs(forSong: songId) else { return }
@@ -2370,7 +2422,7 @@ final class NowPlayingDSP {
     /// Open the 4 burned stem files and wire them (`wireStemFiles`). Holds the burn-folder scope.
     /// False when the track isn't stem-burned locally / a file won't open.
     private func wireStems() -> Bool {
-        guard built, let songId = loadedSongId else { return false }
+        guard built, let songId = stemSongId else { return false }
         // Stem source: a "Pocket DJ" profile item's app-managed stems (no security scope), else the
         // burned set (scoped). Everything downstream is source-agnostic; profile just feeds release=nil.
         let urls: [String: URL]
@@ -2500,6 +2552,9 @@ final class NowPlayingDSP {
     /// The incoming song a DJ transition mixes into (built by the host).
     struct DJIncoming {
         var songId: String
+        /// The stem key for the incoming row (`<base>_clean` for a locked clean-only explicit song,
+        /// else `songId`). Required: a stem load that forgets it would take the base song's stems.
+        var stemKey: String
         var url: URL
         /// The song's start within a shared analog album file (nil for a per-song file).
         var startMs: Int?
@@ -2510,6 +2565,8 @@ final class NowPlayingDSP {
         var beat: AutoTransition.BeatRef
         /// The incoming's leveling gain (dB; 0 = unknown / leveling off).
         var levelDb: Double
+        /// Song seconds the incoming starts at: past a long silent opening (0 = its top).
+        var startSeconds: Double = 0
     }
 
     /// One DJ transition, every decision already made by `AutoTransition` (np-dj-mode §2).
@@ -2628,14 +2685,14 @@ final class NowPlayingDSP {
     /// Tails past their job, still attached while they ring out / ramp out (detached by their
     /// own task, or at once by `flushRetiringTails`).
     @ObservationIgnored private var retiringTails: [TailDeck] = []
-    @ObservationIgnored private var djRun: DJRun?
+    @ObservationIgnored private var djRun: DJRun? { didSet { automationMayHaveChanged() } }
     @ObservationIgnored private var djRunSeq = 0
     @ObservationIgnored private var djConductor: Task<Void, Never>?
     @ObservationIgnored private var djHandoverTask: Task<Void, Never>?
     /// The hand-BACK of a cut transition in flight (the tail → main 60 ms cross).
-    @ObservationIgnored private var djReturn: (id: Int, task: Task<Void, Never>)?
+    @ObservationIgnored private var djReturn: (id: Int, task: Task<Void, Never>)? { didSet { automationMayHaveChanged() } }
     /// The glide overlays easing back to identity after a hand-back.
-    @ObservationIgnored private var djEase: Task<Void, Never>?
+    @ObservationIgnored private var djEase: Task<Void, Never>? { didSet { automationMayHaveChanged() } }
     /// The incoming's glide overlays on the main chain (identity outside a transition).
     @ObservationIgnored private var djRateMul = 1.0
     @ObservationIgnored private var djPitchAdd = 0.0
@@ -2647,8 +2704,20 @@ final class NowPlayingDSP {
     @ObservationIgnored private var djWatch: Task<Void, Never>?
     @ObservationIgnored private var djNextTry: Double = 0
 
-    /// Wall seconds of audio left on the current song at its rendered tempo.
-    var djSecondsLeft: Double { max(0, duration - currentTime) / max(0.05, clockRate) }
+    /// Where the current song's sound ends (song seconds), when the silence after it is known
+    /// (`SongAudibleSpan`). nil = the song's own end. Set by the host; cleared by every engage.
+    @ObservationIgnored var djSoundEnd: Double?
+    /// Once inside the trailing silence, a mix still gets this long (never more than is left).
+    static var djInSilenceSeconds: Double = 2
+
+    /// Wall seconds of SOUND left on the current song at its rendered tempo: the runway a
+    /// transition is planned on, so it finishes before the silence at the song's end.
+    var djSecondsLeft: Double {
+        let rate = max(0.05, clockRate)
+        let left = max(0, duration - currentTime) / rate
+        guard let end = djSoundEnd, end < duration else { return left }
+        return max(max(0, end - currentTime) / rate, min(left, Self.djInSilenceSeconds))
+    }
     var djArmed: Bool { djArm != nil }
 
     /// The tail deck carries the CURRENT song (the pre-roll, before the advance): the stem
@@ -2696,6 +2765,17 @@ final class NowPlayingDSP {
 
     /// Automation drives what is heard beyond the listener's own controls.
     private var djAutomating: Bool { djRun != nil || djEase != nil || djReturn != nil }
+    /// SHADOW DJ (stage A): true while DJ automation alters the sound. Spans recorded under it are
+    /// marked `automated` and never learned from.
+    var performanceAutomated: Bool { djAutomating }
+
+    /// Called whenever a DJ automation slot changes; reports only a real flip of `djAutomating`.
+    private func automationMayHaveChanged() {
+        let now = djAutomating
+        guard now != lastAutomating else { return }
+        lastAutomating = now
+        onAutomationChanged?(now)
+    }
 
     /// Publish the display NOW from the live state (phase changes, ends, listener touches), and
     /// keep publishing at `djDisplayInterval` while automation runs.
@@ -2997,8 +3077,8 @@ final class NowPlayingDSP {
         t.release = fileRelease
         fileRelease = nil
         djEngagingIncoming = true
-        engage(url: inc.url, startMs: inc.startMs, lengthMs: inc.lengthMs, atSeconds: 0, songId: inc.songId,
-               play: false, release: inc.release)
+        engage(url: inc.url, startMs: inc.startMs, lengthMs: inc.lengthMs, atSeconds: inc.startSeconds, songId: inc.songId,
+               play: false, release: inc.release, stemKey: inc.stemKey)
         djEngagingIncoming = false
         guard isEngaged, loadedSongId == inc.songId, file != nil else {
             // (engage released the incoming's scope.) The host already advanced: it plays the
@@ -3027,10 +3107,10 @@ final class NowPlayingDSP {
                                             rate: tailEffectiveRate(t), atHostTime: startHost)
             ?? (tailPos + lead * tailEffectiveRate(t))
         var offset = AutoTransition.phaseAlignOffset(outgoing: run.spec.outgoingBeat, outgoingPosition: tailAt,
-                                                     incoming: inc.beat, incomingPosition: 0)
+                                                     incoming: inc.beat, incomingPosition: inc.startSeconds)
         // From the song's top a BACKWARD offset can't be taken — the same phase one beat later can.
-        if offset < 0, let beat = AutoTransition.beatPhase(inc.beat, at: 0)?.beatSeconds { offset += beat }
-        let at = min(max(0, offset), max(0, duration - 0.5))
+        if offset < 0, let beat = AutoTransition.beatPhase(inc.beat, at: inc.startSeconds)?.beatSeconds { offset += beat }
+        let at = min(inc.startSeconds + max(0, offset), max(0, duration - 0.5))
         startAudio(fromSongSeconds: at)
         DJMode.log("fade start song=\(run.outgoingSongId) → \(inc.songId) incoming@\(String(format: "%.3f", at))s "
                    + "(phase offset \(String(format: "%+.3f", offset))s, outgoing@\(String(format: "%.3f", tailAt))s)")

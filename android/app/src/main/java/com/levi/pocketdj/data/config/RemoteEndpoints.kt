@@ -38,7 +38,10 @@ enum class EndpointKey(val wire: String) {
     SEARCH_CONFIG_URL("searchConfigURL"),
 
     /** OPTIONAL, never derived: absent => profile sync is disabled (SVC-8/9). */
-    PROFILE_SYNC_BASE("profileSyncBase");
+    PROFILE_SYNC_BASE("profileSyncBase"),
+
+    /** OPTIONAL, never derived: absent => YouTube search uses YouTube's own web page (docs/design/youtube-source.md). */
+    YOUTUBE_SEARCH_BASE("youtubeSearchBase");
 
     companion object {
         val REQUIRED = listOf(CATALOG_BASE, RIPS_BASE, AM_PLAYLIST_SYNC_BASE, REC_ENGINE_BASE, DIAG_LOGS_BASE)
@@ -59,8 +62,12 @@ data class EndpointConfig(
     /** The optional profile-sync Lambda base; null (absent in the doc) => sync disabled, no network. */
     val profileSyncBase: String? get() = endpoints[EndpointKey.PROFILE_SYNC_BASE]
 
+    /** The optional YouTube search Lambda base; null => the web search fallback. */
+    val youtubeSearchBase: String? get() = endpoints[EndpointKey.YOUTUBE_SEARCH_BASE]
+
     fun url(key: EndpointKey): String = endpoints[key] ?: when (key) {
         EndpointKey.PROFILE_SYNC_BASE -> "" // optional with no default: callers use profileSyncBase
+        EndpointKey.YOUTUBE_SEARCH_BASE -> "" // optional with no default: callers use youtubeSearchBase
         EndpointKey.CATALOG_BASE_DEV -> url(EndpointKey.CATALOG_BASE)
         EndpointKey.LISTENING_POCKETS_BASE -> url(EndpointKey.REC_ENGINE_BASE)
         EndpointKey.SEARCH_CONFIG_URL -> url(EndpointKey.CATALOG_BASE) + "/search-config.json"
@@ -197,6 +204,7 @@ object RemoteEndpoints {
 
     /** Optional profile-sync base from the live doc; null => sync disabled. */
     val profileSyncBase: String? get() = current.profileSyncBase
+    val youtubeSearchBase: String? get() = current.youtubeSearchBase
 
     /** Logs bucket name (host label before `.s3.`), e.g. `pocketdj-logs-623170744161`. */
     val diagBucket: String

@@ -334,6 +334,13 @@ final class SettingsStore {
     /// toggle — the store is the truth, the logger just mirrors it); the TestFlight/DEBUG
     /// channel gate still applies on top.
     var remoteTelemetryEnabled: Bool
+    /// Settings ▸ Music services ▸ YouTube (docs/design/youtube-source.md): YouTube search + playback. On by default.
+    var youtubeEnabled: Bool
+    /// "I subscribe to YouTube Music" (phase 6b): search lists YouTube Music's own tracks first. Off by default.
+    var youtubeMusicSubscriber: Bool
+    /// "Apple Music" master switch ("YouTube only" mode, docs/design/youtube-source.md ▸ Service modes).
+    /// Off → never ask for Apple Music, no AM sync/write-back/favorites, AM provider skipped. On by default.
+    var useAppleMusic: Bool
     /// Studio SAMPLES folder: a SECURITY-SCOPED bookmark to the user-picked folder rendered
     /// sample audio is written into (browsable in Finder/Files). `nil` → the app-managed
     /// Application Support `studio/samples/` dir. Mirrors `burnFolderBookmark`; see `StudioFolders`.
@@ -395,6 +402,14 @@ final class SettingsStore {
     /// service still degrades to a no-op without a signed-in iCloud account. The toggle
     /// lives in Settings ▸ Profile.
     var cloudSyncEnabled: Bool
+    /// "Merge playlists across devices" (Settings ▸ Profile, under iCloud sync). OFF = last-writer-wins sync as before the merge.
+    /// The person's explicit choice for "Merge playlists across devices". nil = never chosen, so the shipped default applies and
+    /// no value is written (a later build that ships a different default still reaches the person). Set only by the toggle.
+    var mergeAcrossDevicesChoice: Bool?
+    var mergeAcrossDevices: Bool {
+        get { mergeAcrossDevicesChoice ?? CloudSyncService.mergeAcrossDevicesShipped }
+        set { mergeAcrossDevicesChoice = newValue }
+    }
     /// PRIVATE Apple Music syncing (Settings ▸ Apple Music ▸ Syncing): OFF (public, the default
     /// for everyone) = syncing talks to Apple Music directly with a token minted on this device;
     /// ON (private — Levi's iMac setup) = syncing runs through the user's own PocketDJ server +
@@ -698,6 +713,9 @@ final class SettingsStore {
         self.lastTemporarySweepAt = data.lastTemporarySweepAt
         self.debugLoggingEnabled = data.debugLoggingEnabled ?? false
         self.remoteTelemetryEnabled = data.remoteTelemetryEnabled ?? false
+        self.youtubeEnabled = data.youtubeEnabled ?? true
+        self.youtubeMusicSubscriber = data.youtubeMusicSubscriber ?? false
+        self.useAppleMusic = data.useAppleMusic ?? true
         self.samplesFolderBookmark = data.samplesFolderBookmark
         self.loopsFolderBookmark = data.loopsFolderBookmark
         self.sequencesFolderBookmark = data.sequencesFolderBookmark
@@ -715,6 +733,7 @@ final class SettingsStore {
         self.studioOverdubLoop = data.studioOverdubLoop ?? false
         self.syncConvertedPockets = data.syncConvertedPockets ?? true
         self.cloudSyncEnabled = data.cloudSyncEnabled ?? true
+        self.mergeAcrossDevicesChoice = data.mergeAcrossDevices
         // Legacy migration: pre-rename check builds persisted "local"/"remote" — map to the Bool.
         self.appleMusicPrivateSyncRaw = data.appleMusicPrivateSync
             ?? data.appleMusicSyncMode.map { $0 == "local" }
@@ -895,6 +914,9 @@ final class SettingsStore {
             storageAutoManage: storageAutoManage,
             debugLoggingEnabled: debugLoggingEnabled,
             remoteTelemetryEnabled: remoteTelemetryEnabled,
+            youtubeEnabled: youtubeEnabled,
+            youtubeMusicSubscriber: youtubeMusicSubscriber,
+            useAppleMusic: useAppleMusic,
             samplesFolderBookmark: samplesFolderBookmark,
             loopsFolderBookmark: loopsFolderBookmark,
             sequencesFolderBookmark: sequencesFolderBookmark,
@@ -912,6 +934,7 @@ final class SettingsStore {
             studioOverdubLoop: studioOverdubLoop,
             syncConvertedPockets: syncConvertedPockets,
             cloudSyncEnabled: cloudSyncEnabled,
+            mergeAcrossDevices: mergeAcrossDevicesChoice,
             writeBackBackfillDays: writeBackBackfillDays,
             defaultRecentlyAddedCount: defaultRecentlyAddedCount,
             appleMusicSyncMode: nil,   // legacy field — decode-only since the private-toggle rename
@@ -1027,6 +1050,9 @@ final class SettingsStore {
         // a nuclear reset must not leave diagnostics RUNNING while their toggles read off.
         if MixDiag.shared.isCapturing { MixDiag.shared.stop() }
         remoteTelemetryEnabled = d.remoteTelemetryEnabled ?? false
+        youtubeEnabled = d.youtubeEnabled ?? true
+        youtubeMusicSubscriber = d.youtubeMusicSubscriber ?? false
+        useAppleMusic = d.useAppleMusic ?? true
         // The logger mirrors the store (push model, same as the toggles) — without this push a
         // nuclear reset left telemetry streaming until relaunch while the toggle read off.
         DiagLog.shared.telemetryEnabled = remoteTelemetryEnabled
@@ -1047,6 +1073,7 @@ final class SettingsStore {
         studioOverdubLoop = d.studioOverdubLoop ?? false
         syncConvertedPockets = d.syncConvertedPockets ?? true
         cloudSyncEnabled = d.cloudSyncEnabled ?? true
+        mergeAcrossDevicesChoice = d.mergeAcrossDevices
         // Mirror init's capture (reset clears ripServerURL, so the derived default is public) —
         // leaving this nil would revive the live-derivation behavior until the next launch.
         appleMusicPrivateSyncRaw = false
@@ -1146,6 +1173,9 @@ struct SettingsData: Codable {
     /// Optional so older blobs still decode — Settings ▸ Debug capture toggle (nil = off).
     var debugLoggingEnabled: Bool?
     var remoteTelemetryEnabled: Bool?
+    var youtubeEnabled: Bool?
+    var youtubeMusicSubscriber: Bool?
+    var useAppleMusic: Bool?
     /// Optional so older blobs still decode — Studio samples folder bookmark (nil = app-managed).
     var samplesFolderBookmark: Data?
     /// Optional so older blobs still decode — Studio loops folder bookmark (nil = app-managed).
@@ -1182,6 +1212,8 @@ struct SettingsData: Codable {
     /// Optional so older blobs still decode (coalesced to TRUE at the read sites — iCloud
     /// profile/session sync is on unless turned off in Settings ▸ Profile).
     var cloudSyncEnabled: Bool?
+    /// Optional so older blobs still decode (coalesced to the shipped default at the read sites).
+    var mergeAcrossDevices: Bool?
     /// Optional so older blobs still decode (coalesced + clamped to 1…90 at the read sites,
     /// default 2 — the Apple Music write-back backfill look-back window).
     var writeBackBackfillDays: Int?
@@ -1304,6 +1336,9 @@ struct SettingsData: Codable {
         storageAutoManage: nil,
         debugLoggingEnabled: nil,
         remoteTelemetryEnabled: nil,
+        youtubeEnabled: nil,
+        youtubeMusicSubscriber: nil,
+        useAppleMusic: nil,
         samplesFolderBookmark: nil,
         loopsFolderBookmark: nil,
         sequencesFolderBookmark: nil,
@@ -1321,6 +1356,7 @@ struct SettingsData: Codable {
         studioOverdubLoop: nil,
         syncConvertedPockets: nil,
         cloudSyncEnabled: nil,
+        mergeAcrossDevices: nil,
         writeBackBackfillDays: nil,
         defaultRecentlyAddedCount: nil,
         appleMusicSyncMode: nil,

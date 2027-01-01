@@ -68,6 +68,12 @@
 	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_pdjremote._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>PocketDJ uses the local network so a Mac you pair can control playback on this device.</string>
 	<key>NSSupportsGroupActivities</key>
 	<true/>
 	<key>PocketDJAppleMusicEnabled</key>

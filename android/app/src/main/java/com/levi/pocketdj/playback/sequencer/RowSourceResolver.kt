@@ -32,11 +32,15 @@ data class UnplayableSource(val reason: Reason) : RowSource {
 
 /** Ladder ordering. Lower runs first. */
 enum class Rung(val order: Int) {
+    /** `yt_` rows only (docs/design/youtube-source.md): first, so no later rung (rip-on-demand) ever sees one. */
+    YOUTUBE(-10),
     LOCAL_FILE(0),
     STUDIO_LOCAL(10),
     MANIFEST(20),
     APPLE_MUSIC(30),
     RIP_ON_DEMAND(40),
+    /** A catalog row's YouTube match (phase 5): only when nothing above could play it. */
+    YOUTUBE_MATCH(90),
     FALLBACK(100),
 }
 

@@ -17,6 +17,14 @@ import UIKit
 /// LIVE HLS track has no end event, so the sequencer surfaces a "Next" affordance
 /// (`waitingForLive`) rather than freezing. A dead/unplayable source (coordinator error or
 /// a purged burnt file) advances immediately. Stops at the end.
+/// The performance log's wall clock and song position. The app keeps wall time and the playhead; tests
+/// replace them to drive the log without audio or sleeps.
+enum PerformanceClock {
+    static var now: () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+    /// Tests only: a song position that overrides the playhead. Nil in the app.
+    static var songMs: (() -> Int)?
+}
+
 @MainActor
 @Observable
 final class SetlistPlayer {
@@ -45,6 +53,13 @@ final class SetlistPlayer {
         /// stamped this row — the lazy rip's hard gate (no id ⇒ nothing is ever enqueued).
         /// Excluded from equality; a playback parameter, not row identity.
         var editionCatalogId: String? = nil
+        /// The row's edition BEFORE a clean lock was put on it (np-filters R2/§8.3): set when a Clean lock (the
+        /// collection's flag at play, or the chip) is applied, so turning the lock off restores the original cut.
+        var preLock: PreLock? = nil
+        struct PreLock: Equatable {
+            var variant: SongVariant?
+            var editionCatalogId: String?
+        }
         /// Pocket Wheel run provenance (§4.1): which run placed this row, at which slot, for which
         /// collection, with what score — and whether the listener has since MOVED it (`pinned`).
         /// nil for every row the user added by hand. Excluded from equality like `variant`.
@@ -65,6 +80,9 @@ final class SetlistPlayer {
         /// the Up Next list badges it and offers Add / Remove. Cleared when the listener adds it
         /// to the origin collection. Excluded from equality like `plan`; rides the snapshot.
         var smartRec = false
+        /// The Clean versions chip made this stamp (np-filters §8.3). Turning the chip off clears exactly these.
+        /// Excluded from equality; rides the snapshot row.
+        var sessionClean = false
 
         /// This row's edition decision, reassembled for the storage + rip layers.
         var editionDecision: EditionPolicy.Decision {
@@ -78,12 +96,17 @@ final class SetlistPlayer {
         /// row the user tapped even when the queue shifts underneath the tap (a track
         /// ending mid-interaction). Excluded from equality — two Items for the same
         /// track are still equal.
-        let uid = UUID()
+        var uid = UUID()
 
         /// The id playback RESOLVES under — the variant songId when an edition override is
         /// set (burned files, rips, stems, streams all key on it), else the base id.
         /// History/stats/favorites keep keying `id` (the real song).
         var resolveId: String { variant.map { SongVariant.variantId(id, $0) } ?? id }
+
+        /// The key this row's STEMS are stored, requested and matched under. A clean-only LOCKED row
+        /// plays `<base>_clean`, so its stems come only from that key, and none at all when it has
+        /// none: the base's stems carry the explicit vocals. Every other row keeps its id.
+        var stemKey: String { editionLocked && variant == .clean ? resolveId : id }
 
         /// Whether an OBSERVED now-playing id identifies THIS row — the ownership test every
         /// end-of-track / jump guard uses. A substituted row answers to BOTH of its ids
@@ -143,8 +166,80 @@ final class SetlistPlayer {
     /// hook calls it on every track start; a linear scan of 26k rows per start adds up).
     @ObservationIgnored private var queueIdsMemo: Set<String>?
     /// Index into `queue` (NOT track.id — a song can repeat in a setlist).
-    private(set) var index = 0
+    /// Every index change settles the play in flight first, so the play closes at the position it reached
+    /// on the row it was playing (not at the last 2 s tick, and not at the new row's position).
+    private(set) var index = 0 {
+        willSet { performanceSettlePosition() }
+    }
     private(set) var isRunning = false
+    // Now Playing single (docs/design/now-playing-single.md): a song started outside the set plays over it.
+    // Set only by `playSingle` (phase 1c-ii). While set, every automatic start and advance is ignored.
+    /// The single playing over the set, or nil.
+    private(set) var interruptingSingle: Item? { didSet { singleEdgeSeq &+= 1 } }   // every single start and end
+    /// The interrupted row as it was when the single started (uid, following rows, position, state).
+    @ObservationIgnored private var singleCapture: SingleCapture?
+    /// Stale-callback guard for the single's own callbacks (see `SingleToken`).
+    @ObservationIgnored private(set) var singleToken = SingleToken()
+    /// The single's load, cancelled on every clear.
+    @ObservationIgnored private var singleTask: Task<Void, Never>?
+    /// True from the single's start until its load wins, fails or is cleared (▶ never restarts a load in flight).
+    private var singleLoading = false
+    /// The song whose single is loading now (nil when none). The collection row shows its spinner from this.
+    var singleLoadingSongId: String? {
+        if singleLoading { return interruptingSingle?.id }
+        // A caller's one-song set (no set was running) shows its spinner until its row is audible.
+        // Only the first audio (handleFirstAudio, every lane), a later start, stop, or the set's failure clears it.
+        // A pause does not: a paused, audible caller set shows its row's ▶.
+        guard let id = callerSetSongId, index < queue.count, queue[index].id == id else { return nil }
+        return id
+    }
+    /// The song a caller started as a one-song set with no set running. Held until its first audio (then cleared),
+    /// or until a later start, stop, or the set's failure. It is the only state the no-set path reports through.
+    private(set) var callerSetSongId: String?
+    @ObservationIgnored private var callerSetNotices = false
+    /// The last single that failed before sound (one-shot feedback for the caller: a row alert, or the deck notice).
+    /// The next start clears it; a superseded or cancelled single never sets it.
+    struct SingleFailure: Equatable { let songId: String; let reason: String }
+    private(set) var singleFailure: SingleFailure?
+    /// The current single's caller asked for a deck notice on failure (Browse, Discover, YouTube search).
+    @ObservationIgnored private var singleFailureNotices = false
+    /// True once the single has sounded (its first audio). A failure before this is "failed before sound".
+    @ObservationIgnored private var singleSounded = false
+    /// The first start outcome has been decided for the current token (the load's result or its timeout).
+    @ObservationIgnored private var singleDecided = false
+    @ObservationIgnored private var singleTimer: Task<Void, Never>?
+    /// The listener paused, or the route went away, while the single loaded: it arrives silent, and ▶ starts it.
+    @ObservationIgnored private var singleHoldSilent = false
+    /// The listener paused the single. A stray MusicKit play must not resume it.
+    @ObservationIgnored private(set) var singleUserPaused = false
+    /// The song of the last single set (kept after it ends, so its own now-playing change is recognised).
+    @ObservationIgnored private var lastSingleSongId: String?
+    /// The single's own position, sampled about once a second while it sounds. A restart resumes from it (0:00 only when unknown).
+    @ObservationIgnored private var singleLastPositionMs: Int?
+    #if DEBUG
+    /// Test seam: when set, a row start stops before any lane runs, so no provider or audio runs.
+    @ObservationIgnored var suppressStartsForTests = false
+    #endif
+    /// Ordered lane calls for tests (empty and inert in Release): "stop:<lane>" from silenceAllLanes, "start:single" from attemptSingleLoad.
+    @ObservationIgnored private(set) var laneCallLogForTests: [String] = []
+    private func logLane(_ call: String) {
+        #if DEBUG
+        laneCallLogForTests.append(call)
+        #endif
+    }
+    #if DEBUG
+    /// Test seam: the start window for a single, in nanoseconds (the production value is 12 s).
+    @ObservationIgnored var singleStartTimeoutOverrideForTests: UInt64?
+    /// Test seam: a stand-in for the cloud chain (`coordinator.play`), so a single's load never touches the network.
+    /// Returns true when the stand-in "wins".
+    @ObservationIgnored var singleCloudLoadStubForTests: (@MainActor (Item) async -> Bool)?
+    /// Test seam: the start offset the single's last load began at.
+    @ObservationIgnored private(set) var lastSingleLoadStartMsForTests: Int?
+    /// Test seam: the position the held row was last asked to resume at (a seek while held, or a resume).
+    @ObservationIgnored private(set) var lastHeldResumeMsForTests: Int?
+    /// Test seam: the resume point the held row carries right now (nil when none).
+    var pendingResumeMsForTests: Int? { pendingResumeMs }
+    #endif
     /// True while THIS player's engine actually owns the system Now Playing card
     /// (`NowPlayingArbiter`) — the "is `queue`/`index` really what's audible" check.
     ///
@@ -165,6 +260,16 @@ final class SetlistPlayer {
     private(set) var sourceSetlistId: String?
     /// The song id of the track the sequencer is currently on, or nil when idle.
     var currentSongId: String? { isRunning && index < queue.count ? queue[index].id : nil }
+    /// The song that SOUNDS: a caller's single while one is set, else the row. Identity readers (favorite, verdict,
+    /// "this song", widget, CarPlay now-playing) use this. `currentSongId` stays the interrupted row for the set's own logic
+    /// and the queue.
+    var nowShowingItem: Item? {
+        if isRunning, let single = interruptingSingle { return single }
+        return isRunning && index < queue.count ? queue[index] : nil
+    }
+    var nowShowingSongId: String? { nowShowingItem?.id }
+    /// The sounding song's stem key: the id its stems are stored and loaded under (a single's own while one is set).
+    var currentStemKey: String? { nowShowingItem?.stemKey }
     /// True when `songId` is a member of the RUNNING queue. The Play-History hook uses this (not
     /// `currentSongId ==`) to attribute a play to the set: tapping a member row to jump ahead
     /// fires the play BEFORE the deferred `adoptNowPlayingIfJumped` moves the index, so a
@@ -224,6 +329,9 @@ final class SetlistPlayer {
     /// most unit tests). Every structural change to the run — play, index move, live-queue
     /// edit — snapshots into it immediately; the playing position rides a throttled refresh.
     @ObservationIgnored var sessionStore: PlaybackSessionStore?
+    /// Relaunch: re-seeds the collection store's origin from the restored snapshot (wired in PocketDJApp). It runs
+    /// before the black-only check, so the restored run's gates see the collection it came from.
+    @ObservationIgnored var restoreOrigin: ((PlayHistoryStore.PlaySource, String) -> Void)?
     /// Identity of the CURRENT run's persisted session — fresh per `play()`, re-adopted by a
     /// restore (so a restored run keeps overwriting the same snapshot).
     @ObservationIgnored private var sessionId = ""
@@ -395,9 +503,28 @@ final class SetlistPlayer {
     @ObservationIgnored var dsp: NowPlayingDSP? {
         didSet {
             wireStemLockHooks()
+            wirePerformanceHooks()
             stampFXLockIfIdle()            // a session restored before the seam was wired
         }
     }
+
+    /// SHADOW DJ (stage A): where finished plays are stored (docs/design/shadow-dj.md §3). nil, the
+    /// default, records nothing and does no work; the app wires a store at launch.
+    @ObservationIgnored var performance: PerformanceStore? { didSet { wirePerformanceHooks() } }
+    /// SEAM: the active profile id (wired at app init), stamped on every play.
+    @ObservationIgnored var performanceProfileId: () -> String = { "" }
+    @ObservationIgnored private var perfTick: Task<Void, Never>?
+    @ObservationIgnored private var perfTickCount = 0
+    /// True while the values in force came from a lock (FX / stem) rather than the listener's own moves.
+    @ObservationIgnored private var perfCarried = false
+    @ObservationIgnored private var perf = PerformanceAccumulator(clock: { PerformanceClock.now() })
+    @ObservationIgnored private var perfLastSongId: String?
+    /// True while the DSP is disengaging: its stem and automation callbacks must not settle the play
+    /// (the playhead and settings already belong to the listener's next state).
+    @ObservationIgnored private var performanceTeardown = false
+    /// True while a DSP song's natural end moves the set on. The DSP has already settled the play at its end,
+    /// and the player clock behind it is song-relative for a vinyl side, so the track change must not read it.
+    @ObservationIgnored private var performanceEndingOnDSP = false
 
     /// F4 SEAM (wired at app init): reads whether a Mix-tab session (deck / Auto-DJ) is active —
     /// `MixEngine.isRunning || autoMixing`. A Mix session and the Now Playing mix panel are mutually
@@ -434,6 +561,11 @@ final class SetlistPlayer {
         // one the server queues for this session is tracked so it can be cancelled later.
         rips.playbackRipGate = { [weak self] id in self?.playbackRipAllowed(id) ?? true }
         rips.onPlaybackRipQueued = { [weak self] id in self?.notePlaybackRipQueued(id) }
+        coordinator.ripProvider.playingRipYields = { [weak self] in self?.ripAheadActive ?? false }
+        coordinator.ripProvider.stillPlaying = { [weak self] id in
+            guard let self, self.isRunning, self.index < self.queue.count else { return false }
+            return (self.interruptingSingle ?? self.queue[self.index]).matches(id)
+        }
         // P0-1 — a ▶ that reaches the IDLE engine (remote command, interruption `.ended`, widget,
         // intent) is routed through the SAME ladder the in-app panel uses
         // (`NowPlayingPanel.togglePlayPause`). Wired HERE, not in `armEngineHooks`, because it
@@ -463,6 +595,7 @@ final class SetlistPlayer {
         player.onRouteChanged = { [weak self] outs in self?.handleRouteChanged(currentOutputs: outs) }
         player.onIdlePlay = { [weak self] in
             guard let self, self.isRunning else { return nil }
+            if self.isSingleActive { return self.resumeSingle() ? "resumeSingle" : nil }
             if self.isHeldForResume { self.resumeFromHold(); return "resumeHeld" }
             if self.coordinator.activeBackend == .appleMusic { return nil }
             if self.isStartPending { return "startInFlight" }
@@ -552,6 +685,8 @@ final class SetlistPlayer {
     /// MusicKit started playing while the set's current row is NOT an Apple Music stream, and
     /// the provider silenced it (`AppleMusicPlaybackProvider.checkForStrayPlay`).
     func reclaimFromStrayMusicKit() {
+        if isSingleActive { _ = resumeSingle(stray: true); return }   // a stray MusicKit play resumes the single, never the set row
+
         let action = Self.strayReclaimAction(isRunning: isRunning, isHeld: isHeldForResume,
                                              appleMusicActive: coordinator.activeBackend == .appleMusic,
                                              engineHasLocalItem: player.hasLocalItem,
@@ -617,6 +752,9 @@ final class SetlistPlayer {
     /// the one-main-actor-turn gap before `playCurrent` opens the start window included.
     var isStartInFlight: Bool { startQueued || startWindow != nil }
     @ObservationIgnored private var startQueued = false
+    /// Where the latest requested start begins (nil = the top of the song). A pause that cancels the
+    /// start resumes here: the engine's position may still be the PREVIOUS song's.
+    @ObservationIgnored private var startingAtMs: Int?
 
     /// The silent keep-alive (see `PlaybackKeepAlive`). Built on first use; tests install a fake.
     @ObservationIgnored private var _keepAlive: PlaybackKeepAlive?
@@ -679,13 +817,14 @@ final class SetlistPlayer {
     /// A Bluetooth / CarPlay output dropped. Fired BEFORE the engine records the system pause.
     func handleRouteLost(previousOutputs: [AudioRoutePort], now: Date = Date()) {
         let wasPlaying = isRunning && !isHeldForResume && !pausedByCascade
-            && (player.listenerIntentPlaying || isAudiblyPlaying || isStartInFlight)
+            && (player.listenerIntentPlaying || isAudiblyPlaying || isStartInFlight || (isSingleActive && singleLoading))
         let pos = sessionPositionMs()
         guard let d = routeReconnect.noteRouteLost(previousOutputs: previousOutputs, wasPlaying: wasPlaying,
                                                    songId: currentSongId, positionMs: pos, at: now) else { return }
         // A start in flight would land OUT OF THE PHONE SPEAKER: cancel it and park the row HELD at
         // its position (reconnect resumes it). A sounding row is paused by the engine's own route
         // loss (AVPlayer / MusicKit pause themselves; the DSP is paused in `handleRouteLoss`).
+        if isSingleActive, singleLoading { singleHoldSilent = true }   // a single still loading arrives silent
         let held = isStartInFlight
         if held {
             cancelStartAndSilence(reason: "route-lost")
@@ -862,6 +1001,8 @@ final class SetlistPlayer {
     }
 
     private func handleFirstAudio(source: String) {
+        if isSingleActive { singleSounded = true }
+        callerSetSongId = nil   // a caller's one-song set is no longer loading once any lane sounds
         DeadAirMeter.shared.firstAudio()
         endStallEpisode(reason: "firstAudio.\(source)")
         startStallTask?.cancel(); startStallTask = nil
@@ -877,9 +1018,216 @@ final class SetlistPlayer {
     var resolveStallArmedForTesting: Bool { resolveStallTask != nil }
     #endif
 
+    // MARK: Shadow DJ, stage A: the performance log (docs/design/shadow-dj.md §3)
+    // Every helper returns at once when no store is wired. Song time comes from `sessionPositionMs`,
+    // which reads the DSP clock when engaged. Settings are the listener's own; DJ overlays are
+    // flagged `automated` and never learned from.
+
+    /// Wires the seams that report what the moves alone do not carry: a seek (player or DSP), DJ
+    /// automation starting or ending, and the performance store itself. Called when the store, the
+    /// DSP, or the player is attached.
+    private func wirePerformanceHooks() {
+        guard performance != nil else { return }
+        dsp?.onListenerMove = { [weak self] m in self?.performanceListenerMove(m) }
+        dsp?.onWillSeek = { [weak self] _, to in self?.performanceSeek(engineToMs: to) }
+        dsp?.onAutomationChanged = { [weak self] _ in self?.performanceSettleUnlessTearingDown() }
+        dsp?.onStemsOnAirChanged = { [weak self] in self?.performanceSettleUnlessTearingDown() }
+        player.onWillSeek = { [weak self] _, to in self?.performanceSeek(engineToMs: to) }
+    }
+
+    /// The listener's settings as they stand. Neutral unless the DSP is engaged.
+    private func performanceSettings() -> PerformanceSettings {
+        guard mixEngaged, let dsp else { return .neutral }
+        var effects: [String: PerformanceEffectSetting] = [:]
+        for e in MixEngine.Effect.allCases where dsp.isEnabled(e) || dsp.strength(e) != 0.5 {
+            effects[e.rawValue] = PerformanceEffectSetting(on: dsp.isEnabled(e), strength: dsp.strength(e))
+        }
+        var vols: [String: Double] = [:]
+        for n in MixEngine.stemNames where dsp.stemVolume(n) != 1.0 { vols[n] = dsp.stemVolume(n) }
+        return PerformanceSettings(rate: dsp.rate, pitch: dsp.pitch, volume: dsp.volume, effects: effects,
+                                   stemMode: dsp.stemsOnAir, mutedStems: Array(dsp.mutedStems), stemVolumes: vols)
+    }
+
+    /// The song's playhead in ms: the DSP clock when engaged, else the owning backend's (the same
+    /// coordinate the session restore uses).
+    private func performanceSongMs() -> Int { PerformanceClock.songMs?() ?? sessionPositionMs() }
+
+    private func performanceAutomated() -> Bool { mixEngaged && (dsp?.performanceAutomated ?? false) }
+
+    /// True while the play in flight is the track that is playing. Every settle checks this first: once
+    /// the index has moved on, the playhead belongs to the NEW track and must not be read into the old play.
+    private func performanceIsCurrent() -> Bool {
+        guard perf.isOpen, index < queue.count else { return false }
+        return perf.openBaseSongId == queue[index].id
+    }
+
+    /// Open the play for `it`, or keep the open one when it is the same song (a handover). A different
+    /// song still open is closed at its last sampled position by the accumulator.
+    private func performanceBegin(_ it: Item, songMs: Int? = nil, settings: PerformanceSettings? = nil,
+                                  automated: Bool? = nil) {
+        guard performance != nil, !isSingleActive else { return }   // a single is outside the set's record
+        let facts = djFacts(it)
+        let newPlay = perf.openBaseSongId != it.id
+        if newPlay { perfCarried = fxLock.wantsFX || stemLock.wantsStems }
+        let ctx = PerformanceContext(sessionId: sessionId, bpm: facts?.bpm, camelot: facts?.camelot,
+                                     genre: facts?.genre, lengthMs: it.lengthMs, prevSongId: perfLastSongId,
+                                     profileId: (performanceProfileId().isEmpty ? nil : performanceProfileId()), djMode: djMode.enabled,
+                                     fxLock: fxLock.enabled, stemLock: stemLock.enabled)
+        if let closed = perf.begin(songId: it.resolveId, baseSongId: it.id, songMs: songMs ?? performanceSongMs(),
+                                   settings: settings ?? performanceSettings(),
+                                   automated: automated ?? performanceAutomated(),
+                                   carried: perfCarried, context: ctx) {
+            performanceStored(closed)
+        }
+        if perf.isOpen { startPerformanceTick() }
+    }
+
+    /// Close the play in flight. When the track is still the one playing, the close samples the playhead
+    /// now; otherwise it closes at the last sampled position and settings (the track has already moved on).
+    private func performanceClose(_ reason: PerformanceEndReason, transition: PerformanceTransitionKind?,
+                                  toSongId: String? = nil, toBpm: Double? = nil, toCamelot: String? = nil,
+                                  fadeMs: Int? = nil, texture: String? = nil) {
+        guard performance != nil, let open = perf.open else { return }
+        // A DSP end that keeps the index (repeat-one, repeat-count) is not the playhead's: the DSP settled the
+        // play at its end, and the player clock behind it is already song-relative and neutral.
+        let live = performanceIsCurrent() && !performanceEndingOnDSP
+        let songMs = live ? performanceSongMs() : open.spanFromMs
+        let settings = live ? performanceSettings() : open.settings
+        let automated = live ? performanceAutomated() : open.automated
+        let songId = perf.openBaseSongId
+        let play = perf.end(reason: reason, songMs: songMs, settings: settings, automated: automated,
+                            carried: perfCarried, transition: transition, toSongId: toSongId, toBpm: toBpm,
+                            toCamelot: toCamelot, fadeMs: fadeMs, texture: texture)
+        stopPerformanceTick()
+        perfLastSongId = songId ?? perfLastSongId
+        if let play { performanceStored(play) }
+    }
+
+    private func performanceSettleUnlessTearingDown() {
+        guard !performanceTeardown else { return }
+        performanceSettle()
+    }
+
+    /// Settle the position at a track change (before `index` moves). Settings stay as the last settle left them.
+    private func performanceSettlePosition() {
+        guard performance != nil, !performanceEndingOnDSP, performanceIsCurrent() else { return }
+        perf.settlePosition(songMs: performanceSongMs())
+    }
+
+    /// Settle the open stretch at the current position (pause, resume, an engage, a seek, a DJ change).
+    /// A no-op once the track has moved on.
+    private func performanceSettle() {
+        guard performance != nil, performanceIsCurrent() else { return }
+        perf.settle(songMs: performanceSongMs(), settings: performanceSettings(), automated: performanceAutomated(),
+                    carried: perfCarried)
+    }
+
+    /// A seek reported by the player or the DSP, in the engine's own coordinate. It is mapped onto the
+    /// song's coordinate by the offset the playhead has right now, so a shared-album side seeks correctly.
+    /// Reopen the set row's play when it is live again and no play is open for it (a held return after a
+    /// single). Never opens while the row is held, never for a single, and never a second play for a row
+    /// whose play is already open.
+    private func performanceReopenRow(atMs: Int) {
+        guard performance != nil, !perf.isOpen, isRunning, !isHeldForResume, !isSingleActive,
+              index < queue.count else { return }
+        let it = queue[index]
+        performanceBegin(it, songMs: atMs, settings: performanceSettings(), automated: performanceAutomated())
+    }
+
+    /// The engine's coordinate is the file's on the AVPlayer path (a vinyl side starts at `startMs`) and the
+    /// song's on the DSP path, so the target is mapped by the offset the playhead uses (`performanceFileOffsetMs`).
+    /// The playhead is not used as the mapping base: it is clamped to 0 while a side is still loading.
+    func performanceSeek(engineToMs: Int) {
+        guard performance != nil, performanceIsCurrent() else { return }
+        let songFrom = performanceSongMs()
+        perf.seek(from: songFrom, to: max(0, engineToMs - performanceFileOffsetMs()), settings: performanceSettings(),
+                  automated: performanceAutomated(), carried: perfCarried)
+    }
+
+    /// The file offset of the engine's clock: the DSP clock is song-relative, Apple Music and YouTube report
+    /// song time, and the AVPlayer clock is the file's (a shared album side starts at the row's `startMs`).
+    private func performanceFileOffsetMs() -> Int {
+        if mixEngaged, dsp != nil { return 0 }
+        if coordinator.activeBackend == .appleMusic || coordinator.activeBackend == .youtube { return 0 }
+        return rips.nowPlaying?.startMs ?? 0
+    }
+
+    /// Drop the play in flight without storing it (Erase everything, account deletion). Nothing of it may
+    /// reach the log after it is cleared, so a stop that follows does not record it either.
+    func discardOpenPerformance() {
+        stopPerformanceTick()
+        perf = PerformanceAccumulator(clock: { PerformanceClock.now() })
+        perfCarried = false
+        perfLastSongId = nil
+    }
+
+    private func performanceListenerMove(_ m: ListenerMove) {
+        guard performance != nil, performanceIsCurrent() else { return }
+        perfCarried = false   // the listener chose this, so the values are no longer carried in
+        perf.move(m, songMs: performanceSongMs(), settings: performanceSettings(), automated: performanceAutomated(),
+                  carried: perfCarried)
+    }
+
+    /// Store a finished play (and count it). Counts and song ids only reach the log line.
+    private func performanceStored(_ p: PerformancePlay) {
+        perfLastSongId = p.baseSongId
+        performance?.add(p)
+        DiagLog.shared.log("performance", "play stored song=\(p.baseSongId) end=\(p.endReason.rawValue) events=\(p.events.count) spans=\(p.heard.count) transition=\(p.transition?.kind.rawValue ?? "-")")
+    }
+
+    /// The 2 s sample while a play is open: settles the stretch heard so far (a paused or buffering playhead
+    /// does not move, so it adds nothing) and checkpoints about every 30 s, so a kill loses little.
+    private func startPerformanceTick() {
+        perfTick?.cancel()
+        perfTickCount = 0
+        perfTick = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard !Task.isCancelled, let self else { return }
+                self.performanceSettle()
+                self.perfTickCount += 1
+                if self.perfTickCount % 15 == 0 { self.performanceCheckpoint() }
+            }
+        }
+    }
+
+    private func stopPerformanceTick() {
+        perfTick?.cancel()
+        perfTick = nil
+    }
+
+    /// The audio is stopping: settle the open span at the position it stopped, and stop the tick.
+    private func performancePause() {
+        performanceSettle()
+        stopPerformanceTick()
+    }
+
+    private func performanceCheckpoint() {
+        guard let store = performance, performanceIsCurrent() else { return }
+        store.checkpoint(perf.snapshot(songMs: performanceSongMs(), settings: performanceSettings(),
+                                       automated: performanceAutomated(), carried: perfCarried))
+    }
+
+    /// The scene went to the background: settle, checkpoint the play in flight, and write what is pending,
+    /// all inline, because the process can be suspended right after this returns.
+    func performanceWillBackground() {
+        guard let store = performance else { return }
+        performanceSettle()
+        if performanceIsCurrent() {
+            store.checkpointSynchronously(perf.snapshot(songMs: performanceSongMs(), settings: performanceSettings(),
+                                                        automated: performanceAutomated(), carried: perfCarried))
+        }
+        store.flushSynchronously()
+    }
+
     private func logTrackStart(_ it: Item, backend: String, resumeAtMs: Int?) {
-        DeadAirMeter.shared.trackStarting(backend: backend)
-        DiagLog.shared.log("playback", "track start song=\(it.id) index=\(index)/\(queue.count) backend=\(backend) resumeAtMs=\(resumeAtMs ?? 0)")
+        // A resume starts the play at the position it resumes from (song time), not at the clamped load position.
+        performanceBegin(it, songMs: resumeAtMs)
+        // Once per play (PlayCountLedger): a return to a play that already started is the same start, not a second one.
+        if PlayCountLedger.shared.shouldLog(songId: it.id) {
+            DeadAirMeter.shared.trackStarting(backend: backend)
+            DiagLog.shared.log("playback", "track start song=\(it.id) index=\(index)/\(queue.count) backend=\(backend) resumeAtMs=\(resumeAtMs ?? 0)")
+        }
         refreshSafetyBuffer(reason: "track-start")
     }
 
@@ -991,7 +1339,11 @@ final class SetlistPlayer {
 
     /// The current row could not get to audio: hop to the next ON-DEVICE row (deferring this
     /// one right behind it), else advance — through the cascade breaker (`.auto`).
+    /// While a single is set and not sounding, the set's watchdog/supervisor is suspended: only the single's own window counts.
+    var watchdogSuspendedForSingle: Bool { isSingleActive && !isAudiblyPlaying }
+
     func escalateStalledStart(reason: String) {
+        guard !watchdogSuspendedForSingle else { return }
         guard isRunning, index < queue.count, !isHeldForResume, !pausedByCascade else { return }
         // Never move the set over a listener ⏸ / a call / a held Bluetooth drop.
         guard !listenerStoppedSound else {
@@ -1074,7 +1426,8 @@ final class SetlistPlayer {
             Task { @MainActor in
                 guard let self else { return }
                 self.observePlayStateForSession()
-                guard self.isRunning, !self.isHeldForResume else { return }
+                self.performanceSettle()
+                guard self.isRunning, !self.isHeldForResume, !self.isSingleActive else { return }
                 self.sessionStore?.updatePosition(ms: self.sessionPositionMs(),
                                                   isPlaying: self.sessionIsPlaying())
             }
@@ -1094,9 +1447,12 @@ final class SetlistPlayer {
     func play(_ items: [Item], sourceSetlistId: String? = nil, preStamped: Bool = false,
               startIndex: Int = 0, startPaused: Bool = false, startAtMs: Int? = nil,
               shuffleMode requestedShuffle: ShuffleMode = .off) {
+        singleFailure = nil                 // a set start is a start: it clears the last single's failure
+        callerSetSongId = nil               // and it supersedes a caller's one-song set
         // "Black artists only" with the list not loaded: notice, bounded async wait, then decide. Never
         // blocks; plays only if the list lands in time, and then the normal gate runs.
-        if !items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId),
+        // The wait uses the origin flag only: the listener's chips belong to the OLD queue until the reset below.
+        if !items.isEmpty, blackOnlyOriginActive(sourceSetlistId),
            let loaded = blackCreditsLoaded, !loaded() {
             postBlackOnlyNotice(Self.blackOnlyNotListedNotice)
             Task { [weak self] in
@@ -1108,21 +1464,34 @@ final class SetlistPlayer {
             }
             return
         }
-        // "Black artists only" (session or origin): non-black rows never enter a run.
-        let blindAtPlay = blindNow(sourceSetlistId: sourceSetlistId)
+        // Everything below until the reset reads the NEW queue's rules: the collection's own saved flags, never the chips
+        // of the queue being replaced (np-filters R1). The chips reset only after every refusal has passed.
+        // "Black artists only" (origin): non-black rows never enter a run.
+        let blindAtPlay = blackOnlyOriginActive(sourceSetlistId) && isBlind
         let inCount = items.count
         // The requested start maps THROUGH the filter (a dropped row before it shifts the cursor).
         let rawStart = max(0, min(startIndex, inCount - 1))
         let keptBeforeStart = blindAtPlay ? rawStart
-            : applyBlackOnly(Array(items.prefix(rawStart)), sourceSetlistId: sourceSetlistId).count
-        let items = blindAtPlay ? items : applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
-        if !blindAtPlay, inCount > 0, items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId) {
+            : blackSplitAtPlay(Array(items.prefix(rawStart)), sourceSetlistId: sourceSetlistId, blind: false).kept.count
+        // Rows the Black rule refuses at a Play wait set aside, so turning the chip off can put them back (np-filters §3.3).
+        let playSplit = blackSplitAtPlay(items, sourceSetlistId: sourceSetlistId, blind: blindAtPlay)
+        let items = playSplit.kept
+        let playAside = playSplit.aside
+        if !blindAtPlay, inCount > 0, items.isEmpty, newQueueBlackKeep(sourceSetlistId) != nil {
             postBlackOnlyNotice(Self.blackOnlyRefusedNotice)
         }
         guard !items.isEmpty else { return }
         let startIndex = max(0, min(keptBeforeStart, items.count - 1))
-        // A Backseat CONTROLLER plays nothing: the set goes to the session instead.
-        if redirectedToRemote(.play(items, startIndex: startIndex)) { return }
+        // A Backseat CONTROLLER plays nothing: the set goes to the session instead. A clean-only set is
+        // stamped first so its lock travels on the wire (the gate SENDS, so it is called exactly once, here).
+        // Other sets go unstamped, as before: the controller's own preference must not travel.
+        let wire = (!preStamped && (cleanOnlyOrigin?(sourceSetlistId) ?? false))
+            ? stampEditions(items, sourceSetlistId: sourceSetlistId) : items
+        if redirectedToRemote(.play(wire, startIndex: startIndex)) { return }
+        // Every refusal has passed: this is a new queue, so a new session (np-filters §3.1). A Remote mirror takes the
+        // host's choices instead, so it does not reset. The notice is said after the transport reset below.
+        let replaced = remoteApplyDepth == 0 ? resetFilterChoicesForNewSession(announce: false) : (black: false, clean: false)
+        clearSingleIfActive()   // a new set ends a single, after every refusal above (1c-i)
         // Telemetry funnel: EVERY "start playing this set" in the app lands here (rows, intents,
         // CarPlay, widgets), so one line captures them all — and doubles as the play-signal the
         // rec engine's remote analysis reads.
@@ -1136,7 +1505,8 @@ final class SetlistPlayer {
         // The previous session's playback rips (minus the row that was sounding and anything
         // heard) are cancelled — a fresh run has its own window.
         if isRunning { endRipWindowSession(reason: "new-session") }
-        noteUserTransport()
+        noteUserTransport()                              // clears the transient notice, so the reset notice is said after it
+        announceFilterReset(replaced)
         _ = player.consumePendingRemotePlay(maxAge: 0)   // a fresh play answers any latched ▶
         blindHeld = false
         blindPlayRequested = blindAtPlay   // an explicit play (listener / CarPlay Play) may start on landing
@@ -1145,7 +1515,9 @@ final class SetlistPlayer {
         // now-playing source), so every play in this run is attributed to the right set.
         capturedHistoryContext = historyContextProvider?(sourceSetlistId)
         capturedOrigin = originProvider?(sourceSetlistId)
+        performanceClose(.stopped, transition: nil)   // shadow-DJ: a fresh set replaces what was playing (after the guards)
         queue = preStamped ? items : stampEditions(items, sourceSetlistId: sourceSetlistId)
+        setAside = playAside
         index = startIndex
         noteTransition(.user)
         // Live shuffle is per-run (repeat mode is sticky). The one-shot `playNow(shuffle:)` already
@@ -1168,9 +1540,12 @@ final class SetlistPlayer {
         // STEM LOCK is per SESSION: a fresh run (new `sessionId`) starts unlocked.
         resetStemLock()
         resetFXLock()                      // …and so is the FX LOCK
-        // …and so is MIX MODE (Q4) — unless Settings says new sessions start in it.
-        resetMixMode(to: mixModeSettings().defaultOn)
-        resetDJMode()                      // …and DJ MODE (no "default on")
+        // MIX MODE and DJ MODE are REMEMBERED (Levi 2026-12-30: "leave dj or mix mode on if they
+        // were on before"): the new run starts the way the listener last left them.
+        let remembered = rememberedModes
+        resetMixMode(to: remembered.mix)
+        resetDJMode()
+        startInRememberedDJMode(remembered)
         // Durable session: a fresh run gets a fresh identity + an immediate snapshot, and the
         // ~1 Hz position sampler starts feeding the store's throttled refresh.
         sessionId = "pses_" + UUID().uuidString
@@ -1216,6 +1591,7 @@ final class SetlistPlayer {
     /// pure twin calls) — but the 26k-row map runs detached, so a huge set's ▶ no longer pays
     /// it on the main thread. Callers pass the result to `play(_:sourceSetlistId:preStamped: true)`.
     func prepareStamped(_ items: [Item], sourceSetlistId: String?) async -> [Item] {
+        // A NEW queue: only the collection's own flag (np-filters R1), never the chips of the queue being replaced.
         let cleanOnly = cleanOnlyOrigin?(sourceSetlistId) ?? false
         guard editionDecider != nil || cleanOnly else { return items }
         guard let inputs = editionStampInputs?() else {
@@ -1223,12 +1599,28 @@ final class SetlistPlayer {
             return stampEditions(items, sourceSetlistId: sourceSetlistId)
         }
         if !cleanOnly, editionDeciderActive?() == false,
-           !items.contains(where: { $0.variant != nil }) { return items }
+           !items.contains(where: { $0.variant != nil || $0.editionLocked }) { return items }
         let (songsById, raw) = inputs
         return await Task.detached(priority: .userInitiated) {
             Self.stampEditionsPure(items, cleanOnly: cleanOnly, songsById: songsById,
                                    preferExplicitRaw: raw)
         }.value
+    }
+
+    /// The clean-only restriction on one row. An explicit song is FROZEN to `.clean` even when it has NO clean
+    /// cut (catalog id nil): storage then resolves only `<base>_clean`, so the explicit base file never plays.
+    /// A clean base (decide returns .unchanged) is just locked and keeps its own file.
+    nonisolated static func cleanOnlyStamp(_ it: Item, clean: EditionPolicy.Decision) -> Item {
+        var out = it
+        if !it.editionLocked, it.preLock == nil {
+            out.preLock = Item.PreLock(variant: it.variant, editionCatalogId: it.editionCatalogId)
+        }
+        if clean.edition == .clean {
+            out.variant = .clean
+            out.editionCatalogId = clean.catalogId
+        }
+        out.editionLocked = true
+        return out
     }
 
     /// The pure per-row stamp — `stampEditions`' map body with `EditionPolicy.decide` inlined
@@ -1239,16 +1631,18 @@ final class SetlistPlayer {
                                               preferExplicitRaw: Bool?) -> [Item] {
         items.map { it in
             var out = it
+            // A clean-only restriction first: a run that is clean-only, or a lock carried from one (remote wire,
+            // restore, a re-stamp). Either way the explicit cut is never the preference's to choose.
+            if it.editionLocked || cleanOnly {
+                return cleanOnlyStamp(out, clean: EditionPolicy.decide(song: songsById[it.id],
+                                                                      collectionCleanOnly: true,
+                                                                      preferExplicitRaw: nil))
+            }
             if it.variant != nil {
-                // Frozen wins, always, and is a restriction. Re-resolve only its catalog id.
-                out.editionLocked = true
+                // A preference row keeps its lock state (none); only its catalog id is re-resolved.
                 out.editionCatalogId = EditionPolicy.decide(song: songsById[it.id],
                                                             collectionCleanOnly: true,
                                                             preferExplicitRaw: preferExplicitRaw).catalogId
-                return out
-            }
-            if cleanOnly {
-                out.editionLocked = true          // no preference substitution inside a clean-only run
                 return out
             }
             let d = EditionPolicy.decide(song: songsById[it.id], collectionCleanOnly: false,
@@ -1284,12 +1678,20 @@ final class SetlistPlayer {
     }
 
     private func cleanOnlyRefuses(_ songId: String, sourceSetlistId: String?) -> Bool {
-        guard let drop = cleanOnlyDrop, cleanOnlyOrigin?(sourceSetlistId) == true else { return false }
+        guard let drop = cleanOnlyDrop, cleanOnlyActive(sourceSetlistId: sourceSetlistId) else { return false }
         return drop(songId)
     }
 
     static let blackOnlyNotListedNotice = "Black-artist list not loaded"
     static let blackOnlyRefusedNotice = "Skipped: not a researched Black artist (Black artists only)"
+    /// The Clean rule's refusal (np-filters §4.5, "A tapped song is left out (Clean)").
+    static let cleanOnlyRefusedNotice = "Left out: this song has no clean version."
+
+    /// Does the running queue's Clean chip refuse this song (an explicit song with no clean cut)? Singles follow it.
+    private func singleCleanRefused(_ songId: String) -> Bool {
+        guard isRunning, cleanOnlyActive(sourceSetlistId: sourceSetlistId) else { return false }
+        return cleanOnlyDrop?(songId) ?? false
+    }
     /// Is the credit list loaded now? nil ⇒ no store wired (treated as loaded).
     @ObservationIgnored var blackCreditsLoaded: (() -> Bool)?
     /// Bounded async wait for the list (cache first, then network). true iff it landed in time.
@@ -1318,7 +1720,12 @@ final class SetlistPlayer {
     /// Never blocks the caller. Fails closed on timeout.
     func singleSongMayPlay(_ songId: String, collectionBlack: Bool = false,
                            proceed: @escaping @MainActor () -> Void) -> Bool {
-        guard blackOnlySession || collectionBlack else { return true }
+        // Clean chip (W1): a row with no clean cut is refused with its own notice; the Black rule is checked after.
+        if singleCleanRefused(songId) {
+            postBlackOnlyNotice(Self.cleanOnlyRefusedNotice)
+            return false
+        }
+        guard blackOnlyActive(sourceSetlistId: nil) || collectionBlack else { return true }
         if isBlind {
             postBlackOnlyNotice(Self.blackOnlyNotListedNotice)
             Task { [weak self] in
@@ -1336,6 +1743,14 @@ final class SetlistPlayer {
         return true
     }
 
+    /// W2: the notice for a Previously Played tap the running queue's chips refuse. nil ⇒ it may play.
+    private func playedRefusalNotice(_ songId: String) -> String? {
+        if singleCleanRefused(songId) { return Self.cleanOnlyRefusedNotice }
+        guard let keep = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) else { return nil }
+        if isBlind { return Self.blackOnlyNotListedNotice }
+        return keep(songId) ? nil : Self.blackOnlyRefusedNotice
+    }
+
     /// The keep test for a single direct play: the SAME predicate the runs use. Fail closed without one.
     private func singleSongRefused(_ songId: String) -> Bool {
         guard let keep = blackOnlyKeep else { return true }
@@ -1346,9 +1761,17 @@ final class SetlistPlayer {
     /// this first. Switch OFF (session and origin both off) ⇒ true, zero change. Switch ON ⇒ the list
     /// must be loaded AND the row must pass `rowPlayable`. Fail closed.
     func mayStartRow(_ i: Int) -> Bool {
-        guard blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil else { return true }
-        if isBlind { return false }
+        // Neither rule in force ⇒ every row may start. Otherwise the one predicate (`rowPlayable`) decides, and the
+        // blind hold applies to the Black rule only.
+        guard sessionRulesInForce else { return true }
+        if isBlind, blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil { return false }
         return rowPlayable(i)
+    }
+
+    /// Is either listening filter in force for the running queue? The gate every navigation path checks first.
+    var sessionRulesInForce: Bool {
+        blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil
+            || cleanOnlyActive(sourceSetlistId: sourceSetlistId)
     }
 
     /// READINESS (one definition for every gate): BLIND = the credit list is not loaded OR the catalog
@@ -1373,9 +1796,17 @@ final class SetlistPlayer {
     /// Switch ON ⇒ refuses while blind, or when the target row fails `rowPlayable`; posts the notice.
     /// A refused move leaves the cursor and any hold untouched.
     private func navRefuses(target i: Int) -> Bool {
-        guard blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil else { return false }
-        if isBlind { postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return true }
-        guard rowPlayable(i) else { postBlackOnlyNotice(Self.blackOnlyRefusedNotice); return true }
+        guard sessionRulesInForce else { return false }
+        if isBlind, blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
+            postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return true
+        }
+        guard rowPlayable(i) else {
+            // The notice names the rule that refused the row (np-filters W3): Black first, then Clean.
+            let id = queue[i].id
+            let blackRefused = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId).map { !$0(id) } ?? false
+            postBlackOnlyNotice(blackRefused ? Self.blackOnlyRefusedNotice : Self.cleanOnlyRefusedNotice)
+            return true
+        }
         return false
     }
 
@@ -1387,18 +1818,43 @@ final class SetlistPlayer {
         if let keep = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId), !keep(id) { return false }
         return !cleanOnlyRefuses(id, sourceSetlistId: sourceSetlistId)
     }
-    /// The Now Playing SESSION switch (the ⋯ menu). Sticky across runs; persisted as an optional
-    /// field on the playback-session snapshot (nil/absent = off). Set via `setBlackOnlySession`.
-    private(set) var blackOnlySession: Bool = SetlistPlayer.blackOnlyDefaults.bool(forKey: SetlistPlayer.blackOnlyDefaultsKey)
+    /// The chips' choices for THIS queue (np-filters §8.1). nil = untouched: the playing collection's own saved flag
+    /// decides. `.on` / `.off` are the listener's choice for this session only; a new Play, Stop, or the end of the
+    /// queue clears them (`resetFilterChoicesForNewSession`, `clearFilterChoices`). Nothing here is written to UserDefaults.
+    private(set) var blackOnlyChoice: FilterChoice?
+    private(set) var cleanOnlyChoice: FilterChoice?
+    /// Rows the two filters have taken out of the upcoming queue, in their original order (np-filters §8.2).
+    /// Turning a filter off puts them back; an emptied queue is shown with Undo.
+    private(set) var setAside: [FilterSetAside] = []
+    /// What the chips show until it is resolved (np-filters §4.5 problem line). nil when there is nothing to say.
+    private(set) var filterProblem: FilterProblem?
 
-    /// Device-local home of the session switch, so a toggle made while IDLE (no snapshot exists to
-    /// write) still survives a relaunch. Read at construction, written on every toggle. Tests swap it.
-    nonisolated(unsafe) static var blackOnlyDefaults: UserDefaults = .standard
-    static let blackOnlyDefaultsKey = "pdj.blackOnlySession"
+    /// The Black artists only switch as the Now Playing menus read it: on for this session. (A playlist's saved
+    /// flag shows through `blackOnlyActive`, not here.)
+    var blackOnlySession: Bool { blackOnlyChoice == .on }
 
-    /// Is the switch in force for a run from `sourceSetlistId`? (session flag OR origin collection.)
+    /// Is the Black artists only rule in force for the run from `sourceSetlistId`? `.on` ⇒ yes. `.off` ⇒ no, even when
+    /// the playlist saves the setting: that is the session-only override. Untouched ⇒ the playlist's own flag.
     func blackOnlyActive(sourceSetlistId: String?) -> Bool {
-        blackOnlySession || (blackOnlyOrigin?(sourceSetlistId) ?? false)
+        switch blackOnlyChoice {
+        case .on?: return true
+        case .off?: return false
+        case nil: return blackOnlyOriginActive(sourceSetlistId)
+        }
+    }
+
+    /// The playing collection's own saved Black flag, read as a new session would read it (the choice is cleared).
+    func blackOnlyOriginActive(_ sourceSetlistId: String?) -> Bool {
+        blackOnlyOrigin?(sourceSetlistId) ?? false
+    }
+
+    /// Is the Clean versions only rule in force for the run from `sourceSetlistId`? Same shape as `blackOnlyActive`.
+    func cleanOnlyActive(sourceSetlistId: String?) -> Bool {
+        switch cleanOnlyChoice {
+        case .on?: return true
+        case .off?: return false
+        case nil: return cleanOnlyOrigin?(sourceSetlistId) ?? false
+        }
     }
 
     /// The per-song keep test for the active switch, or nil when the switch is off (no filter).
@@ -1407,23 +1863,149 @@ final class SetlistPlayer {
         return blackOnlyKeep ?? { _ in false }
     }
 
+    /// The Black rule's split of a Play's rows: what plays, and what waits set aside. Blind or off: everything plays.
+    /// Both rules' split of a NEW queue's rows (np-filters R1, R2): Black (origin flag, never while blind) and Clean
+    /// (origin flag; an explicit song with no clean cut waits). Refused rows are set aside, not deleted.
+    private func blackSplitAtPlay(_ items: [Item], sourceSetlistId: String?, blind: Bool)
+        -> (kept: [Item], aside: [FilterSetAside]) {
+        let keep = blind ? nil : newQueueBlackKeep(sourceSetlistId)
+        let cleanDrop = (cleanOnlyOrigin?(sourceSetlistId) ?? false) ? cleanOnlyDrop : nil
+        guard keep != nil || cleanDrop != nil else { return (items, []) }
+        // Rows refused before the first kept row hang on the fixed queue-start anchor, so they return first (not last).
+        return ListeningFilters.partition(previous: ListeningFilters.queueStart, tail: items, refuses: { row in
+            (black: keep.map { !$0(row.id) } ?? false, clean: cleanDrop?(row.id) ?? false)
+        })
+    }
+
+    /// The Black keep test a NEW queue from `sourceSetlistId` starts with (np-filters R1): the collection's own flag only.
+    /// nil ⇒ no Black rule for that queue.
+    func newQueueBlackKeep(_ sourceSetlistId: String?) -> ((String) -> Bool)? {
+        guard blackOnlyOriginActive(sourceSetlistId) else { return nil }
+        return blackOnlyKeep ?? { _ in false }
+    }
+
+    /// Listener adds to the RUNNING queue (Add, Play Next, insert, Jukebox): the queue's own chips decide (R1, same
+    /// session). A refused row waits set aside, anchored after the last row, so turning the chip off brings it back.
+    func keepSessionPlayable(_ rows: [Item]) -> [Item] {
+        guard isRunning else { return rows }
+        let keep = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId)
+        let cleanDrop = cleanOnlyActive(sourceSetlistId: sourceSetlistId) ? cleanOnlyDrop : nil
+        guard keep != nil || cleanDrop != nil else { return rows }
+        let split = ListeningFilters.partition(previous: queue.last?.uid ?? UUID(), tail: rows, refuses: { row in
+            (black: keep.map { !$0(row.id) } ?? false, clean: cleanDrop?(row.id) ?? false)
+        })
+        setAside += split.aside
+        return split.kept
+    }
+
     /// Drop the rows the black-only switch rules out (identity: `Item.id` = song id). Off ⇒ unchanged.
     func applyBlackOnly(_ items: [Item], sourceSetlistId: String?) -> [Item] {
         guard let keep = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) else { return items }
         return items.filter { keep($0.id) }
     }
 
-    /// Turn the SESSION switch on/off. ON also removes the non-black songs from the UPCOMING tail;
-    /// the current song finishes (only rows strictly after the current one are touched).
+    /// Turn the Black artists only chip on or off for THIS session. Idle: a no-op (the chips are disabled with
+    /// nothing playing). Off on a playlist that saves the setting is the session-only override; the playlist is not written.
     func setBlackOnlySession(_ on: Bool) {
-        guard blackOnlySession != on else { return }
-        blackOnlySession = on
-        Self.blackOnlyDefaults.set(on, forKey: Self.blackOnlyDefaultsKey)   // immediate, even when idle
+        guard isRunning else { return }
+        let next: FilterChoice = on ? .on : .off
+        guard blackOnlyChoice != next else { return }
+        blackOnlyChoice = next
+        filterProblem = nil
         if !on { releaseBlindHold() }     // OFF: a blind hold is released; nothing else changes
-        reapplySessionGatesToUpcoming()   // ON re-decides (never while blind); OFF is a strict no-op
+        reapplySessionGatesToUpcoming()   // ON sets failing upcoming rows aside (never while blind); OFF puts them back
         replanPrefetch()                  // a preload for a row the switch now rules out is dropped
         onBlackOnlySessionChanged?()      // Mix re-decides its UPCOMING decks (sounding deck untouched)
         persistSession()
+    }
+
+    /// The Clean versions only chip, for this session (np-filters §8.3). Same rules as `setBlackOnlySession`.
+    func setCleanOnlySession(_ on: Bool) {
+        guard isRunning else { return }
+        let next: FilterChoice = on ? .on : .off
+        guard cleanOnlyChoice != next else { return }
+        cleanOnlyChoice = next
+        filterProblem = nil
+        if !on { clearSessionCleanStamps() }   // OFF: only the stamps this chip made are undone
+        reapplySessionGatesToUpcoming()
+        replanPrefetch()
+        persistSession()
+    }
+
+    /// The chip's entry for Black artists only (np-filters §8.4). With the credit list not loaded yet, wait up to
+    /// 3 s for it before turning the filter on. A miss leaves the filter off and says why. Never blocks the caller.
+    func requestBlackOnly(_ on: Bool) async {
+        guard isRunning else { return }
+        if on, let loaded = blackCreditsLoaded, !loaded() {
+            let landed = await awaitBlackCredits?(3) ?? false
+            guard landed else {
+                setTransientFilterProblem(.listDidNotLoad)
+                return
+            }
+        }
+        setBlackOnlySession(on)
+    }
+
+    /// Undo for an emptied queue (np-filters §3.2): the filter that set the rows aside goes off, and they come back.
+    func undoFilterProblem() {
+        guard filterProblem == .nothingLeft else { return }
+        if setAside.contains(where: { $0.black }) { setBlackOnlySession(false) }
+        if setAside.contains(where: { $0.clean }) { setCleanOnlySession(false) }
+        filterProblem = nil
+    }
+
+    /// Both choices cleared, without a notice: the session ended (Stop, the queue ran out). Set-aside rows end with it.
+    func clearFilterChoices() {
+        blackOnlyChoice = nil
+        cleanOnlyChoice = nil
+        setAside = []
+        filterProblem = nil
+    }
+
+    /// A new Play replaced the queue (np-filters §3.1): both choices are cleared. Returns which were on, so the caller
+    /// can say so once. The notice shows only for a choice the listener made (a playlist's own saved flag is not news).
+    /// `announce: false` clears without the notice; the caller says it with `announceFilterReset` once the transport
+    /// reset has run (that reset clears the transient notice).
+    @discardableResult
+    func resetFilterChoicesForNewSession(announce: Bool = true) -> (black: Bool, clean: Bool) {
+        let was = (black: blackOnlyChoice == .on, clean: cleanOnlyChoice == .on)
+        clearFilterChoices()
+        if announce { announceFilterReset(was) }
+        return was
+    }
+
+    /// Says which chips a new queue switched off (only the ones the listener had on).
+    func announceFilterReset(_ was: (black: Bool, clean: Bool)) {
+        switch (was.black, was.clean) {
+        case (true, true): postBlackOnlyNotice("New queue. Black artists only and Clean versions only are off.")
+        case (true, false): postBlackOnlyNotice("New queue. Black artists only is off.")
+        case (false, true): postBlackOnlyNotice("New queue. Clean versions only is off.")
+        case (false, false): break
+        }
+    }
+
+    /// The state every chip, menu and the problem line render (np-filters §8.5). Surfaces read this; they never read flags.
+    var listeningFilterStatus: ListeningFilterStatus {
+        let src = sourceSetlistId
+        return ListeningFilterStatus(
+            black: .init(on: blackOnlyActive(sourceSetlistId: src),
+                         fromPlaylist: blackOnlyChoice == nil && blackOnlyOriginActive(src)),
+            clean: .init(on: cleanOnlyActive(sourceSetlistId: src),
+                         fromPlaylist: cleanOnlyChoice == nil && (cleanOnlyOrigin?(src) ?? false)),
+            hasSession: isRunning,
+            problem: filterProblem,
+            leftOutBlack: setAside.reduce(0) { $0 + ($1.black ? 1 : 0) },
+            leftOutClean: setAside.reduce(0) { $0 + ($1.clean ? 1 : 0) })
+    }
+
+    /// Shows a problem for six seconds, then clears it (unless something else replaced it).
+    private func setTransientFilterProblem(_ problem: FilterProblem) {
+        filterProblem = problem
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            guard let self, self.filterProblem == problem else { return }
+            self.filterProblem = nil
+        }
     }
 
     /// OFF releases a blind hold. A hold the listener asked to play starts now; any other hold stays
@@ -1435,26 +2017,26 @@ final class SetlistPlayer {
         if wanted, isRunning { startPlayCurrent(fresh: false) }
     }
 
-    /// Re-decide the UPCOMING tail under the current gates: the black-only keep test while the switch
-    /// is in force, and the clean-only drop for a clean-only origin. The current row is never touched.
-    /// Called on a toggle and when the credit list finishes loading.
+    /// Re-decide the UPCOMING tail under the current filters (np-filters §3.2, §3.3). The current row is never touched.
+    /// Rows a filter refuses move to `setAside`; rows no filter refuses any more come back to their places. Called on
+    /// every chip change and when the credit list finishes loading.
     func reapplySessionGatesToUpcoming() {
-        // OFF (no session switch, no black collection flag) ⇒ strict no-op: the pre-branch behaviour.
-        guard blackOnlyActive(sourceSetlistId: sourceSetlistId) else {
-            releaseBlindHold()        // the gate turned OFF (switch and crate): a blind hold is released
-            return
-        }
         guard isRunning else { return }
-        // Blind: never trim, drop or stamp. Hold; the landing (list or catalog) re-decides.
-        if isBlind { return }
-        // Readiness landed. A blind hold resumes ONLY if the listener pressed ▶ during it.
-        if blindHeld {
-            let wanted = blindPlayRequested
-            blindHeld = false; blindPlayRequested = false
-            if wanted { startPlayCurrent(fresh: false); return }
+        let blackOn = blackOnlyActive(sourceSetlistId: sourceSetlistId)
+        let cleanOn = cleanOnlyActive(sourceSetlistId: sourceSetlistId)
+        if !blackOn { releaseBlindHold() }   // the Black rule is no longer in force: a blind hold is released
+        if blackOn {
+            // Blind: never trim, drop or stamp. Hold; the landing (list or catalog) re-decides.
+            if isBlind { return }
+            // Readiness landed. A blind hold resumes ONLY if the listener pressed ▶ during it.
+            if blindHeld {
+                let wanted = blindPlayRequested
+                blindHeld = false; blindPlayRequested = false
+                if wanted { startPlayCurrent(fresh: false); return }
+            }
         }
         // A HELD (not yet sounding) current row the gates now rule out moves to the next playable row.
-        if isHeldForResume, index < queue.count, !rowPlayable(index) {
+        if isHeldForResume, !isSingleActive, index < queue.count, !rowPlayable(index) {
             if let next = (index + 1 ..< queue.count).first(where: { rowPlayable($0) }) {
                 index = next
             } else {
@@ -1463,16 +2045,87 @@ final class SetlistPlayer {
                 return
             }
         }
-        guard index + 1 < queue.count else { return }
-        let black = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId)
-        let tail = Array(queue[(index + 1)...])
-        let kept = tail.filter { row in
-            if let black, !black(row.id) { return false }
-            return !cleanOnlyRefuses(row.id, sourceSetlistId: sourceSetlistId)
+        // Rows that no filter refuses any more come back first (a chip turned off, or the list landed).
+        let restored = ListeningFilters.restore(queue: queue, index: index, aside: setAside,
+                                                stillRefused: { self.refusedNow($0.item) })
+        let returned = restored.queue.map(\.uid) != queue.map(\.uid) || restored.aside.count != setAside.count
+        queue = restored.queue
+        setAside = restored.aside
+        // The current row keeps playing; rows put before it moved its position.
+        index = restored.index
+        guard index + 1 < queue.count else {
+            refreshNothingLeft()
+            return
         }
-        guard kept.count != tail.count else { return }
-        queue.replaceSubrange((index + 1)..., with: kept)
-        setUserNext(nil, keepingCurrentPick: true)   // a removed row may have been the pick
+        let tail = Array(queue[(index + 1)...])
+        let split = ListeningFilters.partition(previous: queue[index].uid, tail: tail,
+                                               refuses: { self.refusedParts($0) })
+        let kept = cleanOn ? stampSessionCleanRows(split.kept) : split.kept
+        let changed = returned || !split.aside.isEmpty || cleanOn
+        if changed {
+            queue = Array(queue[...index]) + kept
+            setAside += split.aside
+            setUserNext(nil, keepingCurrentPick: true)   // a removed row may have been the pick
+        }
+        refreshNothingLeft()
+    }
+
+    /// The rules that refuse `item` right now (np-filters §8.2): Black while its rule is in force, Clean while its rule is.
+    func refusedParts(_ item: Item) -> (black: Bool, clean: Bool) {
+        let src = sourceSetlistId
+        let black = blackOnlyKeepPredicate(sourceSetlistId: src).map { !$0(item.id) } ?? false
+        let clean = cleanOnlyActive(sourceSetlistId: src) && (cleanOnlyDrop?(item.id) ?? false)
+        return (black, clean)
+    }
+
+    /// Is `item` refused by any filter in force right now?
+    func refusedNow(_ item: Item) -> Bool {
+        let r = refusedParts(item)
+        return r.black || r.clean
+    }
+
+    /// The Clean chip's lock for upcoming rows (np-filters §8.3). A row the listener's chip did not already lock gets
+    /// the clean cut, or is locked as it is (no clean cut, not explicit). Each stamp is marked `sessionClean`.
+    private func stampSessionCleanRows(_ rows: [Item]) -> [Item] {
+        rows.map { row in
+            guard !row.editionLocked else { return row }
+            var out = Self.cleanOnlyStamp(row, clean: editionDecider?(row.id, true) ?? .unchanged)
+            out.sessionClean = true
+            return out
+        }
+    }
+
+    /// Clean chip turned off: undo exactly the stamps it made on upcoming rows, then restore each row's global edition.
+    /// The current row keeps what it has (it is sounding). Stamps a playlist froze are never touched.
+    private func clearSessionCleanStamps() {
+        guard index + 1 < queue.count else { return }
+        var rows = queue
+        for i in (index + 1)..<rows.count where rows[i].sessionClean || rows[i].preLock != nil {
+            var r = rows[i]
+            if let original = r.preLock {
+                // The row's own edition comes back exactly as it was before the lock (np-filters R2).
+                r.variant = original.variant
+                r.editionCatalogId = original.editionCatalogId
+            } else {
+                r.variant = nil
+                r.editionCatalogId = nil
+            }
+            r.editionLocked = false
+            r.preLock = nil
+            r.sessionClean = false
+            rows[i] = stampEditions([r], sourceSetlistId: sourceSetlistId).first ?? r
+        }
+        queue = rows
+    }
+
+    /// The problem line: nothing upcoming is left, and rows are set aside by a filter that is on. The current song
+    /// finishes; Undo puts the rows back (np-filters §3.2).
+    private func refreshNothingLeft() {
+        if index + 1 >= queue.count, !setAside.isEmpty {
+            filterProblem = .nothingLeft
+        } else if filterProblem == .nothingLeft {
+            filterProblem = nil
+        }
     }
 
     /// Stamp every row with the edition it should actually play. This is the ONLY place the
@@ -1485,7 +2138,7 @@ final class SetlistPlayer {
     ///     upgrading them to explicit inside a clean-only pocket;
     ///   • everything else asks `editionDecider` (→ `EditionPolicy.decide`).
     private func stampEditions(_ items: [Item], sourceSetlistId: String?) -> [Item] {
-        let cleanOnly = cleanOnlyOrigin?(sourceSetlistId) ?? false
+        let cleanOnly = cleanOnlyActive(sourceSetlistId: sourceSetlistId)
         // Nothing to stamp only when BOTH inputs are absent — a clean-only run still has to
         // lock its rows even with no decider wired, or the restriction would be lost.
         guard editionDecider != nil || cleanOnly else { return items }
@@ -1494,17 +2147,15 @@ final class SetlistPlayer {
         // set). Any row already carrying a frozen variant still needs its catalog-id
         // re-resolve, so a single stamped row disables the shortcut.
         if !cleanOnly, editionDeciderActive?() == false,
-           !items.contains(where: { $0.variant != nil }) { return items }
+           !items.contains(where: { $0.variant != nil || $0.editionLocked }) { return items }
         return items.map { it in
             var out = it
-            if let frozen = it.variant {
-                // Frozen wins, always, and is a restriction. Re-resolve only its catalog id.
-                out.editionLocked = true
-                out.editionCatalogId = editionDecider?(it.id, true).catalogId
-                return out
+            if it.editionLocked || cleanOnly {     // a clean-only restriction (see the pure twin)
+                return Self.cleanOnlyStamp(out, clean: editionDecider?(it.id, true) ?? .unchanged)
             }
-            if cleanOnly {
-                out.editionLocked = true          // no preference substitution inside a clean-only run
+            if it.variant != nil {
+                // A preference row keeps its lock state (none); only its catalog id is re-resolved.
+                out.editionCatalogId = editionDecider?(it.id, true).catalogId
                 return out
             }
             let d = editionDecider?(it.id, false) ?? .unchanged
@@ -1591,7 +2242,8 @@ final class SetlistPlayer {
     /// The small chip note while a substituted row plays with its vocals AUDIBLE (un-muted
     /// mid-track): which edition is actually playing. nil otherwise.
     var editionSubstituteNote: String? {
-        guard isRunning, index < queue.count, let s = editionSubstitution, s.uid == queue[index].uid,
+        // The note is about the row; a single over it is a different song.
+        guard isRunning, !isSingleActive, index < queue.count, let s = editionSubstitution, s.uid == queue[index].uid,
               !stemLockMutesVocals else { return nil }
         return s.requested == .explicit ? "Clean edition" : "Explicit edition"
     }
@@ -1650,10 +2302,16 @@ final class SetlistPlayer {
         // capture) is not the end of the track: the row holds, paused; ▶ resumes it.
         coordinator.appleMusic.onInterrupted = { [weak self] in self?.handleAppleMusicInterrupted() }
         coordinator.appleMusic.onNearEnd = { [weak self] in self?.handleAppleMusicNearEnd() }
+        // YouTube plays in its own embedded player, which the PlayerEngine end hook never sees either.
+        coordinator.youtube?.onTrackEnded = { [weak self] reason in self?.handleYouTubeEnded(reason: reason) }
     }
 
     /// Stop the sequence + clear now-playing; resets so the toolbar flips back to Play.
     func stop() {
+        performanceClose(.stopped, transition: nil)
+        PlayCountLedger.shared.endSet()   // nothing is a play any longer once the set stops
+        callerSetSongId = nil
+        clearSingleIfActive()   // Stop ends the single too (1c-i)
         blindHeld = false; blindPlayRequested = false
         if isRunning { endRipWindowSession(reason: "stop") }
         cascade.reset(); pausedByCascade = false; playbackNotice = nil
@@ -1662,6 +2320,7 @@ final class SetlistPlayer {
         playGeneration &+= 1               // …and its post-await bookkeeping must stand down
         endMixEngagement()                 // F4: drop any DSP hand-off before tearing the run down
         isRunning = false
+        clearFilterChoices()   // the session ends: its chip choices and set-aside rows end with it (np-filters §3.1)
         cancelSmartReplan()
         waitingForLive = false
         startStallTask?.cancel(); startStallTask = nil
@@ -1691,6 +2350,7 @@ final class SetlistPlayer {
         coordinator.appleMusic.onTrackRestarted = nil
         coordinator.appleMusic.onInterrupted = nil
         coordinator.appleMusic.onNearEnd = nil
+        coordinator.youtube?.onTrackEnded = nil
         player.stop()
         coordinator.stop()
         rips.setNowPlaying(nil)
@@ -1713,6 +2373,7 @@ final class SetlistPlayer {
         growingRefusedUid = nil
         growingStartPausedUid = nil
         sessionStore?.clear()
+        performance?.flush()
     }
 
     /// Acknowledge + clear the one-shot device-unplayable banner (the surface calls this
@@ -1728,6 +2389,7 @@ final class SetlistPlayer {
     /// CarPlay / widget ⏭). Anything DJ Mode can't mix is today's immediate advance.
     func skipNext(fast: Bool = false) {
         if redirectedToRemote(.skipNext) { return }
+        if singleTransport(.next) { return }   // Now Playing single: Next ends the single (1c-i)
         if blindNow(sourceSetlistId: sourceSetlistId) { postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return }
         DiagLog.shared.telemetry("action", "skip next from=\(queue.indices.contains(index) ? queue[index].title : "?")")
         if djSkipMix(fast: fast) { return }
@@ -1741,11 +2403,14 @@ final class SetlistPlayer {
     func skipPrevious() {
         guard isRunning else { return }
         if redirectedToRemote(.skipPrevious) { return }
+        if singleTransport(.previous) { return }   // Now Playing single: Previous ends the single (1c-i)
         // Refuse BEFORE the hold is touched (a refused ⏮ keeps the hold and the resume position). Switch ON:
         // blind ⇒ refuse; no playable row behind (or a restart of the current row) ⇒ refuse. Otherwise the
         // walk-back below lands on the nearest playable row.
-        if blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
-            if isBlind { postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return }
+        if sessionRulesInForce {
+            if isBlind, blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
+                postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return
+            }
             let wrap = effectiveRepeatMode == .all && queue.count > 1
             let behind = (0..<index).contains(where: { rowPlayable($0) })
             let canGoBack = behind || (wrap && queue.indices.contains(where: { rowPlayable($0) }))
@@ -2077,10 +2742,38 @@ final class SetlistPlayer {
     /// Append tracks to the end of the running queue (the panel's add-search).
     /// No-op when idle: a stopped set has already torn down (`stop()` cleared the
     /// queue) — resurrecting it is a fresh `play(...)`, the caller's call.
-    func appendToQueue(_ items: [Item]) { appendToQueue(items, listenerPlaced: true) }
+    func appendToQueue(_ items: [Item]) { appendToQueue(stampListenerRows(items), listenerPlaced: true) }
+
+    /// Listener-added rows (Add, Play Next, insert, Play Now) in a CLEAN-ONLY run get the same lock as the
+    /// run's own rows, so the global preference can never swap in the explicit cut. A row whose song exists
+    /// only as explicit (`CleanOnly.isSkipped`) is left as it was: it keeps today's behaviour. Outside a
+    /// clean-only run nothing changes.
+    func stampListenerRows(_ items: [Item], cleanRule: Bool? = nil) -> [Item] {
+        guard cleanRule ?? cleanOnlyActive(sourceSetlistId: sourceSetlistId) else { return items }
+        let inputs = editionStampInputs?()
+        return Self.lockListenerRows(items, songsById: inputs?.songsById ?? [:],
+                                     preferExplicitRaw: inputs?.preferExplicitRaw)
+    }
+
+    /// THE decision for listener adds of a song that exists only as explicit (no clean cut) inside a clean-only
+    /// run. true (today's behaviour): such a row is left unlocked and plays the explicit cut. false: it is locked
+    /// like every other row, so it plays nothing. Open question for Levi.
+    nonisolated static let explicitOnlyListenerAddsStayExplicit = true
+
+    /// Pure core of `stampListenerRows`: the clean-only stamp applied to each listener-added row.
+    nonisolated static func lockListenerRows(_ items: [Item], songsById: [String: IndexSong],
+                                             preferExplicitRaw: Bool?) -> [Item] {
+        items.map { it in
+            if explicitOnlyListenerAddsStayExplicit, it.variant == nil, CleanOnly.isSkipped(songsById[it.id]) {
+                return it
+            }
+            return stampEditionsPure([it], cleanOnly: true, songsById: songsById,
+                                     preferExplicitRaw: preferExplicitRaw)[0]
+        }
+    }
 
     private func appendToQueue(_ items: [Item], listenerPlaced: Bool) {
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(items)
         guard isRunning, !items.isEmpty else { return }
         // Added at the END: planner material (DJ Mode may re-order it) — only the next-up slot is
         // held. (`listenerPlaced` stays for the call sites' intent.)
@@ -2092,7 +2785,7 @@ final class SetlistPlayer {
     /// Insert tracks right AFTER the current one ("Add next"). The current slot
     /// (`queue[index]`) is untouched — the insert only shifts the tail.
     func insertNextInQueue(_ items: [Item]) {
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(stampListenerRows(items))
         guard isRunning, !items.isEmpty else { return }
         queue.insert(contentsOf: items, at: min(index + 1, queue.count))
         setUserNext(index + 1)                       // Play Next: the first of them is the pick
@@ -2104,7 +2797,7 @@ final class SetlistPlayer {
     /// a specific Up Next slot. An unknown/played anchor (the tail shifted underneath a
     /// slow drag) falls back to appending at the end, same as any other stale-uid Up Next op.
     func insertInQueue(_ items: [Item], before uid: UUID) {
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(stampListenerRows(items))
         guard isRunning, !items.isEmpty else { return }
         guard index + 1 < queue.count,
               let pos = queue[(index + 1)...].firstIndex(where: { $0.uid == uid }) else {
@@ -2123,7 +2816,7 @@ final class SetlistPlayer {
     /// The slot is injectable so tests pin it; production uses the full-range default.
     func insertRandomInQueue(_ items: [Item],
                              slot: (ClosedRange<Int>) -> Int = { Int.random(in: $0) }) {
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(stampListenerRows(items))
         guard isRunning, !items.isEmpty else { return }
         // DJ Mode holds the listener's next-up pick: a random request never lands ahead of it.
         // (DJ off: no hold — the Surprise Slot keeps its full right-after-current range.)
@@ -2172,6 +2865,7 @@ final class SetlistPlayer {
               let pos = queue[(index + 1)...].firstIndex(where: { $0.uid == uid }) else { return }
         guard !navRefuses(target: pos) else { return }
         if redirectedToRemote(.jump(uid)) { return }
+        clearSingleIfActive()   // a jump that is accepted ends a single (1c-i)
         DiagLog.shared.telemetry("action", "jump to upcoming \(queue[pos].title)")
         // Jumping onto ANOTHER OCCURRENCE of the same song is a restart, not a skip of it.
         if !isRestartOfCurrent(queue[pos].id) { noteAdvanceAway() }
@@ -2198,9 +2892,17 @@ final class SetlistPlayer {
     ///
     /// The caller passes a fresh `Item` (a new uid): reusing the tapped row's would put a duplicate
     /// per-instance identity in the queue, which the uid-keyed live-queue edits rely on being unique.
-    func playNow(_ item: Item) {
+    func playNow(_ raw: Item) {
+        singleFailure = nil                 // the listener's next start clears the last single's failure
+        callerSetSongId = nil
         guard isRunning else { return }
+        // np-filters W2: a Previously Played tap the running queue's chips refuse is left out with its notice; the
+        // current song keeps playing (no cut, no splice).
+        if let notice = playedRefusalNotice(raw.id) { postBlackOnlyNotice(notice); return }
+        // Stamped before a Backseat redirect, so the clean-only lock travels on the wire.
+        let item = stampListenerRows([raw]).first ?? raw
         if redirectedToRemote(.playNow(item)) { return }
+        clearSingleIfActive()   // an accepted play-now ends a single (1c-i)
         // Play-now of the SONG ALREADY PLAYING = "hear it from the top" — a restart the user
         // actively chose, never a skip verdict against the exact song they asked for again.
         if !isRestartOfCurrent(item.id) { noteAdvanceAway() }
@@ -2237,6 +2939,7 @@ final class SetlistPlayer {
               let pos = queue[..<min(index, queue.count)].firstIndex(where: { $0.uid == uid }) else { return }
         guard !navRefuses(target: pos) else { return }
         if redirectedToRemote(.jump(uid)) { return }
+        clearSingleIfActive()   // an accepted rewind ends a single (1c-i)
         // Rewinding onto an EARLIER OCCURRENCE of the same song is a restart, not a skip of it.
         if !isRestartOfCurrent(queue[pos].id) { noteAdvanceAway() }
         noteUserTransport()
@@ -2258,7 +2961,7 @@ final class SetlistPlayer {
     /// loaded), so a stream never offers mix even when a burned copy also exists. The Mix-tab exclusion
     /// (one DSP surface at a time) is applied by the caller via `mixAvailable(mixActive:)`.
     var currentTrackMixable: Bool {
-        guard isRunning, index < queue.count, !isHeldForResume else { return false }
+        guard isRunning, !isSingleActive, index < queue.count, !isHeldForResume else { return false }
         // Phase 4: an APPLE MUSIC row is mixable once its local copy exists (Mix Mode on) — the
         // first touch cuts over at MusicKit's position (`handOffFromAppleMusic`, Q1).
         if coordinator.activeBackend == .appleMusic { return appleMusicHandOffReady }
@@ -2295,7 +2998,8 @@ final class SetlistPlayer {
     /// AVPlayer — the Stem Lock engages in the SAME turn the AVPlayer was handed the new track,
     /// before its clock (or a resume seek) has moved and before it reports playing.
     private func engageMix(atSeconds at: Double?, play: Bool?) {
-        guard isRunning, index < queue.count, !mixEngaged, let dsp, currentTrackMixable else { return }
+        performanceSettle()
+        guard isRunning, !isSingleActive, index < queue.count, !mixEngaged, let dsp, currentTrackMixable else { return }
         // Phase 4: the row plays from APPLE MUSIC and its local copy exists — the touch cuts over.
         if coordinator.activeBackend == .appleMusic { handOffFromAppleMusic(); return }
         guard let np = rips.nowPlaying else { return }
@@ -2311,7 +3015,7 @@ final class SetlistPlayer {
         //    the card publish so a per-song local track whose catalog `lengthMs` is nil still gets a
         //    real card duration (the DSP slice length) instead of a 0-length card with no scrubber.
         dsp.engage(url: np.url, startMs: np.startMs, lengthMs: sliceLengthMs(it, startMs: np.startMs),
-                   atSeconds: atSeconds, songId: it.id, play: false)
+                   atSeconds: atSeconds, songId: it.id, play: false, stemKey: it.stemKey)
         // The DSP REFUSED the file (AVAudioFile can't open it — it picks its decoder by extension;
         // a corrupt / mislabelled burn; an empty slice): the AVPlayer keeps the track. Idling it
         // below anyway left a "playing" card over dead air for the whole track (every FX Lock
@@ -2391,6 +3095,8 @@ final class SetlistPlayer {
     /// track (or the repeat) plays cleanly through the AVPlayer.
     private func handleDSPEnded() {
         guard mixEngaged, isRunning, index < queue.count else { return }
+        performanceEndingOnDSP = true        // cleared on every exit, after the track change has been recorded
+        defer { performanceEndingOnDSP = false }
         endMixEngagement()
         // Repeat-ONE: replay the current track from the top (through the AVPlayer) instead of
         // advancing. Only on a NATURAL end — an explicit ⏭ goes through `advanceToNext`.
@@ -2416,10 +3122,13 @@ final class SetlistPlayer {
     /// the ephemeral control state. A no-op when not engaged.
     private func endMixEngagement() {
         guard mixEngaged else { return }
+        performanceSettle()
         dsp?.onReachedEnd = nil
         clearGrowingCallbacks(dsp)
+        performanceTeardown = true
         dsp?.disengage()
         dsp?.resetControls()
+        performanceTeardown = false
         mixEngaged = false
         growingUid = nil
         growingLeftStream = nil
@@ -2507,7 +3216,8 @@ final class SetlistPlayer {
     /// What the Now Playing surfaces show for the lock on the current track.
     var stemLockIndicator: StemLock.Indicator {
         guard stemLock.enabled else { return .off }
-        guard stemLock.stemsOn, let id = currentSongId, !isHeldForResume else { return .idle }
+        // A single plays outside the mix engine, so the lock is idle until the set's row is back.
+        guard stemLock.stemsOn, !isSingleActive, let id = currentSongId, !isHeldForResume else { return .idle }
         if stemLockUnavailableSongId == id { return .unavailable }
         guard mixEngaged, let dsp else { return .loading }        // the track is still starting
         if dsp.stemsOnAir { return .active }
@@ -2624,14 +3334,14 @@ final class SetlistPlayer {
         dsp.applyCarriedStemControls(muted: Set(stemLock.muted), volumes: stemLock.volumes)
         dsp.stemPartsRequired = Set(stemLock.enabledParts)
         let t0 = Date()
-        stemLockRequestedAt = (it.id, t0)
+        stemLockRequestedAt = (it.stemKey, t0)
         guard dsp.applyStemMode(true) else {
             stemLockRequestedAt = nil
             stemLockUnavailableSongId = it.id
             StemLock.log("carry song=\(it.id) \(stemLock.logSummary) → UNAVAILABLE (no stems) — full mix, lock kept")
             return
         }
-        let local = burns.stemPartsBurned(forSong: it.id)
+        let local = burns.stemPartsBurned(forSong: it.stemKey)
         StemLock.log("carry song=\(it.id) \(stemLock.logSummary) local=\(local.sorted().joined(separator: ",")) → \(dsp.stemsOnAir ? "on air" : "full mix first, stems loading")")
     }
 
@@ -2640,9 +3350,13 @@ final class SetlistPlayer {
     /// start path, right after the new source was handed over (same turn).
     private func applyLocksOnTrackStart(resumeAtMs: Int?, liveClock: Bool = false) {
         let wasEngaged = mixEngaged
+        // DJ Mode: a long silent opening is skipped, whichever lock engages the DSP first.
+        let head = liveClock ? nil : djHeadStartMs(resumeAtMs: resumeAtMs)
+        let resumeAtMs = head ?? resumeAtMs
         applyStemLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyFXLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyDJOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
+        if let head, !wasEngaged, mixEngaged, index < queue.count { djLogOpeningSkipped(queue[index].id, to: Double(head) / 1000) }
         // The listener's next-up pick is PLAYING now — DJ Mode re-anchored on it above (if on);
         // its hold is spent at EVERY start, DJ Mode or not (a repeat-all lap, or DJ Mode turned
         // on later, must never find a played row still held).
@@ -2802,7 +3516,8 @@ final class SetlistPlayer {
         guard ok else { return }
         switch step {
         case let .stem(songId, _):
-            guard mixEngaged, currentSongId == songId else { return }
+            // A stem step is keyed by the row's STEM key (`<base>_clean` for a locked clean row).
+            guard mixEngaged, index < queue.count, queue[index].stemKey == songId else { return }
             dsp?.stemPartsLanded(songId)
         case let .song(id, _, _):
             if djMode.enabled { djAnalyzeUpcoming() }   // a next row landed: measure it before its mix
@@ -2865,7 +3580,8 @@ final class SetlistPlayer {
             mixMode: buffering ? mixMode : NPMixModeState(), network: pf.network(),
             window: cfg.ahead, stemLockWindow: Self.prefetchAhead, cellular: cfg.cellular,
             currentStemsPartial: partial, currentStemsWanted: mixEngaged && (dsp?.stemMode ?? false),
-            isCatalogOwner: coordinator.isCatalogOwner(), fxLockSongs: fxLock.wantsFX)
+            isCatalogOwner: coordinator.isCatalogOwner(), fxLockSongs: fxLock.wantsFX,
+            ripPicks: ripAheadActive ? ripAheadPicks() : nil)
         let plan = NowPlayingPrefetcher.plan(input)
         if buffering {
             let line = "plan net=\(input.network.rawValue) song=\(cur.id) " + (plan.steps.isEmpty ? "(nothing to fetch)" : plan.steps.map(\.description).joined(separator: " → "))
@@ -2898,6 +3614,14 @@ final class SetlistPlayer {
         return Set(queue[index..<min(queue.count, index + 2)].map(\.resolveId))
     }
 
+    /// The rows whose file and start may already be in someone's hands: the one before (a tail
+    /// still fading), the current and the next few (a mix being planned). None for a session held
+    /// since launch: it has opened no file yet.
+    var idsAroundPlayhead: Set<String> {
+        guard isRunning, !isHeldForResume || mixEngaged, index < queue.count else { return [] }
+        return Set(queue[max(0, index - 1)..<min(queue.count, index + 4)].flatMap { [$0.id, $0.resolveId] })
+    }
+
     private func prefetchTrack(_ it: Item, isCurrent: Bool) -> NowPlayingPrefetcher.Track {
         // Device mode plays ONLY burned files — the lane never downloads a whole song into it.
         // Rule A: a vocals-muted lock fetches the BASE cut for a row whose edition isn't ripped.
@@ -2914,15 +3638,17 @@ final class SetlistPlayer {
         let explicitPending = !isCurrent && burns.hasPendingExplicitDownload(songId: audioId)
         if explicitPending { fetchable = false }
         let local = hasDeviceFile(it) || prefetchedCutFile?(audioId) != nil
-        return .init(songId: it.id, audioId: audioId, title: it.title, artist: it.artist,
+        return .init(songId: it.stemKey, audioId: audioId, title: it.title, artist: it.artist,
                      // …but its STEMS are still planned: the download makes the song local, so it
                      // plans as local (no song step) instead of being skipped whole (the Stem
                      // Lock would otherwise lose the next track's stems to a pending download).
                      songLocal: local || explicitPending,
                      songFetchable: fetchable,
-                     stemsLocal: burns.stemPartsBurned(forSong: it.id),
-                     stemsRemote: burns.stemsRemote(forSong: it.id),
-                     source: prefetchSource(it, local: local, audioId: audioId))
+                     stemsLocal: burns.stemPartsBurned(forSong: it.stemKey),
+                     stemsRemote: burns.stemsRemote(forSong: it.stemKey),
+                     source: prefetchSource(it, local: local, audioId: audioId),
+                     // A clean-only row's stem key is `<base>_clean`: nothing asks the cloud to separate it.
+                     mayRequestSeparation: it.stemKey == it.id)
     }
 
     private func prefetchSource(_ it: Item, local: Bool, audioId: String) -> NowPlayingPrefetcher.Track.Source {
@@ -2941,10 +3667,34 @@ final class SetlistPlayer {
 
     // MARK: - Now Playing MIX MODE (np-mix-mode phase 2 — see `NPMixMode`)
 
-    /// The session's Mix Mode. Per session (Q4): a fresh `play` starts it from
-    /// `mixModeSettings().defaultOn` ("Start new sessions in Mix Mode", off by default);
-    /// persisted in the durable session; cleared by `stop()`.
+    /// The session's Mix Mode. A fresh `play` starts it from `rememberedModes` (the listener's
+    /// last choice); persisted in the durable session; cleared by `stop()`, which leaves the
+    /// memory alone.
     private(set) var mixMode = NPMixModeState()
+    /// SEAM (wired at app init to `UserDefaults`): the last Mix / DJ choice, across sessions and
+    /// launches. Default: nothing stored, writes dropped into `modeMemoryFallback`.
+    @ObservationIgnored var loadModeMemory: (() -> NPModeMemory?)?
+    @ObservationIgnored var saveModeMemory: ((NPModeMemory) -> Void)?
+    @ObservationIgnored private var modeMemoryFallback: NPModeMemory?
+
+    /// How the next run starts: the last choice, else the old "Start new sessions in Mix Mode"
+    /// setting (someone who had it on keeps it), else both off.
+    var rememberedModes: NPModeMemory {
+        guard Self.mixModeSupported else { return NPModeMemory() }
+        return storedModeMemory ?? NPModeMemory(mix: mixModeSettings().defaultOn)
+    }
+    private var storedModeMemory: NPModeMemory? { loadModeMemory?() ?? modeMemoryFallback }
+
+    /// Record what the session's modes are NOW — called only from the explicit switches.
+    private func rememberModes() {
+        store(modes: NPModeMemory(mix: mixMode.enabled, dj: djMode.enabled))
+    }
+
+    private func store(modes: NPModeMemory) {
+        guard storedModeMemory != modes else { return }
+        modeMemoryFallback = modes
+        saveModeMemory?(modes)
+    }
     /// Bumped when the lane's state moves (a re-plan, a step finishing) — the buffer strip and
     /// the chip re-read the non-observable prefetcher through it.
     private(set) var prefetchRevision = 0
@@ -2957,7 +3707,7 @@ final class SetlistPlayer {
     @ObservationIgnored private var ownNowPlayingStamp: (url: URL, songId: String)?
 
     /// SEAM (wired at app init to `SettingsStore`): the Wi-Fi buffer window, the cellular
-    /// policy, and "Start new sessions in Mix Mode". Defaults = the shipped defaults.
+    /// policy, and the retired "Start new sessions in Mix Mode" (only `rememberedModes` reads it). Defaults = the shipped defaults.
     @ObservationIgnored var mixModeSettings: () -> (ahead: Int, cellular: NPMixCellularPolicy, defaultOn: Bool) = {
         (NPMixMode.defaultBufferAhead, .nextSong, false)
     }
@@ -2990,9 +3740,14 @@ final class SetlistPlayer {
     /// steps are cancelled; the Stem Lock's own plan, if any, carries on), the CURRENT track
     /// keeps whatever it is playing — an engaged DSP keeps its controls until the track ends —
     /// and buffered files stay temporary, expiring on schedule. No-op with no session.
-    func setMixMode(_ on: Bool) {
+    /// `remember: false` = turned on to serve another request (Siri muting a stem), not chosen.
+    func setMixMode(_ on: Bool, remember: Bool = true) {
         guard isRunning, mixMode.enabled != on, Self.mixModeSupported || !on else { return }
+        // Pin what is remembered BEFORE the switch: with nothing stored, the next launch's restore
+        // would otherwise read this session's Mix Mode as the listener's choice.
+        if !remember { store(modes: rememberedModes) }
         mixMode.enabled = on
+        if remember { rememberModes() }
         handOffOwedUid = nil
         lastMixPlanLine = ""
         if on { UserDefaults.standard.set(true, forKey: "nowPlayingMixExpanded") }
@@ -3013,9 +3768,9 @@ final class SetlistPlayer {
 
     func toggleMixMode() { setMixMode(!mixMode.enabled) }
 
-    /// New session / stop: Mix Mode starts as `on` (the Settings default for a new session).
+    /// New session / stop: Mix Mode starts as `on` (what the listener last chose). Never writes the memory.
     private func resetMixMode(to on: Bool) {
-        if mixMode.enabled != on { NPMixMode.log("mode \(on ? "ON (new-session default)" : "cleared (session ended / new session)")") }
+        if mixMode.enabled != on { NPMixMode.log("mode \(on ? "ON (remembered)" : "cleared (session ended / new session)")") }
         mixMode = NPMixModeState(enabled: on && Self.mixModeSupported)
         handOffOwedUid = nil
         lastMixPlanLine = ""
@@ -3098,9 +3853,10 @@ final class SetlistPlayer {
     /// near the song's end, and while a Mix-tab session is live. Returns true when it handed off.
     @discardableResult
     func handOffCurrentToLocal(reason: String) -> Bool {
-        guard mixMode.enabled, isRunning, !isHeldForResume, index < queue.count, !mixEngaged,
+        guard mixMode.enabled, isRunning, !isSingleActive, !isHeldForResume, index < queue.count, !mixEngaged,
               mixSessionActive?() != true, !pausedByCascade else { return false }
         guard coordinator.activeBackend != .appleMusic, !player.isLive, resolvingGeneration == nil else { return false }
+        performanceSettle()   // shadow-DJ: the heard time up to the reload is settled before the playhead moves
         let it = queue[index]
         guard let np = rips.nowPlaying, it.matches(np.songId), !np.live, !np.url.isFileURL,
               player.hasLoadedItem, !player.trackEndAlreadySignaled else { return false }
@@ -3292,6 +4048,9 @@ final class SetlistPlayer {
     /// asked for again at every track start).
     @ObservationIgnored private var djMembershipLoaded = false
     @ObservationIgnored private var applyingDJOrder = false
+    /// The playing row DJ Mode last planned after (rip ahead asks for nothing before the order is known).
+    @ObservationIgnored private var djPlannedUid: UUID?
+    @ObservationIgnored private var lastRipAheadLine = ""
     @ObservationIgnored private var djReplanTask: Task<Void, Never>?
     @ObservationIgnored private var djFxPrng: UInt64 = 0
     @ObservationIgnored private var djTextureRun: (effect: MixEngine.Effect, peak: Double, left: Int)?
@@ -3365,6 +4124,7 @@ final class SetlistPlayer {
     func setDJMode(_ on: Bool) {
         guard isRunning, djMode.enabled != on, Self.mixModeSupported || !on else { return }
         djMode.enabled = on
+        rememberModes()
         DJMode.log("mode \(on ? "ON" : "OFF") session=\(sessionId) song=\(currentSongId ?? "-")")
         if on {
             if !mixMode.enabled { setMixMode(true) }
@@ -3378,6 +4138,7 @@ final class SetlistPlayer {
             djReplanTask?.cancel(); djReplanTask = nil
             (loudnessCache ?? .shared).cancelAll()
             dsp?.disarmDJ()
+            dsp?.djSoundEnd = nil
             dsp?.setLevelingStatus(.inactive)
             analysis.cancelPending()
             if mixEngaged { dsp?.setLevel(db: 0, ramp: true) }
@@ -3387,7 +4148,18 @@ final class SetlistPlayer {
 
     func toggleDJMode() { setDJMode(!djMode.enabled) }
 
-    /// New session / stop: DJ Mode off, its selector state forgotten.
+    /// A new run in remembered DJ Mode: only the state — like a restored session, the first track
+    /// start does the rest (`applyDJOnTrackStart`: membership, plan, engage, arm, level).
+    private func startInRememberedDJMode(_ m: NPModeMemory) {
+        guard m.dj, Self.mixModeSupported else { return }
+        mixMode.enabled = true             // DJ implies Mix Mode
+        djMode.enabled = true
+        djMode.planner = DJSetPlanner.State(seed: AutoTransition.fxSeed(firstSongId: queue.first?.id, count: queue.count))
+        djFxPrng = djMode.planner?.seed ?? 0
+        DJMode.log("mode ON (remembered) session song=\(currentSongId ?? "-")")
+    }
+
+    /// New session / stop: DJ Mode off, its selector state forgotten. Never writes the memory.
     private func resetDJMode() {
         if djMode.enabled {
             DJMode.log("mode cleared (session ended / new session)")
@@ -3404,6 +4176,7 @@ final class SetlistPlayer {
         djPlannedFacts = [:]
         djReplanPendingReason = nil
         dsp?.disarmDJ()
+        dsp?.djSoundEnd = nil
         dsp?.setLevelingStatus(.inactive)
     }
 
@@ -3642,6 +4415,15 @@ final class SetlistPlayer {
         return nil
     }
 
+    /// The DJ incoming for a row. The row's STEM KEY rides with it: a locked clean-only explicit song
+    /// engages (and loads stems) under `<base>_clean`, never the base song's stems.
+    static func djIncoming(_ next: Item, source src: (url: URL, release: (() -> Void)?, startMs: Int?, lengthMs: Int?),
+                           beat: AutoTransition.BeatRef, levelDb: Double, startSeconds: Double = 0) -> NowPlayingDSP.DJIncoming {
+        NowPlayingDSP.DJIncoming(songId: next.id, stemKey: next.stemKey, url: src.url, startMs: src.startMs,
+                                 lengthMs: src.lengthMs, release: src.release, beat: beat, levelDb: levelDb,
+                                 startSeconds: startSeconds)
+    }
+
     /// The FX texture for this transition — the same one held for 3–5 transitions, then re-rolled
     /// (`AutoTransition.rollTexture`, deterministic from the session seed).
     private func nextDJTexture() -> (effect: MixEngine.Effect, peak: Double) {
@@ -3697,13 +4479,20 @@ final class SetlistPlayer {
             plan = AutoTransition.advancePlan(secondsLeft: left, fadeSeconds: t.fade,
                                               glideSeconds: t.glide, fxGlide: cfg.effectSweeps, mixGlide: mixGlide)
         }
-        let level = cfg.volumeLeveling ? djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) : 0
-        let incoming = NowPlayingDSP.DJIncoming(songId: next.id, url: src.url, startMs: src.startMs,
-                                                lengthMs: src.lengthMs, release: src.release, beat: bb, levelDb: level)
+        let level = cfg.volumeLeveling ? (djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) ?? 0) : 0
+        let head = djSpan(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs)?.djStartSeconds ?? 0
+        let incoming = Self.djIncoming(next, source: src, beat: bb, levelDb: level, startSeconds: head)
         return NowPlayingDSP.DJTransition(plan: plan, outRate: g.outRate, outPitch: g.outPitch,
                                           inRate: g.inRate, inPitch: g.inPitch,
                                           texture: cfg.effectSweeps ? nextDJTexture() : nil,
                                           outgoingBeat: ba, incoming: incoming)
+    }
+
+    /// A ⏭ now would be ignored: a skip's mix is starting, or the new song is still fading in.
+    /// A remote waits for this instead of losing the skip.
+    var isSkipBlending: Bool {
+        guard djActive, isRunning, mixEngaged, !isHeldForResume, let dsp else { return false }
+        return djSkipPending != nil || dsp.djPhase == .fade
     }
 
     /// ⏭ with DJ Mode on (np-dj-mode §3 transport) — the Mix tab's Skip on the Now Playing
@@ -3771,6 +4560,7 @@ final class SetlistPlayer {
         let skipPending = djSkipPending != nil
         let isSkip = djSkipPending == songId
         djSkipPending = nil
+        if isSingleActive { return false }   // a single owns the sound; a DJ fade start must not move the set
         // A refused fade start while a SKIP is pending still skips — the cut hands the outgoing
         // back first, then the immediate advance (the outgoing was already reported skipped).
         func refuse() -> Bool {
@@ -3795,7 +4585,11 @@ final class SetlistPlayer {
         DiagLog.shared.log("playback", "advance from=\(from.id) index=\(index)/\(queue.count) via=\(isSkip ? "dj-skip" : "dj")")
         if isSkip { noteUserTransport() }
         waitingForLive = false
+        performanceSettle()   // shadow-DJ: sample the outgoing song at the fade start, while it is still the current track
         index += 1
+        let incomingFacts = djFacts(queue[index])
+        performanceClose(.mixed, transition: isSkip ? .djSkip : .djMix, toSongId: queue[index].resolveId,
+                         toBpm: incomingFacts?.bpm, toCamelot: incomingFacts?.camelot)
         noteTransition(isSkip ? .user : .naturalEnd)
         let it = queue[index]
         currentPlaysRemaining = CollectionMembership.normalizedRepeat(it.repeatCount)
@@ -3828,6 +4622,9 @@ final class SetlistPlayer {
             dsp.applyCarriedEffects(fxLock.effects)
             applyingFXLock = false
         }
+        // The incoming's play opens at the fade start: song time 0, neutral settings, and automated
+        // (its glide is the DJ's, not the listener's).
+        performanceBegin(it, songMs: 0, settings: .neutral, automated: true)
         return true
     }
 
@@ -3836,14 +4633,17 @@ final class SetlistPlayer {
     private func djIncomingEngaged(_ songId: String, url: URL, startMs: Int?) {
         guard isRunning, index < queue.count, queue[index].matches(songId), let dsp else { return }
         let it = queue[index]
+        PlayCountLedger.shared.moveRowPlay(rowUid: it.uid, songId: it.id)   // the arrival is a new play (PlayCountLedger)
         stampGrowingNowPlaying(it, url: url, startMs: startMs)
         publishDSPCard(it, dsp)
         player.refreshExternalNowPlaying()
         logTrackStart(it, backend: "dj", resumeAtMs: nil)
         handleFirstAudio(source: "dj")
         djTransitionCount &+= 1
+        if dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds { djLogOpeningSkipped(songId, to: dsp.currentTime) }
         prefetchRevision &+= 1
-        persistSession(positionMs: 0)
+        // (past a skipped silent opening, a restore comes back to the music.)
+        persistSession(positionMs: dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds ? Int(dsp.currentTime * 1000) : 0)
         prefetchUpcoming()
         // The Stem Lock (stems on the incoming) and the DJ re-plan + arm + level, as at any start.
         applyLocksOnTrackStart(resumeAtMs: nil, liveClock: true)
@@ -3870,14 +4670,101 @@ final class SetlistPlayer {
     /// The loudness key for a local file: a song on a shared album side keys (and is measured
     /// as) its own slice `[startMs, startMs + lengthMs)`, never the whole side.
     private func djLoudnessKey(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> LoudnessCache.Key? {
-        LoudnessCache.key(songId: songId, url: url, startMs: startMs, lengthMs: startMs == nil ? nil : lengthMs)
+        let length = startMs == nil ? nil : lengthMs
+        let slot = "\(songId)|\(url.path)|\(startMs ?? -1)|\(length ?? -1)"
+        if let key = readLoudnessKey(songId, url, startMs, length) { djKeyMemo[slot] = key; return key }
+        // A burn in a listener-picked folder is unreadable once nobody holds the folder open, and
+        // nobody does while the DSP plays it (the AVPlayer released it at the hand-over). Read it
+        // once with the folder open, then remember it: opening resolves a bookmark.
+        if let key = djKeyMemo[slot] { return key }
+        guard let release = holdBurnFolder(songId, url) else { return nil }
+        defer { release() }
+        let key = readLoudnessKey(songId, url, startMs, length)
+        if let key { djKeyMemo[slot] = key }
+        return key
+    }
+
+    @ObservationIgnored private var djKeyMemo: [String: LoudnessCache.Key] = [:]
+    /// SEAMS (tests stand in for a folder iOS won't let us read, and for opening it).
+    @ObservationIgnored var readLoudnessKey: (String, URL, Int?, Int?) -> LoudnessCache.Key? = {
+        LoudnessCache.key(songId: $0, url: $1, startMs: $2, lengthMs: $3)
+    }
+    @ObservationIgnored lazy var holdBurnFolder: (String, URL) -> (() -> Void)? = { [weak self] in
+        self?.djHoldBurnFolder($0, url: $1)
+    }
+
+    /// Open the picked folder `url` lives in, through the queued song's burn; the caller releases
+    /// it. The folder is what counts: the file playing may be another edition than the burn found.
+    private func djHoldBurnFolder(_ songId: String, url: URL) -> (() -> Void)? {
+        guard let it = queue.first(where: { $0.id == songId }),
+              let hit = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision),
+              let release = hit.release else { return nil }
+        func folder(_ u: URL) -> String { u.deletingLastPathComponent().standardizedFileURL.path }
+        guard folder(url).hasPrefix(folder(hit.url)) else { release(); return nil }
+        return release
+    }
+
+    /// Where a local file's sound starts and ends (nil until measured; the analysis is kicked
+    /// once, exactly like the loudness: it is the same pass over the file).
+    private func djSpan(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> SongAudibleSpan? {
+        let cache = loudnessCache ?? .shared
+        guard let key = djLoudnessKey(songId, url: url, startMs: startMs, lengthMs: lengthMs) else { return nil }
+        if let s = cache.span(for: key) { return s }
+        if !cache.isSettledOrRunning(key) { djAnalyze(key, url: url) }
+        return nil
+    }
+
+    /// Songs whose silent opening was skipped, newest last (for tests; the log says the same).
+    @ObservationIgnored private(set) var djOpeningsSkipped: [String] = []
+
+    /// Tell the DSP where the CURRENT song's sound ends, so its mix finishes before the silence
+    /// (np-dj-mode §5b). Unknown (not measured yet, still downloading, DJ off) = the song's end.
+    func applyDJSoundEnd() {
+        guard let dsp, mixEngaged, isRunning, index < queue.count else { return }
+        // (a record playing on into its next song has no end to mix out of)
+        guard djActive, !isSingleActive, !dsp.isStreamingMain, !djCurrentInAlbumRun(), let url = rips.nowPlaying?.url, url.isFileURL else {
+            dsp.djSoundEnd = nil
+            return
+        }
+        let it = queue[index]
+        let seg = djCurrentSegment(it)
+        let end = djSpan(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)?
+            .djEndSeconds(knownEnd: seg.startMs == nil ? nil
+                : albumTimeline(forSong: it.id)?.confirmedEndSeconds(of: SongVariant.baseId(it.id)))
+        guard end != dsp.djSoundEnd else { return }
+        dsp.djSoundEnd = end
+        if let end, end < dsp.duration {
+            DJMode.log("silence song=\(it.id) sound ends at \(String(format: "%.1f", end))s of \(String(format: "%.1f", dsp.duration))s")
+        }
+    }
+
+    /// Song ms a FRESH start in DJ Mode begins at when the opening is a long silence; nil =
+    /// where the start asked for. Only a start inside that silence moves (a resume mid-song
+    /// doesn't), and only when the measurement is already there.
+    private func djHeadStartMs(resumeAtMs: Int?) -> Int? {
+        guard djActive, !mixEngaged, isRunning, index < queue.count, !isHeldForResume, dsp != nil, currentTrackMixable,
+              coordinator.activeBackend != .appleMusic, !djCurrentInAlbumRun(),
+              let url = rips.nowPlaying?.url, url.isFileURL else { return nil }
+        let it = queue[index]
+        let seg = djCurrentSegment(it)
+        guard let head = djSpan(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)?.djStartSeconds, head > 0,
+              Double(resumeAtMs ?? 0) / 1000 < head else { return nil }
+        return Int(head * 1000)
+    }
+
+    /// Logged once the song really plays from there, never while a mix is only planned.
+    private func djLogOpeningSkipped(_ songId: String, to seconds: Double) {
+        djOpeningsSkipped.append(songId)
+        if djOpeningsSkipped.count > 20 { djOpeningsSkipped.removeFirst() }
+        DJMode.log("silence song=\(songId) opening skipped to \(String(format: "%.1f", seconds))s")
     }
 
     /// The leveling gain for a local file (0 dB when unknown — the analysis is kicked ONCE:
-    /// never while one is running for the key, never again after it failed).
-    private func djLevelDb(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> Double {
+    /// never while one is running for the key, never again after it failed). nil = the file can't
+    /// be read at all: nothing is known, so the caller must not touch the gain.
+    private func djLevelDb(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> Double? {
         let cache = loudnessCache ?? .shared
-        guard let key = djLoudnessKey(songId, url: url, startMs: startMs, lengthMs: lengthMs) else { return 0 }
+        guard let key = djLoudnessKey(songId, url: url, startMs: startMs, lengthMs: lengthMs) else { return nil }
         if let g = cache.gainDb(for: key) { return g }
         if !cache.isSettledOrRunning(key) { djAnalyze(key, url: url) }
         // Until the full measurement lands: the quick hint, clamped to ±4 dB (0 when none).
@@ -3890,10 +4777,23 @@ final class SetlistPlayer {
         return (start, start.flatMap { sliceLengthMs(it, startMs: $0) })
     }
 
+    /// Tests: a late analysis landing on the playing song.
+    func relevelForTesting() { applyDJLeveling(ramp: true) }
+
+    /// Pure gain decision: may the current row be leveled? A single is never leveled (it is
+    /// outside the set's mix), so a late relevel landing during a single stays at 0 dB.
+    static func levelingWanted(isSingleActive: Bool, djActive: Bool, volumeLeveling: Bool, hasFile: Bool) -> Bool {
+        !isSingleActive && djActive && volumeLeveling && hasFile
+    }
+
     /// Apply the CURRENT row's leveling gain (DJ + Volume on), else 0 dB.
     private func applyDJLeveling(ramp: Bool) {
+        applyDJSoundEnd()
         guard let dsp, mixEngaged, isRunning, index < queue.count else { return }
-        guard djActive, djModeSettings().volumeLeveling, let url = rips.nowPlaying?.url, url.isFileURL else {
+        guard Self.levelingWanted(isSingleActive: isSingleActive, djActive: djActive,
+                                  volumeLeveling: djModeSettings().volumeLeveling,
+                                  hasFile: rips.nowPlaying?.url.isFileURL == true),
+              let url = rips.nowPlaying?.url else {
             // The readout says WHY there's no trim (never a "0 dB" that was never measured).
             dsp.setLevelingStatus(djActive && !djModeSettings().volumeLeveling ? .off : .inactive)
             dsp.setLevel(db: 0, ramp: ramp)
@@ -3913,7 +4813,13 @@ final class SetlistPlayer {
             return
         }
         let seg = djCurrentSegment(it)
-        let db = djLevelDb(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)
+        guard let db = djLevelDb(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs) else {
+            // Keep the gain this song already has: falling back to 0 dB made a leveled song jump
+            // up by its whole cut in the listener's ears.
+            DJMode.log("level song=\(it.id) file unreadable — gain stays at \(String(format: "%+.1f", dsp.levelTargetDb))dB")
+            if dsp.levelTargetDb == 0 { dsp.setLevelingStatus(.unavailable) }
+            return
+        }
         dsp.setLevelingStatus(djLevelingStatus(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs))
         guard abs(db - dsp.levelTargetDb) > 0.01 else { return }
         dsp.setLevel(db: db, ramp: ramp)
@@ -3935,6 +4841,8 @@ final class SetlistPlayer {
     /// (re-applying would re-enter `djLevelDb` and could kick again — the old busy loop).
     private func djAnalyze(_ key: LoudnessCache.Key, url: URL, release: (() -> Void)? = nil) {
         let cache = loudnessCache ?? .shared
+        // The playing song comes without a hold on its folder: take one for the read.
+        let release = release ?? (FileManager.default.isReadableFile(atPath: url.path) ? nil : holdBurnFolder(key.songId, url))
         Task { @MainActor [weak self] in
             let outcome = await cache.analyze(key, url: url)
             release?()
@@ -3947,7 +4855,7 @@ final class SetlistPlayer {
             case .failed:
                 // Remembered — the readout says "unavailable" instead of "measuring…" forever
                 // (status only: re-applying can't re-kick a failed key).
-                if self.djActive { self.dsp?.setLevelingStatus(.unavailable) }
+                if self.djActive, self.djModeSettings().volumeLeveling, cache.gainDb(for: key) == nil { self.dsp?.setLevelingStatus(.unavailable) }
             case .cached, .cancelled:
                 break
             }
@@ -3957,7 +4865,7 @@ final class SetlistPlayer {
     /// Analyse the next local rows ahead of their starts (so their gain is known at the mix).
     private func djAnalyzeUpcoming() {
         djScheduleAnalysis()
-        guard djActive, djModeSettings().volumeLeveling, index + 1 < queue.count else { return }
+        guard djActive, index + 1 < queue.count else { return }   // (leveling off still needs the silence)
         let cache = loudnessCache ?? .shared
         for it in queue[(index + 1)..<min(queue.count, index + 3)] {
             guard let src = djLocalSource(it) else { continue }
@@ -3983,7 +4891,7 @@ final class SetlistPlayer {
         if let url = rips.nowPlaying?.url, url.isFileURL, queue[index].matches(rips.nowPlaying?.songId ?? "") {
             let seg = djCurrentSegment(cur)
             if let key = djLoudnessKey(cur.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs) {
-                sched.enqueue(.init(key: key, open: { (url, nil) },
+                sched.enqueue(.init(key: key, open: { [weak self] in (url, self?.holdBurnFolder(cur.id, url)) },
                                     sliceStartSeconds: Double(seg.startMs ?? 0) / 1000,
                                     durationSeconds: (seg.lengthMs ?? cur.lengthMs).map { Double($0) / 1000 },
                                     complete: !(dsp?.isStreamingMain ?? false), priority: .current))
@@ -4087,7 +4995,8 @@ final class SetlistPlayer {
         if i == index + 1, it.djUserNext { return true }
         if it.djDeferrals >= Self.djMaxDeferrals { return true }
         if albumLinked.contains(i) { return true }
-        if ripInFlight(it) { return true }
+        // Rip ahead places a song being ripped by when it lands (the planner keeps those first in line).
+        if ripInFlight(it), !ripAheadActive { return true }
         let lane = laneAudioId(it, isCurrent: false)
         if prefetcher?.isFetchingSong(lane) == true { return true }
         if let s = bufferStream?(playedResolveId(it)), !s.failed, !s.isComplete { return true }
@@ -4119,6 +5028,10 @@ final class SetlistPlayer {
                                        fixed: fixed, artists: f?.artists ?? [])
         c.deferrals = it.djDeferrals
         c.anchor = anchor
+        if ripAheadActive {
+            c.lengthMs = it.lengthMs
+            c.readiness = ripReadiness(it)
+        }
         return c
     }
 
@@ -4128,17 +5041,29 @@ final class SetlistPlayer {
         djReplanPendingReason = nil
         if reason == DJReplanReason.analysis.rawValue { djAnalysisReplanCount &+= 1 }
         guard djActive, isRunning, !isHeldForResume, index < queue.count else { return }
+        defer {
+            applyDJSoundEnd()   // the next row changed: the current song may have joined or left an album run
+            // The order is settled for this song: now its rips may be asked for.
+            if djPlannedUid != queue[index].uid {
+                djPlannedUid = queue[index].uid
+                if ripAheadActive { scheduleStemLockReplan() }
+            }
+        }
         let lo = index + 1
         let hi = min(queue.count, lo + Self.djPlanWindow)
         let state = djMode.planner ?? DJSetPlanner.State(seed: AutoTransition.fxSeed(firstSongId: queue.first?.id, count: queue.count))
         // The listener's pick re-anchors the set — while it waits next, and when it plays.
         let current = djCandidate(queue[index], fixed: true, anchor: queue[index].djUserNext)
         let linked = djAlbumLinkedRows(upTo: hi)
-        let fixed = lo < hi ? (lo..<hi).map { djRowFixed($0, albumLinked: linked) } : []
+        // An ALBUM the listener played stays in track order, from any source: DJ Mode blends it, never
+        // re-orders it (it can now be on without having been asked for on this album).
+        let albumPlay = capturedOrigin?.kind == .album
+        let fixed = lo < hi ? (lo..<hi).map { albumPlay || djRowFixed($0, albumLinked: linked) } : []
         let rows = lo < hi ? (lo..<hi).map {
             djCandidate(queue[$0], fixed: fixed[$0 - lo], anchor: $0 == lo && queue[$0].djUserNext)
         } : []
-        let result = DJSetPlanner.plan(current: current, upcoming: rows, state: state, options: djModeSettings().plannerOptions)
+        let result = DJSetPlanner.plan(current: current, upcoming: rows, state: state, options: djModeSettings().plannerOptions,
+                                       ripRemainingMs: ripAheadActive ? ripRemainingMs() : nil)
         djMode.planner = result.state
         let before = rows.map(\.uid)
         guard result.order != before,
@@ -4513,13 +5438,13 @@ final class SetlistPlayer {
         }
         guard dsp.engageStreaming(s, lengthMs: sliceLengthMs(it, startMs: s.isCut ? nil : s.startMs),
                                   atSeconds: at, songId: it.id,
-                                  play: false, atTrackStart: true) else {
+                                  play: false, atTrackStart: true, stemKey: it.stemKey) else {
             clearGrowingCallbacks(dsp)
             NPMixMode.log("start song=\(it.id) growing file refused by the DSP → plain stream")
             return false
         }
         // The outgoing source goes quiet first; the card + remote transport go to the DSP.
-        coordinator.stopAppleMusicIfActive()
+        coordinator.stopNonEngineLanes()
         // A START, like `PlayerEngine.load`: an interruption that never ended (MusicKit's own
         // start leaves one open for the whole Apple Music row before this) is over — or the
         // mid-song hold fallback (`growingBufferingChanged`) would never fire for this row.
@@ -4727,7 +5652,7 @@ final class SetlistPlayer {
         // Open WITHOUT sounding (the AVPlayer is still the only voice), and only if it can play here now.
         guard dsp.engageStreaming(s, lengthMs: sliceLengthMs(it, startMs: s.isCut ? nil : s.startMs),
                                   atSeconds: songRel, songId: it.id, play: false,
-                                  atTrackStart: false, requireRunway: true) else {
+                                  atTrackStart: false, requireRunway: true, stemKey: it.stemKey) else {
             clearGrowingCallbacks(dsp)
             dsp.onReachedEnd = nil
             NPMixMode.log("touch song=\(it.id) growing hand-off refused (no runway at \(Int(songRel))s yet)")
@@ -4886,16 +5811,17 @@ final class SetlistPlayer {
             guard res.id == amHandOffTargetId(it) else { res.release?(); return }
             let start = burns.startMs(forSong: res.id)
             dsp.engage(url: res.url, startMs: start, lengthMs: sliceLengthMs(it, startMs: start), atSeconds: target, songId: it.id,
-                       play: false, release: res.release)
+                       play: false, release: res.release, stemKey: it.stemKey)
             url = res.url; startMs = start; kind = "burned"
         case let .cut(u):
-            dsp.engage(url: u, startMs: nil, lengthMs: it.lengthMs, atSeconds: target, songId: it.id, play: false)
+            dsp.engage(url: u, startMs: nil, lengthMs: it.lengthMs, atSeconds: target, songId: it.id, play: false,
+                       stemKey: it.stemKey)
             url = u; startMs = nil; kind = "cut"
         case let .growing(stream):
             armGrowingCallbacks(dsp, uid: it.uid)
             guard dsp.engageStreaming(stream, lengthMs: sliceLengthMs(it, startMs: stream.isCut ? nil : stream.startMs),
                                       atSeconds: target, songId: it.id,
-                                      play: false, atTrackStart: false, requireRunway: true) else {
+                                      play: false, atTrackStart: false, requireRunway: true, stemKey: it.stemKey) else {
                 clearGrowingCallbacks(dsp)
                 dsp.onReachedEnd = nil
                 NPMixMode.log("am-handoff song=\(it.id) refused by the DSP (no runway at \(Int(target))s) — stays on Apple Music")
@@ -4955,6 +5881,10 @@ final class SetlistPlayer {
     /// Mode row that was Apple-Music-only is RIPPED now — re-plan so its song (+ stems) buffer.
     func noteRipLanded(_ songId: String) {
         guard mixMode.enabled, isRunning, index < queue.count else { return }
+        // A song further back just became mixable: DJ Mode may bring it forward.
+        if ripAheadActive, djActive, queue[(index + 1)...].prefix(Self.djPlanWindow).contains(where: { $0.matches(songId) }) {
+            scheduleDJReplan(reason: .analysis)
+        }
         let window = protectedWindowSongIds()
         guard window.contains(songId) || window.contains(SongVariant.baseId(songId)) else { return }
         NPMixMode.log("rip landed song=\(songId) — buffering it")
@@ -5170,6 +6100,8 @@ final class SetlistPlayer {
         // The CURRENT catalog title (a rename made in the waveform editor shows at once), else
         // the row's snapshot.
         let names = catalogNames?(it.id) ?? (it.title, it.artist)
+        // The row is a new play (PlayCountLedger): its count and log are claimed by the stamp below.
+        PlayCountLedger.shared.moveRowPlay(rowUid: it.uid, songId: it.id)
         var moved = np
         moved.songId = it.id
         moved.title = names.title
@@ -5199,7 +6131,8 @@ final class SetlistPlayer {
     /// album there instead, via `cueNextStart`).
     @discardableResult
     func seekAlbumFile(toFileMs fileMs: Int) -> Bool {
-        guard isRunning, index < queue.count, !isHeldForResume, !player.isLive,
+        performanceSettle()   // the heard time up to the seek is settled before the playhead moves
+        guard isRunning, !isSingleActive, index < queue.count, !isHeldForResume, !player.isLive,
               coordinator.activeBackend != .appleMusic,
               let np = rips.nowPlaying, !np.live, np.startMs != nil, queue[index].matches(np.songId),
               let tl = albumTimeline(forSong: np.songId), let seg = tl.segment(atMs: fileMs)
@@ -5258,6 +6191,8 @@ final class SetlistPlayer {
     /// Armed ONCE in `init` and self-perpetuating — never re-armed from `play()` (that would
     /// stack observers and fan out). Dies when this player deallocates (`weak self`).
     private func observeNowPlaying() {
+        // The change callback runs in a Task later. A single that starts or clears in between changes the token, so the
+        // queued adopt is then the single's own song, not a jump (see adoptQueuedAfterChange).
         withObservationTracking {
             _ = rips.nowPlaying?.songId
             // An Apple Music row ▶ never touches `rips.nowPlaying` — its identity lands on
@@ -5266,7 +6201,13 @@ final class SetlistPlayer {
             _ = coordinator.appleMusic.nowPlaying?.songId
             _ = coordinator.activeBackend
         } onChange: { [weak self] in
-            Task { @MainActor in self?.adoptNowPlayingIfJumped() }
+            // The stamp is taken when the adopt is queued (here, on the main actor), so a single that started earlier is
+            // not a stale stamp.
+            MainActor.assumeIsolated {
+                let stamp = self?.singleToken.current ?? -1
+                let wasSingle = self?.isSingleActive ?? false
+                Task { @MainActor in self?.adoptQueuedAfterChange(stamp: stamp, wasSingle: wasSingle) }
+            }
         }
     }
 
@@ -5280,6 +6221,7 @@ final class SetlistPlayer {
     /// exact-tie jump to another occurrence of the CURRENT song stays put — see the guard.)
     private func adoptNowPlayingIfJumped() {
         observeNowPlaying()   // re-arm for the next change (always, even on the no-op paths)
+        if isSingleActive { return }   // Now Playing single: a single's own now-playing change is not a jump (1c-i)
         guard isRunning, index < queue.count else { return }
         // OUR OWN in-place re-stamp (a Mix Mode hand-off / media-reset hand-back moved the SAME
         // row onto another URL). This observer runs a turn later — if the index moved in that
@@ -5300,8 +6242,17 @@ final class SetlistPlayer {
         // `matches` (not `id ==`): the sequencer's OWN substituted play resolves under the
         // VARIANT id ("sng_…_clean"), which must stay a no-op here — treating it as a foreign
         // jump would run `endMixEngagement` against our own track.
-        guard let npId = am ? coordinator.appleMusic.nowPlaying?.songId : rips.nowPlaying?.songId,
-              !queue[index].matches(npId) else { return }
+        guard let npId = am ? coordinator.appleMusic.nowPlaying?.songId : rips.nowPlaying?.songId else { return }
+        if queue[index].matches(npId) {
+            // Telemetry only (no behaviour change): log the same-id case when the engine's id is a
+            // variant of the row or occurs more than once in the queue. Plain repeats stay silent.
+            let occurrences = queue.reduce(0) { $0 + ($1.matches(npId) ? 1 : 0) }
+            if occurrences > 1 || queue[index].id != npId {
+                DisplayTelemetry.trace("adopt-same index=\(index) row=\(queue[index].id) engine=\(npId) "
+                    + "occurrences=\(occurrences) backend=\(coordinator.activeBackend?.rawValue ?? "none")")
+            }
+            return
+        }
         // A CONFIRMED foreign jump — the user played another row over the current track. This
         // sits BEFORE the not-in-set early return on purpose: a NON-member single taking over
         // is also "jumping to another row". The old track's clock is already gone (now-playing
@@ -5317,7 +6268,17 @@ final class SetlistPlayer {
         // set index untouched (matching pre-F4, where the single reused the same AVPlayer and stopped
         // the set audio); the in-set adopt below then proceeds unchanged.
         endMixEngagement()
-        guard let pos = nearestOccurrence(of: npId, to: index), mayStartRow(pos) else { return }   // not in set / refused
+        // not in set / refused: index stays on the old row (the deck keeps showing queue[index])
+        guard let pos = nearestOccurrence(of: npId, to: index) else {
+            DisplayTelemetry.trace("adopt-exit notInQueue index=\(index) row=\(queue[index].id) engine=\(npId) "
+                + "backend=\(coordinator.activeBackend?.rawValue ?? "none")")
+            return
+        }
+        guard mayStartRow(pos) else {
+            DisplayTelemetry.trace("adopt-exit refused index=\(index) pos=\(pos) row=\(queue[pos].id) engine=\(npId) "
+                + "backend=\(coordinator.activeBackend?.rawValue ?? "none")")
+            return
+        }
         NPLog.trace("setlist ADOPT jump → index \(pos) id=\(npId) via \(am ? "appleMusic" : "rip")")
         noteUserTransport()          // a manual member play is the listener acting
         resetTrackAudible()
@@ -5325,6 +6286,8 @@ final class SetlistPlayer {
         // arm the end hooks + position sampler exactly as a resume would.
         exitHoldIfNeeded()
         index = pos
+        // A manual member play is a new play, and its count (and log) already happened on the surface that started it.
+        PlayCountLedger.shared.moveRowPlay(rowUid: queue[pos].uid, songId: queue[pos].id, alreadyCounted: true)
         noteTransition(.user)
         waitingForLive = false
         persistSession(positionMs: 0)
@@ -5371,13 +6334,590 @@ final class SetlistPlayer {
         #endif
     }
 
+    /// Silence every lane before a single loads: the streaming lanes (whatever `activeBackend` says), then the
+    /// engine and Mix. `stopNonEngineLanes` never touches the engine, so a local hand-over does not use this.
+    /// `player.stop()` does not touch the DSP engine, so `endMixEngagement()` is called too.
+    func silenceAllLanes() {
+        logLane("stop:coordinator")
+        coordinator.stopNonEngineLanes()          // clears activeBackend and stops a tracked AM or YouTube lane
+        // A superseded Apple Music play (activeBackend already nil) can still sound: stop it too. `isPlaying` is a
+        // mirror that can be stale, so a stamped now-playing song counts as sounding as well.
+        if coordinator.appleMusic.isPlaying || coordinator.appleMusic.nowPlaying != nil {
+            logLane("stop:appleMusic")
+            coordinator.appleMusic.stop()
+        }
+        logLane("stop:burned")
+        player.stop()
+        endMixEngagement()
+    }
+
+    // MARK: Now Playing single — state, capture and clear (1c-i)
+
+    /// True while a single plays over the set.
+    var isSingleActive: Bool { interruptingSingle != nil }
+
+    /// Set by RemoteSessionController while this device is a speaker or host in an active shared session. Every single
+    /// exit then lands held on the interrupted row (or the continue-from row): nothing loads or sounds, and the
+    /// controller's reconcile sets the row, position and play state. False outside a session.
+    var singleReturnsHeld: Bool = false
+    /// With `singleReturnsHeld`: the shared session is paused, so the held landing is paused.
+    var singleReturnsPaused: Bool = false
+
+    /// Bumped when the LISTENER's own action (a set start, a jump, play-now, rewind, Stop) ends a single. The Remote
+    /// session reads it to tell that change apart from the single simply finishing.
+    private(set) var listenerEndedSingleSeq = 0
+    /// Remote-session hooks at a single's boundaries. `remoteSingleWillEnd` runs first in `endSingle`, before the single
+    /// changes; `remoteSingleDidLand` runs last in `applySingleOutcome`, after the landing's own transition. The controller
+    /// takes its baseline at the landing, so presses before it belong to the single and presses after it are the listener's.
+    @ObservationIgnored var remoteSingleWillEnd: (() -> Void)?
+    @ObservationIgnored var remoteSingleDidLand: (() -> Void)?
+    /// Bumped at every single start and every single end, so a reader that looks only between ticks still sees a
+    /// single that came and went in between.
+    private(set) var singleEdgeSeq = 0
+
+    /// This device became a Remote CONTROLLER: a single over the set ends silently — no command, no row start. The
+    /// controller's silence then holds the row like any set (`holdSilentForRemote`).
+    /// A controller ends a single silently. The set is HELD on the interrupted row at the position the single captured,
+    /// not at whatever the engine reads after the silence (the single's own position on Apple Music).
+    func endSingleSilentlyForRemote() {
+        guard isSingleActive else { return }
+        let captured = endSingle()
+        guard let c = captured else { return }
+        isHeldForResume = true
+        heldByRemote = true
+        pendingResumeMs = c.positionMs > 0 ? c.positionMs : nil
+    }
+
+    /// What the set itself is doing: while a single sounds, the state the set was captured in (the single's audio is
+    /// not the set's); otherwise the live read.
+    var setPlaybackForRemote: (isPlaying: Bool, positionMs: Int) {
+        if isSingleActive {
+            guard let c = singleCapture else { return (false, 0) }
+            return (c.state == .playing, c.positionMs)
+        }
+        return (isAudiblyPlaying, songPositionMs)
+    }
+
+    /// Record what the set is doing before a single cancels anything. Kept across successive singles: the first
+    /// capture is the one the set returns to. Returns nil when there is no row to capture.
+    @discardableResult
+    private func captureForSingle() -> SingleCapture? {
+        if let existing = singleCapture { return existing }
+        guard isRunning, index < queue.count else { return nil }
+        let state: SetPlayState = isHeldForResume ? .held : (isAudiblyPlaying || isStartInFlight ? .playing : .paused)
+        let capture = SingleCapture(rowUid: queue[index].uid,
+                                    followingUids: queue[(index + 1)...].map(\.uid),
+                                    positionMs: sessionPositionMs(),
+                                    state: state,
+                                    playsRemaining: currentPlaysRemaining)
+        singleCapture = capture
+        return capture
+    }
+
+    /// Clear a single: cancel its task, supersede its pending play, and silence every lane. The silence runs while
+    /// `interruptingSingle` is still set, so the callbacks it triggers are ignored by the guards. Returns the
+    /// capture the single held, for the caller that resumes the set.
+    @discardableResult
+    private func endSingle() -> SingleCapture? {
+        remoteSingleWillEnd?()
+        singleToken.advance()
+        singleTask?.cancel(); singleTask = nil
+        coordinator.supersedePendingPlay()
+        silenceAllLanes()
+        let captured = singleCapture
+        coordinator.ripProvider.onPlayFailed = nil
+        singleLastPositionMs = nil
+        singleLoading = false
+        singleSounded = false
+        singleDecided = false
+        singleTimer?.cancel(); singleTimer = nil
+        keepAlive.release(.start, why: "single-ended")
+        singleHoldSilent = false
+        singleUserPaused = false
+        interruptingSingle = nil
+        singleCapture = nil
+        return captured
+    }
+
+    // MARK: Now Playing single — playSingle and its loader (1c-ii)
+
+    private enum SingleLoadResult { case loaded, failed, timedOut, cancelled }
+
+    /// The start window for a single: a load that has not won by then counts as failed before sound.
+    private var singleStartTimeout: UInt64 {
+        #if DEBUG
+        if let o = singleStartTimeoutOverrideForTests { return o }
+        #endif
+        return 12_000_000_000
+    }
+
+    /// A caller's tap on the song already on (Browse, Discover): pause or resume it through the lane it plays on, as the
+    /// collection row does. False when that song is not the one on, so the caller starts it.
+    func toggleCallerSongIfOn(_ songId: String) -> Bool {
+        // The lane the song plays on: Apple Music, then YouTube, then a local file. A local file only when no cloud lane is
+        // on: rips.nowPlaying can still name the previous local song.
+        let onAppleMusic = coordinator.isAppleMusicNowPlaying(songId)
+        // Compared by base id: a no-set start under Prefer explicit plays "<id>_explicit", and the tap is still the same song.
+        let base = SongVariant.baseId(songId)
+        let youTubeId: String? = coordinator.youtube?.songId
+        let localId: String? = rips.nowPlaying?.songId
+        let onYouTube = !onAppleMusic && coordinator.activeBackend == .youtube
+            && youTubeId.map(SongVariant.baseId) == base
+        let onLocal = !onAppleMusic && !onYouTube && coordinator.activeBackend != .appleMusic
+            && localId.map(SongVariant.baseId) == base
+        guard onAppleMusic || onYouTube || onLocal else { return false }
+        // A Backseat controller sends the toggle to the session first, as CollectionSongRow does (every lane).
+        if player.routeInAppToggle() { return true }
+        if onAppleMusic { coordinator.togglePlayPause() }
+        else if onYouTube { coordinator.youtube?.togglePlayPause() }
+        else { player.toggle() }
+        return true
+    }
+
+    /// Start a song over the running set as a single (design "Design" steps 1–7). A refused play changes nothing.
+    /// With no set running, the song plays as a one-song set.
+    /// `decided: true` ⇒ the caller already made the edition decision and the row is final (`variant` may be nil, meaning
+    /// the song's own cut). Only a no-set start reads it: it keeps the row as given instead of stamping the global preference.
+    func playSingle(_ raw: Item, startMs: Int? = nil, notify: Bool = false, decided: Bool = false) {
+        // Over a clean-only set an undecided song (Browse, Discover) gets the lock Play Now gives it. Before the
+        // redirect, so the lock travels. With no set running the last set's rule does not apply.
+        // A single over a running queue follows that queue's Clean chip (np-filters W1): the clean cut, or a refusal.
+        // A caller's decided row (a song row's ▶) follows it too: its explicit cut becomes the clean cut. A decided
+        // song that exists only as explicit is left as it is here; `singleSongMayPlay` refuses it when the chip is on.
+        let keepsCallersCut = decided && cleanOnlyDrop?(raw.id) == true
+        let it = isRunning && !keepsCallersCut ? (stampListenerRows([raw]).first ?? raw) : raw
+        if redirectedToRemote(.playNow(it)) { return }   // a controller hands the single to the session, as playNow does
+        // A single over a RUNNING queue keeps that queue's session: its chips, set-aside rows and stamps stay as they are
+        // (np-filters §3.1). With nothing running, the one-song set below is a new Play and resets in `play`.
+        // Refusals first: a refused play leaves the set and any single exactly as they were.
+        if StudioFactory.isStudioId(it.id) || ProfileSourceStore.isProfileSongId(it.id) {
+            DiagLog.shared.log("playback", "single refused: studio/profile rows are not singles yet song=\(it.id)")
+            return
+        }
+        guard singleSongMayPlay(it.id, proceed: { [weak self] in
+            guard let self else { return }
+            self.playSingle(it, startMs: startMs, notify: notify, decided: decided)
+        }) else { return }
+        // No set running: the song is a one-song set. A caller's row (a variant) is final: keep its edition, do not restamp.
+        guard isRunning else {
+            play([it], preStamped: decided)
+            if isRunning { callerSetSongId = it.id; callerSetNotices = notify }   // play() clears it first, so set it after
+            return
+        }
+        singleFailure = nil                 // the next single start clears the last failure
+        callerSetSongId = nil
+        singleFailureNotices = notify
+        // Step 1: capture before anything is cancelled (the first capture is kept across successive singles).
+        captureForSingle()
+        // Shadow DJ: the set's row stops being heard now. A single is not recorded against the row: the
+        // row's play closes here and a new one opens when the set returns (performanceBegin ignores singles).
+        performanceClose(.stopped, transition: nil)
+        PlayCountLedger.shared.beginSinglePlay(songId: it.id)   // the single is its own play; the row's play is set aside
+        // A cascade halt belongs to the set's own run: a single starting ends that halt.
+        cascade.reset()
+        pausedByCascade = false
+        // Step 2: the captured row remembers its hold; the single runs without one.
+        exitHoldIfNeeded()
+        // Step 3: the row's pending work.
+        playTask?.cancel(); playTask = nil
+        startQueued = false
+        playGeneration &+= 1
+        resolveStallTask?.cancel(); resolveStallTask = nil
+        liveBackstopTask?.cancel(); liveBackstopTask = nil
+        startStallTask?.cancel(); startStallTask = nil
+        endStartWindow(reason: "single")
+        singleTask?.cancel()
+        // Step 5: record the single BEFORE silencing, so a callback from the silence finds a single set and is ignored.
+        interruptingSingle = it
+        lastSingleSongId = it.id
+        singleSounded = false
+        singleLastPositionMs = nil
+        singleHoldSilent = false
+        singleUserPaused = false
+        waitingForLive = false
+        djSkipPending = nil
+        singleToken.advance()
+        let token = singleToken.current
+        coordinator.supersedePendingPlay()
+        // Step 4: silence every lane, then load (step 7).
+        silenceAllLanes()
+        singleLoading = true
+        singleTask = Task { [weak self] in
+            guard let self else { return }
+            await self.loadSingle(it, startMs: startMs, token: token)
+        }
+    }
+
+    /// The load and its start window. The first outcome to settle wins; a late one is discarded by its token. The timer
+    /// is unstructured on purpose, so a load that ignores cancellation cannot hold up the timeout.
+    private func loadSingle(_ it: Item, startMs: Int?, token: Int) async {
+        guard singleToken.accepts(token) else { return }
+        singleDecided = false
+        singleTimer?.cancel()
+        keepAlive.hold(.start)   // the runway: a locked phone is not suspended while the single's resolve waits
+        let timeout = singleStartTimeout
+        singleTimer = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: timeout)
+            guard !Task.isCancelled else { return }
+            self?.settleSingle(.timedOut, token: token)
+        }
+        let result = await attemptSingleLoad(it, startMs: startMs, token: token)
+        settleSingle(result, token: token)
+    }
+
+    /// The single's one start outcome. Only the current token may settle, and only once.
+    private func settleSingle(_ result: SingleLoadResult, token: Int) {
+        guard singleToken.accepts(token), !singleDecided, interruptingSingle != nil else { return }
+        singleDecided = true
+        singleLoading = false
+        singleTimer?.cancel(); singleTimer = nil
+        keepAlive.release(.start, why: "single-settled")
+        switch result {
+        case .loaded:
+            // It arrived while the listener held it or the route was gone: the lane goes silent; ▶ starts it.
+            if singleHoldSilent { singleHoldSilent = false; logLane("hold:silent"); holdSingleLaneSilent() }
+        case .failed, .timedOut:
+            if let single = interruptingSingle {
+                recordSingleFailure(songId: single.id,
+                                    reason: result == .timedOut ? "Timed out starting this song." : coordinator.lastErrorMessage)
+            }
+            singleFailedBeforeSound(token: token)
+        case .cancelled: break
+        }
+    }
+
+    private func holdSingleLaneSilent() {
+        player.pause()
+        if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.pausePlayback() }
+        if coordinator.activeBackend == .youtube, coordinator.youtube?.isPlaying == true { coordinator.youtube?.togglePlayPause() }
+    }
+
+    /// Waits until this single's lane has arrived: sounding, or held silent (a held single does not wait for sound).
+    private func waitForSingleArrival(token: Int) async -> Bool {
+        while singleToken.accepts(token), !Task.isCancelled {
+            // Sound is the single's own first audio, or the backend's playing state on the cloud lanes. AVPlayer's rate
+            // is not used on the local lane: it reports a rate while still buffering.
+            let cloudSounding = (coordinator.activeBackend == .appleMusic || coordinator.activeBackend == .youtube) && isAudiblyPlaying
+            if SingleRules.soundedInTime(sounded: singleSounded || cloudSounding, timedOut: false) || singleHoldSilent { return true }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+        return false
+    }
+
+    /// One load attempt. Every step checks the token before it starts anything, so a superseded attempt never plays.
+    private func attemptSingleLoad(_ it: Item, startMs: Int?, token: Int) async -> SingleLoadResult {
+        #if DEBUG
+        lastSingleLoadStartMsForTests = startMs
+        #endif
+        logLane("start:single")
+        guard singleToken.accepts(token) else { return .cancelled }
+        if let res = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision) {
+            guard singleToken.accepts(token) else { res.release?(); return .cancelled }
+            let start = burns.startMs(forSong: res.id)
+            playLocalFile(res.url, songId: it.id, title: it.title, artist: it.artist,
+                          startMs: start, rips: rips, player: player,
+                          endBoundaryMs: sharedFileEndBoundaryMs(it, startMs: start),
+                          atMs: startMs, release: res.release,
+                          leadIn: startMs == nil && albumLeadIn(it, startMs: start))
+            return await waitForSingleArrival(token: token) ? .loaded : .cancelled
+        }
+        // Listening before the chain starts (and before the test stand-in for it): cleared by `endSingle`.
+        coordinator.ripProvider.onPlayFailed = { [weak self] id in self?.singleRipFailed(songId: id, token: token) }
+        #if DEBUG
+        if let stub = singleCloudLoadStubForTests {
+            let won = await stub(it)
+            guard singleToken.accepts(token) else { return .cancelled }
+            return won ? .loaded : .failed
+        }
+        #endif
+        guard singleToken.accepts(token) else { return .cancelled }
+        coordinator.ripProvider.singleWaitSongId = it.resolveId   // the provider compares the edition's own id
+        await coordinator.play(id: it.id, title: it.title, artist: it.artist, atMs: startMs,
+                               variant: it.variant, editionLocked: cleanOnlyLocked(it))
+        coordinator.ripProvider.singleWaitSongId = nil
+        // A stale load that already started a lane is stopped by PlaybackCoordinator.stopStaleWin (song-checked), not by supersede.
+        guard singleToken.accepts(token) else { return .cancelled }
+        // The error is this play's own (lastErrorMessage is cleared by the play); a row's leftover backend is not a result.
+        guard SingleRules.loadSucceeded(tokenCurrent: singleToken.accepts(token), laneStarted: coordinator.activeBackend != nil,
+                                        errorMessage: coordinator.lastErrorMessage) else { return .failed }
+        if coordinator.activeBackend == .appleMusic { handOffCardToAppleMusic(for: it) }
+        return await waitForSingleArrival(token: token) ? .loaded : .cancelled
+    }
+
+    /// The rip's real result: a resolve for the single's own song threw. The single fails at once unless a fallback lane
+    /// (Apple Music, YouTube) can still take the song; then the chain's own result decides.
+    private func singleRipFailed(songId: String, token: Int) {
+        guard singleToken.accepts(token), let single = interruptingSingle, single.matches(songId) else { return }
+        let song = coordinator.projectedSong(id: single.id, title: single.title, artist: single.artist,
+                                             variant: single.variant, editionLocked: cleanOnlyLocked(single))
+        guard coordinator.providers(for: song).allSatisfy({ $0.backend == .ripServer }) else { return }
+        DiagLog.shared.log("playback", "single rip failed — no fallback lane for the song; failing before sound")
+        recordSingleFailure(songId: single.id, reason: coordinator.lastErrorMessage)
+        singleFailedBeforeSound(token: token)
+    }
+
+    /// A caller's one-song set that failed to start, held until the set has ended.
+    private struct CallerSetFailure { let songId: String; let reason: String?; let notify: Bool }
+
+    /// Takes the caller's mark for this song (a failure that arrives while it is still loading). Nil when the song is not
+    /// the caller's, or it already sounded: then nothing is reported.
+    private func takeCallerSetFailure(songId: String, reason: String?) -> CallerSetFailure? {
+        guard callerSetSongId == songId else { return nil }
+        let notify = callerSetNotices
+        callerSetSongId = nil
+        return CallerSetFailure(songId: songId, reason: reason, notify: notify)
+    }
+
+    /// Reports a held caller failure through the same feedback as a single's. Called after the set ends, so a deck notice
+    /// is not wiped by the stop.
+    private func reportCallerSetFailure(_ failure: CallerSetFailure?) {
+        guard let failure else { return }
+        singleFailureNotices = failure.notify
+        recordSingleFailure(songId: failure.songId, reason: failure.reason)
+    }
+
+    /// One failure for the caller's feedback. The default text is for a failure with no message of its own.
+    private func recordSingleFailure(songId: String, reason: String?) {
+        let text = reason ?? "Couldn't play this song."
+        singleFailure = SingleFailure(songId: songId, reason: text)
+        if singleFailureNotices { postBlackOnlyNotice(text) }
+    }
+
+    /// A single that never started (or whose load failed) resumes the captured row, as "failed before sound" does.
+    private func singleFailedBeforeSound(token: Int) {
+        guard singleToken.accepts(token), interruptingSingle != nil else { return }
+        DiagLog.shared.log("playback", "single failed before sound — the set resumes its row")
+        // A listener pause or a route hold survives the failure: the captured row comes back HELD, not playing.
+        if singleUserPaused || singleHoldSilent, let c = singleCapture {
+            singleCapture = SingleCapture(rowUid: c.rowUid, followingUids: c.followingUids, positionMs: c.positionMs,
+                                          state: .held, playsRemaining: c.playsRemaining)
+        }
+        _ = singleTransport(SingleRules.exit(forFailureAfterSound: false))
+    }
+
+    /// A lane's end while a single is set. Only the single's own song ends it; any other lane's end is ignored.
+    /// Before sound, a failure resumes the row. After sound, a failure or natural end moves on as a natural end does.
+    private func singleLaneEnded(songId: String?, failedBeforeSound: Bool, skip: Bool) {
+        guard let single = interruptingSingle, let songId, single.matches(songId) else { return }
+        if failedBeforeSound {
+            recordSingleFailure(songId: single.id, reason: coordinator.lastErrorMessage)
+            singleFailedBeforeSound(token: singleToken.current)
+            return
+        }
+        _ = singleTransport(skip ? .next : .naturalEnd)
+    }
+
+    /// ▶ / idle play / a stray MusicKit play while a single is set: resume the single, never the set row. A single that
+    /// is still loading or already sounding is left alone. A paused single resumes on its own lane; a single with
+    /// nothing loaded starts its load again.
+    @discardableResult
+    private func resumeSingle(stray: Bool = false) -> Bool {
+        guard let it = interruptingSingle, !singleLoading, !isAudiblyPlaying else { return false }
+        // A stray MusicKit play never resumes a single the listener paused; an explicit ▶ does.
+        if stray, singleUserPaused { return false }
+        singleUserPaused = false
+        singleHoldSilent = false
+        if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.resume(); return true }
+        if coordinator.activeBackend == .youtube {
+            if coordinator.youtube?.isPlaying == false { coordinator.youtube?.togglePlayPause() }
+            return true
+        }
+        if player.hasLoadedItem { player.play(); return true }
+        // Nothing is loaded: start the single's load again at its own saved position (0:00 only when it is unknown).
+        let resumeAt = singleLastPositionMs.flatMap { $0 > 0 ? $0 : nil }
+        silenceAllLanes()
+        singleLoading = true
+        singleToken.advance()
+        let token = singleToken.current
+        singleTask?.cancel()
+        singleTask = Task { [weak self] in
+            guard let self else { return }
+            await self.loadSingle(it, startMs: resumeAt, token: token)
+        }
+        return true
+    }
+
+    /// The adopt task queued by a now-playing change runs after the change. It adopts only when no single was set when
+    /// the change was queued and none has started or cleared since: a single's own song is not a jump. Otherwise it
+    /// re-arms the observer and returns.
+    private func adoptQueuedAfterChange(stamp: Int, wasSingle: Bool) {
+        guard !wasSingle, !isSingleActive, singleToken.current == stamp else { observeNowPlaying(); return }
+        // The single's own song reporting now is not a jump.
+        if SingleRules.isOwnSong(lastSingleSongId, nowPlaying: rips.nowPlaying?.songId) { observeNowPlaying(); return }
+        adoptNowPlayingIfJumped()
+    }
+
+    /// Next or Previous while a single plays: the single ends, and the set moves on per `SingleRules`. Returns false
+    /// when no single is set, so the caller runs today's transport unchanged.
+    private func singleTransport(_ exit: SingleExit) -> Bool {
+        guard isSingleActive, let capture = singleCapture else { return false }
+        // Next and Previous are listener actions: the same bookkeeping as any other skip. A failure or a natural end is not.
+        if exit == .next || exit == .previous { noteUserTransport() }
+        let located = SingleRules.locate(capture, in: queue.map(\.uid))
+        let outcome = SingleRules.outcome(for: exit, captured: capture, located: located,
+                                          repeatAll: effectiveRepeatMode == .all, repeatOne: effectiveRepeatMode == .one,
+                                          returnsHeld: singleReturnsHeld, sessionPaused: singleReturnsPaused)
+        endSingle()
+        applySingleOutcome(outcome, located: located, capture: capture)
+        return true
+    }
+
+    /// Put the set where a single's exit leaves it. A row that is no longer in the queue is never resumed: the set
+    /// continues from `located.continueFrom`, or finishes (wraps on repeat-all). A paused or held outcome lands on
+    /// the row without starting it, so ▶ resumes it (`resumeFromHold`).
+    private func applySingleOutcome(_ outcome: SingleOutcome, located: SingleLocation, capture: SingleCapture) {
+        var positionMs = 0
+        var backToCaptured = false
+        let target: Int?
+        switch outcome.target {
+        case .followingRow:
+            target = located.continueFrom.flatMap { uid in queue.firstIndex { $0.uid == uid } }
+        case .interruptedRow(let ms):
+            target = queue.firstIndex { $0.uid == capture.rowUid }
+            positionMs = ms
+            backToCaptured = true
+        case .wrapToFirstRow:
+            // The wrap can drop smart recs; re-check emptiness after it before the row is read.
+            if !queue.isEmpty { wrapRepeatAllToTop() }
+            target = queue.isEmpty ? nil : 0
+        case .finish:
+            target = nil
+        }
+        guard let i = target else { stop(); return }   // nothing to continue from: the set finishes (1c-i)
+        index = i
+        waitingForLive = false   // a single's exit lands on a row; a wait for the old row's live state no longer applies
+        noteTransition(.user)
+        persistSession(positionMs: positionMs)
+        // A row the set moves ONTO gets its own repeat count. The row it returns to keeps the count it had: a single
+        // neither spends nor resets it.
+        if backToCaptured {
+            currentPlaysRemaining = capture.playsRemaining   // the count it had when the single started
+        } else {
+            currentPlaysRemaining = CollectionMembership.normalizedRepeat(queue[i].repeatCount)
+        }
+        switch outcome.state {
+        case .playing:
+            exitHoldIfNeeded()   // a hold set during the single must not carry onto the row
+            // A return is the SAME play: the row's play comes back with the counted and logged state it had.
+            startPlayCurrent(fresh: !backToCaptured, resumeAtMs: positionMs > 0 ? positionMs : nil, sameRow: backToCaptured)
+        case .paused, .held:
+            isHeldForResume = true
+            pendingResumeMs = positionMs > 0 ? positionMs : nil
+        }
+        remoteSingleDidLand?()
+    }
+
+    /// The transport and row taps call this first: a single is cleared only when one is set, so with no single
+    /// nothing here changes.
+    private func clearSingleIfActive() {
+        guard isSingleActive else { return }
+        listenerEndedSingleSeq &+= 1     // the listener's own action ended it (not the single finishing)
+        endSingle()
+    }
+
+    #if DEBUG
+    /// Test seam: put the set in a running state (no load, no sound) and optionally a single over it.
+    func seedRunningSetForTests(_ items: [Item], index i: Int = 0) {
+        queue = items
+        index = i
+        isRunning = true
+    }
+
+    /// Test seam: a single over the set with its capture, no load.
+    func setSingleForTests(_ item: Item?, capture: SingleCapture?) {
+        interruptingSingle = item
+        singleCapture = capture
+        if let item { PlayCountLedger.shared.beginSinglePlay(songId: item.id) }
+    }
+
+    /// Test seam: the capture the set holds right now (nil when none).
+    var singleCaptureForTests: SingleCapture? { singleCapture }
+
+    /// Test seam: capture the set now, as a single would.
+    func captureForSingleForTests() -> SingleCapture? { captureForSingle() }
+
+    /// Test seam: start a set row the way the set does (a fresh start, a resumed one, or a repeat), with no lane run.
+    func startRowForTests(_ i: Int, fresh: Bool = true, resumeAtMs: Int? = nil) {
+        index = i
+        startPlayCurrent(fresh: fresh, resumeAtMs: resumeAtMs)
+    }
+
+    /// Test seam: the natural end of the current row, as the engine reports it.
+    func handleEndedForSingleTests() { handleEnded() }
+
+    /// Test seam: an automatic advance, as a stall or a dead source makes it.
+    func advanceForSingleTests() { advanceToNext() }
+
+    /// Test seam: the plays left on the current row.
+    func setPlaysRemainingForTests(_ n: Int) { currentPlaysRemaining = n }
+    var playsRemainingForTests: Int { currentPlaysRemaining }
+
+    /// Test seam: the now-playing adoption, as the now-playing observer runs it.
+    func adoptForSingleTests() { adoptNowPlayingIfJumped() }
+
+    /// Test seam: apply a single's exit outcome to the set, as a single's end would.
+    func applySingleOutcomeForTests(_ outcome: SingleOutcome, located: SingleLocation, capture: SingleCapture) {
+        applySingleOutcome(outcome, located: located, capture: capture)
+    }
+
+    /// Test seam: the stall hop, as the stall escalation runs it.
+    func hopToOnDeviceRowForTests(reason: String) -> Bool { hopToOnDeviceRow(reason: reason) }
+
+    /// Test seam: the waiting-for-live flag, so a test can set the state a single's exit must clear.
+    func setWaitingForLiveForTests(_ value: Bool) { waitingForLive = value }
+
+    /// Test seam: the next-skip, as the lock screen or a button runs it.
+    func skipNextForTests() { skipNext() }
+
+    /// Test seam: the single's sampled position, as the ticker would record it.
+    func setSinglePositionForTests(_ ms: Int?) { singleLastPositionMs = ms }
+    /// Test seam: the single is still loading (its start has not landed).
+    func setSingleLoadingForTests(_ on: Bool) { singleLoading = on }
+    func singleLastPositionForTests() -> Int? { singleLastPositionMs }
+    /// Test seam: is the single's load still running.
+    var singleLoadingForTests: Bool { singleLoading }
+
+    /// Test seam: a caller's one-song set (no set running) fails to start. The same order as production: the set ends
+    /// first (advanceToNext), then the failure is reported, so a notice must survive the set's stop.
+    func failCallerSetForTests(songId: String, reason: String?) {
+        let failure = takeCallerSetFailure(songId: songId, reason: reason)
+        defer { reportCallerSetFailure(failure) }
+        if isRunning { advanceToNext() }
+    }
+
+    /// Test seam: the first audio of the running set, as any lane reports it.
+    func firstAudioForTests() { handleFirstAudio(source: "test") }
+    /// Test seam: ▶ while a single is set (resumes the single or leaves a load alone).
+    @discardableResult func resumeSingleForTests() -> Bool { resumeSingle() }
+
+    /// Test seam: the single's start-window failure, as its load reports it.
+    func singleFailedBeforeSoundForTests() { singleFailedBeforeSound(token: singleToken.current) }
+
+    /// Test seam: clear a single as the single's exit does.
+    func endSingleForTests() { endSingle() }
+    /// A single whose audio reached its natural end (the engine's end callback goes through `singleTransport(.naturalEnd)`).
+    func singleNaturalEndForTests() { _ = singleTransport(.naturalEnd) }
+    /// Test seam: settle a suppressed start so nothing is left in flight (the start's load never runs under suppression).
+    func settleSuppressedStartForTests() { startWindowCapTask?.cancel(); startWindow = nil; startQueued = false }
+    func holdSingleSilentForTests() { singleHoldSilent = true }
+    func noteSingleListenerPausedForTests() { singleUserPaused = true }
+    #endif
+
     /// Natural end-of-track. OWNERSHIP GUARD: ignore a stray end-event from an unrelated /
     /// manual single-row play (which changes `rips.nowPlaying`), so only OUR current track
     /// auto-advances. A manual play of an IN-SET track is first adopted by
     /// `adoptNowPlayingIfJumped` (index moves onto it), so this guard then passes for it.
     private func handleEnded() {
+        if isSingleActive { singleLaneEnded(songId: rips.nowPlaying?.songId, failedBeforeSound: false, skip: false); return }
+
         guard isRunning, index < queue.count,
-              let npId = rips.nowPlaying?.songId, queue[index].matches(npId) else { return }
+              let npId = rips.nowPlaying?.songId, queue[index].matches(npId) else {
+            // Display telemetry: an end the owner ignored. Without this line a silent set looks the same
+            // as one that never reached its end.
+            DisplayTelemetry.trace("end-rejected running=\(isRunning) index=\(index) count=\(queue.count) "
+                + "npId=\(rips.nowPlaying?.songId ?? "none") rowId=\(index < queue.count ? queue[index].id : "none")")
+            return
+        }
         // Repeat-ONE (whole-session mode) takes precedence: replay the current track from the top.
         // Only on a NATURAL end — an explicit ⏭ / dead source goes through `advanceToNext`.
         if effectiveRepeatMode == .one, mayStartRow(index) {
@@ -5410,6 +6950,8 @@ final class SetlistPlayer {
     /// The current item FAILED mid-song (network error on a streamed mp3): a dead source —
     /// advance (no repeat), same ownership guard as `handleEnded`.
     private func handleFailed() {
+        if isSingleActive { singleLaneEnded(songId: rips.nowPlaying?.songId, failedBeforeSound: !singleSounded, skip: false); return }
+
         guard isRunning, index < queue.count,
               let npId = rips.nowPlaying?.songId, queue[index].matches(npId) else { return }
         if revertFailedHandOff() { return }
@@ -5428,6 +6970,13 @@ final class SetlistPlayer {
     /// advance exactly like the in-app ⏭. Without the discriminator, repeat-one replayed the
     /// same track on every car ⏭ — the set could never advance from the wheel.
     private func handleAppleMusicEnded(reason: AppleMusicPlaybackProvider.EndReason) {
+        if isSingleActive {
+            // A car / lock-screen ⏭ on an AM single is a listener skip; MusicKit refusing before sound is a failed single.
+            singleLaneEnded(songId: coordinator.appleMusic.nowPlaying?.songId,
+                            failedBeforeSound: reason == .neverStarted && !singleSounded, skip: reason == .systemSkip)
+            return
+        }
+
         guard isRunning, index < queue.count,
               coordinator.activeBackend == .appleMusic,
               let npId = coordinator.appleMusic.nowPlaying?.songId,
@@ -5436,6 +6985,9 @@ final class SetlistPlayer {
             // MusicKit accepted the play but the stream never started: a dead source — advance
             // (never replay it under repeat-one; that would sit silent forever).
             DiagLog.shared.log("playback", "advance: AM never started song=\(queue[index].id) index=\(index)")
+            // A caller's one-song set that MusicKit never started reports after the set has ended.
+            let callerFailure = takeCallerSetFailure(songId: queue[index].id, reason: nil)
+            defer { reportCallerSetFailure(callerFailure) }
             advanceToNext()
             return
         }
@@ -5462,16 +7014,68 @@ final class SetlistPlayer {
         advanceToNext()
     }
 
+    /// A YouTube row ended (or the video refused to play): the same advance rules as an Apple Music stream.
+    private func handleYouTubeEnded(reason: YouTubePlaybackProvider.EndReason) {
+        if isSingleActive {
+            var failed = false
+            if case .failed = reason { failed = true }
+            singleLaneEnded(songId: coordinator.youtube?.songId, failedBeforeSound: failed && !singleSounded, skip: false)
+            return
+        }
+
+        guard isRunning, index < queue.count,
+              coordinator.activeBackend == .youtube,
+              let npId = coordinator.youtube?.songId,
+              queue[index].matches(npId) else { return }
+        if case .failed(let code) = reason {
+            DiagLog.shared.log("playback", "advance: YouTube error \(code) song=\(queue[index].id) index=\(index)")
+            advanceToNext()
+            return
+        }
+        if effectiveRepeatMode == .one {
+            noteTransition(.naturalEnd)
+            startPlayCurrent(fresh: true)
+            return
+        }
+        if currentPlaysRemaining > 1 {
+            currentPlaysRemaining -= 1
+            noteTransition(.naturalEnd)
+            startPlayCurrent(fresh: false)
+            return
+        }
+        naturalEndAdvance = true
+        advanceToNext()
+    }
+
     /// The system remote ⏮ during an Apple Music stream (detected as MusicKit's one-song-queue
     /// rewind — see `AppleMusicPlaybackProvider.trackRestarted`). Same ownership guard as
     /// `handleAppleMusicEnded`, then the in-app ⏮ semantics: step the set back one track.
     private func handleAppleMusicRestarted() {
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+
         guard isRunning, index < queue.count,
               coordinator.activeBackend == .appleMusic,
               let npId = coordinator.appleMusic.nowPlaying?.songId,
               queue[index].matches(npId) else { return }
         NPLog.trace("setlist AM restart → skipPrevious from index \(index)")
         skipPrevious()
+    }
+
+    /// The repeat-ALL wrap to the top of the set: the step `advanceToNext` and a single's wrap outcome both run.
+    /// Reshuffles the whole queue on a shuffle wrap so the next pass differs (standard player behaviour);
+    /// `canonicalOrder` is untouched so shuffle-OFF still restores. Sprinkled recs are never part of the source
+    /// list: a new pass drops them whatever the mode is NOW (smart was turned off mid-run → the played ones must
+    /// not replay).
+    private func wrapRepeatAllToTop() {
+        index = 0
+        dropUnplayedSmartRecs(all: true)
+        if shuffleEnabled {
+            reshuffleEntireQueue()
+            if shuffleMode == .smart {
+                smartSalt = Self.randomSalt()
+                scheduleSmartReplan(reason: "wrap", debounce: 0)
+            }
+        }
     }
 
     /// Move to the next track (or end the set) — the NON-repeating advance. Used by an explicit
@@ -5490,6 +7094,7 @@ final class SetlistPlayer {
         let natural = naturalEndAdvance
         naturalEndAdvance = false
         guard isRunning else { return }
+        if isSingleActive { return }   // Now Playing single: no advance while a single plays (1c-i)
         // Dead-air clock: an auto-advance is the between-tracks gap; a skip is listener-driven.
         DeadAirMeter.shared.transitionBegan(cause: cause == .user ? "skip" : "advance")
         switch cause {
@@ -5526,19 +7131,7 @@ final class SetlistPlayer {
             // handled on natural end in the `handle*Ended` paths, so it never reaches here; an
             // explicit ⏭ past the end with repeat-one/off still stops.)
             if effectiveRepeatMode == .all, !queue.isEmpty {
-                index = 0
-                // Reshuffle the whole queue on a shuffle wrap so the next pass differs (standard
-                // player behaviour); `canonicalOrder` is untouched so shuffle-OFF still restores.
-                // Sprinkled recs are never part of the source list: a new pass drops them whatever the
-                // mode is NOW (smart was turned off mid-run → the played ones must not replay).
-                dropUnplayedSmartRecs(all: true)
-                if shuffleEnabled {
-                    reshuffleEntireQueue()
-                    if shuffleMode == .smart {
-                        smartSalt = Self.randomSalt()
-                        scheduleSmartReplan(reason: "wrap", debounce: 0)
-                    }
-                }
+                wrapRepeatAllToTop()
                 persistSession(positionMs: 0)
                 startPlayCurrent(fresh: true)
                 return
@@ -5613,7 +7206,7 @@ final class SetlistPlayer {
         guard !rows.isEmpty else { return }
         // AM first: the presign prefetch caches rip URLs, which would flip a fallback-only AM
         // row to rip-first — decide the AM set on the ordering the start will see NOW.
-        coordinator.prefetchAppleMusic(rows.map { ($0.id, $0.title, $0.artist, $0.variant) })
+        coordinator.prefetchAppleMusic(rows.map { ($0.id, $0.title, $0.artist, $0.variant, cleanOnlyLocked($0)) })
         rips.prefetchPresigned(rows.map(\.resolveId))
     }
 
@@ -5705,6 +7298,16 @@ final class SetlistPlayer {
     /// silent 47 s with nothing to hop to (drive log 2026-10-25 05:15, "icameisaww").
     private func rowStartsInstantly(_ it: Item) -> Bool { rowInstantStart(it) != .none }
 
+    /// A row whose edition a CLEAN-ONLY run locked: its play must never stream the explicit cut. The lock
+    /// is either on a clean base (no variant) or on a frozen clean variant. A locked EXPLICIT variant is a
+    /// preference row and never counts. It rides the snapshot, the remote wire and the follower resolver.
+    func cleanOnlyLocked(_ it: Item) -> Bool { Self.isCleanOnlyLock(it) }
+
+    /// Pure form of `cleanOnlyLocked`, testable without a player.
+    nonisolated static func isCleanOnlyLock(_ it: Item) -> Bool {
+        it.editionLocked && (it.variant == nil || it.variant == .clean)
+    }
+
     /// `rowStartsInstantly` with the reason. The test override models a prefetched APPLE MUSIC row.
     private func rowInstantStart(_ it: Item) -> PlaybackCoordinator.InstantStart {
         #if DEBUG
@@ -5712,7 +7315,8 @@ final class SetlistPlayer {
         #endif
         if StudioFactory.isStudioId(it.id) || ProfileSourceStore.isProfileSongId(it.id) { return .none }
         return coordinator.instantStart(id: it.id, resolveId: it.resolveId, title: it.title,
-                                        artist: it.artist, variant: it.variant)
+                                        artist: it.artist, variant: it.variant,
+                                        editionLocked: cleanOnlyLocked(it))
     }
 
     /// Pure hop-target eligibility (drive 2026-12-16 01:48, ios-3712BFDE): a row is a stall-hop
@@ -5754,6 +7358,8 @@ final class SetlistPlayer {
     /// fine; with no eligible row left the caller leaves the current row buffering.
     @discardableResult
     private func hopToOnDeviceRow(reason: String, readyOnly: Bool = false) -> Bool {
+        // A single owns the sound and the set's place: a stall hop reorders the queue and would start a row under it.
+        if isSingleActive { return false }
         guard index < queue.count else { return false }
         // The listener paused (or a call / a held Bluetooth drop owns the silence): a hop would
         // START a new row over that pause. The stalled row stays put; ▶ resumes it.
@@ -5840,13 +7446,21 @@ final class SetlistPlayer {
 
     /// THE way to invoke `playCurrent` — every call site funnels through here so the
     /// cancel-the-previous rule can't be forgotten at one of them.
-    private func startPlayCurrent(fresh: Bool = true, resumeAtMs: Int? = nil) {
+    private func startPlayCurrent(fresh: Bool = true, resumeAtMs: Int? = nil, sameRow: Bool = false) {
         djSkipPending = nil                 // a (re)start supersedes any pending skip mix
         var resumeAtMs = resumeAtMs
         if resumeAtMs == nil, fresh, let cue = pendingStartCue {
             pendingStartCue = nil   // one-shot: the next fresh start consumes it either way
             if Date().timeIntervalSince(cue.at) < 30, isRunning, index < queue.count,
                queue[index].id == cue.songId, cue.atMs > 0 { resumeAtMs = cue.atMs }
+        }
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+        // THE PLAY (PlayCountLedger): every start is a new play, as every start counted before, except a start that
+        // continues the same play (a single's return, a held row's ▶), which brings the row's play back with its state.
+        if isRunning, index < queue.count {
+            let row = queue[index]
+            if sameRow { PlayCountLedger.shared.resumeRowPlay(rowUid: row.uid, songId: row.id) }
+            else { PlayCountLedger.shared.beginRowPlay(rowUid: row.uid, songId: row.id) }
         }
         // Every from-0:00 start announces itself to the skip tracker (a restore-resume
         // re-enters MID-song, so it must not re-zero the high-water mark). For a track change
@@ -5858,6 +7472,7 @@ final class SetlistPlayer {
         reconcileRipWindow()     // the playhead (may have) moved: rips outside the window go
         playTask?.cancel()
         startQueued = true
+        startingAtMs = resumeAtMs
         playTask = Task { await playCurrent(fresh: fresh, resumeAtMs: resumeAtMs) }
     }
 
@@ -5867,6 +7482,7 @@ final class SetlistPlayer {
     /// branch's existing cue seam (`playLocalFile(atMs:)` / `coordinator.play(atMs:)`), so
     /// boundaries and history behave exactly like a normal start.
     private func playCurrent(fresh: Bool = true, resumeAtMs: Int? = nil) async {
+        if isSingleActive { startQueued = false; return }   // a single started while this load was queued: the load ends (1c-i)
         if !Task.isCancelled { startQueued = false }
         guard isRunning, index < queue.count else { return }
         // BLIND GUARD (Black artists only): while the switch is in force, nothing sounds unless the list
@@ -5921,6 +7537,9 @@ final class SetlistPlayer {
         // over this row — the "jumps back to the buffered song" bug (drive log 2026-10-28 03:01).
         coordinator.supersedePendingPlay()
         let it = queue[index]
+        #if DEBUG
+        if suppressStartsForTests { return }
+        #endif
         // Rule A's choice belongs to ONE play of one row (a fallback / hand-back keeps it).
         if fresh || editionSubstitution?.uid != it.uid { editionSubstitution = nil }
         // Phase 3 bookkeeping: a refusal / a paused re-entry belongs to ONE row's play.
@@ -5957,7 +7576,7 @@ final class SetlistPlayer {
             // A playable studio row IS on-device audio: count it so a device-mode set
             // made of loops never raises the "no burned files" banner (CRITIC-D).
             loadedAnyDeviceTrack = true
-            coordinator.stopAppleMusicIfActive()   // advancing off a stream → silence it
+            coordinator.stopNonEngineLanes()   // advancing off a stream → silence it
             beginStartWindow(it, gen: playGen)
             playLocalFile(res.url, songId: it.id, title: it.title, artist: it.artist,
                           startMs: nil, rips: rips, player: player,
@@ -5977,7 +7596,7 @@ final class SetlistPlayer {
                 return
             }
             loadedAnyDeviceTrack = true
-            coordinator.stopAppleMusicIfActive()
+            coordinator.stopNonEngineLanes()
             beginStartWindow(it, gen: playGen)
             playLocalFile(res.url, songId: it.id, title: it.title, artist: it.artist,
                           startMs: nil, rips: rips, player: player,
@@ -6007,7 +7626,7 @@ final class SetlistPlayer {
             // `songId: it.id` (base) stays in playLocalFile so history/stats key the real song.
             if let res = burns.localURLForPlayback(forSong: it.id, decision: decision) {
                 loadedAnyDeviceTrack = true
-                coordinator.stopAppleMusicIfActive()   // advancing off a stream → silence it
+                coordinator.stopNonEngineLanes()   // advancing off a stream → silence it
                 if !res.isWanted { lazyRipWantedEdition(it) }
                 // SHARED helper so nowPlaying + the inline player + the row toggle stay
                 // consistent with the single-row burned path. `res.release` keeps a user-folder
@@ -6041,7 +7660,7 @@ final class SetlistPlayer {
         }
         if let res = burns.localURLForPlayback(forSong: it.id, decision: decision) {
             loadedAnyDeviceTrack = true
-            coordinator.stopAppleMusicIfActive()   // advancing off a stream → silence it
+            coordinator.stopNonEngineLanes()   // advancing off a stream → silence it
             if !res.isWanted { lazyRipWantedEdition(it) }
             let start = burns.startMs(forSong: res.id)
             beginStartWindow(it, gen: playGen)
@@ -6056,7 +7675,7 @@ final class SetlistPlayer {
             // STEM LOCK: the prefetch finished this song as a per-song CUT stream (an analog cut
             // isn't adopted into the burn ledger) — play that local file, so the carried stems
             // can take it over, instead of streaming the same bytes again.
-            coordinator.stopAppleMusicIfActive()
+            coordinator.stopNonEngineLanes()
             beginStartWindow(it, gen: playGen)
             playLocalFile(url, songId: it.id, title: it.title, artist: it.artist,
                           startMs: nil, rips: rips, player: player,
@@ -6120,7 +7739,8 @@ final class SetlistPlayer {
                 fresh && resumeAtMs == nil && albumLeadIn(it, startMs: rips.effectiveStartMs(it.id)) ? it.id : nil
             await coordinator.play(id: it.id, title: it.title, artist: it.artist,
                                    atMs: resumeAtMs, variant: substituted ? nil : it.variant,
-                                   preferLocalAudio: mixModeBuffering, ripFirst: substituted)
+                                   preferLocalAudio: mixModeBuffering, ripFirst: substituted,
+                                   editionLocked: cleanOnlyLocked(it))
             coordinator.ripProvider.leadInSongId = nil   // one-shot: never outlives this resolve
             if resolvingGeneration == playGen { resolvingGeneration = nil }
             if playGen == playGeneration { resolveStallTask?.cancel(); resolveStallTask = nil }
@@ -6135,6 +7755,9 @@ final class SetlistPlayer {
             guard !Task.isCancelled, playGen == playGeneration else { return }   // superseded
             // Dead source (no server / rip error) → no end event will fire; advance now.
             if coordinator.lastErrorMessage != nil {
+                // A caller's one-song set that cannot start reports after the set has ended (the stop clears the notice).
+                let callerFailure = takeCallerSetFailure(songId: it.id, reason: coordinator.lastErrorMessage)
+                defer { reportCallerSetFailure(callerFailure) }
                 // A TAPPED row that cannot be reached (presign timed out / server down): the ready
                 // buffer plays now with the note — not whatever row happens to be next.
                 if startIsSpecificTap, index < queue.count {
@@ -6169,6 +7792,17 @@ final class SetlistPlayer {
                     // take the exclusive session (card + remote commands) back.
                     player.promoteSessionAfterHandoff(by: "am.firstAudio")
                 }
+                return
+            }
+            // YouTube plays in its own embedded player (docs/design/youtube-source.md): no PlayerEngine
+            // audio, no stall watchdog (the player buffers itself), end-of-track via `youtube.onTrackEnded`.
+            if coordinator.activeBackend == .youtube {
+                endStallEpisode(reason: "youtube")
+                endStartWindow(reason: "youtube")
+                // A caller's one-song set: its spinner ends once the YouTube lane accepts the start (this lane has no
+                // first-audio hook). Only the mark: no play count or telemetry from handleFirstAudio.
+                callerSetSongId = nil
+                logTrackStart(it, backend: "youtube", resumeAtMs: resumeAtMs)
                 return
             }
             applyLocksOnTrackStart(resumeAtMs: resumeAtMs)       // a stream: full mix, lock kept
@@ -6206,8 +7840,15 @@ final class SetlistPlayer {
         guard !isRunning, coordinator.activeBackend == nil, !player.isPlaying else { return }
         sessionStore.seedFixtureIfRequested()
         guard let snap = sessionStore.load() else { return }
+        // The run's origin (kind + collection id) is re-seeded FIRST: the black-only check below and every
+        // gate on the restored rows read the origin from the collection store.
+        if let ok = snap.source.originKind, let kind = PlayHistoryStore.PlaySource(rawValue: ok),
+           let oid = snap.source.originId {
+            restoreOrigin?(kind, oid)
+        }
         // Credits are needed only if the switch is on or the restored collection carries the flag.
-        if snap.blackOnlySession == true || blackOnlyOrigin?(snap.source.id) == true {
+        if snap.blackOnlyChoice == .on || (snap.blackOnlyChoice == nil && snap.blackOnlySession == true)
+            || blackOnlyOrigin?(snap.source.id) == true {
             requestBlackCredits?()
         }
         restore(from: snap)
@@ -6224,10 +7865,9 @@ final class SetlistPlayer {
     func restore(from snap: PlaybackSessionStore.Snapshot) {
         guard !isRunning, !snap.queue.isEmpty else { return }
         // The snapshot's session switch is honoured (the device flag may be unset after a reinstall).
-        if snap.blackOnlySession == true, !blackOnlySession {
-            blackOnlySession = true
-            Self.blackOnlyDefaults.set(true, forKey: Self.blackOnlyDefaultsKey)
-        }
+        // An older snapshot's single switch maps to `.on` for this one restored session.
+        blackOnlyChoice = snap.blackOnlyChoice ?? (snap.blackOnlySession == true ? .on : nil)
+        cleanOnlyChoice = snap.cleanOnlyChoice
         // The gates apply to restored rows too, locked/frozen ones included. The cursor stays on the
         // same row (the number of surviving rows before it). An all-filtered restore comes back empty.
         var rows = snap.queue
@@ -6245,12 +7885,12 @@ final class SetlistPlayer {
         // one (the rest become planner material — order unchanged, nothing dropped).
         let nextPos = cursor + 1
         queue = rows.enumerated().map { i, r in
-            Item(id: r.songId, title: r.title, artist: r.artist,
-                 lengthMs: r.lengthMs, repeatCount: r.repeatCount,
-                 variant: r.variant.flatMap(SongVariant.init(rawValue:)),
-                 editionLocked: r.editionLocked ?? false, plan: r.plan,
-                 djUserNext: i == nextPos && (r.djUserNext ?? r.djPlaced ?? false),
-                 smartRec: r.smartRec ?? false)
+            Self.restoredItem(r, djUserNext: i == nextPos && (r.djUserNext ?? r.djPlaced ?? false))
+        }
+        // Set-aside rows come back with their anchors (np-filters §8.2), so turning a chip off still brings them back.
+        setAside = (snap.setAside ?? []).map { sa in
+            FilterSetAside(item: Self.restoredItem(sa.row, djUserNext: false), anchor: sa.anchor,
+                           black: sa.black, clean: sa.clean)
         }
         index = min(max(0, cursor), queue.count - 1)
         // The snapshot's rows ARE the session projection — warm the memo with them (the queue
@@ -6306,6 +7946,8 @@ final class SetlistPlayer {
         // implies Mix Mode, so a snapshot carrying it restores Mix Mode with it.
         djMode = Self.mixModeSupported ? (snap.djMode ?? DJModeState()) : DJModeState()
         if djMode.enabled { mixMode.enabled = true }
+        // First launch with the memory: a session left in Mix / DJ Mode by an older build counts.
+        if storedModeMemory == nil, mixMode.enabled { rememberModes() }
         djFxPrng = djMode.planner?.seed ?? 0
         djTextureRun = nil
         handOffOwedUid = nil
@@ -6354,8 +7996,10 @@ final class SetlistPlayer {
     /// Apple Music re-plays + seeks via the coordinator's cue seam). The playback surfaces
     /// (NowPlayingPanel / WidgetSync) route their play-toggle here while `isHeldForResume`.
     func resumeFromHold() {
+        if isSingleActive { _ = resumeSingle(); return }   // a single is never the set's held row
         guard isRunning, isHeldForResume else { return }
         blindPlayRequested = true   // the listener pressed ▶: a blind landing may resume this hold
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
         if redirectedToRemote(.setPlaying(true)) { return }
         DiagLog.shared.telemetry("action", "resume held session")
         noteUserTransport()
@@ -6363,7 +8007,14 @@ final class SetlistPlayer {
         armEngineHooks()
         startPositionTicker()
         let at = pendingResumeMs
+        #if DEBUG
+        lastHeldResumeMsForTests = at
+        #endif
         pendingResumeMs = nil
+        // Shadow DJ: the set row is live again. A single's return by hold (or any hold) left its play closed:
+        // reopen it here, at the position the hold resumes from, as a new span of the same play. The playhead has
+        // not moved yet, so nothing is heard until it does.
+        performanceReopenRow(atMs: at ?? 0)
         // NOW the session is live on this device, so adopt it into the store — this is the write
         // `restore(from:)` deliberately no longer makes. It must happen here and not be left to
         // the position ticker: `updatePosition` no-ops while `current` is nil, so without this the
@@ -6372,7 +8023,7 @@ final class SetlistPlayer {
         persistSession(positionMs: at)
         // fresh: false — restore() already armed the current row's repeat counter.
         player.noteListenerIntent(true)   // ▶ on a held session: start silence counts as dead air
-        startPlayCurrent(fresh: false, resumeAtMs: at)
+        startPlayCurrent(fresh: false, resumeAtMs: at, sameRow: true)   // ▶ on a held row is the same play (not counted again)
     }
 
     /// ▶ on a deck whose CURRENT row never actually started sounding — the cloud resolve
@@ -6384,6 +8035,7 @@ final class SetlistPlayer {
     /// start (no run, or a held deck, which routes to `resumeFromHold` instead).
     @discardableResult
     func startCurrent(by caller: String = "?") -> Bool {
+        if isSingleActive { _ = resumeSingle(); return false }   // ▶ and idle play resume the single, never the set row
         guard isRunning, index < queue.count, !isHeldForResume else { return false }
         // A Backseat controller never (re)starts audio here — refused, nothing forwarded.
         if redirectedToRemote(.localStart) { return true }
@@ -6411,8 +8063,10 @@ final class SetlistPlayer {
     /// (play / index move / live-queue edit; that's how jukebox guest requests survive a
     /// force-quit). `positionMs` nil ⇒ read the live position; index moves pass 0 so a kill
     /// right after an advance never resumes the NEW track at the OLD track's offset.
-    private func persistSession(positionMs: Int? = nil) {
+    private func persistSession(positionMs requested: Int? = nil) {
         guard sessionStore != nil, isRunning else { return }
+        // While a single is set, the row's saved position is the captured one: no caller (queue edit, route loss) may write the single's clock.
+        let positionMs: Int? = isSingleActive ? singleCapture?.positionMs : requested
         guard let rows = sessionRowsMemo else {
             // COLD memo — the first snapshot right after a queue commit. Projecting a 26k-track
             // queue inline was a main-actor stall landing exactly on the ▶/🔀 tap, so the map
@@ -6481,8 +8135,38 @@ final class SetlistPlayer {
                                      variant: $0.variant?.rawValue,
                                      editionLocked: $0.editionLocked ? true : nil,
                                      plan: $0.plan, djUserNext: $0.djUserNext ? true : nil,
-                                     smartRec: $0.smartRec ? true : nil)
+                                     smartRec: $0.smartRec ? true : nil,
+                                     sessionClean: $0.sessionClean ? true : nil,
+                                     uid: $0.uid,
+                                     preLock: $0.preLock.map {
+                                         PlaybackSessionStore.PreLockRow(variant: $0.variant?.rawValue,
+                                                                         editionCatalogId: $0.editionCatalogId)
+                                     })
         }
+    }
+
+    /// The set-aside rows as stored (np-filters §8.2): each row with its anchor and the rules that refused it.
+    private static func projectSetAside(_ aside: [FilterSetAside]) -> [PlaybackSessionStore.SetAsideRow] {
+        let rows = projectSessionRows(aside.map(\.item))
+        return zip(rows, aside).map { row, sa in
+            PlaybackSessionStore.SetAsideRow(row: row, anchor: sa.anchor, black: sa.black, clean: sa.clean)
+        }
+    }
+
+    /// One restored row (np-filters R2): the queue and the set-aside rows rebuild the same way, identity included.
+    private static func restoredItem(_ r: PlaybackSessionStore.Row, djUserNext: Bool) -> Item {
+        var it = Item(id: r.songId, title: r.title, artist: r.artist,
+                      lengthMs: r.lengthMs, repeatCount: r.repeatCount,
+                      variant: r.variant.flatMap(SongVariant.init(rawValue:)),
+                      editionLocked: r.editionLocked ?? false, plan: r.plan,
+                      djUserNext: djUserNext,
+                      smartRec: r.smartRec ?? false, sessionClean: r.sessionClean ?? false)
+        if let uid = r.uid { it.uid = uid }
+        if let pre = r.preLock {
+            it.preLock = Item.PreLock(variant: pre.variant.flatMap(SongVariant.init(rawValue:)),
+                                      editionCatalogId: pre.editionCatalogId)
+        }
+        return it
     }
 
     /// Assemble + save the snapshot from an already-projected row array (memo-warm callers
@@ -6496,8 +8180,9 @@ final class SetlistPlayer {
                                                    id: sourceSetlistId, name: ctx?.name,
                                                    originKind: capturedOrigin?.kind.rawValue,
                                                    originId: capturedOrigin?.id),
-            queue: rows, index: index,
-            positionMs: positionMs ?? sessionPositionMs(),
+            queue: rows, setAside: Self.projectSetAside(setAside), index: index,
+            // While a single is set, the set row's saved position is the captured one, never the single's clock.
+            positionMs: isSingleActive ? (singleCapture?.positionMs ?? 0) : (positionMs ?? sessionPositionMs()),
             isPlaying: sessionIsPlaying(),
             repeatMode: repeatMode.rawValue,
             shuffleEnabled: shuffleEnabled,
@@ -6507,7 +8192,8 @@ final class SetlistPlayer {
             npMixMode: mixMode.enabled ? mixMode : nil,
             fxLock: fxLock.enabled ? fxLock : nil,
             djMode: djMode.enabled ? djMode : nil,
-            blackOnlySession: blackOnlySession ? true : nil,
+            blackOnlySession: nil,
+            blackOnlyChoice: blackOnlyChoice, cleanOnlyChoice: cleanOnlyChoice,
             updatedAt: Date().timeIntervalSince1970 * 1000)
         sessionStore.save(snap)
     }
@@ -6519,10 +8205,33 @@ final class SetlistPlayer {
     /// session snapshot records).
     var songPositionMs: Int { sessionPositionMs() }
     var isAudiblyPlaying: Bool { sessionIsPlaying() }
+    /// Changes with every fresh `play` ("" when stopped): "is this still the set I started?"
+    var runIdentity: String { sessionId }
+
+    /// A paired remote's explicit ▶ / ⏸ (never a blind toggle: a repeated command must not flip it).
+    /// Same routing as the panel's ▶ (`NowPlayingPanel.togglePlayPause`).
+    func remoteSetPlaying(_ on: Bool) {
+        guard isRunning else { return }
+        if isHeldForResume { if on { _ = routeListenerPlayPause(.setPlaying(true)); resumeFromHold() }; return }
+        // A song still starting: a plain ⏸ races the start (it stayed "loading", and ▶ then waited
+        // for it forever: Neo, 2026-12-29 21:44). Cancel the start and hold the row; ▶ starts it again.
+        if isStartInFlight, !on || !player.listenerIntentPlaying {
+            let at = startingAtMs
+            if routeListenerPlayPause(.setPlaying(on)) { return }
+            cancelStartAndSilence(reason: "remote-pause")
+            isHeldForResume = true
+            pendingResumeMs = at
+            if on { resumeFromHold() }
+            return
+        }
+        guard on != isAudiblyPlaying, !(on && isStartInFlight) else { return }
+        NowPlayingPanel.togglePlayPause(sequencer: self, coordinator: coordinator, player: player)
+    }
 
     private func sessionIsPlaying() -> Bool {
         if isHeldForResume { return false }
         if mixEngaged, let dsp { return dsp.isPlaying }   // F4: DSP owns the audio
+        if coordinator.activeBackend == .youtube { return coordinator.youtube?.isPlaying ?? false }
         return coordinator.activeBackend == .appleMusic ? coordinator.appleMusic.isPlaying
                                                         : player.isPlaying
     }
@@ -6539,6 +8248,9 @@ final class SetlistPlayer {
         if coordinator.activeBackend == .appleMusic {
             return max(0, Int(coordinator.appleMusic.positionSeconds * 1000))
         }
+        if coordinator.activeBackend == .youtube {
+            return max(0, Int((coordinator.youtube?.position ?? 0) * 1000))
+        }
         let start = rips.nowPlaying?.startMs ?? 0
         return max(0, Int(player.currentTime * 1000) - start)
     }
@@ -6553,6 +8265,7 @@ final class SetlistPlayer {
             let d = coordinator.appleMusic.durationSeconds
             return d > 0 ? Int(d * 1000) : nil
         }
+        if coordinator.activeBackend == .youtube, let d = coordinator.youtube?.duration, d > 0 { return Int(d * 1000) }
         // `player.duration` is the WHOLE FILE — only trust it when this row is not a slice of
         // a shared album rip (startMs 0 ⇒ the file IS the song).
         if (rips.nowPlaying?.startMs ?? 0) == 0, player.duration > 0 { return Int(player.duration * 1000) }
@@ -6599,6 +8312,8 @@ final class SetlistPlayer {
     /// One tick of the ~1 Hz sampler. `onAudiblePlayTick` fires ONLY while audio is playing — the
     /// ticker also runs while paused, and the listening session's idle clock must not.
     private func positionTick() {
+        // A single's own position is kept for its restart; the set row's saved position is not written meanwhile.
+        if isSingleActive { if isAudiblyPlaying { singleLastPositionMs = sessionPositionMs() }; return }
         sampleAudible()
         let playing = sessionIsPlaying()
         sessionStore?.updatePosition(ms: sessionPositionMs(), isPlaying: playing)
@@ -6645,6 +8360,49 @@ extension SetlistPlayer {
         } else {
             cancelRipIds([id], reason: "late-outside-window")
         }
+    }
+
+    /// RIP AHEAD is choosing what the server captures: the owner's Now Playing with Mix Mode (or DJ
+    /// Mode, which implies it) buffering. Only the live queue; nothing is ripped for a playlist.
+    var ripAheadActive: Bool { mixModeBuffering && rips.hasServer && coordinator.isCatalogOwner() }
+
+    /// Milliseconds left in the playing song (an unknown length counts as the default).
+    func ripRemainingMs() -> Int {
+        max(0, RipAhead.length(currentDurationMs()) - sessionPositionMs())
+    }
+
+    /// Can this row blend: now, once its rip lands, or never?
+    func ripReadiness(_ it: Item) -> RipAhead.Readiness {
+        let id = laneAudioId(it, isCurrent: false)
+        let t = prefetchSource(it, local: hasDeviceFile(it) || prefetchedCutFile?(id) != nil, audioId: id)
+        switch t {
+        case .local, .ripped: return .ready
+        case .appleMusicOnly:
+            guard let job = rips.jobs[id] else { return .rippable }
+            switch job.phase {
+            case .error: return .never           // the server retries by itself; it is `.ready` if that works
+            case .ready: return .rippable        // the manifest hasn't caught up, or the rip is gone
+            case .uploading: return .requested(elapsedMs: RipAhead.length(it.lengthMs))
+            case .queued, .searching, .ripping, .streaming: return .requested(elapsedMs: job.progress?.elapsedMs ?? 0)
+            }
+        default: return .never
+        }
+    }
+
+    /// The rips to ask for now, in order. With DJ Mode on: none until it has planned past this song.
+    func ripAheadPicks() -> [String] {
+        guard isRunning, index < queue.count else { return [] }
+        if djActive, djPlannedUid != queue[index].uid { return [] }
+        let rows = queue[(index + 1)...].prefix(PlaybackRipWindow.ahead).map {
+            RipAhead.Row(id: laneAudioId($0, isCurrent: false), lengthMs: $0.lengthMs, readiness: ripReadiness($0))
+        }
+        let left = ripRemainingMs()
+        let picks = RipAhead.picks(remainingMs: left, rows: Array(rows))
+        let line = "rip ahead song=\(queue[index].id) left=\(left / 1000)s rows=" + rows.map {
+            switch $0.readiness { case .ready: return "R"; case .requested: return "w"; case .rippable: return "-"; case .never: return "x" }
+        }.joined() + " ask=\(picks.joined(separator: ","))"
+        if line != lastRipAheadLine { lastRipAheadLine = line; NPMixMode.log(line) }
+        return picks
     }
 
     /// Cancel every tracked rip that is no longer inside the window.
@@ -6700,6 +8458,7 @@ extension SetlistPlayer {
         if coordinator.activeBackend == .appleMusic {
             return coordinator.appleMusic.isPlaying && coordinator.appleMusic.audioConfirmed
         }
+        if coordinator.activeBackend == .youtube { return coordinator.youtube?.isPlaying ?? false }
         return player.isPlaying && player.hasLoadedItem
     }
 
@@ -6754,6 +8513,21 @@ extension SetlistPlayer {
 
     private func noteTransition(_ cause: TransitionCause) {
         let c: TransitionCause = remoteApplyDepth > 0 ? .remote : cause
+        // The row the transition lands on (the index has already moved). Not for a set that ended in place.
+        // A Next past the last row under Repeat-all lands on the top row (`advanceToNext` wraps after this).
+        // The wrap target is row 0 only when nothing reshuffles it and row 0 can start (Black-only may refuse it).
+        let wraps = effectiveRepeatMode == .all && !queue.isEmpty && !shuffleEnabled && rowPlayable(0)
+        let landing: Int? = index < queue.count ? index : (wraps ? 0 : nil)
+        let next: Item? = landing.map { queue[$0] }
+        let to: Item? = next?.id == perf.openBaseSongId ? nil : next
+        let facts = to.flatMap { djFacts($0) }
+        switch c {
+        case .user, .remote:   // a Remote advance is the listener's skip
+            performanceClose(.skipped, transition: .skip, toSongId: to?.resolveId, toBpm: facts?.bpm, toCamelot: facts?.camelot)
+        case .naturalEnd:
+            performanceClose(.ended, transition: .natural, toSongId: to?.resolveId, toBpm: facts?.bpm, toCamelot: facts?.camelot)
+        default: performanceClose(.skipped, transition: nil)
+        }
         transitionSeq &+= 1
         lastTransitionCause = c
         if c == .user { lastUserTransitionSeq = transitionSeq }
@@ -6810,6 +8584,7 @@ extension SetlistPlayer {
     /// device is a controller (true = handled), else recorded as listener intent (false).
     func routeListenerPlayPause(_ request: RemoteRedirect = .playPause) -> Bool {
         if redirectedToRemote(request) { return true }
+        noteSingleListenerIntent(request)
         // Blind hold (switch on, list loading or the row ruled out): a ▶ from any surface (lock screen,
         // CarPlay, headphones) re-enters the start guard. It re-holds if still blind; never sounds blind.
         if blindHeld, isRunning {
@@ -6829,6 +8604,18 @@ extension SetlistPlayer {
         return false
     }
 
+    /// The listener's play/pause while a single is set: a pause is remembered (a stray MusicKit play can't resume it),
+    /// and a pause while the single still loads makes it arrive silent.
+    private func noteSingleListenerIntent(_ request: RemoteRedirect) {
+        guard isSingleActive else { return }
+        // While the single loads nothing is audible, so a toggle flips the listener's flag. Otherwise the audible state decides.
+        var wantsPlay = singleLoading ? singleUserPaused : !isAudiblyPlaying
+        if case .setPlaying(let on) = request { wantsPlay = on }
+        singleUserPaused = !wantsPlay
+        if !wantsPlay, singleLoading { singleHoldSilent = true }
+        if wantsPlay { singleHoldSilent = false }   // ▶ after ⏸ during the load: the arrival is not held
+    }
+
     /// A Remote session made this device a CONTROLLER: go silent and STAY silent. A start in
     /// flight is cancelled (a plain pause raced it: the pause was a no-op while nothing sounded
     /// yet, then the start landed audibly), whichever lane holds audio is paused, and the deck
@@ -6836,6 +8623,12 @@ extension SetlistPlayer {
     /// through `resumeFromHold` / the gate, i.e. to the session. Idempotent.
     func holdSilentForRemote() {
         guard isRunning else { return }
+        if isSingleActive {
+            // A single is not the set's row: silence it and keep it set; ▶ goes to resumeSingle (see resumeFromHold).
+            cancelStartAndSilence(reason: "remote-controller")
+            singleUserPaused = true
+            return
+        }
         if isHeldForResume, !isStartInFlight, !isAudiblyPlaying { return }
         let pos = isHeldForResume ? (pendingResumeMs ?? 0) : sessionPositionMs()
         cancelStartAndSilence(reason: "remote-controller")
@@ -6847,11 +8640,15 @@ extension SetlistPlayer {
     /// While HELD, move the resume point (a Remote session seeking a paused/held speaker).
     func setHeldResumePosition(ms: Int) {
         guard isHeldForResume else { return }
+        #if DEBUG
+        lastHeldResumeMsForTests = ms
+        #endif
         pendingResumeMs = ms > 0 ? ms : nil
     }
 
     /// Cancel any start in flight and silence every lane (no notice, no cascade flag).
     private func cancelStartAndSilence(reason: String) {
+        if isSingleActive, singleLoading { singleHoldSilent = true }   // a single still loading arrives silent
         playTask?.cancel(); playTask = nil
         startQueued = false
         playGeneration &+= 1                  // a resolve still in flight must not start audio now
@@ -6863,7 +8660,9 @@ extension SetlistPlayer {
         DeadAirMeter.shared.transitionAbandoned(reason: reason)
         waitingForLive = false
         endMixEngagement()
+        performancePause()   // shadow-DJ: settle the span at the position it stopped
         if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.pausePlayback() }
+        if coordinator.activeBackend == .youtube, coordinator.youtube?.isPlaying == true { coordinator.youtube?.togglePlayPause() }
         player.pause()
         player.noteListenerIntent(false)
     }
@@ -6873,7 +8672,7 @@ extension SetlistPlayer {
     /// rest of a long local set.
     func replaceUpcomingSegment(count: Int, with items: [Item]) {
         guard isRunning else { return }
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(items)
         let lo = min(index + 1, queue.count)
         let hi = min(queue.count, lo + max(0, count))
         queue.replaceSubrange(lo..<hi, with: items)
@@ -6907,7 +8706,9 @@ extension SetlistPlayer {
         endStartWindow(reason: "cascade-halt")
         DeadAirMeter.shared.transitionAbandoned(reason: "cascade-halt")
         waitingForLive = false
+        performancePause()   // shadow-DJ: settle the span at the position it stopped
         if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.pausePlayback() }
+        if coordinator.activeBackend == .youtube, coordinator.youtube?.isPlaying == true { coordinator.youtube?.togglePlayPause() }
         player.pause()
         player.noteListenerIntent(false)      // halted: nothing may "keep playing" it until ▶
         pausedByCascade = true

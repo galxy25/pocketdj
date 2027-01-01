@@ -111,6 +111,13 @@ final class DiagLog {
     private static var bucketHost: String {
         Config.diagLogsBase.host ?? EndpointConfig.compiledIn.url(.diagLogsBase).host!
     }
+    /// The hardware identifier ("iPhone17,1"): tells two phones of one listener apart in the logs.
+    nonisolated static let hardwareModel: String = {
+        var u = utsname()
+        uname(&u)
+        return withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }()
+
     nonisolated private static let region = "us-west-2"
     private static let osLog = Logger(subsystem: "com.levi.pocketdj", category: "diag")
 
@@ -237,7 +244,7 @@ final class DiagLog {
         previousRun = prev
         previousRunVerdict = DiagRunMarker.assess(prev)
         runMarker.begin(logKey: keyBase + ".log", build: build, phase: DiagRunMarkerStore.launchPhase())
-        log("launch", "build=\(build) platform=\(platform) device=\(deviceId)")
+        log("launch", "build=\(build) platform=\(platform) device=\(deviceId) model=\(Self.hardwareModel)")
         log("lastrun", prev.map { $0.summaryLine(verdict: previousRunVerdict) } ?? "none (first run with a run marker)")
         // Which backend (blue/green AWS account) this launch resolved to, and from where
         // (cached last-good / compiled-in; the async fetch logs its own result line).

@@ -48,7 +48,11 @@ class MainActivity : ComponentActivity() {
         graph.servicesGraph.startCloudSync() // SVC-7: launch pass after onboarding, foreground + tick triggers
         setContent {
             PocketDjTheme {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.songDropRoot()) { PocketDjApp() }
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.songDropRoot()) {
+                    PocketDjApp()
+                    // YouTube's player must stay visible while a YouTube song plays (docs/design/youtube-source.md).
+                    com.levi.pocketdj.playback.youtube.YouTubePlayerOverlay(graph.playbackController.youtube)
+                }
             }
         }
         // A cold launch carries its intent (deep link, file open); a re-created activity

@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -73,6 +74,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -159,6 +161,8 @@ fun BrowseScreen(
 
     var showFilterSheet by remember { mutableStateOf(false) }
     var showSortSheet by remember { mutableStateOf(false) }
+    var showYouTube by remember { mutableStateOf(false) }
+    val youtubeOn by remember { graph.settings.settings }.collectAsState(initial = null)
     var detailSongId by remember { mutableStateOf<String?>(null) }
     // Long-press add-to-collection target (specs/playlists-ui.md §8; the
     // long-press launch point is an Android addition to the iOS ＋-only set).
@@ -190,7 +194,9 @@ fun BrowseScreen(
                     query = query,
                     filters = filters,
                     sortKeys = sortKeys,
-                    searchMode = searchMode,
+                    // "YouTube only" mode: no Discover (Apple Music catalog search).
+                    searchMode = if (youtubeOn?.useAppleMusic == false && searchMode == SearchMode.DISCOVER) SearchMode.DEVICE else searchMode,
+                    discoverAvailable = youtubeOn?.useAppleMusic != false,
                     onSearchMode = { BrowseSession.searchMode.value = it },
                     isRefreshing = catalogState.isRefreshing,
                     onKind = { BrowseSession.kind.value = it },
@@ -199,6 +205,7 @@ fun BrowseScreen(
                     onFilters = { BrowseSession.filters.value = it },
                     onShowFilters = { showFilterSheet = true },
                     onShowSort = { showSortSheet = true },
+                    onYouTube = if (youtubeOn?.youtubeEnabled == true) ({ showYouTube = true }) else null,
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
                     onOpenSong = { detailSongId = it },
@@ -248,6 +255,8 @@ fun BrowseScreen(
             onDismiss = { showFilterSheet = false },
         )
     }
+
+    if (showYouTube) YouTubeSearchSheet(onDismiss = { showYouTube = false })
 
     if (showSortSheet) {
         BrowseSortSheet(
@@ -340,6 +349,7 @@ private fun BrowseContent(
     filters: BrowseFilters,
     sortKeys: List<SortKey>,
     searchMode: SearchMode,
+    discoverAvailable: Boolean = true,
     onSearchMode: (SearchMode) -> Unit,
     isRefreshing: Boolean,
     onKind: (BrowseKind) -> Unit,
@@ -348,6 +358,7 @@ private fun BrowseContent(
     onFilters: (BrowseFilters) -> Unit,
     onShowFilters: () -> Unit,
     onShowSort: () -> Unit,
+    onYouTube: (() -> Unit)? = null,
     onOpenAlbum: (String) -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenSong: (String) -> Unit,
@@ -533,7 +544,7 @@ private fun BrowseContent(
                         if (discover) onSearchMode(SearchMode.DEVICE)
                         onKind(entry)
                     },
-                    shape = SegmentedButtonDefaults.itemShape(index, BrowseKind.entries.size + 1),
+                    shape = SegmentedButtonDefaults.itemShape(index, BrowseKind.entries.size + if (discoverAvailable) 1 else 0),
                     icon = {},
                 ) {
                     Text(
@@ -547,7 +558,7 @@ private fun BrowseContent(
                     )
                 }
             }
-            SegmentedButton(
+            if (discoverAvailable) SegmentedButton(
                 selected = discover,
                 onClick = { onSearchMode(SearchMode.DISCOVER) },
                 shape = SegmentedButtonDefaults.itemShape(BrowseKind.entries.size, BrowseKind.entries.size + 1),
@@ -613,6 +624,9 @@ private fun BrowseContent(
                         tint = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
                 }
+            }
+            if (onYouTube != null) IconButton(onClick = onYouTube, modifier = Modifier.testTag("youtube-search")) {
+                Icon(Icons.Filled.SmartDisplay, contentDescription = "Search YouTube")
             }
             if (!discover) IconButton(onClick = onShowSort) {
                 Icon(

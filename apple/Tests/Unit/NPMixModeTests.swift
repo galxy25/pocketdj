@@ -529,8 +529,8 @@ final class NPMixModeTests: XCTestCase {
         XCTAssertTrue(r.burns.isTemporary(id), "precondition: a temporary buffer burn")
     }
 
-    /// Mix Mode is SESSION state (Q4): needs a running session, persists, a new session clears it
-    /// unless "Start new sessions in Mix Mode" is on, and `stop()` ends it.
+    /// Mix Mode is SESSION state (Q4): needs a running session, persists, `stop()` ends it — and
+    /// the next session starts the way the listener last left it.
     func testMixModeIsSessionScoped() async throws {
         let r = try makeRig(manifest: digital(["a", "b"]))
         r.seq.setMixMode(true)
@@ -547,13 +547,38 @@ final class NPMixModeTests: XCTestCase {
         XCTAssertEqual(store.load()?.npMixMode, NPMixModeState(enabled: true), "persisted on toggle")
 
         r.seq.play([item("b")])
-        XCTAssertFalse(r.seq.mixMode.enabled, "a new session starts with Mix Mode OFF")
-        r.seq.mixModeSettings = { (3, .nextSong, true) }
-        r.seq.play([item("a")])
-        XCTAssertTrue(r.seq.mixMode.enabled, "…unless new sessions start in Mix Mode")
+        XCTAssertTrue(r.seq.mixMode.enabled, "a new session keeps Mix Mode on")
         r.seq.stop()
         XCTAssertFalse(r.seq.mixMode.enabled, "stop ends the session — and its Mix Mode")
         XCTAssertEqual(r.seq.mixModeIndicator, .off)
+        r.seq.play([item("a")])
+        XCTAssertTrue(r.seq.mixMode.enabled, "stop is not a choice: still remembered")
+        r.seq.setMixMode(false)
+        r.seq.play([item("b")])
+        XCTAssertFalse(r.seq.mixMode.enabled, "turned off stays off")
+    }
+
+    /// With nothing chosen yet the retired "Start new sessions in Mix Mode" setting still counts; a
+    /// choice then beats it. Off by default.
+    func testModeMemoryFallsBackToTheOldSettingUntilAChoice() async throws {
+        let r = try makeRig(manifest: digital(["a", "b"]))
+        r.seq.play([item("a")])
+        XCTAssertFalse(r.seq.mixMode.enabled, "never chosen: off")
+        r.seq.mixModeSettings = { (3, .nextSong, true) }
+        r.seq.play([item("b")])
+        XCTAssertTrue(r.seq.mixMode.enabled)
+        r.seq.setMixMode(false)
+        r.seq.play([item("a")])
+        XCTAssertFalse(r.seq.mixMode.enabled, "the listener's choice wins")
+    }
+
+    func testModeMemoryRoundTripsThroughUserDefaults() throws {
+        let name = "pdj-mode-memory-\(UUID().uuidString)"
+        let d = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { d.removePersistentDomain(forName: name) }
+        XCTAssertNil(NPModeMemory.load(d))
+        NPModeMemory(mix: true, dj: true).save(d)
+        XCTAssertEqual(NPModeMemory.load(d), NPModeMemory(mix: true, dj: true))
     }
 
     /// Mix Mode ON over a streaming set plans the current row + the upcoming rows; OFF cancels the
@@ -640,6 +665,40 @@ final class NPMixModeTests: XCTestCase {
         XCTAssertEqual(r.seq.mixModeIndicator, .ready)
         XCTAssertFalse(r.seq.handOffCurrentToLocal(reason: "again"), "idempotent: already local")
         XCTAssertEqual(r.seq.handOffCount, 1)
+    }
+
+    /// Shadow DJ, stage A: the stream-to-local swap is the same song, so it keeps ONE performance play,
+    /// and the 60 s heard on the stream stays on it. Driven through the performance clock seam.
+    func testStreamToLocalHandoverKeepsOnePlayWithItsHeardTime() async throws {
+        final class Clock { var ms: Int64 = 1_000_000; var song = 0 }
+        let clk = Clock()
+        PerformanceClock.now = { clk.ms }
+        PerformanceClock.songMs = { clk.song }
+        addTeardownBlock { @MainActor in
+            PerformanceClock.now = { Int64(Date().timeIntervalSince1970 * 1000) }
+            PerformanceClock.songMs = nil
+        }
+        let r = try makeRig(manifest: digital(["a", "b"]))
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-handover-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        r.seq.performance = store
+
+        await startStreaming(r, ["a", "b"])
+        r.seq.setMixMode(true)
+        clk.ms += 60_000; clk.song = 60_000                  // 60 s heard on the stream
+        land(r, "a")
+        XCTAssertTrue(r.seq.handOffCurrentToLocal(reason: "test"))
+        clk.ms += 5_000; clk.song += 5_000                   // and a little more on the local file
+        r.seq.playNow(.init(id: "b", title: "b", artist: "A"))   // a manual skip: the play is stored
+        r.seq.stop()
+
+        let plays = store.plays.filter { $0.songId == "a" }
+        XCTAssertEqual(plays.count, 1, "the handover keeps one play")
+        XCTAssertEqual(plays.first?.heard.reduce(0) { $0 + $1.durationMs }, 65_000,
+                       "the 60 s heard on the stream stays on the play")
     }
 
     /// End to end through the lane: the `.song(current)` step finishing IS the trigger.

@@ -145,9 +145,17 @@ test('/match caches by songId (hit and miss), so the second asker costs nothing'
   assert.equal(r.body.cached, false);
   const again = await call('/match', q, { device: 'device-dddd-4444' });
   assert.equal(again.body.cached, true);
+  assert.deepEqual(again.body.video, { videoId: 'aaaaaaaaaa1' }); // only the id outlives YouTube's 30 days
   assert.equal(calls.length, 2);
   const miss = await call('/match', { songId: 'am:999', artist: 'Nobody', title: 'Zzzz' });
   assert.equal(miss.body.video, null);
   assert.equal((await call('/match', { songId: 'am:999', artist: 'Nobody', title: 'Zzzz' })).body.cached, true);
   assert.equal((await call('/match', { songId: 'bad id!', title: 'x' })).status, 400);
+});
+
+test('songsFirst puts Topic uploads, then official channels, first; keeps order within a group', async () => {
+  const { songsFirst } = await import('../index.mjs');
+  const vs = [{ videoId: 'a', channel: 'Fan Uploads' }, { videoId: 'b', channel: 'ArtistVEVO' },
+    { videoId: 'c', channel: 'Artist - Topic' }, { videoId: 'd', channel: 'Other' }, { videoId: 'e', channel: 'Band - Topic' }];
+  assert.deepEqual(songsFirst(vs).map((v) => v.videoId), ['c', 'e', 'b', 'a', 'd']);
 });

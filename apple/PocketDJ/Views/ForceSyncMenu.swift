@@ -125,6 +125,7 @@ private struct ForceSyncContextMenu<Extra: View>: ViewModifier {
     @Environment(CollectionsStore.self) private var collections
     @Environment(StreamingStore.self) private var streaming
     @Environment(PlaylistWriteBack.self) private var writeBack: PlaylistWriteBack?
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
     let song: IndexSong
     let kind: AddTarget.Kind
     let collectionId: String
@@ -136,6 +137,8 @@ private struct ForceSyncContextMenu<Extra: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .contextMenu {
+                // YouTube-only mode (SettingsStore.useAppleMusic == false): no Apple Music sync action.
+                if settings?.useAppleMusic != false {
                 Button {
                     guard !working else { return }
                     working = true
@@ -150,6 +153,7 @@ private struct ForceSyncContextMenu<Extra: View>: ViewModifier {
                 }
                 .disabled(working)
                 .accessibilityIdentifier("force-sync-\(song.id)")
+                }
                 extraMenuItems
             }
             .alert("Apple Music sync", isPresented: Binding(

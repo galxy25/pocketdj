@@ -86,32 +86,40 @@ final class SmartShuffleSequencerTests: XCTestCase {
     }
 
     func testReplanNeverMovesPlayedOrCurrentRowsAndKeepsEveryRow() async {
-        let p = makePlayer()
-        let c = controller(catalog())
-        p.smartShuffle = c
-        p.restore(from: snapshot(rows: 36, index: 5))
-        p.setShuffleMode(.smart)
-        p.cancelPendingSmartReplanForTesting()
-        func mean(_ q: [SetlistPlayer.Item], artist: String) -> Double {
-            let idx = q.dropFirst(6).enumerated().filter { $0.element.artist == artist }.map { Double($0.offset) }
-            return idx.reduce(0, +) / Double(max(1, idx.count))
+        // Fixed session seeds: a random one sometimes puts Artist 1 last in the no-signal plan already, which
+        // leaves the skip nothing to move. The order rules hold for every seed; the sinking is judged over all.
+        var sunk = 0.0
+        for seed in UInt64(1)...8 {
+            let p = makePlayer()
+            let c = controller(catalog())
+            c.adopt(SmartShuffleSession(id: "sss_test", startedAtMs: 1_800_000_000_000, lastActiveAtMs: 1_800_000_000_000,
+                                        placeId: nil, seed: seed))
+            p.smartShuffle = c
+            p.restore(from: snapshot(rows: 36, index: 5))
+            p.setShuffleMode(.smart)
+            p.cancelPendingSmartReplanForTesting()
+            func mean(_ q: [SetlistPlayer.Item], artist: String) -> Double {
+                let idx = q.dropFirst(6).enumerated().filter { $0.element.artist == artist }.map { Double($0.offset) }
+                return idx.reduce(0, +) / Double(max(1, idx.count))
+            }
+            // A baseline plan with NO signal (same session seed + salt as the next one)...
+            await p.smartReplanNow(reason: "skip")
+            XCTAssertEqual(p.smartLastAppliedReason, "skip")
+            let before = p.queue
+            let baseline = mean(before, artist: "Artist 1")
+            let plansBefore = p.smartReplanCount
+            // ...then a fast skip of an Artist 1 song and a re-plan: the plan MUST land and Artist 1 sinks.
+            c.noteOutcome(songId: "sng_1", fraction: 0.05, skipped: true)
+            await p.smartReplanNow(reason: "skip")
+            XCTAssertEqual(p.smartReplanCount, plansBefore + 1, "the skip re-plan actually landed")
+            let after = p.queue
+            XCTAssertEqual(after.prefix(6).map(\.uid), before.prefix(6).map(\.uid), "played + current never move")
+            XCTAssertEqual(Set(after.map(\.uid)), Set(before.map(\.uid)), "every source row exactly once")
+            XCTAssertEqual(after.count, before.count)
+            XCTAssertEqual(p.index, 5)
+            sunk += mean(after, artist: "Artist 1") - baseline
         }
-        // A baseline plan with NO signal (same session seed + salt as the next one)...
-        await p.smartReplanNow(reason: "skip")
-        XCTAssertEqual(p.smartLastAppliedReason, "skip")
-        let before = p.queue
-        let baseline = mean(before, artist: "Artist 1")
-        let plansBefore = p.smartReplanCount
-        // ...then a fast skip of an Artist 1 song and a re-plan: the plan MUST land and Artist 1 sinks.
-        c.noteOutcome(songId: "sng_1", fraction: 0.05, skipped: true)
-        await p.smartReplanNow(reason: "skip")
-        XCTAssertEqual(p.smartReplanCount, plansBefore + 1, "the skip re-plan actually landed")
-        let after = p.queue
-        XCTAssertEqual(after.prefix(6).map(\.uid), before.prefix(6).map(\.uid), "played + current never move")
-        XCTAssertEqual(Set(after.map(\.uid)), Set(before.map(\.uid)), "every source row exactly once")
-        XCTAssertEqual(after.count, before.count)
-        XCTAssertEqual(p.index, 5)
-        XCTAssertGreaterThan(mean(after, artist: "Artist 1"), baseline, "the skipped artist moved later than the no-signal plan")
+        XCTAssertGreaterThan(sunk, 0, "the skipped artist moved later than the no-signal plans")
     }
 
     func testSmartPlayStartsSmartAndPocketWheelRunDoesNot() {

@@ -9,6 +9,10 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(EditsStore.self) private var edits
     @Environment(CollectionsStore.self) private var collections
+    @Environment(GoogleAuth.self) private var googleAuth
+    @Environment(YouTubeSongsStore.self) private var youtubeSongs
+    @State private var youtubeImportStatus: String?
+    @State private var youtubeBusy = false
     @Environment(FavoritesStore.self) private var favorites
     // The nuclear reset ends the whole mix (ejects both decks), which also clears the durable
     // mix-deck session — a reset device must launch quiet, not rehydrate yesterday's decks.
@@ -59,8 +63,14 @@ struct SettingsView: View {
             sourcesSection
             collectionsSection
             playbackSection
+            #if os(iOS) || os(macOS)
+            RemoteControlSettingsSection()
+            #endif
             smartShuffleSection
             appleMusicSection
+            #if !os(tvOS)
+            youtubeSection
+            #endif
             searchSection
             ripSection
             jukeboxSection
@@ -124,16 +134,101 @@ struct SettingsView: View {
     /// See `AppleMusicSettingsView`.
     private var appleMusicSection: some View {
         Section {
-            NavigationLink {
-                AppleMusicSettingsView(settings: settings)
-            } label: {
+            #if !os(tvOS)
+            Toggle(isOn: Binding(get: { settings.useAppleMusic },
+                                 set: { settings.useAppleMusic = $0; settings.persist() })) {
                 Label("Apple Music", systemImage: "music.note")
             }
-            .accessibilityIdentifier("settings-apple-music")
+            .accessibilityIdentifier("settings-use-apple-music")
+            #endif
+            if settings.useAppleMusic {
+                NavigationLink {
+                    AppleMusicSettingsView(settings: settings)
+                } label: {
+                    Label("Apple Music settings", systemImage: "gearshape")
+                }
+                .accessibilityIdentifier("settings-apple-music")
+            }
         } header: {
             Text("Apple Music")
         } footer: {
-            Text("Account, collections + favorites syncing (straight from this device, or privately through your own server), and playlist write-back.")
+            if settings.useAppleMusic {
+                Text("Account, collections + favorites syncing (straight from this device, or privately through your own server), and playlist write-back.")
+            } else {
+                Text("Off: PocketDJ never asks for Apple Music and hides Apple Music sync; songs play from your rips, files and YouTube.")
+            }
+        }
+    }
+
+    /// YouTube as a music source (docs/design/youtube-source.md): search and play YouTube songs, no Apple Music
+    /// account needed. Off hides YouTube search and skips YouTube rows.
+    #if !os(tvOS)
+    /// Google sign-in + library import (phase 6): playlists (YouTube Music's too) and Liked Music become playlists here.
+    @ViewBuilder private var youtubeAccountRows: some View {
+        if googleAuth.isSignedIn {
+            LabeledContent("YouTube account", value: googleAuth.accountLabel ?? "")
+            Button {
+                runYouTube { s in
+                    let r = try await YouTubeLibrary.importAll(auth: googleAuth, songs: youtubeSongs, collections: collections) { name in
+                        youtubeImportStatus = "Importing \(name)…"
+                    }
+                    var line = r.playlists == 0 ? "Nothing to import yet." : "Synced \(r.playlists) playlists (\(r.songs) songs from YouTube"
+                    if r.playlists > 0 { line += r.pushed > 0 ? ", \(r.pushed) sent to YouTube)." : ")." }
+                    if r.pushLeft > 0 { line += " \(r.pushLeft) more go up on the next sync." }
+                    s = line
+                }
+            } label: { Label("Sync my playlists and Liked Music", systemImage: "arrow.triangle.2.circlepath") }
+            .disabled(youtubeBusy)
+            .accessibilityIdentifier("settings-youtube-import")
+            Button("Sign out of YouTube", role: .destructive) {
+                Task { await googleAuth.signOut(); youtubeImportStatus = nil }
+            }
+        } else {
+            Button {
+                runYouTube { s in try await googleAuth.signIn(); s = "Signed in. Import your playlists below." }
+            } label: { Label("Sign in with Google", systemImage: "person.crop.circle.badge.plus") }
+            .disabled(youtubeBusy)
+            .accessibilityIdentifier("settings-youtube-signin")
+        }
+        if let youtubeImportStatus {
+            Text(youtubeImportStatus).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func runYouTube(_ work: @escaping @MainActor (inout String) async throws -> Void) {
+        youtubeBusy = true
+        Task { @MainActor in
+            var status = ""
+            do { try await work(&status); youtubeImportStatus = status }
+            catch GoogleAuth.AuthError.cancelled { youtubeImportStatus = nil }
+            catch GoogleAuth.AuthError.signedOut { youtubeImportStatus = "Signed out of YouTube. Sign in again." }
+            catch { youtubeImportStatus = "YouTube didn't answer. Try again in a bit." }
+            youtubeBusy = false
+        }
+    }
+    #endif
+
+    private var youtubeSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { settings.youtubeEnabled },
+                                 set: { settings.youtubeEnabled = $0; settings.persist() })) {
+                Label("YouTube", systemImage: "play.rectangle")
+            }
+            .accessibilityIdentifier("settings-youtube")
+            if settings.youtubeEnabled {
+                Toggle(isOn: Binding(get: { settings.youtubeMusicSubscriber },
+                                     set: { settings.youtubeMusicSubscriber = $0; settings.persist() })) {
+                    Label("I subscribe to YouTube Music", systemImage: "music.note")
+                }
+                .accessibilityIdentifier("settings-youtube-music-subscriber")
+                #if !os(tvOS)
+                youtubeAccountRows
+                #endif
+            }
+        } header: {
+            Text("YouTube")
+        } footer: {
+            Text("Search YouTube and add videos to your collections. YouTube plays in its own player while PocketDJ is open: not in the background, in the car, in Mix or on Apple TV. With YouTube Music, search lists its own tracks first, and ↗ on the player keeps the song going in the YouTube Music app (background and car). Uses YouTube API Services; see YouTube's Terms of Service and Google's Privacy Policy.")
         }
     }
 
@@ -229,6 +324,18 @@ struct SettingsView: View {
                 }))
                 .accessibilityIdentifier("profile-cloud-sync-toggle")
             if settings.cloudSyncEnabled {
+                // OFF (the shipped default): playlists sync last-writer-wins, as before. ON: playlists from every device are merged.
+                Toggle("Merge playlists across devices", isOn: Binding(
+                    get: { settings.mergeAcrossDevices },
+                    set: { on in
+                        settings.mergeAcrossDevices = on
+                        settings.persist()
+                        if on { Task { await cloudSync.syncNow() } }
+                    }))
+                    .accessibilityIdentifier("profile-merge-across-devices-toggle")
+                Text("New: merges playlists from every device. Turning it on makes a dated backup of your playlists first.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 HStack {
                     Button {
                         Task { await cloudSync.syncNow() }
@@ -253,6 +360,9 @@ struct SettingsView: View {
             // rather than beside the local-only "Reset all app state" nuke: this removes the
             // ACCOUNT (the synced identity AND its private-CloudKit copies), not just this
             // device's caches. It reuses the same mushroom-cloud send-off as the reset.
+            #if !os(tvOS)
+            PlaylistBackupRows()
+            #endif
             deleteAccountRow
         } header: {
             Text("Profile")
@@ -351,7 +461,7 @@ struct SettingsView: View {
             }
             Button { settings.addSource() } label: { Label("Add source", systemImage: "plus") }
                 .accessibilityIdentifier("settings-add-source")
-            if !settings.hasAppleMusic {
+            if settings.useAppleMusic && !settings.hasAppleMusic {
                 Button {
                     settings.loadAppleMusic()
                     Task { await app.reload() }
@@ -533,9 +643,7 @@ struct SettingsView: View {
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 #endif
                 .accessibilityIdentifier("settings-rip-url")
-            TextField("Token (optional)", text: $settings.ripToken)
-                .pocketField()
-                .accessibilityIdentifier("settings-rip-token")
+            MaskedTokenField(title: "Token (optional)", text: $settings.ripToken, identifier: "settings-rip-token")
             // #TOUPDATE: delete this toggle. The target state has no Apple Music capture, so there
             // is no "cloud source" to rip from and nothing for this switch to mean. It is left in
             // place ONLY because removing it today would strand the persisted flag — three things
@@ -635,9 +743,7 @@ struct SettingsView: View {
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 #endif
                 .accessibilityIdentifier("settings-jukebox-url")
-            TextField("Token (optional)", text: $settings.jukeboxToken)
-                .pocketField()
-                .accessibilityIdentifier("settings-jukebox-token")
+            MaskedTokenField(title: "Token (optional)", text: $settings.jukeboxToken, identifier: "settings-jukebox-token")
             Toggle(isOn: Binding(
                 get: { settings.jukeboxTokensRequiredByDefault },
                 set: { settings.jukeboxTokensRequiredByDefault = $0; settings.persist() })) {
@@ -989,6 +1095,7 @@ struct SettingsView: View {
                                 isPresented: $confirmingReset, titleVisibility: .visible) {
                 Button("Reset everything", role: .destructive) {
                     mix.ejectAll()   // stop any auto-DJ + eject both decks → durable session cleared
+                    Task { await accountDeletion.eraseListeningLog() }   // shadow-DJ: the performance log goes too
                     settings.resetEverything()
                     Task { await app.reload() }
                     nuking = true   // the nuclear option gets a nuclear send-off
@@ -1030,3 +1137,121 @@ struct SettingsView: View {
         }
     }
 }
+
+#if !os(tvOS)
+/// Settings ▸ Profile: this device's dated playlist backups, "Back up now", and "Restore this copy" (see CollectionsBackups).
+/// Restore asks to confirm first, then backs up the current playlists (the backup must succeed, or nothing is restored), then
+/// brings the copy back through the store's import merge: ids are kept, nothing is removed, and each returning item gets a present
+/// record above its removal records, so the next merge keeps it (switch ON) and the next push sends it (switch OFF).
+/// File work runs off the main actor; the store is only touched on the main actor.
+private struct PlaylistBackupRows: View {
+    @Environment(CollectionsStore.self) private var collections
+    @State private var account: String?
+    @State private var entries: [CollectionsBackups.Entry] = []
+    @State private var status: String?
+    @State private var busy = false
+    @State private var pendingRestore: CollectionsBackups.Entry?
+
+    private var root: URL? { try? CollectionsBackups.defaultRoot() }
+
+    var body: some View {
+        Group {
+            Button {
+                Task { await backUpNow() }
+            } label: {
+                if busy {
+                    Label("Backing up…", systemImage: "externaldrive.badge.plus")
+                } else {
+                    Label("Back up now", systemImage: "externaldrive.badge.plus")
+                }
+            }
+            .disabled(busy || account == nil)
+            .accessibilityIdentifier("profile-backup-now")
+            ForEach(entries) { entry in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Date(timeIntervalSince1970: entry.createdAt / 1000).formatted(date: .abbreviated, time: .shortened))
+                    Text("\(entry.playlists) playlists, \(entry.pockets) pockets, \(entry.setlists ?? 0) setlists · \(entry.reason ?? "earlier version")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Button("Restore this copy") { pendingRestore = entry }
+                        .disabled(busy)
+                        .accessibilityIdentifier("profile-backup-restore")
+                }
+            }
+            if busy {
+                ProgressView()
+            }
+            if let status {
+                Text(status).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .task { await reload() }
+        .alert("Restore this copy?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } })) {
+            Button("Restore") { if let entry = pendingRestore { Task { await restore(entry) } } }
+            Button("Cancel", role: .cancel) { pendingRestore = nil }
+        } message: {
+            Text("Brings back the playlists in this copy. Playlists you made since stay. A playlist still here gets back the songs of this copy that are missing from it. Nothing is removed. A backup of your current playlists is made first.")
+        }
+    }
+
+    private func reload() async {
+        account = await OwnerIdentity.currentHash()
+        guard let account, let root else { entries = []; return }
+        entries = await Task.detached(priority: .utility) {
+            CollectionsBackups(root: root).entries(account: account)
+        }.value
+    }
+
+    /// Makes a backup of the current local copy. Flushed on the main actor (so the file holds what the person sees), then read
+    /// and written in a detached task. Throws when the backup cannot be taken.
+    private func backUp(reason: String) async throws -> CollectionsBackups.Entry {
+        guard let account else { throw CollectionsBackups.Failure(reason: "sign in to iCloud first") }
+        guard let root else { throw CollectionsBackups.Failure(reason: "the backup folder is not available") }
+        guard collections.flushDocumentNow() else { throw CollectionsBackups.Failure(reason: "the playlists could not be saved") }
+        let url = collections.syncFileURL
+        return try await Task.detached(priority: .utility) {
+            let local = try Data(contentsOf: url)
+            return try CollectionsBackups(root: root).backUpCurrent(local: local, account: account, now: Date(), reason: reason)
+        }.value
+    }
+
+    private func backUpNow() async {
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await backUp(reason: "manual")
+            status = "Backed up your playlists."
+        } catch {
+            status = "Backup failed: \(error.localizedDescription)"
+        }
+        await reload()
+    }
+
+    /// Confirmed. The backup of the current copy comes first; if it fails, nothing is restored.
+    private func restore(_ entry: CollectionsBackups.Entry) async {
+        pendingRestore = nil
+        guard let root else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await backUp(reason: "before restore")
+        } catch {
+            status = "Nothing was restored: the current playlists could not be backed up (\(error.localizedDescription))."
+            await reload()
+            return
+        }
+        do {
+            let contents = try await Task.detached(priority: .utility) {
+                try CollectionsBackups(root: root).contents(of: entry)
+            }.value
+            let doc = try CollectionsCodec.decode(contents.local)
+            let counts = collections.mergeBackupCollections(pockets: doc.pockets, playlists: doc.playlists,
+                                                            setlists: doc.setlists, folders: doc.folders)
+            status = "Restored \(counts.playlists) playlists and \(counts.pockets) pockets."
+        } catch {
+            status = "Restore failed: \(error.localizedDescription)"
+        }
+        await reload()
+    }
+}
+#endif

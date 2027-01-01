@@ -10,6 +10,17 @@ import CryptoKit
 @MainActor
 final class RecommendationServiceTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private final class Spy: @unchecked Sendable {
         private let lock = NSLock()
         private var _requests: [URLRequest] = []

@@ -11,6 +11,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -87,6 +88,10 @@ class PrefKeyTest {
         assertEquals("jukeboxToken", LegacyPrefKeys.JUKEBOX_TOKEN.name)
         assertEquals("jukeboxTokensRequiredByDefault", LegacyPrefKeys.JUKEBOX_TOKENS_REQUIRED.name)
         assertEquals("onlineSearchEnabled", LegacyPrefKeys.ONLINE_SEARCH_ENABLED.name)
+        assertEquals("youtubeEnabled", LegacyPrefKeys.YOUTUBE_ENABLED.name)
+        assertEquals("youtubeMusicSubscriber", LegacyPrefKeys.YOUTUBE_MUSIC_SUBSCRIBER.name)
+        assertEquals("useAppleMusic", LegacyPrefKeys.USE_APPLE_MUSIC.name)
+        assertTrue(LegacyPrefKeys.USE_APPLE_MUSIC.default)
         assertEquals("installId", LegacyPrefKeys.INSTALL_ID.name)
         assertEquals("browseSnapshotJson", LegacyPrefKeys.BROWSE_SNAPSHOT_JSON.name)
         assertEquals("collectionSort", LegacyPrefKeys.COLLECTION_SORT.name)

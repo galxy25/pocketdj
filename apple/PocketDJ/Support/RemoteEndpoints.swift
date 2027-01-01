@@ -36,6 +36,9 @@ enum EndpointKey: String, CaseIterable, Sendable {
     case diagLogsBase
     /// `search-config.json` — names the OpenSearch host (itself already remote-configured).
     case searchConfigURL
+    /// YouTube search Lambda (docs/design/youtube-source.md). Optional with NO derivation: absent = YouTube
+    /// search falls back to YouTube's own web search page. Read it with `urlIfPresent`.
+    case youtubeSearchBase
 
     static let required: [EndpointKey] = [.catalogBase, .ripsBase, .amPlaylistSyncBase,
                                            .recEngineBase, .diagLogsBase]
@@ -52,12 +55,17 @@ struct EndpointConfig: Equatable, Sendable {
     let catalogAliases: Set<String>
     let catalogDevAliases: Set<String>
 
+    /// Optional keys with no derivation (`youtubeSearchBase`): nil when the document doesn't carry them.
+    func urlIfPresent(_ key: EndpointKey) -> URL? { endpoints[key] }
+
     func url(_ key: EndpointKey) -> URL {
         if let u = endpoints[key] { return u }
         switch key {
         case .catalogBaseDev:       return url(.catalogBase)
         case .listeningPocketsBase: return url(.recEngineBase)
         case .searchConfigURL:      return url(.catalogBase).appendingPathComponent("search-config.json")
+        // No derivation: callers use `urlIfPresent`. This inert address only keeps `url(_:)` total.
+        case .youtubeSearchBase:    return URL(string: "https://pocket-dj.com/youtube-search-unconfigured")!
         default:                    return EndpointConfig.compiledIn.endpoints[key]!   // unreachable: required
         }
     }

@@ -70,6 +70,10 @@ targets:
         # SharePlay (the Remote tab — RemoteSessionController / PocketDJSessionActivity). Lets the
         # system offer PocketDJ's GroupActivity in FaceTime / Messages / nearby sharing.
         NSSupportsGroupActivities: true
+        # Remote control (`pocketdj remote`, docs/design/stream-remote.md): iOS only advertises
+        # Bonjour types declared here, and asks for Local Network when the owner turns it on.
+        NSBonjourServices: [_pdjremote._tcp]
+        NSLocalNetworkUsageDescription: "PocketDJ uses the local network so a Mac you pair can control playback on this device."
         # --- CarPlay scene ---------------------------------------------------------
         # An EXPLICIT scene manifest that declares ONLY the CarPlay scene role + its
         # delegate. `UIApplicationSupportsMultipleScenes: true` lets SwiftUI keep
@@ -309,6 +313,14 @@ targets:
     platform: macOS
     sources:
       - path: PocketDJCLI
+    # Embedded in the binary: `pocketdj remote` browses for a paired PocketDJ on the local network.
+    info:
+      path: PocketDJCLI/Generated/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSBonjourServices: [_pdjremote._tcp]
+        NSLocalNetworkUsageDescription: "pocketdj uses the local network to control PocketDJ on a device you paired."
     settings:
       base:
         PRODUCT_NAME: pocketdj

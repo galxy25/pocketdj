@@ -82,6 +82,8 @@ struct PlaylistsView: View {
     @State private var newName = ""
     @State private var showNew = false
     @State private var showImporter = false
+    /// The result of a picked collection file that needs a word (an error, already here, a conflict).
+    @State private var importNotice: CollectionImportNotice?
     @State private var renamingId: String?
     @State private var nameDraft = ""
     @State private var deletingId: String?
@@ -96,6 +98,7 @@ struct PlaylistsView: View {
     @State private var newFolderName = ""
     @State private var renamingFolderId: String?
     @State private var confirmingDedupeAll = false
+    @State private var duplicates = DuplicatesCoordinator()
     @State private var dedupeAllRemoved: Int?
     @State private var folderNameDraft = ""
     @State private var deletingFolderId: String?
@@ -191,6 +194,9 @@ struct PlaylistsView: View {
         .scrollContentBackground(.hidden).background(Theme.bg)
         .toolbar { toolbarContent }
         .modifier(folderDialogs)
+        #if !os(tvOS)
+        .modifier(DuplicatesSupport(coordinator: duplicates, store: collections))
+        #endif
         .alert("New Playlist", isPresented: $showNew) {
             TextField("Name", text: $newName)
             Button("Create") { let n = newName.trimmingCharacters(in: .whitespaces); if !n.isEmpty { collections.createPlaylist(n) }; newName = "" }
@@ -230,10 +236,26 @@ struct PlaylistsView: View {
             Text("Removes the pocket and unnests it from any parent. Its items aren't deleted. This can't be undone.")
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pocketDJCollection, .zip, .json]) { result in
-            guard case .success(let url) = result else { return }
-            let access = url.startAccessingSecurityScopedResource()
-            defer { if access { url.stopAccessingSecurityScopedResource() } }
-            try? collections.importAny(url: url)
+            switch result {
+            case .success(let url):
+                let access = url.startAccessingSecurityScopedResource()
+                let data = try? Data(contentsOf: url)
+                if access { url.stopAccessingSecurityScopedResource() }
+                guard let data else {
+                    importNotice = CollectionImportNotices.failed("Couldn't read this file. PocketDJ may not have permission to open it.").notice
+                    return
+                }
+                // The catalog must be loaded before the planner counts songs against it.
+                Task { @MainActor in
+                    await app.loadIfNeeded()
+                    importNotice = CollectionImportNotices.run(data: data, store: collections).notice
+                }
+            case .failure:
+                importNotice = CollectionImportNotice(kind: .failed("Couldn't open the file picker. Try again."))
+            }
+        }
+        .collectionImportNotice($importNotice, store: collections) { ref in
+            intents.pendingRoute = CollectionImportNotices.route(to: ref)
         }
     }
 
@@ -290,6 +312,9 @@ struct PlaylistsView: View {
     /// USER tab — your editable playlists + pockets + folders (no source rows), with the virtual
     /// "Recently added" row pinned at the top.
     @ViewBuilder private var userSections: some View {
+        #if !os(tvOS)
+        DuplicatesReviewRow(coordinator: duplicates)
+        #endif
         recentlyAddedSection
         yourPlaylistsSection
         yourPocketsSection
@@ -567,6 +592,14 @@ struct PlaylistsView: View {
     @ViewBuilder private func playlistRowMenu(_ pl: Playlist) -> some View {
         Button { nameDraft = pl.name; renamingId = pl.id } label: { Label("Rename", systemImage: "pencil") }
             .accessibilityIdentifier("list-rename-\(pl.id)")
+        #if !os(tvOS)
+        if CollectionsStore.versionActionsEnabled {
+            Button { duplicates.compare(collectionId: pl.id, store: collections) } label: {
+                Label("Compare versions…", systemImage: "rectangle.split.2x1")
+            }
+            .accessibilityIdentifier("compare-versions-\(pl.id)")
+        }
+        #endif
         Menu {
             if pl.folderId != nil {
                 Button { collections.setPlaylistFolder(pl.id, folderId: nil) } label: { Label("Top level", systemImage: "tray") }
@@ -677,6 +710,14 @@ struct PlaylistsView: View {
                 Label("Remove duplicates in all collections…", systemImage: "square.on.square.dashed")
             }
             .accessibilityIdentifier("collections-remove-duplicates")
+            #if !os(tvOS)
+            if CollectionsStore.versionActionsEnabled {
+                Button { duplicates.openList() } label: {
+                    Label("Duplicates…", systemImage: "square.on.square")
+                }
+                .accessibilityIdentifier("collections-duplicates")
+            }
+            #endif
         } label: {
             Image(systemName: "arrow.up.arrow.down")
         }
@@ -1063,6 +1104,7 @@ struct PlaylistDetailView: View {
     /// Optional like the other app-scoped services here: always injected by the app, but a preview
     /// or test host rendering this view standalone should degrade rather than trap.
     @Environment(PlaylistAppleMusicSync.self) private var playlistSync: PlaylistAppleMusicSync?
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
     @Environment(RowSelection.self) private var rowSelection
     let playlistId: String
     @Binding var path: NavigationPath
@@ -1333,12 +1375,15 @@ struct PlaylistDetailView: View {
         Button { convertToPocket() } label: { Label("Convert to pocket", systemImage: "rectangle.stack.badge.plus") }
             .disabled(itemCount == 0)
             .accessibilityIdentifier("convert-to-pocket")
-        if playlist?.hasSource == true { sourceSyncMenuItems }
-        // ALL playlists can push to Apple Music (create-if-absent), so the DIRECTION
-        // control shows unconditionally (Levi 2026-07-29): "Get only" = never push —
-        // the smart-playlist setting; "Off" = never sync either way.
-        amSyncDirectionMenuItem
-        amSyncNowMenuItem
+        // YouTube-only mode (SettingsStore.useAppleMusic == false): no Apple Music link/sync controls.
+        if settings?.useAppleMusic != false {
+            if playlist?.hasSource == true { sourceSyncMenuItems }
+            // ALL playlists can push to Apple Music (create-if-absent), so the DIRECTION
+            // control shows unconditionally (Levi 2026-07-29): "Get only" = never push —
+            // the smart-playlist setting; "Off" = never sync either way.
+            amSyncDirectionMenuItem
+            amSyncNowMenuItem
+        }
         cleanOnlyMenuItem
         BlackOnlyCollectionItems(scope: .playlist(playlistId))
         // For You's per-collection opt-out. It lives HERE as well as on the tile because the tile
@@ -1438,7 +1483,8 @@ struct PlaylistDetailView: View {
 
     /// Manual sync + user feedback (runs regardless of the auto-sync toggles).
     private func syncFromSourceNow() {
-        if collections.syncPlaylistFromSourceNow(playlistId) {
+        let report = collections.syncPlaylistFromSourceNowReport(playlistId)
+        if report.changed {
             let source = playlist?.sourceName ?? "source"
             syncResult = "Updated from \(source)."
         } else if collections.sourcePlaylist(forPlaylist: playlistId) == nil {
@@ -1446,6 +1492,7 @@ struct PlaylistDetailView: View {
         } else {
             syncResult = "Already in sync."
         }
+        if let hold = report.holdMessage { syncResult = report.changed ? "\(syncResult) \(hold)" : hold }
     }
 
     /// `<sanitized name>.playlist.pdjcollection` — the extension is written EXPLICITLY, NOT left to

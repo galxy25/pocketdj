@@ -33,6 +33,9 @@ struct NowPlayingPrefetchInput: Equatable {
     /// are made local within the lock window, so each boundary plays a file the DSP can take
     /// over at its start (effects need the DSP). Songs only — no stems for the FX Lock.
     var fxLockSongs: Bool = false
+    /// RIP AHEAD: the songs to ask the rip server for, already chosen by time (`RipAhead.picks`).
+    /// nil ⇒ the first `ripAhead` Apple-Music-only rows.
+    var ripPicks: [String]? = nil
 }
 
 /// The Now Playing download lane (np-mix-mode §2): ONE fetch at a time, in plan order, so the
@@ -105,6 +108,9 @@ final class NowPlayingPrefetcher {
         /// The catalog has stems for it (separated server-side).
         var stemsRemote: Bool
         var source: Source = .ripped
+        /// False for a row whose stems are keyed on a variant (`<base>_clean`): the cloud is never asked
+        /// to separate it. Its existing stem parts still play.
+        var mayRequestSeparation: Bool = true
     }
 
     struct Plan: Equatable {
@@ -120,7 +126,7 @@ final class NowPlayingPrefetcher {
         var rips: [String] = []
     }
 
-    /// How many Apple-Music-only rows ahead Mix Mode asks the rip server for (Levi's Q7: 2 —
+    /// Without `ripPicks`: how many Apple-Music-only rows ahead Mix Mode asks the rip server for (Levi's Q7: 2 —
     /// a capture is real time with concurrency 1, so more would only queue captures nobody hears).
     static var ripAhead = 2
 
@@ -146,7 +152,7 @@ final class NowPlayingPrefetcher {
         if let c = current, c.stemsRemote { stems(c) }
         for (i, t) in upcoming.prefix(reach).enumerated() {
             let hasStems = t.stemsRemote || t.stemsLocal.count == StemLock.partPriority.count
-            if i == 0, !hasStems { plan.stemify.append(t.songId) }
+            if i == 0, !hasStems, t.mayRequestSeparation { plan.stemify.append(t.songId) }
             guard t.songLocal || t.songFetchable else { continue }
             if !t.songLocal { plan.steps.append(.song(id: t.audioId, title: t.title, artist: t.artist)) }
             if t.stemsRemote { stems(t) }
@@ -261,13 +267,14 @@ final class NowPlayingPrefetcher {
             // narrow (cellular) window — a server capture costs this device no data.
             let ripRows = i.upcoming.prefix(max(reach.ahead, Self.ripAhead))
             rips = Array(ripRows.filter { $0.source == .appleMusicOnly && !$0.songLocal }.map(\.audioId).prefix(Self.ripAhead))
+            if let picks = i.ripPicks { rips = picks }
             // Cloud separation for rows in the window whose audio is (or can be made) local but
             // that have no stems anywhere — fire-and-forget, deduped per song id by `apply`.
             var rows: [Track] = []
             if let c = i.current { rows.append(c) }
             rows += i.upcoming.prefix(reach.ahead)
             for t in rows where (t.songLocal || t.songFetchable) && t.source != .appleMusicOnly && t.source != .catalogOnly
-                && !t.stemsRemote && t.stemsLocal.count < StemLock.partPriority.count && !stemify.contains(t.songId) {
+                && t.mayRequestSeparation && !t.stemsRemote && t.stemsLocal.count < StemLock.partPriority.count && !stemify.contains(t.songId) {
                 stemify.append(t.songId)
             }
         }
@@ -396,7 +403,7 @@ final class NowPlayingPrefetcher {
         for id in plan.rips where ripRequestedAt[id].map({ now.timeIntervalSince($0) >= Self.ripRetrySeconds }) ?? true {
             ripRequestedAt[id] = now
             ripLog.append(id)
-            NPMixMode.log("rip request song=\(id) (Apple Music only — mixable next play)")
+            NPMixMode.log("rip request song=\(id) (Apple Music only — ripping ahead)")
             requestRip(id)
         }
         let steps = plan.steps.filter { s in
@@ -519,13 +526,16 @@ extension NowPlayingPrefetcher {
         // THIS Mac drives Music.app and interrupts our own Apple Music stream — the 10-14 skip
         // cascade) and `requestRipIfNeeded(playback: true)` — the rip-ahead window gate, and the
         // session tracks + cancels it once it falls out of the window.
+        // One POST at a time: the server works its queue in arrival order, and the plan's order matters.
+        let chain = RipPostChain()
         p.requestRip = { [weak rips] id in
             guard isCatalogOwner() else {
                 DiagLog.shared.log("npmix", "rip request song=\(id) refused (not the catalog owner)")
                 return
             }
             guard let rips else { return }
-            Task { await Self.requestOwnerPlaybackRip(id, rips: rips) }
+            let before = chain.last
+            chain.last = Task { await before?.value; await Self.requestOwnerPlaybackRip(id, rips: rips) }
         }
         return p
     }
@@ -599,3 +609,6 @@ final class StemLockNetworkMonitor: @unchecked Sendable {
         return value
     }
 }
+
+/// The last rip request sent, so the next one waits for it (`NowPlayingPrefetcher.live`).
+@MainActor private final class RipPostChain { var last: Task<Void, Never>? }

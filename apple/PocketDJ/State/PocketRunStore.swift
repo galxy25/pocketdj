@@ -277,8 +277,9 @@ final class PocketRunStore {
 
     /// The History tag for a Mix deck play of `songId` during a W7 run.
     func mixTag(forSongId songId: String, label: String?) -> PocketRunTag? {
-        guard let a = active, a.viaMix, label == a.label, let slot = a.mixSlots[songId] else { return nil }
-        return PocketRunTag(runId: a.runId, momentKey: a.momentKey ?? "", rowCollectionId: a.mixCollections[songId], slot: slot)
+        let base = SongVariant.baseId(songId)
+        guard let a = active, a.viaMix, label == a.label, let slot = a.mixSlots[base] else { return nil }
+        return PocketRunTag(runId: a.runId, momentKey: a.momentKey ?? "", rowCollectionId: a.mixCollections[base], slot: slot)
     }
 
     // MARK: Observe
@@ -425,7 +426,8 @@ final class PocketRunStore {
     /// run still owns the sequencer, and back off for 30 s when nothing qualifies.
     private func topUp(_ count: Int) {
         guard let a = active, let player, topUpTask == nil, nowMs >= topUpBackoffUntilMs else { return }
-        let inRun = Set(player.queue.map(\.id))
+        // A song a listening filter holds back is still in the run: a top-up must not add it again.
+        let inRun = Set(player.queue.map(\.id) + player.setAside.map { $0.item.id })
         let tail = player.queue.suffix(3).map(\.id)
         let pool = cachedCandidates, tuning = runTuning, profile = a.profile, thumbs = thumbsDown()
         let recency = recencyNow()
@@ -440,7 +442,8 @@ final class PocketRunStore {
                   let player = self.player else { return }
             guard !picks.isEmpty else { self.topUpBackoffUntilMs = self.nowMs + Self.topUpBackoffMs; return }
             var items: [SetlistPlayer.Item] = []
-            let fresh = picks.filter { p in !player.queue.contains { $0.id == p.songId } }
+            let inRunNow = Set(player.queue.map(\.id) + player.setAside.map { $0.item.id })
+            let fresh = picks.filter { p in !inRunNow.contains(p.songId) }
             for p in fresh {
                 let row = PocketRunPlanner.Row(songId: p.songId, slot: cur.nextSlot, collectionId: pool[p.songId]
                     .map { PocketRunPlanner.bucket($0, profile: profile) } ?? nil, score: p.score)

@@ -45,6 +45,7 @@ struct BrowseView: View {
     @State private var discoverArtist = ""
     @State private var showFilter = false
     @State private var showSort = false
+    @State private var showYouTube = false
     @FocusState private var searchFocused: Bool
     /// Keyboard-navigation cursor over the visible results: the focused row's id —
     /// a SONG id in song mode, an ALBUM id in album mode. ↑/↓ move it; ⌘P plays the
@@ -115,6 +116,9 @@ struct BrowseView: View {
             .toolbar { toolbarItems }
             .sheet(isPresented: $showFilter) { FilterSheet(browse: browse, app: app, collections: collections) }
             .sheet(isPresented: $showSort) { SortSheet(browse: browse) }
+            #if !os(tvOS)
+            .sheet(isPresented: $showYouTube) { YouTubeSearchView() }
+            #endif
         return chrome
         .onChange(of: browse.kind) {
             browse.persist(); if browse.searchOnline { triggerOnline() }
@@ -197,7 +201,7 @@ struct BrowseView: View {
     private var effectiveOnline: Bool { browse.searchOnline && browse.kind != .artist }
 
     /// Discover (Apple Music via the rip server) replaces the whole results area.
-    private var effectiveDiscover: Bool { browse.searchMode == .discover }
+    private var effectiveDiscover: Bool { browse.searchMode == .discover && settings.useAppleMusic }
 
     /// The Show tabs' selection — Discover rides `BrowseState.searchMode` (persisted,
     /// back-compat) rather than `ItemKind`, so the filter/sort machinery never sees a
@@ -207,7 +211,7 @@ struct BrowseView: View {
     private var showTab: Binding<ShowTab> {
         Binding(
             get: {
-                if browse.searchMode == .discover { return .discover }
+                if effectiveDiscover { return .discover }
                 switch browse.kind {
                 case .album:  return .album
                 case .song:   return .song
@@ -222,6 +226,7 @@ struct BrowseView: View {
     private func selectShowTab(_ tab: ShowTab) {
         switch tab {
         case .discover:
+            guard settings.useAppleMusic else { return }   // YouTube-only mode: no Discover tab
             browse.searchMode = .discover
         case .album, .song, .artist:
             if browse.searchMode == .discover { browse.searchMode = .device }
@@ -266,7 +271,9 @@ struct BrowseView: View {
             Text("Albums").tag(ShowTab.album)
             Text("Songs").tag(ShowTab.song)
             Text("Artists").tag(ShowTab.artist)
-            Text("Discover").tag(ShowTab.discover)
+            if settings.useAppleMusic {
+                Text("Discover").tag(ShowTab.discover)
+            }
         }
         .pickerStyle(.segmented)
         .padding(.horizontal, 16).padding(.vertical, 8)
@@ -388,24 +395,10 @@ struct BrowseView: View {
     /// The single-song play (row ▶ and ⌘P). Reached only once the black-only gate allows it.
     private func playSingleSong(id: String) {
         guard let song = app.songsById[id] else { return }
-        if rips.nowPlaying?.songId == id {
-            if player.routeInAppToggle() { return }   // a Backseat controller: to the session
-            player.toggle(); return
-        }
-        // OFFLINE-FIRST: prefer a BURNED local file (zero-latency, no network) before any rip —
-        // mirrors the row ▶ so ⌘P also plays burned songs with no connection.
-        if let res = burns.localURLForPlayback(forSong: id) {
-            playLocalFile(res.url, songId: id, title: song.name, artist: song.artist,
-                          startMs: burns.startMs(forSong: id), rips: rips, player: player,
-                          release: res.release)
-            return
-        }
-        Task {
-            if let now = try? await rips.play((id: song.id, title: song.name, artist: song.artist)) {
-                player.load(url: now.url, live: now.live, startMs: now.startMs,
-                            title: now.title, artist: now.artist, songId: now.songId)
-            }
-        }
+        if sequencer.toggleCallerSongIfOn(id) { return }   // the song already on pauses or resumes, on its own lane
+        // The single loader picks the burned file first (offline-first), then the rip chain, and is its own play
+        // in the ledger, so no foreign-play hook is needed here.
+        sequencer.startFromCaller(SetlistPlayer.Item(id: id, title: song.name, artist: song.artist, lengthMs: song.length))
     }
 
     /// Return / ⌘O: OPEN the keyboard-focused item — push its detail view onto the
@@ -494,6 +487,13 @@ struct BrowseView: View {
 
     @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
+            #if !os(tvOS)
+            if settings.youtubeEnabled {
+                Button { showYouTube = true } label: { Image(systemName: "play.rectangle") }
+                    .accessibilityIdentifier("youtube-search")
+                    .help("Search YouTube")
+            }
+            #endif
             // On-device ↔ online (OpenSearch) toggle — catalog tabs only (Discover is
             // its own Show tab and always searches Apple Music).
             if !effectiveDiscover {
@@ -877,11 +877,23 @@ struct BrowseView: View {
         ContentUnavailableView {
             Label("Your catalog is empty", systemImage: "music.note.list")
         } description: {
-            Text(streaming.appleMusicProvider?.state.isLinked == true
+            Text(!settings.useAppleMusic
+                 ? (settings.youtubeEnabled
+                    ? "Search YouTube to add songs, or add shared catalogs in Settings ▸ Sources."
+                    : "Add shared catalogs in Settings ▸ Sources.")
+                 : streaming.appleMusicProvider?.state.isLinked == true
                  ? "Your Apple Music library is still indexing, or you have no catalogs enabled. Add shared catalogs in Settings ▸ Sources."
                  : "Sign into Apple Music to browse your own library, or add shared catalogs in Settings ▸ Sources.")
         } actions: {
-            if streaming.appleMusicProvider?.state.isLinked != true {
+            if !settings.useAppleMusic {
+                #if !os(tvOS)
+                if settings.youtubeEnabled {
+                    Button("Search YouTube") { showYouTube = true }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("empty-catalog-youtube")
+                }
+                #endif
+            } else if streaming.appleMusicProvider?.state.isLinked != true {
                 Button("Sign into Apple Music") { streaming.appleMusicProvider?.login() }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("empty-catalog-signin")

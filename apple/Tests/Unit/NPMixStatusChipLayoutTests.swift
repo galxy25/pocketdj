@@ -64,6 +64,25 @@ final class NPMixStatusChipLayoutTests: XCTestCase {
         return host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
     }
 
+    /// Levi 2026-12-31: the panel jumped while an edition rip came and went. Nothing that changes
+    /// during an Apple Music song, or from song to song in DJ Mode, may change the header's height.
+    @MainActor func testTheHeaderKeepsItsHeightWhileTheStatusChanges() {
+        for screen in [CGFloat(375), 402] {
+            let width = screen - 2 * 12 - 2 * 12
+            func h(_ i: NPMixMode.Indicator, _ dj: String?) -> CGFloat {
+                height(MixModeChipLabel.Content(indicator: i, note: nil, dj: dj), width: width, size: .large)
+            }
+            let plain = h(.unavailable("Apple Music only"), nil)
+            XCTAssertEqual(h(.rippingEdition("explicit"), nil), plain, accuracy: 0.5)
+            XCTAssertEqual(h(.ripping, nil), plain, accuracy: 0.5)
+            let dj = h(.unavailable("Apple Music only"), "DJ — this song ends as is")
+            for (i, words) in [(NPMixMode.Indicator.ripping, "DJ — this song ends as is"), (.ready, "DJ — next mixes in"),
+                               (.engaged, "DJ — mixing"), (.engaged, "DJ — buffering next 42%"), (.buffering(0.42), "DJ — paused")] {
+                XCTAssertEqual(h(i, words), dj, accuracy: 0.5, "\(i) \(words) at \(screen) pt")
+            }
+        }
+    }
+
     /// Short chips add NO height (inline); long ones take their own line and at most 2 lines,
     /// at iPhone SE (375 pt) and iPhone 17 Pro (402 pt) panel widths, default + one size larger.
     @MainActor func testChipNeverAddsHeightWhenShortAndWrapsToAtMostTwoLines() {

@@ -116,8 +116,8 @@ class MutRejectionHandler(private val store: MutStore) {
 
 /** Live "show Reconnect Apple Music" for Settings. */
 fun AppSettingsStore.needsMutReconnect(): Flow<Boolean> =
-    combine(flow(RejectedMut.NEEDS_RECONNECT), settings.map { it.hasAppleMusic }) { flag, has ->
-        RejectedMut.needsReconnect(flag, has)
+    combine(flow(RejectedMut.NEEDS_RECONNECT), settings) { flag, s ->
+        s.useAppleMusic && RejectedMut.needsReconnect(flag, s.hasAppleMusic)
     }
 
 /** Production wiring over the existing token client + Settings-persisted MUT. */
@@ -127,8 +127,9 @@ class DefaultAppleMusicTokens(
 ) : AppleMusicTokens {
     override suspend fun developerToken(): String =
         if (AppleMusicApi.debugBase != null && com.levi.pocketdj.BuildConfig.DEBUG) "debug-dev-token" else devTokenClient.developerToken()
+    // "YouTube only" mode: no user token reaches any Apple Music call (sync, favorites, write-back, feed).
     override suspend fun musicUserToken(): String? =
-        settings.current().musicUserToken.trim().takeIf { it.isNotEmpty() }
+        settings.current().takeIf { it.useAppleMusic }?.musicUserToken?.trim()?.takeIf { it.isNotEmpty() }
     override suspend fun invalidateDeveloperToken() = devTokenClient.invalidate()
     private val rejection = MutRejectionHandler(SettingsMutStore(settings))
     override suspend fun onAppleAuthRejected(usedToken: String?): Boolean = rejection.onRejected(usedToken)

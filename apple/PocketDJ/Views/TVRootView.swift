@@ -410,16 +410,9 @@ struct TVSetlistNowPlayingCard: View {
                 if let item = current {
                     artwork(for: item)
                     VStack(spacing: 6) {
-                        Text(item.title)
-                            .font(.system(size: 46, weight: .bold))
-                            .foregroundStyle(Theme.fg)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.center)
-                            .accessibilityIdentifier("tv-np-set-title")
-                        Text(item.artist)
-                            .font(.title2)
-                            .foregroundStyle(Theme.fgDim)
-                            .lineLimit(1)
+                        MarqueeText(text: item.title, font: .system(size: 46, weight: .bold),
+                                    color: Theme.fg, identifier: "tv-np-set-title")
+                        MarqueeText(text: item.artist, font: .title2, color: Theme.fgDim)
                     }
                     positionLine(for: item)
                     transport
@@ -447,10 +440,7 @@ struct TVSetlistNowPlayingCard: View {
         }
     }
 
-    private var current: SetlistPlayer.Item? {
-        guard sequencer.isRunning, sequencer.index < sequencer.queue.count else { return nil }
-        return sequencer.queue[sequencer.index]
-    }
+    private var current: SetlistPlayer.Item? { sequencer.nowShowingItem }
 
     /// Catalog album art first; an external Apple Music stream with no indexed album (a
     /// jukebox/AM insert) falls back to the artwork MusicKit captured at play time.
@@ -1169,6 +1159,21 @@ struct TVBrowseView: View {
     /// Library-wide search (Levi, on-device 2026-09-02): songs, artists, albums, and
     /// collections that exist in YOUR catalog — local only, no Discover here.
     @State private var query = ""
+    /// Why a Browse play could not start (the error's own text). nil = no alert showing.
+    @State private var playNotice: String?
+
+    /// Runs one Browse play. A refusal is shown, never silent: an empty or not-yet-ready list says why.
+    private func runPlay(_ action: @escaping () async throws -> String) {
+        Task {
+            do { _ = try await action() } catch {
+                if let known = error as? CustomLocalizedStringResourceConvertible {
+                    playNotice = String(localized: known.localizedStringResource)
+                } else {
+                    playNotice = error.localizedDescription
+                }
+            }
+        }
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -1191,6 +1196,12 @@ struct TVBrowseView: View {
             .pocketDJDestinations(path: $path)
         }
         .searchable(text: $query, prompt: "Songs, artists, albums, collections")
+        .alert("Can't play that yet", isPresented: Binding(get: { playNotice != nil },
+                                                           set: { if !$0 { playNotice = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(playNotice ?? "")
+        }
     }
 
     // MARK: Library search
@@ -1219,15 +1230,15 @@ struct TVBrowseView: View {
                 Section("Collections") {
                     ForEach(Array(playlistHits)) { p in
                         row(value: p, icon: "music.note.list", name: p.name,
-                            ids: { collections.playableIds(forPlaylist: p.id) })
+                            play: { mode in runPlay { try await intents.playPlaylist(id: p.id, shuffle: mode) } })
                     }
                     ForEach(Array(pocketHits)) { p in
                         row(value: p, icon: "rectangle.stack", name: p.name,
-                            ids: { collections.playableIds(forPocket: p.id) })
+                            play: { mode in runPlay { try await intents.playPocket(id: p.id, shuffle: mode) } })
                     }
                     ForEach(Array(setlistHits)) { s in
                         row(value: s, icon: "list.number", name: s.name ?? "Set list",
-                            ids: { collections.playableIds(forSetlist: s.id) })
+                            play: { mode in runPlay { try await intents.playSetlist(id: s.id, shuffle: mode) } })
                     }
                 }
             }
@@ -1293,7 +1304,7 @@ struct TVBrowseView: View {
                 Section("Playlists") {
                     ForEach(collections.playlistsAZ) { p in
                         row(value: p, icon: "music.note.list", name: p.name,
-                            ids: { collections.playableIds(forPlaylist: p.id) })
+                            play: { mode in runPlay { try await intents.playPlaylist(id: p.id, shuffle: mode) } })
                             .accessibilityIdentifier("tv-browse-playlist-\(p.id)")
                     }
                 }
@@ -1302,7 +1313,7 @@ struct TVBrowseView: View {
                 Section("Pockets") {
                     ForEach(collections.pocketsAZ) { p in
                         row(value: p, icon: "rectangle.stack", name: p.name,
-                            ids: { collections.playableIds(forPocket: p.id) })
+                            play: { mode in runPlay { try await intents.playPocket(id: p.id, shuffle: mode) } })
                             .accessibilityIdentifier("tv-browse-pocket-\(p.id)")
                     }
                 }
@@ -1311,7 +1322,7 @@ struct TVBrowseView: View {
                 Section("Set lists") {
                     ForEach(collections.visibleSetlistsAZ) { s in
                         row(value: s, icon: "list.number", name: s.name ?? "Set list",
-                            ids: { collections.playableIds(forSetlist: s.id) })
+                            play: { mode in runPlay { try await intents.playSetlist(id: s.id, shuffle: mode) } })
                             .accessibilityIdentifier("tv-browse-setlist-\(s.id)")
                     }
                 }
@@ -1320,11 +1331,11 @@ struct TVBrowseView: View {
         .listStyle(.grouped)
     }
 
-    /// One focusable collection row: push the shared detail on press; Play/Shuffle on
-    /// long-press. `ids` is a closure so a pocket's DAG resolve only runs when the menu
-    /// actually plays it, not per render.
+    /// One focusable collection row: push the shared detail on press; Play/Shuffle/Smart on
+    /// long-press. `play` runs the collection's own entry (playlist, pocket, or set list), so the
+    /// clean-only and Black-only rules and recently-played apply, and a pocket resolves only when played.
     private func row(value: some Hashable, icon: String, name: String,
-                     ids: @escaping () -> [String]) -> some View {
+                     play: @escaping (ShuffleMode) -> Void) -> some View {
         NavigationLink(value: value) {
             HStack(spacing: 16) {
                 Image(systemName: icon).foregroundStyle(Theme.accent)
@@ -1333,13 +1344,13 @@ struct TVBrowseView: View {
             }
         }
         .contextMenu {
-            Button { CollectionPlayback.start(ids(), title: name, shuffle: false, intents: intents) } label: {
+            Button { play(.off) } label: {
                 Label("Play", systemImage: "play.fill")
             }
-            Button { CollectionPlayback.start(ids(), title: name, shuffle: true, intents: intents) } label: {
+            Button { play(.shuffle) } label: {
                 Label("Shuffle", systemImage: "shuffle")
             }
-            Button { CollectionPlayback.start(ids(), title: name, shuffle: .smart, intents: intents) } label: {
+            Button { play(.smart) } label: {
                 Label("Smart Shuffle", systemImage: "sparkles")
             }
         }
@@ -1546,12 +1557,15 @@ struct TVSettingsView: View {
                 // simply never asks, and streaming + the MusicKit cover-art fallback stay dead
                 // on the one device with no other way in. The consent sheet uses the TV's
                 // signed-in Apple Account — no typing.
-                Section {
-                    appleMusicRow
-                } header: {
-                    Text("Apple Music")
-                } footer: {
-                    Text("Streaming and cover art use this Apple TV's Apple Account. Connect once per device.")
+                // Hidden in YouTube-only mode (SettingsStore.useAppleMusic == false).
+                if settings.useAppleMusic {
+                    Section {
+                        appleMusicRow
+                    } header: {
+                        Text("Apple Music")
+                    } footer: {
+                        Text("Streaming and cover art use this Apple TV's Apple Account. Connect once per device.")
+                    }
                 }
                 Section {
                     Toggle("Sync with iCloud", isOn: Binding(

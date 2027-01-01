@@ -296,6 +296,22 @@ final class SiriIntentServicesTests: XCTestCase {
         for other in ["drums", "bass", "other"] { XCTAssertFalse(r.dsp.isStemMuted(other)) }
     }
 
+    /// "Mute the vocals" needs Mix Mode for THIS song; it is not a choice of how later plays start.
+    func testMuteTurningMixModeOnIsNotRememberedForLaterPlays() async throws {
+        let r = try await playingWithStems()
+        var stored: NPModeMemory?
+        r.seq.loadModeMemory = { stored }
+        r.seq.saveModeMemory = { stored = $0 }
+        _ = try r.services.setStem(.vocals, muted: true)
+        XCTAssertTrue(r.seq.mixMode.enabled)
+        XCTAssertEqual(stored, NPModeMemory(), "pinned as off, so a restore can't adopt this session's Mix Mode")
+        r.seq.play([item("s1")])
+        XCTAssertFalse(r.seq.mixMode.enabled, "the next play starts as the listener left it")
+        r.seq.setMixMode(true)
+        XCTAssertEqual(stored, NPModeMemory(mix: true), "their own switch is remembered")
+        r.seq.stop()
+    }
+
     func testEachStemMutesAndUnmutesByName() async throws {
         let r = try await playingWithStems()
         for stem in StemPart.allCases {

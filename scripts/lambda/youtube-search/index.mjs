@@ -12,7 +12,7 @@
 // Quota (search.list = 100 units, videos.list = 1): uncached calls are capped per device per day
 // (DEVICE_DAILY_SEARCHES) and in total (DAILY_UNIT_BUDGET, kept under Google's 10,000 default).
 // Cache: search/<sha256(query)>.json for 30 days (YouTube's limit on keeping API data);
-// match/<songId>.json kept indefinitely (video ids may be stored; titles are refreshed by the apps).
+// match/<songId>.json kept indefinitely but holds the video id only (YouTube lets ids be kept; nothing else).
 // Env: YT_API_KEY, CACHE_BUCKET, DAILY_UNIT_BUDGET (default 9000), DEVICE_DAILY_SEARCHES (default 40).
 
 import { createHash } from 'node:crypto';
@@ -167,6 +167,13 @@ async function cachedSearch(q, device, now) {
   return { results, cached: false };
 }
 
+/** YouTube Music's own tracks first (`songs=1`, the subscriber filter): "Artist - Topic" uploads, then official
+ *  channels, then everything else, each group in YouTube's order. Pure. */
+export function songsFirst(results) {
+  const rank = (v) => (/\s-\s*topic$/i.test(v.channel || '') ? 0 : /(vevo|official)$/i.test((v.channel || '').replace(/\s+/g, '')) ? 1 : 2);
+  return results.map((v, i) => [v, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([v]) => v);
+}
+
 // Lambda calls handler(event, context): the clock is only injectable as a number (tests).
 export async function handler(event, clock) {
   const now = typeof clock === 'number' ? clock : Date.now();
@@ -182,18 +189,18 @@ export async function handler(event, clock) {
       if (!q) return json(400, { error: 'q required' });
       const r = await cachedSearch(q, device, now);
       if (r.limited) return json(429, { error: 'too many searches today', fallback: 'web' });
-      return json(200, r);
+      return json(200, qs.songs === '1' ? { ...r, results: songsFirst(r.results) } : r);
     }
     if (path === '/match') {
       const songId = String(qs.songId || ''), artist = String(qs.artist || '').slice(0, MAX_Q), title = String(qs.title || '').slice(0, MAX_Q);
       if (!SONG_RE.test(songId) || !title) return json(400, { error: 'songId and title required' });
       const st = await store(), key = `match/${sha(songId)}.json`;
       const hit = await st.get(key);
-      if (hit) return json(200, { video: hit.video, cached: true });
+      if (hit) { const id = hit.videoId !== undefined ? hit.videoId : hit.video?.videoId ?? null; return json(200, { video: id ? { videoId: id } : null, cached: true }); }
       const r = await cachedSearch(`${artist} ${title}`.trim(), device, now);
       if (r.limited) return json(429, { error: 'too many searches today', fallback: 'web' });
       const video = bestMatch(r.results, { artist, title, durationS: +qs.durationS || null });
-      await st.put(key, { at: now, video }); // a miss is remembered too, so nobody pays for it again
+      await st.put(key, { at: now, videoId: video?.videoId ?? null }); // a miss is remembered too, so nobody pays for it again
       return json(200, { video, cached: false });
     }
     return json(404, { error: 'not found' });

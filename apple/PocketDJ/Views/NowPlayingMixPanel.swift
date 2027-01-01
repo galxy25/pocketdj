@@ -59,7 +59,7 @@ struct NowPlayingMixPanel: View {
     /// the Stems toggle is enabled BEFORE the swap (the DSP only learns `stemsAvailable` once
     /// engaged).
     private var stemsObtainable: Bool {
-        guard expanded, let id = sequencer.currentSongId else { return false }
+        guard expanded, let id = sequencer.currentStemKey else { return false }
         return burns.stemsBurned(forSong: id)
             || (ProfileSourceStore.isProfileSongId(id) && profileSource?.stemURLs(id: id) != nil)
             || burns.stemsRemote(forSong: id)
@@ -436,33 +436,43 @@ struct MixModeIndicatorReader<Content: View>: View {
 /// when its one line fits there (no extra height — "Ready", "Mixing", "Buffering 42%"); otherwise
 /// it drops to its own centered line under them, wrapping to 2 lines (scaling to 0.8 first if
 /// even that's tight). With no chip (Mix Mode off) the header is the single row it always was.
+/// With DJ Mode on the chip ALWAYS has its own line: its words change with every song and download
+/// step, and moving between the two places made the whole panel jump (Levi 2026-12-31).
 struct MixPanelHeaderLayout<Toggle: View, Switch: View>: View {
     let chip: MixModeChipLabel.Content?
     @ViewBuilder let toggle: Toggle
     @ViewBuilder let modeSwitch: Switch
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                toggle
-                if let chip {
-                    MixModeChipLabel(content: chip, wraps: false)
-                        .frame(maxWidth: .infinity)
-                } else {
-                    Spacer(minLength: 4)
-                }
-                modeSwitch
-            }
-            VStack(spacing: 3) {
+        if chip?.dj != nil {
+            stacked
+        } else {
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) {
                     toggle
-                    Spacer(minLength: 4)
+                    if let chip {
+                        MixModeChipLabel(content: chip, wraps: false)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        Spacer(minLength: 4)
+                    }
                     modeSwitch
                 }
-                if let chip {
-                    MixModeChipLabel(content: chip, wraps: true)
-                        .frame(maxWidth: .infinity)
-                }
+                stacked
+            }
+        }
+    }
+
+    private var stacked: some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 6) {
+                toggle
+                Spacer(minLength: 4)
+                modeSwitch
+            }
+            if let chip {
+                MixModeChipLabel(content: chip, wraps: true)
+                    .frame(maxWidth: .infinity)
             }
         }
     }

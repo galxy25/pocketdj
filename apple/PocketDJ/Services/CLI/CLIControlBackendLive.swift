@@ -114,8 +114,7 @@ final class CLIControlBackendLive: CLIControlBackend {
         let p = player
         let ownerMix = services.mix.autoMixing
         let owner: CLIJSONValue = ownerMix ? .string("mix") : (p.isRunning ? .string("nowPlaying") : .null)
-        let currentId = p.currentSongId
-        let item = currentId.flatMap { id in p.queue.first { $0.id == id } }
+        let item = p.nowShowingItem   // what sounds: a single while one is set, else the row
         let song: CLIJSONValue = item.map { Self.songJSON($0.id, title: $0.title, artist: $0.artist) } ?? .null
         let upNext = p.queue.dropFirst(p.index + 1).prefix(10).map { Self.songJSON($0.id, title: $0.title, artist: $0.artist) }
         return .object([
@@ -264,6 +263,54 @@ final class CLIControlBackendLive: CLIControlBackend {
             }
         }
         return out
+    }
+
+    func importCollection(data: Data, keepBoth: Bool) async throws -> CLIJSONValue {
+        // The same onboarding veto as the intents: a pre-setup device must not write synced documents.
+        try services.vetoDuringOnboarding()
+        // The planner counts and names songs against the live catalog, so it must be loaded first (a cold
+        // launch from the command line can get here before the catalog has loaded).
+        await services.ensureReady()
+        let outcome = try services.collections.importCollectionFile(data: data, keepBoth: keepBoth)
+        return CollectionImportJSON.value(outcome)
+    }
+
+    func undoCollection(key: String) throws -> CLIJSONValue {
+        try services.vetoDuringOnboarding()
+        // The key is the short handle a resolved import reported (CollectionsStore.undoHandle), looked up among the stored versions.
+        let fullKey: String
+        do { fullKey = try services.collections.undoKey(forHandle: key) }
+        catch UndoHandleError.ambiguous {
+            throw CLIControlFailure.invalid("more than one stored version has that undo key; nothing was written")
+        } catch {
+            throw CLIControlFailure.notFound("no stored version has that undo key", hint: "use the undo key a resolved import reported, within 180 days")
+        }
+        guard let restored = services.collections.undoVersion(fullKey) else {
+            return .object(["outcome": .string("nothing_to_undo")])
+        }
+        return .object(["outcome": .string("undone"), "kept": .array(restored.map { CLIJSONValue.string($0) })])
+    }
+
+    func importCollection(data: Data, resolve: CollectionImportResolve) async throws -> CLIJSONValue {
+        try services.vetoDuringOnboarding()
+        await services.ensureReady()
+        let store = services.collections
+        guard resolve == .merge || resolve == .replace else {
+            return CollectionImportJSON.value(try store.importCollectionFile(data: data, keepBoth: resolve == .keepBoth))
+        }
+        // No conflict: the flag changes nothing. A new file is imported; a known one is already_imported.
+        guard let group = try store.importGroup(data: data) else {
+            return CollectionImportJSON.value(try store.importCollectionFile(data: data))
+        }
+        let lib = store.importSnapshot()
+        let unresolved = group.importedFile.map { CollectionImportPlanner.unresolved($0, in: lib) } ?? []
+        let action: DuplicateAction = resolve == .merge
+            ? .merge(baseVersion: CollectionsStore.libraryVersionId, putBackRemoved: false)
+            : .keep(version: CollectionsStore.fileVersionId)
+        let outcome = await store.resolve(group, action)
+        return CollectionImportJSON.resolved(outcome, resolve: resolve,
+                                             unresolved: Array(unresolved.prefix(CollectionImportPlanner.listLimit)),
+                                             unresolvedCount: unresolved.count, title: lib.catalogTitle)
     }
 
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue] {

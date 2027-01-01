@@ -41,6 +41,8 @@ enum CLIControlFailure: Error, Equatable {
     /// Map the app's intent errors (the same sentences Siri speaks) to control failures.
     static func from(_ error: Error) -> CLIControlFailure {
         if let f = error as? CLIControlFailure { return f }
+        // A file the import path refuses: the caller's input is wrong, so it is a usage error (exit 2).
+        if let f = error as? CollectionImportError { return .invalid(f.errorDescription ?? "can't import this file") }
         switch error as? PocketDJIntentError {
         case .setupIncomplete?: return .setupIncomplete
         case .songNotFound?, .playlistNotFound?, .pocketNotFound?, .collectionNotFound?:
@@ -91,11 +93,29 @@ protocol CLIControlBackend: AnyObject {
     func catalogSearch(term: String, limit: Int) -> [CLIJSONValue]
     func collections(kind: String?) -> [CLIJSONValue]
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue]
+    /// Import a playlist or pocket file (the one import path). Returns the outcome as JSON.
+    func importCollection(data: Data, keepBoth: Bool) async throws -> CLIJSONValue
+    /// Import with a resolution (merge, replace, keep both, or plain). A backend that only knows `keepBoth` gets the
+    /// default below: plain and merge/replace both mean "no keep both".
+    func importCollection(data: Data, resolve: CollectionImportResolve) async throws -> CLIJSONValue
+    /// Undo of a stored version or a merge (the `undo` key a resolved import reports). Nothing is written when it is not found.
+    func undoCollection(key: String) throws -> CLIJSONValue
     func settingGet(key: String) -> CLIJSONValue
     func settingSet(key: String, value: CLIJSONValue) -> (old: CLIJSONValue, new: CLIJSONValue)
     func openTab(_ tab: String) -> CLIJSONValue
     func quit(force: Bool) throws -> CLIJSONValue
     func authorizeMusic() -> CLIJSONValue
+}
+
+extension CLIControlBackend {
+    func importCollection(data: Data, resolve: CollectionImportResolve) async throws -> CLIJSONValue {
+        try await importCollection(data: data, keepBoth: resolve == .keepBoth)
+    }
+
+    /// A backend without undo (a test double) answers that it is not in this build.
+    func undoCollection(key: String) throws -> CLIJSONValue {
+        .object(["outcome": .string("not_in_this_build")])
+    }
 }
 
 /// Rips run on the rip server. The full app uses `RipsStore` (so its UI tracks the jobs); the
@@ -151,6 +171,8 @@ final class CLIControlService {
             "rip.status": { [self] in await self.ripStatus($0) },
             "collections.list": { [self] in self.collectionsList($0) },
             "collections.add": { [self] in await self.collectionsAdd($0) },
+            "collections.import": { [self] in await self.collectionsImport($0) },
+            "collections.undo": { [self] in await self.collectionsUndo($0) },
             "settings.get": { [self] in self.settingsGet($0) },
             "settings.set": { [self] in self.settingsSet($0) },
             "app.open": { [self] in self.appOpen($0) },
@@ -338,6 +360,38 @@ final class CLIControlService {
             do { return Self.ok(req.id, .object(["results": .array(try await backend.addSongs(collectionId: collection, songIds: ids, appleMusic: apple))])) }
             catch { return Self.fail(req.id, .from(error)) }
         }
+    }
+
+    private func collectionsImport(_ req: CLIRequest) async -> CLIResponse {
+        guard let backend else { return Self.needsApp(req.id) }
+        guard let b64 = req.string("bytes"), let data = Data(base64Encoded: b64) else {
+            return Self.bad(req.id, "bytes must be the file's content, base64")
+        }
+        guard data.count <= CollectionImportLimits.maxBytes else {
+            return Self.bad(req.id, CollectionImportLimits.tooLargeMessage)
+        }
+        guard let resolve = CollectionImportResolve.from(req) else {
+            return Self.bad(req.id, "resolve must be merge, replace or keepBoth")
+        }
+        if resolve == .merge || resolve == .replace, !CollectionsStore.versionActionsEnabled {
+            // Refused before anything is read from the store: nothing is written.
+            return Self.bad(req.id, "--merge and --replace are not in this build yet; nothing was written. Use --keep-both or a plain import.")
+        }
+        if resolve == .replace, CollectionFileKind.of(data) == .collectionsJSON {
+            return Self.bad(req.id, "--replace does not apply to a collections file: it merges by id, so use --merge or no flag")
+        }
+        do { return Self.ok(req.id, try await backend.importCollection(data: data, resolve: resolve)) }
+        catch { return Self.fail(req.id, .from(error)) }
+    }
+
+    private func collectionsUndo(_ req: CLIRequest) async -> CLIResponse {
+        guard let backend else { return Self.needsApp(req.id) }
+        guard let key = req.string("undo"), !key.isEmpty else { return Self.bad(req.id, "undo must be the undo key a resolved import reported") }
+        guard CollectionsStore.versionActionsEnabled else {
+            return Self.bad(req.id, "undo is not in this build yet; nothing was written.")
+        }
+        do { return Self.ok(req.id, try backend.undoCollection(key: key)) }
+        catch { return Self.fail(req.id, .from(error)) }
     }
 
     // MARK: settings

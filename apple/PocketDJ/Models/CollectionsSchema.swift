@@ -60,6 +60,10 @@ import Foundation
 //   (the unknown key is simply ignored, members intact).
 let collectionsSchemaVersion = 7
 
+/// The applied set's format (see CollectionsSyncMerge.appliedObject). Bump it when the member keys change: how identity(),
+/// memberScopes or how a member is read. A set in another format is not trusted, so no old key is seen as a removal.
+let appliedSetFormatVersion = 1
+
 enum PocketKind: String, Codable, Hashable, Sendable { case harmonic, performance }
 
 // MARK: - Reserved "Now Playing" identifiers (the reusable, hidden setlist)
@@ -174,6 +178,12 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
     /// sort key. Stamped by `CollectionsStore.markPlayed(pocketId:)` (NOT via `mutatePocket`, so
     /// `updatedAt` stays a pure membership/rename signal). nil ⇒ never played ⇒ sorts last.
     var lastPlayedAt: Double?
+    /// IMPORT IDENTITY (see `CollectionImportPlanner`). ADDITIVE-OPTIONAL, NO schema bump: nil on
+    /// everything made before this field existed. `importSourceId` is the id the pocket had in the
+    /// file it came from (a copy of a copy keeps the first id); `importFingerprint` is a hash of that
+    /// file's content. Describes the file, not the sharer's library, so it travels in exports.
+    var importSourceId: String?
+    var importFingerprint: String?
     var createdAt: Double = 0
     var updatedAt: Double = 0
 
@@ -194,7 +204,8 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, name, kind, description, songIds, albumIds, childPocketIds, notes, folderId, songRepeats,
              sourcePlaylistId, sourceName, sourceSongIds, sourceSyncEnabled, sourceSyncedAt, lastPlayedAt,
-             amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, createdAt, updatedAt
+             amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, importSourceId, importFingerprint,
+             createdAt, updatedAt
     }
     init(id: String, name: String, kind: PocketKind = .harmonic, description: String? = nil,
          songIds: [String] = [], albumIds: [String] = [], childPocketIds: [String] = [],
@@ -203,8 +214,10 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
          sourceSyncEnabled: Bool? = nil, sourceSyncedAt: Double? = nil, lastPlayedAt: Double? = nil,
          amSyncDirection: String? = nil, cleanOnly: Bool? = nil, blackOnly: Bool? = nil, recsEnabled: Bool? = nil,
          amPlaylistId: String? = nil,
+         importSourceId: String? = nil, importFingerprint: String? = nil,
          createdAt: Double = 0, updatedAt: Double = 0) {
         self.amPlaylistId = amPlaylistId
+        self.importSourceId = importSourceId; self.importFingerprint = importFingerprint
         self.id = id; self.name = name; self.kind = kind; self.description = description
         self.songIds = songIds; self.albumIds = albumIds; self.childPocketIds = childPocketIds
         self.notes = notes; self.folderId = folderId; self.songRepeats = songRepeats
@@ -240,6 +253,8 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
         recsEnabled = try? c.decode(Bool.self, forKey: .recsEnabled)
         // Lenient (`try?`): a garbled link decodes to nil ⇒ unlinked, never a dropped pocket.
         amPlaylistId = try? c.decode(String.self, forKey: .amPlaylistId)
+        importSourceId = try? c.decode(String.self, forKey: .importSourceId)
+        importFingerprint = try? c.decode(String.self, forKey: .importFingerprint)
         createdAt = (try? c.decode(Double.self, forKey: .createdAt)) ?? 0
         updatedAt = (try? c.decode(Double.self, forKey: .updatedAt)) ?? 0
     }
@@ -444,6 +459,9 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
     /// sort key. Stamped by `CollectionsStore.markPlayed(playlistId:)` (NOT via `mutatePlaylist`,
     /// so `updatedAt` stays a pure membership/rename signal). nil ⇒ never played ⇒ sorts last.
     var lastPlayedAt: Double?
+    /// IMPORT IDENTITY (see `Pocket.importSourceId`). Same meaning for playlists.
+    var importSourceId: String?
+    var importFingerprint: String?
     var createdAt: Double = 0
     var updatedAt: Double = 0
 
@@ -463,7 +481,7 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
         case id, name, description, sequences, targetMs, folderId,
              sourcePlaylistId, sourceName, sourceSongIds, sourceSyncEnabled, sourceSyncedAt,
              amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, lastPlayedAt,
-             createdAt, updatedAt
+             importSourceId, importFingerprint, createdAt, updatedAt
     }
 
     /// Memberwise init, spelled out because the hand-written `init(from:)` below would
@@ -474,8 +492,10 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
          sourceSyncEnabled: Bool? = nil, sourceSyncedAt: Double? = nil,
          amSyncDirection: String? = nil, cleanOnly: Bool? = nil, blackOnly: Bool? = nil, recsEnabled: Bool? = nil,
          lastPlayedAt: Double? = nil, amPlaylistId: String? = nil,
+         importSourceId: String? = nil, importFingerprint: String? = nil,
          createdAt: Double = 0, updatedAt: Double = 0) {
         self.amPlaylistId = amPlaylistId
+        self.importSourceId = importSourceId; self.importFingerprint = importFingerprint
         self.id = id; self.name = name; self.description = description
         self.sequences = sequences; self.targetMs = targetMs; self.folderId = folderId
         self.sourcePlaylistId = sourcePlaylistId; self.sourceName = sourceName
@@ -515,6 +535,8 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
         recsEnabled = try? c.decode(Bool.self, forKey: .recsEnabled)
         // Lenient (`try?`): a garbled link decodes to nil ⇒ unlinked, never a dropped playlist.
         amPlaylistId = try? c.decode(String.self, forKey: .amPlaylistId)
+        importSourceId = try? c.decode(String.self, forKey: .importSourceId)
+        importFingerprint = try? c.decode(String.self, forKey: .importFingerprint)
         lastPlayedAt = try c.decodeIfPresent(Double.self, forKey: .lastPlayedAt)
         createdAt = try c.decode(Double.self, forKey: .createdAt)
         updatedAt = try c.decode(Double.self, forKey: .updatedAt)
@@ -566,9 +588,22 @@ struct SetlistTrack: Codable, Hashable, Sendable, Identifiable {
     /// `SongVariant` string on the wire for forward tolerance (an unknown future value decodes
     /// and re-encodes; `songVariant` just reads nil). nil/absent ⇒ play the primary cut.
     var variant: String?
+    /// DISPLAY-ONLY: the song's known length at Play time (its own `length`, else its vinyl side
+    /// segment — `CollectionCatalog.knownLengthMs`). Totals read it; playback NEVER does (it reads
+    /// `lengthMs`, which stays nil for a vinyl song so the player keeps its 210 s boundary). nil on
+    /// older sets and for songs with neither a length nor a segment, which then count `perPlayMs`.
+    var displayLengthMs: Int?
+    /// The row's edition is locked (a clean-only collection's row, carried into a Now Playing union so a replay keeps
+    /// it). nil = not locked; a row that carries a variant is locked by the variant alone.
+    var editionLocked: Bool? = nil
 
     /// The typed edition override (nil for a plain/unknown value).
     var songVariant: SongVariant? { variant.flatMap(SongVariant.init(rawValue:)) }
+
+    /// The ONE rule for whether a row's edition is fixed when it is played: a carried variant
+    /// locks it, and so does an explicit lock flag. Used by every path that turns track rows into
+    /// player items (the Now Playing hand-off, and the set view's ▶ Play).
+    var playsLocked: Bool { songVariant != nil || editionLocked == true }
 
     // Stable per-row id for SwiftUI (songId may repeat for cues / blanks).
     var id: String { "\(songId)#\(name)" }
@@ -581,22 +616,31 @@ struct SetlistTrack: Codable, Hashable, Sendable, Identifiable {
         return (lengthMs.map { $0 > 0 ? $0 : RealizeEngine.defaultTrackMs }) ?? RealizeEngine.defaultTrackMs
     }
 
+    /// One play's length as TOTALS see it: the known length (display-only), else the player's
+    /// `perPlayMs`. Only a song with neither a length nor a segment falls back to the 210 s guess.
+    var displayPerPlayMs: Int {
+        if isText == true { return 0 }
+        if let known = displayLengthMs, known > 0 { return known }
+        return perPlayMs
+    }
+
     /// Duration a row contributes to TOTALS — one play × the repeat count, so a looped
     /// performance item counts for all its plays in Setlist.totalMs / the runtime label.
-    var shownMs: Int { perPlayMs * CollectionMembership.normalizedRepeat(repeatCount) }
+    var shownMs: Int { displayPerPlayMs * CollectionMembership.normalizedRepeat(repeatCount) }
 
     enum CodingKeys: String, CodingKey {
-        case songId, artist, name, bpm, camelot, lengthMs, source, sequenceName, note, isText, pocketId, mixSuggestions, repeatCount, variant
+        case songId, artist, name, bpm, camelot, lengthMs, source, sequenceName, note, isText, pocketId, mixSuggestions, repeatCount, variant, displayLengthMs, editionLocked
     }
     init(songId: String, artist: String, name: String, bpm: Double?, camelot: String?,
          lengthMs: Int? = nil, source: TrackSource = .explicit, sequenceName: String? = nil,
          note: String? = nil, isText: Bool? = nil, pocketId: String? = nil,
-         mixSuggestions: [MixSuggestion]? = nil, repeatCount: Int? = nil, variant: String? = nil) {
+         mixSuggestions: [MixSuggestion]? = nil, repeatCount: Int? = nil, variant: String? = nil,
+         displayLengthMs: Int? = nil) {
         self.songId = songId; self.artist = artist; self.name = name
         self.bpm = bpm; self.camelot = camelot; self.lengthMs = lengthMs
         self.source = source; self.sequenceName = sequenceName; self.note = note
         self.isText = isText; self.pocketId = pocketId; self.mixSuggestions = mixSuggestions
-        self.repeatCount = repeatCount; self.variant = variant
+        self.repeatCount = repeatCount; self.variant = variant; self.displayLengthMs = displayLengthMs
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -614,6 +658,9 @@ struct SetlistTrack: Codable, Hashable, Sendable, Identifiable {
         mixSuggestions = try? c.decode([MixSuggestion].self, forKey: .mixSuggestions)
         repeatCount = try? c.decode(Int.self, forKey: .repeatCount)
         variant = try? c.decode(String.self, forKey: .variant)
+        displayLengthMs = try? c.decode(Int.self, forKey: .displayLengthMs)
+        // Optional and absent in data written before the lock existed: those rows decode as nil.
+        editionLocked = try? c.decode(Bool.self, forKey: .editionLocked)
     }
 }
 
@@ -626,12 +673,15 @@ struct Setlist: Codable, Identifiable, Hashable, Sendable {
     var generatedAt: Double = 0
     var totalMs: Int = 0
     var tracks: [SetlistTrack] = []
+    /// When this setlist was last edited (ms). ADDITIVE-OPTIONAL: an older document has none. The sync merge reads it to tell a
+    /// stale copy (a device whose clock is behind the base) from a newer edit, so an edit stamps it (CollectionsStore).
+    var updatedAt: Double? = nil
 
-    enum CodingKeys: String, CodingKey { case id, playlistId, name, seed, generatedAt, totalMs, tracks }
+    enum CodingKeys: String, CodingKey { case id, playlistId, name, seed, generatedAt, totalMs, tracks, updatedAt }
     init(id: String, playlistId: String, name: String? = nil, seed: String,
-         generatedAt: Double = 0, totalMs: Int = 0, tracks: [SetlistTrack] = []) {
+         generatedAt: Double = 0, totalMs: Int = 0, tracks: [SetlistTrack] = [], updatedAt: Double? = nil) {
         self.id = id; self.playlistId = playlistId; self.name = name; self.seed = seed
-        self.generatedAt = generatedAt; self.totalMs = totalMs; self.tracks = tracks
+        self.generatedAt = generatedAt; self.totalMs = totalMs; self.tracks = tracks; self.updatedAt = updatedAt
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -642,6 +692,7 @@ struct Setlist: Codable, Identifiable, Hashable, Sendable {
         generatedAt = (try? c.decode(Double.self, forKey: .generatedAt)) ?? 0
         totalMs = (try? c.decode(Int.self, forKey: .totalMs)) ?? 0
         tracks = (try? c.decode([SetlistTrack].self, forKey: .tracks)) ?? []
+        updatedAt = try? c.decode(Double.self, forKey: .updatedAt)
     }
 }
 
@@ -669,11 +720,35 @@ struct CollectionsDocument: Codable, Sendable {
     /// `lastAddTarget` (the top-of-list entry is exactly that value), so the MRU syncs across
     /// devices. Deduped by (kind,id) IGNORING sequenceId; capped in the store.
     var recentAddTargets: [AddTarget]?
+    /// Deletions the cloud merge must honour: kind ("pockets" | "playlists" | "setlists" | "folders")
+    /// → id → deletedAt (epoch ms). ADDITIVE-OPTIONAL: an older build drops the key on its next write,
+    /// and a missing id WITHOUT a tombstone is never treated as a deletion. Pruned after 180 days.
+    var tombstones: [String: [String: Double]]?
+    /// Versions the merge could not choose between (both devices edited the same entity). The
+    /// in-place version lives in its collection; each entry here is the other version, as written
+    /// (`{kind, id, device, at, payload}`), so a later screen can let the person pick. Additive-optional.
+    var conflicts: [SyncJSON]?
+    /// Writer marker (see CollectionsSyncMerge.writerMarkerKey). Set by every encode of this build. An OLDER
+    /// build re-saves the document without it, so an unmarked copy is one whose removals are not trusted.
+    var syncFormat: Int?
+    /// Explicit member removal records (decision b, see CollectionsSyncMerge.MemberLedger): scope (for example
+    /// "playlists/<id>/songIds") → member identity → record. Written only by the merge. Additive-optional: an
+    /// older build drops it on re-save, and this build restores it from its own base and local copy.
+    var memberRecords: [String: [String: MemberRecord]]?
+    /// This device's applied set (see CollectionsSyncMerge.appliedMembersKey): the list members it last applied, per list scope,
+    /// tagged with the device id. Written only by the merge (applied, then saved with the document); never in an outgoing copy.
+    /// Additive-optional: an older build drops it on re-save, and then no removal is derived until the next merge.
+    var appliedMembers: AppliedMembers?
+    /// Additive-optional: for each playlist tombstone, the members its deleter held (see
+    /// CollectionsSyncMerge.memberKeys) and the tombstone's revision. Written only by the store (on delete) and the merge.
+    /// An older build drops it on re-save; the tombstone then deletes as it did before.
 
     init(schemaVersion: Int = collectionsSchemaVersion,
          pockets: [Pocket] = [], playlists: [Playlist] = [], setlists: [Setlist] = [],
          folders: [PlaylistFolder] = [], lastAddTarget: AddTarget? = nil,
-         recentAddTargets: [AddTarget]? = nil) {
+         recentAddTargets: [AddTarget]? = nil,
+         tombstones: [String: [String: Double]]? = nil, conflicts: [SyncJSON]? = nil,
+         memberRecords: [String: [String: MemberRecord]]? = nil, appliedMembers: AppliedMembers? = nil) {
         self.schemaVersion = schemaVersion
         self.pockets = pockets
         self.playlists = playlists
@@ -681,10 +756,15 @@ struct CollectionsDocument: Codable, Sendable {
         self.folders = folders
         self.lastAddTarget = lastAddTarget
         self.recentAddTargets = recentAddTargets
+        self.tombstones = tombstones
+        self.conflicts = conflicts
+        self.memberRecords = memberRecords
+        self.appliedMembers = appliedMembers
     }
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, pockets, playlists, setlists, folders, lastAddTarget, recentAddTargets
+        case tombstones, conflicts, syncFormat, memberRecords, appliedMembers
     }
 
     init(from decoder: Decoder) throws {
@@ -701,7 +781,58 @@ struct CollectionsDocument: Codable, Sendable {
         // Additive-optional: absent in any pre-F11 document → nil (the `try?` also absorbs a
         // malformed value), so an old blob still yields all its collections intact.
         recentAddTargets = try? c.decode([AddTarget].self, forKey: .recentAddTargets)
+        // Additive-optional sync metadata (see the property docs): absent ⇒ nil, malformed ⇒ nil.
+        tombstones = try? c.decode([String: [String: Double]].self, forKey: .tombstones)
+        conflicts = try? c.decode([SyncJSON].self, forKey: .conflicts)
+        syncFormat = try? c.decode(Int.self, forKey: .syncFormat)
+        // Lenient per record: one bad record (a rev out of range, a wrong type) is skipped, not the whole ledger.
+        memberRecords = (try? c.decode([String: [String: LossyMemberRecord]].self, forKey: .memberRecords))?
+            .mapValues { $0.compactMapValues { $0.record } }
+        appliedMembers = try? c.decode(AppliedMembers.self, forKey: .appliedMembers)
     }
+}
+
+/// The applied set (see CollectionsDocument.appliedMembers): the device that applied it and, per list scope, the member keys.
+struct AppliedMembers: Codable, Equatable, Sendable {
+    var device: String
+    var scopes: [String: [String]]
+    /// The build number (CFBundleVersion) that wrote the set. A set from a newer build is not trusted when this build loads it.
+    var build: Int? = nil
+    /// The schema version that wrote the set. A set from another schema is not trusted when this build loads it.
+    var schema: Int? = nil
+    /// The applied-set format that wrote the set (appliedSetFormatVersion). A set in another format is not trusted.
+    var format: Int? = nil
+
+    /// The set read from its JSON form (`{device, scopes, build, schema, format}`), or nil when the JSON is not one.
+    init?(json: SyncJSON) {
+        guard let o = json.objectValue, let device = o["device"]?.stringValue, let scopes = o["scopes"]?.objectValue else { return nil }
+        self.device = device
+        self.scopes = scopes.mapValues { ($0.arrayValue ?? []).compactMap(\.stringValue) }
+        self.build = o["build"]?.numberValue.map { Int($0) }
+        self.schema = o["schema"]?.numberValue.map { Int($0) }
+        self.format = o["format"]?.numberValue.map { Int($0) }
+    }
+}
+
+/// Decodes one member record, or nil when it is malformed (so the rest of the ledger still loads).
+struct LossyMemberRecord: Decodable {
+    let record: MemberRecord?
+    init(from decoder: Decoder) throws { record = try? MemberRecord(from: decoder) }
+}
+
+/// One explicit member removal or re-add (see CollectionsDocument.memberRecords). `present == false` is a removal
+/// at revision `rev`; a higher revision wins, and a tie keeps the member.
+struct MemberRecord: Codable, Equatable, Sendable {
+    var rev: Int
+    var present: Bool
+    var at: Double
+    /// Delete records only (scopes "playlists" and "pockets"): the member keys the deleter held when it deleted.
+    var seenMembers: [String]?
+    /// Delete records only: true until the deleting device's next merge has finished the delete (its removals derived).
+    var unfinished: Bool?
+    /// Kind records only: when this item was last restored (within the retention window, a delete or removal that beats
+    /// the restore goes to conflicts). Nil for an item never restored.
+    var restoredAt: Double?
 }
 
 enum CollectionsCodec {
@@ -709,7 +840,10 @@ enum CollectionsCodec {
         let doc = try JSONDecoder().decode(CollectionsDocument.self, from: data)
         return doc.schemaVersion < collectionsSchemaVersion ? CollectionsMigration.migrate(doc) : doc
     }
-    static func encode(_ doc: CollectionsDocument) throws -> Data {
+    /// `mergeRecords` false (the "Merge playlists across devices" switch OFF) leaves out the merge's own keys: no writer marker,
+    /// tombstones, conflicts, member records or applied set. Other additive keys (Setlist.updatedAt, ImportedSongs tombstones) are
+    /// written as before: old builds ignore them, so they are accepted with the switch OFF.
+    static func encode(_ doc: CollectionsDocument, mergeRecords: Bool = true) throws -> Data {
         // COMPACT, not pretty-printed. This document is re-encoded and rewritten in full on
         // every collection mutation, and on a real library it is big: measured 6.97 MB
         // pretty-printed vs 4.02 MB compact — 42% of every write was indentation whitespace,
@@ -717,7 +851,17 @@ enum CollectionsCodec {
         // cloud sync is whole-document last-writer-wins and compares serialized bytes, so a
         // stable key order is load-bearing; indentation never was.
         let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
-        return try e.encode(doc)
+        var stamped = doc
+        if mergeRecords {
+            stamped.syncFormat = CollectionsSyncMerge.writerFormat
+        } else {
+            stamped.syncFormat = nil
+            stamped.tombstones = nil
+            stamped.conflicts = nil
+            stamped.memberRecords = nil
+            stamped.appliedMembers = nil
+        }
+        return try e.encode(stamped)
     }
 }
 

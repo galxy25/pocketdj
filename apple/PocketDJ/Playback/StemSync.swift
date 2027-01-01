@@ -144,13 +144,26 @@ enum StemSync {
 
     /// …at a handover moment `start`: read off the voice's own player clock at that very SAMPLE
     /// time when it renders on the same clock — exact — else projected by host time.
+    ///
+    /// The exact reading only counts when the host-time one agrees (THE JUMP-BACK, field
+    /// 2026-12-30): `onClock` compares rate LABELS, and a node keeps its FIRST format's label after
+    /// a re-connect. A 48 kHz song on a node first connected at 44.1 kHz therefore passes for the
+    /// 44.1 kHz mixer's clock while its own timeline runs at 48 kHz — the mixer's sample time read
+    /// on it is off by engine-uptime × (1 − 44.1/48): 206 s after 40 minutes, so a DJ blend's
+    /// tail replayed an earlier part of the song.
     static func voicePlayhead(_ node: AVAudioPlayerNode, sampleRate sr: Double, segmentStart: Double,
                               rate: Double, at start: Start) -> Double? {
-        if sr > 0, onClock(node, start.when), let pt = node.playerTime(forNodeTime: start.when), pt.isSampleTimeValid {
-            return segmentStart + Double(pt.sampleTime) / sr
-        }
-        return voicePlayhead(node, sampleRate: sr, segmentStart: segmentStart, rate: rate, atHostTime: start.hostTime)
+        let projected = voicePlayhead(node, sampleRate: sr, segmentStart: segmentStart, rate: rate, atHostTime: start.hostTime)
+        guard sr > 0, onClock(node, start.when), let pt = node.playerTime(forNodeTime: start.when), pt.isSampleTimeValid
+        else { return projected }
+        let exact = segmentStart + Double(pt.sampleTime) / sr
+        if let p = projected, abs(exact - p) > clockAgreement { return p }
+        return exact
     }
+
+    /// How far the two readings of one voice may differ and still be the same clock (the host-time
+    /// one is only good to a render cycle or two).
+    static let clockAgreement: Double = 0.05
 
     /// TEST PROBE: the render-timeline frame at which `node`'s player time 0 fell — i.e. the
     /// frame it STARTED on. Nodes started together report the same frame; nil before it renders.
