@@ -509,8 +509,8 @@ struct TVSetlistNowPlayingCard: View {
         }
     }
 
-    /// Up Next by default; the Played toggle swaps in the consumed head, newest first —
-    /// the same focusable no-op rows as the mix card (tvOS scrolls by focus).
+    /// Up Next by default; the Played toggle swaps in the consumed head, newest first.
+    /// An Up Next row opens the row menu; a played row is a focusable no-op (tvOS scrolls by focus).
     @ViewBuilder private var queueSection: some View {
         let rows: [SetlistPlayer.Item] = showPlayed
             ? sequencer.queue[..<min(sequencer.index, sequencer.queue.count)].reversed()
@@ -520,19 +520,15 @@ struct TVSetlistNowPlayingCard: View {
                 Text(showPlayed ? "Previously played" : "Up next")
                     .font(.headline)
                     .foregroundStyle(Theme.fgDim)
-                ForEach(Array(rows.prefix(50).enumerated()), id: \.offset) { i, item in
-                    Button {} label: {
-                        HStack(spacing: 12) {
-                            Text("\(i + 1)")
-                                .font(.callout.monospacedDigit())
-                                .foregroundStyle(Theme.fgDim)
-                                .frame(width: 36, alignment: .trailing)
-                            Text(item.title).font(.callout).foregroundStyle(Theme.fg).lineLimit(1)
-                            Text("· \(item.artist)").font(.callout).foregroundStyle(Theme.fgDim).lineLimit(1)
-                            Spacer(minLength: 0)
-                        }
+                // Identified by the row's uid, so a changing queue never acts on the wrong song.
+                ForEach(Array(rows.prefix(50).enumerated()), id: \.element.uid) { i, item in
+                    if showPlayed {
+                        Button {} label: { queueRow(i, item) }
+                            .buttonStyle(.plain)
+                    } else {
+                        UpNextRowButton(item: item) { queueRow(i, item) }
+                            .contextMenu { UpNextRowMenu(item: item) }
                     }
-                    .buttonStyle(.plain)
                 }
                 if rows.count > 50 {
                     Text("+ \(rows.count - 50) more")
@@ -542,6 +538,18 @@ struct TVSetlistNowPlayingCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func queueRow(_ i: Int, _ item: SetlistPlayer.Item) -> some View {
+        HStack(spacing: 12) {
+            Text("\(i + 1)")
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(Theme.fgDim)
+                .frame(width: 36, alignment: .trailing)
+            Text(item.title).font(.callout).foregroundStyle(Theme.fg).lineLimit(1)
+            Text("· \(item.artist)").font(.callout).foregroundStyle(Theme.fgDim).lineLimit(1)
+            Spacer(minLength: 0)
         }
     }
 }
@@ -757,12 +765,14 @@ struct TVMixNowPlayingCard: View {
                 Text(showPlayed ? "Previously played" : "Up next")
                     .font(.headline)
                     .foregroundStyle(Theme.fgDim)
-                // FOCUSABLE rows (no-op Buttons) — tvOS scrolls by focus, so display-only
-                // rows capped the list at a screenful (owner: both queues must scroll).
+                // FOCUSABLE rows — tvOS scrolls by focus, so display-only rows capped the list at a
+                // screenful (owner: both queues must scroll). A click and a long press open the same menu.
                 let locked = engine.autoUpcomingLockedCount
                 ForEach(Array(rows.prefix(50).enumerated()), id: \.offset) { i, row in
                     let l = row.loadable
-                    Button {} label: {
+                    Menu {
+                        mixRowMenu(l, index: i, locked: locked)
+                    } label: {
                         HStack(spacing: 12) {
                             Text("\(i + 1)")
                                 .font(.callout.monospacedDigit())
@@ -778,31 +788,11 @@ struct TVMixNowPlayingCard: View {
                             Spacer(minLength: 0)
                         }
                     }
+                    .menuStyle(.button)
                     .buttonStyle(.plain)
-                    // Long-press (owner's spec): play next / play last / remove (up-next only).
-                    // Committed rows (a deck holds them) omit the menu — moving them is the
-                    // in-mix-precedence violation autoQueueInsert documents.
-                    .contextMenu {
-                        if showPlayed {
-                            Button("Play next") {
-                                engine.autoQueueInsert(
-                                    MixEngine.AutoMixItem(loadable: l, durationMs: l.lengthMs ?? 180_000),
-                                    placement: .next)
-                            }
-                            Button("Play last") {
-                                engine.autoQueueInsert(
-                                    MixEngine.AutoMixItem(loadable: l, durationMs: l.lengthMs ?? 180_000),
-                                    placement: .end)
-                            }
-                        } else if i >= locked {
-                            Button("Play next") { engine.autoQueueMoveUpcoming(offset: i, toEnd: false) }
-                            Button("Play last") { engine.autoQueueMoveUpcoming(offset: i, toEnd: true) }
-                            Button("Remove from queue", role: .destructive) {
-                                engine.autoQueueRemoveUpcoming(offset: i)
-                            }
-                        }
-                        AddToPlaylistMenu(item: .song(l.songId))
-                    }
+                    .menuIndicator(.hidden)
+                    .menuOrder(.fixed)
+                    .contextMenu { mixRowMenu(l, index: i, locked: locked) }
                 }
                 if rows.count > 50 {
                     Text("+ \(rows.count - 50) more")
@@ -813,6 +803,31 @@ struct TVMixNowPlayingCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// A queue row's menu (owner's spec): play next / play last / remove (up-next only).
+    /// Committed rows (a deck holds them) omit the moves: moving them is the
+    /// in-mix-precedence violation autoQueueInsert documents.
+    @ViewBuilder private func mixRowMenu(_ l: MixLoadable, index i: Int, locked: Int) -> some View {
+        if showPlayed {
+            Button("Play next") {
+                engine.autoQueueInsert(
+                    MixEngine.AutoMixItem(loadable: l, durationMs: l.lengthMs ?? 180_000),
+                    placement: .next)
+            }
+            Button("Play last") {
+                engine.autoQueueInsert(
+                    MixEngine.AutoMixItem(loadable: l, durationMs: l.lengthMs ?? 180_000),
+                    placement: .end)
+            }
+        } else if i >= locked {
+            Button("Play next") { engine.autoQueueMoveUpcoming(offset: i, toEnd: false) }
+            Button("Play last") { engine.autoQueueMoveUpcoming(offset: i, toEnd: true) }
+            Button("Remove from queue", role: .destructive) {
+                engine.autoQueueRemoveUpcoming(offset: i)
+            }
+        }
+        AddToPlaylistMenu(item: .song(l.songId))
     }
 }
 

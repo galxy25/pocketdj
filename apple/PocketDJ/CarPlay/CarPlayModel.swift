@@ -290,8 +290,9 @@ final class CarPlayModel {
 
     func removeFromQueue(uid: UUID) { services.setlistPlayer.removeUpcoming(uids: [uid]) }
     func playNext(uid: UUID) { services.setlistPlayer.moveUpcomingNext(uid: uid) }
-    func moveToEnd(uid: UUID) { services.setlistPlayer.moveUpcomingToEnd(uid: uid) }
-    /// "Play now" on an Up Next row — shift playback to exactly that queue row.
+    /// "Play now" on an Up Next row — that row plays; the rows ahead of it stay queued after it.
+    func playNow(uid: UUID) { services.setlistPlayer.playUpcomingNow(uid: uid) }
+    /// "Jump to here" — shift playback to exactly that queue row, skipping the ones before it.
     func jump(uid: UUID) { services.setlistPlayer.jumpToUpcoming(uid: uid) }
 
     // MARK: - Mix (two-crate Auto DJ — the Mix tab)

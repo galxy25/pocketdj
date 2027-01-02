@@ -217,7 +217,7 @@ final class CarPlayModelTests: XCTestCase {
         model.removeFromQueue(uid: up[0].uid)                // remove "Two"
         XCTAssertEqual(model.upNext().map(\.title), ["Three"])
 
-        model.moveToEnd(uid: model.upNext()[0].uid)          // no-op with one item, but exercises the path
+        model.playNext(uid: model.upNext()[0].uid)           // no-op with one item, but exercises the path
         XCTAssertEqual(model.upNext().map(\.title), ["Three"])
         services.setlistPlayer.stop()
         XCTAssertTrue(model.upNext().isEmpty)                 // nothing up next when idle
@@ -240,6 +240,19 @@ final class CarPlayModelTests: XCTestCase {
 
         model.jump(uid: up[0].uid)                       // "Two" is now PLAYED — stale tap no-ops
         XCTAssertEqual(model.nowPlaying()?.title, "Three")
+        services.setlistPlayer.stop()
+    }
+
+    /// "Play now" keeps the rows it passes: they stay queued after the tapped one.
+    func testPlayNowKeepsTheRowsAheadOfTheTappedOne() async {
+        let (model, services, _) = await makeModel()
+        services.setlistPlayer.play([.init(id: "sng_1", title: "One", artist: "A"),
+                                     .init(id: "sng_2", title: "Two", artist: "A"),
+                                     .init(id: "sng_3", title: "Three", artist: "A")])
+        let up = model.upNext()
+        model.playNow(uid: up[1].uid)                    // tap "Three"
+        XCTAssertEqual(model.nowPlaying()?.uid, up[1].uid)
+        XCTAssertEqual(model.upNext().map(\.title), ["Two"])
         services.setlistPlayer.stop()
     }
 

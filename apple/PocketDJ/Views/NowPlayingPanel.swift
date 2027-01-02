@@ -325,6 +325,15 @@ struct NowPlayingPanel: View {
 
     // MARK: - Queue / search results
 
+    /// Up Next is in its Reorder edit mode (iOS only; macOS drags directly).
+    private var isReordering: Bool {
+        #if os(iOS)
+        return editMode == .active
+        #else
+        return false
+        #endif
+    }
+
     private var searching: Bool {
         !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -376,13 +385,19 @@ struct NowPlayingPanel: View {
             // positional `onMove`/`onDelete` below (and the positional a11y ids) stay correct.
             ForEach(Array(upcoming.prefix(upNextShown).enumerated()), id: \.element.uid) { offset, item in
                 HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(item.title).font(.caption).foregroundStyle(Theme.fg).lineLimit(1)
-                        Text(item.artist).font(.caption2).foregroundStyle(Theme.fgDim).lineLimit(1)
+                    UpNextRowButton(item: item, openDetail: openSongDetail(for:), editing: isReordering) {
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(item.title).font(.caption).foregroundStyle(Theme.fg).lineLimit(1)
+                                Text(item.artist).font(.caption2).foregroundStyle(Theme.fgDim).lineLimit(1)
+                            }
+                            Spacer(minLength: 4)
+                            if item.smartRec { RecommendedBadge() }
+                            RetunedBadge(uid: item.uid)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    Spacer(minLength: 4)
-                    if item.smartRec { RecommendedBadge() }
-                    RetunedBadge(uid: item.uid)
                     Button {
                         if item.smartRec { sequencer.rejectSmartRec(uid: item.uid) }
                         else { sequencer.removeUpcoming(uids: [item.uid]) }
@@ -393,29 +408,8 @@ struct NowPlayingPanel: View {
                     .accessibilityIdentifier("np-remove-\(offset)")
                 }
                 .contentShape(Rectangle())
-                // Long-press (iOS) / right-click (macOS): re-slot the row without a
-                // drag — top = right after the current track, bottom = end of queue.
-                .contextMenu {
-                    RecommendedActions(sequencer: sequencer, item: item)
-                    Button { sequencer.moveUpcomingNext(uid: item.uid) } label: {
-                        Label("Move to top", systemImage: "arrow.up.to.line")
-                    }
-                    Button { sequencer.moveUpcomingToEnd(uid: item.uid) } label: {
-                        Label("Move to bottom", systemImage: "arrow.down.to.line")
-                    }
-                    Divider()
-                    Button { openSongDetail(for: item) } label: {
-                        Label("Song details", systemImage: "info.circle")
-                    }
-                    AddToPlaylistMenu(item: .song(item.id))
-                    Divider()
-                    Button(role: .destructive) {
-                        if item.smartRec { sequencer.rejectSmartRec(uid: item.uid) }
-                        else { sequencer.removeUpcoming(uids: [item.uid]) }
-                    } label: {
-                        Label("Remove", systemImage: "xmark")
-                    }
-                }
+                // Long-press (iOS) / right-click (macOS): the same menu a click opens.
+                .contextMenu { UpNextRowMenu(item: item, openDetail: openSongDetail(for:)) }
                 .listRowBackground(Theme.bg)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("np-queue-\(offset)")

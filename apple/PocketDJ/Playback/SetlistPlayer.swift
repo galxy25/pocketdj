@@ -2853,7 +2853,28 @@ final class SetlistPlayer {
         persistSession()
     }
 
-    /// Shift playback to an upcoming row (by identity) — an Up-Next "Play now". Moves the
+    /// Up Next "Play now": the tapped row plays right away and the rows that were ahead of it stay
+    /// queued after it, in order. The row moves to `index + 1` and is then jumped to. A refused
+    /// target is checked BEFORE the move, so the order is left alone. Unknown/played uid: no-op.
+    func playUpcomingNow(uid: UUID) {
+        guard isRunning, index + 1 < queue.count,
+              let pos = queue[(index + 1)...].firstIndex(where: { $0.uid == uid }) else { return }
+        guard !navRefuses(target: pos) else { return }
+        // A Remote controller has no queue of its own: the session moves the row, then jumps.
+        if redirectedToRemote(.playUpcomingNow(uid)) { return }
+        if pos != index + 1 {
+            var rows = queue
+            var item = rows.remove(at: pos)
+            item.plan?.pinned = true                 // the listener's choice: a re-plan never moves it
+            rows.insert(item, at: index + 1)
+            queue = rows
+        }
+        // No `setUserNext`: a mark on the tapped row would stay behind on a current row, and an
+        // earlier "next" pick is next again once the jump lands.
+        jumpToUpcoming(uid: uid)
+    }
+
+    /// Shift playback to an upcoming row (by identity) — an Up-Next "Jump to Here". Moves the
     /// index straight onto EXACTLY the tapped row (uid, not songId — a song can repeat in a
     /// set) and starts it through the SAME play-current path a skip uses, so source routing
     /// (burned file vs stream vs Apple Music), history recording, and the system card all
@@ -8739,6 +8760,7 @@ extension SetlistPlayer {
         case play([Item], startIndex: Int)
         case playNow(Item)
         case jump(UUID)
+        case playUpcomingNow(UUID)
         /// An internal (re)start of the current row (cascade retry, stray-MusicKit reclaim):
         /// refused while a controller, never forwarded.
         case localStart

@@ -427,6 +427,12 @@ final class RemoteSessionController {
             send(state?.currentRow == nil ? .play(rows: r, startIndex: 0) : .playNow(rows: r))
         case .jump(let uid):
             if let rid = ridByUid[uid] { send(.jumpTo(rid: rid)) }
+        case .playUpcomingNow(let uid):
+            // No single command means this: move the row to the front of Up Next, then jump to it.
+            if let rid = ridByUid[uid] {
+                send(.move(rid: rid, toUpcomingOffset: 0))
+                send(.jumpTo(rid: rid))
+            }
         case .localStart:
             break                       // an internal (re)start: refused, nothing to forward
         }
@@ -898,11 +904,18 @@ final class RemoteSessionController {
     private func dispatchLocal(_ cmds: [RemoteCommand], at t: Double) {
         guard !cmds.isEmpty else { return }
         DiagLog.shared.log("remote", "local change → \(cmds.count) command(s)")
+        // A move + jump pair is one change: nothing is reconciled against the half-applied session.
+        let isMovePair = cmds.contains { if case .move = $0 { return true } else { return false } }
         if !isHost {
             pendingUntil = t + Self.pendingHoldMs
-            pendingBaseRevision = lastRevision
+            pendingBaseRevision = lastRevision + (isMovePair ? 1 : 0)
         }
-        for c in cmds { send(c) }
+        let wasReconciling = isReconciling
+        if isMovePair, isHost { isReconciling = true }
+        for (i, c) in cmds.enumerated() {
+            if isMovePair, isHost, i == cmds.count - 1 { isReconciling = wasReconciling }
+            send(c)
+        }
     }
 
     func reconcileLocal() {
@@ -1170,6 +1183,12 @@ final class RemoteSessionController {
                 if let expRid, !stale, exp.upcomingUids.first == cur {
                     cmds.append(.advanced(fromRid: expRid))       // ⏭ (applied once, while still current)
                 } else if let rid = ridByUid[cur] {
+                    // "Play now" on an Up Next row: the old next row is still next, so nothing was
+                    // skipped. Move the row up first so the session keeps the rows it passed.
+                    if exp.upcomingUids.contains(cur), let first = exp.upcomingUids.first,
+                       obs.upcomingUids.first == first {
+                        cmds.append(.move(rid: rid, toUpcomingOffset: 0))
+                    }
                     cmds.append(.jumpTo(rid: rid))
                 }
             } else {

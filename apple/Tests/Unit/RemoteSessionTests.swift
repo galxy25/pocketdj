@@ -217,6 +217,24 @@ final class RemoteSessionTests: XCTestCase {
         }
     }
 
+    /// A local "Play now" moves the row up, then plays it: the session keeps the rows it passed.
+    func testPlayNowOnAnUpcomingRowKeepsThePassedRowsInTheSession() async throws {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3", "s4"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { a.target.isRunning && b.target.isRunning }
+        advance(2_500)
+        b.controller.tick()
+        let tapped = try XCTUnwrap(b.target.queue.first { $0.id == "s4" })
+        b.target.userPlayUpcomingNow(uid: tapped.uid)
+        b.controller.tick()
+        await RemoteTestSupport.waitUntil {
+            a.controller.model.rows.map(\.songId) == ["s1", "s4", "s2", "s3"]
+                && a.controller.model.currentRow?.songId == "s4"
+                && a.currentId == "s4" && b.currentId == "s4"
+        }
+    }
+
     func testHostLocalFreshPlayBecomesTheSessionSet() async {
         let a = device("A"), b = device("B")
         attachHost(a, seed: seed(["s1", "s2"]))
