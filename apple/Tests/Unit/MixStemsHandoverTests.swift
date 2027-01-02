@@ -1011,6 +1011,34 @@ final class MixStemsHandoverTests: XCTestCase {
         XCTAssertTrue(e.isStemMuted("vocals", on: .b), "the song coming in too")
     }
 
+    /// Hand mixing over a PAUSED auto mix is not a choice for the songs to come.
+    func testHandMixingOverAPausedAutoMixIsNotHeld() async throws {
+        let was = MixEngine.heldStemsCoverBothDecks
+        addTeardownBlock { @MainActor in MixEngine.heldStemsCoverBothDecks = was }
+        MixEngine.heldStemsCoverBothDecks = false
+        let r = try autoRig(["g1", "g2"]); let e = r.engine
+        e.setStemMode(true, on: .a)
+        e.toggleStemMute("vocals", on: .a)
+        e.pauseAuto()
+        e.play(.a)
+        XCTAssertTrue(e.autoPaused)
+        e.toggleStemMute("drums", on: .a)
+        XCTAssertEqual(e.autoStems.muted, ["vocals"])
+        XCTAssertFalse(e.isStemMuted("drums", on: .b))
+    }
+
+    /// The waiting song's stems failed to load (a network drop): they are asked for again as it airs.
+    func testStemsThatFailedWhileWaitingAreAskedForAgainAtTheCrossfade() async throws {
+        let r = try autoRig(["r1", "r2", "r3"], plain: ["r2"]); let e = r.engine
+        e.setStemMode(true, on: .a)
+        e.toggleStemMute("vocals", on: .a)
+        await wait { !e.stemModeOn(.b) }
+        XCTAssertFalse(e.stemModeOn(.b))
+        try burnStems(r, "r2")                               // reachable now
+        e.skipToNext(fadeSeconds: 1)
+        XCTAssertTrue(e.stemActive(.b) && e.isStemMuted("vocals", on: .b))
+    }
+
     /// A new auto mix starts with every part on; hand mixing (no auto mix) never holds anything.
     func testANewMixStartsFreshAndHandMixingHoldsNothing() async throws {
         let r = try autoRig(["f1", "f2"]); let e = r.engine
@@ -1048,6 +1076,9 @@ final class MixStemsHandoverTests: XCTestCase {
         e2.restorePersistedMixIfIdle()
         e2.materializePendingRestoreIfNeeded()
         XCTAssertEqual(e2.autoStems, snap.auto?.stems)
+        for d in MixEngine.Deck.allCases where e2.loaded(d) != nil {
+            XCTAssertTrue(e2.isStemMuted("vocals", on: d), "the held choice is back on deck \(d)")
+        }
 
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(snap)) as? [String: Any])
         var auto = try XCTUnwrap(json["auto"] as? [String: Any]); auto["stems"] = nil; json["auto"] = auto

@@ -4314,6 +4314,9 @@ final class MixEngine {
                                          // deliberate in-app pause must not be resurrected by a stray
                                          // remote play (Siri / CarPlay reconnect re-sends).
         rec(.autoResume)
+        // The waiting song's stems were left for its first play (session restore): get them now, so it
+        // doesn't open with the parts that are held off.
+        for d in Deck.allCases where stemHandovers[d] == .toStems && stemSourceDeferred.remove(d) != nil { requestStemSource(d) }
         // Mid-transition: the (possibly just-unfrozen) pre-roll/fade owns both decks — lifting the
         // pause gate is all that's needed. The blend re-arm below would fight it: it watches the
         // OUTGOING deck and would fire a second, immediate handoff the moment the fade retires it,
@@ -4953,6 +4956,8 @@ final class MixEngine {
             reportDeckEnded(to, .replaced)
             resetLoadCycle(to)
         }
+        // Its stems may have failed to load while it waited (a network drop): ask again before it airs.
+        applyHeldStems(to)
         restart(to)
         play(to)
         autoDeckEndsAt[to] = now.addingTimeInterval(Double(autoDeckDurationMs[to] ?? Self.autoFallbackDurationMs) / 1000)
@@ -5404,7 +5409,11 @@ final class MixEngine {
     private func holdStems(from deck: Deck, mode: Bool? = nil) {
         guard autoMixing, !applyingAutoStems, !isApplyingRemote, !isRestoringMixSession,
               state(deck).loaded != nil else { return }
-        if autoTransitioning, deck == autoLiveDeck, !Self.heldStemsCoverBothDecks { return }
+        if !Self.heldStemsCoverBothDecks {
+            // Mixing moves, not choices: on the song fading OUT, or by hand over a paused Auto DJ.
+            if autoFadeStartedAt != nil, deck == autoFadeFrom { return }
+            if autoPaused, isRunning { return }
+        }
         let s = state(deck)
         let next = StemLockState(enabled: true, stemsOn: mode ?? (autoStems.stemsOn || stemModeOn(deck)),
                                  muted: s.stemMuted.sorted(), volumes: s.stemVol.filter { $0.value < 0.999 })
@@ -5412,14 +5421,18 @@ final class MixEngine {
         if next.stemsOn != autoStems.stemsOn || next.muted != autoStems.muted {
             DiagLog.shared.telemetry("mixstems", "held \(next.logSummary)")
         }
+        let modeChanged = next.stemsOn != autoStems.stemsOn
         autoStems = next
         let o = other(deck)
-        if !state(o).isPlaying || Self.heldStemsCoverBothDecks { applyHeldStems(o) }
+        // A mute or a level alone never asks for the other song's stems again: it may have none, and
+        // a level drag comes through here on every tick.
+        if !state(o).isPlaying || Self.heldStemsCoverBothDecks { applyHeldStems(o, mode: modeChanged) }
     }
 
     /// Put the held stem choices on `deck` (a song the auto mix just loaded, or the waiting one).
     /// The full mix stays on air until the stems are ready (`applyStemIntent`).
-    private func applyHeldStems(_ deck: Deck) {
+    /// `mode: false` = the mutes and levels only. `deferSource`: see `applyStemIntent`.
+    private func applyHeldStems(_ deck: Deck, mode: Bool = true, deferSource: Bool = false) {
         guard autoStems.enabled, state(deck).loaded != nil else { return }
         applyingAutoStems = true
         defer { applyingAutoStems = false }
@@ -5428,8 +5441,8 @@ final class MixEngine {
             let v = autoStems.volumes[name] ?? 1
             if abs(stemVolume(name, on: deck) - v) > 1e-9 { setStemVolume(name, v, on: deck) }
         }
-        if autoStems.stemsOn != stemModeOn(deck) {
-            applyStemIntent(autoStems.stemsOn, on: deck, deferSourceUntilPlay: false)
+        if mode, autoStems.stemsOn != stemModeOn(deck) {
+            applyStemIntent(autoStems.stemsOn, on: deck, deferSourceUntilPlay: deferSource)
         }
     }
 
@@ -6574,6 +6587,9 @@ final class MixEngine {
         autoPaused = true                    // SUSPENDED — never self-resumes
         autoResumeFromRestore = true         // first resume: restored cursor wins over the play-log
         autoMixing = true
+        // A deck saved without stems (its song has none) lost its mutes in the snapshot: the held
+        // choice goes back on it, or the next press would hold the deck's empty set instead.
+        for d in Deck.allCases where d != autoLiveDeck || !stemModeOn(d) { applyHeldStems(d, deferSource: true) }
         refreshVolumeGlide()
         refreshAutoStatus()
     }

@@ -494,6 +494,30 @@ final class DiscoverDuplicateIdentityTests: XCTestCase {
         XCTAssertEqual(app.songsById["amrec_62"]?.name, "New One")
     }
 
+    /// A song and an album removed while the full build ran are in what it built: they stay removed.
+    func testRemovalsDuringTheCatalogBuildStayRemoved() async {
+        let app = AppModel(loader: TestData.StubLoader())
+        let adds = DiscoverAddsStore(fileURL: tempURL("build-remove"))
+        app.discoverAdds = adds
+        adds.onAlbumBatchAdded = { songs, album in app.injectDiscoverAlbumBatch(songs: songs, album: album) }
+        var keep = entry("amrec_71", am: "71", title: "Keep"), drop = entry("amrec_72", am: "72", title: "Drop")
+        keep.albumId = "amrec_album_7"; drop.albumId = "amrec_album_8"
+        adds.addAlbumBatch(albumId: "amrec_album_7", appleMusicId: "7", title: "T", artist: "A", preparedCopies: false, songs: [keep])
+        adds.addAlbumBatch(albumId: "amrec_album_8", appleMusicId: "8", title: "U", artist: "A", preparedCopies: false, songs: [drop])
+        var ran = false
+        app.catalogRefreshBuiltForTesting = {
+            ran = true
+            app.removeFromLibrary(songId: "amrec_72")
+            adds.remove(albumIds: ["amrec_album_8"])
+        }
+        await app.loadIfNeeded()
+        XCTAssertTrue(ran)
+        XCTAssertNil(app.songsById["amrec_72"])
+        XCTAssertNil(app.albumsById["amrec_album_8"])
+        XCTAssertNotNil(app.songsById["amrec_71"])
+        XCTAssertNotNil(app.albumsById["amrec_album_7"])
+    }
+
     /// The provisional ALBUM row has the same failure mode — two album rows for one release,
     /// which is how the same album shows up twice in Browse.
     func testAlbumAddDoesNotMintASecondAlbumIdentity() {

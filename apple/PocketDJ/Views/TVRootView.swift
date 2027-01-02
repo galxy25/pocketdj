@@ -430,6 +430,7 @@ struct TVSetlistNowPlayingCard: View {
                         .accessibilityIdentifier("tv-np-set-shuffle")
                     }
                     .font(.callout)
+                    TVHeldStemsRow()
                 }
                 queueSection
             }
@@ -541,6 +542,48 @@ struct TVSetlistNowPlayingCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// Vocals / Drums / Bass / Other for the set that is playing. A part turned off stays off for every
+/// song after this one (`SetlistPlayer.toggleHeldStem`): one press on Vocals plays the instrumental
+/// version of a pocket. A song keeps its full mix until its stems are ready, or if it has none.
+struct TVHeldStemsRow: View {
+    @Environment(SetlistPlayer.self) private var sequencer
+
+    static let parts: [(String, String)] = [
+        ("vocals", "Vocals"), ("drums", "Drums"), ("bass", "Bass"), ("other", "Other"),
+    ]
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 20) {
+                ForEach(Self.parts, id: \.0) { name, label in
+                    let off = sequencer.isStemHeldOff(name)
+                    Button { sequencer.toggleHeldStem(name) } label: {
+                        Label(label, systemImage: off ? "speaker.slash" : "speaker.wave.2")
+                            .lineLimit(1)
+                            .foregroundStyle(off ? Theme.fgDim : Theme.fg)
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel(off ? "\(label), off" : "\(label), on")
+                    .accessibilityIdentifier("tv-np-set-stem-\(name)")
+                }
+            }
+            if let note {
+                Text(note).foregroundStyle(Theme.fgDim).lineLimit(1)
+                    .accessibilityIdentifier("tv-np-set-stems-note")
+            }
+        }
+        .font(.callout)
+    }
+
+    private var note: String? {
+        switch sequencer.stemLockIndicator {
+        case .loading: return "Loading stems. This song plays in full until they're ready."
+        case .unavailable: return "No stems for this song. It plays in full."
+        default: return nil
         }
     }
 }
@@ -967,7 +1010,7 @@ struct TVMixControlsRow: View {
                     }
                 }
                 if engine.heldStemsUnavailable(deck) {
-                    Text("No stems for this song")
+                    Text("Stems unavailable for this song")
                         .lineLimit(1)
                         .foregroundStyle(Theme.fgDim)
                         .fixedSize(horizontal: true, vertical: false)

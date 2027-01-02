@@ -1079,6 +1079,24 @@ final class AppModel {
         }
     }
 
+    /// Discover songs / albums the listener removed while a full catalog build was running: the build
+    /// read them before, so it put them back. One rebuild, and only when one is really there. A row
+    /// another source owns by now is left alone.
+    private func ejectRemovedDuringBuild(songs: [String], albums: [String]) {
+        let goneSongs = Set(songs.filter { rawSongsById[$0] != nil && songSourceById[$0] == DiscoverAddsStore.sourceName })
+        let goneAlbums = Set(albums.filter { rawAlbumsById[$0] != nil && albumSourceById[$0] == DiscoverAddsStore.sourceName })
+        guard !goneSongs.isEmpty || !goneAlbums.isEmpty else { return }
+        rawSongs.removeAll { goneSongs.contains($0.id) }
+        for id in goneSongs { rawSongsById[id] = nil; songSourceById[id] = nil }
+        rawAlbums.removeAll { goneAlbums.contains($0.id) }
+        for id in goneAlbums { rawAlbumsById[id] = nil; albumSourceById[id] = nil }
+        applyEdits()
+        let src = DiscoverAddsStore.sourceName
+        if !songSourceById.values.contains(src), !albumSourceById.values.contains(src) {
+            availableSources.removeAll { $0 == src }
+        }
+    }
+
     // MARK: - Recently added (virtual playlist)
 
     /// The reserved id of the synthetic "Recently added" playlist.
@@ -1349,7 +1367,12 @@ final class AppModel {
             let oldAlbums = Dictionary(provisionalAlbums.map { ($0.albumId, $0) }, uniquingKeysWith: { _, b in b })
             let changedEntries = (discoverAdds?.entries ?? []).filter { oldEntries[$0.songId] != $0 }
             let changedAlbums = (discoverAdds?.albums ?? []).filter { oldAlbums[$0.albumId] != $0 }
+            // And rows removed while it ran: they are still in it.
+            let nowEntries = Set((discoverAdds?.entries ?? []).map(\.songId)), nowAlbums = Set((discoverAdds?.albums ?? []).map(\.albumId))
+            let removedSongs = oldEntries.keys.filter { !nowEntries.contains($0) }
+            let removedAlbums = oldAlbums.keys.filter { !nowAlbums.contains($0) }
             assign(built.0)
+            ejectRemovedDuringBuild(songs: removedSongs, albums: removedAlbums)
             applySupersede(discover: built.1, imported: built.2,
                            discoverAlbums: built.3, amLibrary: built.4)
             reconcileEditsAfterBuild(albumEdits: albumEdits, songEdits: songEdits)

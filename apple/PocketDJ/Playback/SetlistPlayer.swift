@@ -1009,6 +1009,7 @@ final class SetlistPlayer {
         endStartWindow(reason: "firstAudio.\(source)")
         endHandOffRunway(reason: "firstAudio.\(source)")
         retryOwedHandOff()
+        takeOverForLocks(reason: "first-audio")
     }
 
     #if DEBUG
@@ -3167,6 +3168,8 @@ final class SetlistPlayer {
                     // A current-row buffer that landed while suspended (a cancelled step that
                     // finished anyway) is never re-fetched — hand off onto it now.
                     if !live { self.handOffCurrentToLocal(reason: "mix-tab-idle") }
+                } else if self.localLaneWanted {
+                    self.scheduleStemLockReplan()     // the lock's next songs: paused with the Mix tab live, back after
                 }
             }
         }
@@ -3236,7 +3239,7 @@ final class SetlistPlayer {
         }
         stemLock = st
         stemLockUnavailableSongId = nil
-        if !on { prefetcher?.cancelAll() }
+        if !on { prefetcher?.cancelAll(); if !fxLock.wantsFX { endLockWait() } }
         StemLock.log("lock \(on ? "ON" : "OFF") session=\(sessionId) song=\(currentSongId ?? "-")\(on ? " carry " + st.logSummary : "")")
         persistSession()
         scheduleStemLockReplan()
@@ -3245,6 +3248,9 @@ final class SetlistPlayer {
     #if DEBUG
     /// Tests: stamp the carried Stem Lock state directly (the DSP capture can't run headless).
     func setStemLockForTesting(_ st: StemLockState) { stemLock = st }
+    /// Tests: what a row's start does with the locks (an Apple Music start can't run headless).
+    func applyLocksForTesting() { applyLocksOnTrackStart(resumeAtMs: nil, liveClock: true) }
+    var lockIsWaitingForTesting: Bool { lockWaitUid != nil }
     #endif
 
     /// The current track's stem state (when the DSP owns it) into `st`.
@@ -3257,6 +3263,7 @@ final class SetlistPlayer {
 
     /// New session / stop: unlocked, nothing carried, nothing downloading for it.
     private func resetStemLock() {
+        endLockWait()
         if stemLock.enabled { StemLock.log("lock cleared (session ended / new session)") }
         stemLock = StemLockState()
         stemLockUnavailableSongId = nil
@@ -3313,11 +3320,20 @@ final class SetlistPlayer {
             StemLock.log("carry song=\(it.id) stems=off → full mix")
             return
         }
-        // An Apple Music row never moves to its local copy on its own — only on a control TOUCH
-        // (Levi's Q1): the lock's full mix stays on Apple Music for this play.
-        guard let dsp, currentTrackMixable, coordinator.activeBackend != .appleMusic, mixSessionActive?() != true else {
+        guard let dsp, mixSessionActive?() != true else {
             stemLockUnavailableSongId = it.id
-            StemLock.log("carry song=\(it.id) \(stemLock.logSummary) → UNAVAILABLE (not a local file) — full mix, lock kept")
+            StemLock.log("carry song=\(it.id) \(stemLock.logSummary) → UNAVAILABLE (\(dsp == nil ? "no DSP" : "Mix tab live")) — full mix, lock kept")
+            return
+        }
+        // Apple Music / a stream: the song plays its full mix until its local copy can take over.
+        if !mixEngaged, !currentTrackMixable || coordinator.activeBackend == .appleMusic {
+            if lockCanWait(it, stems: true) {
+                beginLockWait(it)
+                StemLock.log("carry song=\(it.id) \(stemLock.logSummary) → full mix first, waiting for its local copy")
+            } else {
+                stemLockUnavailableSongId = it.id
+                StemLock.log("carry song=\(it.id) \(stemLock.logSummary) → UNAVAILABLE (not a local file) — full mix, lock kept")
+            }
             return
         }
         if !mixEngaged {
@@ -3325,6 +3341,13 @@ final class SetlistPlayer {
                       play: !player.pausedByListener)
         }
         guard mixEngaged else {
+            // A stream whose buffer isn't far enough yet is refused now and taken later; a local
+            // FILE the DSP can't open never will be.
+            if rips.nowPlaying?.url.isFileURL == false, lockCanWait(it, stems: true) {
+                beginLockWait(it)
+                StemLock.log("carry song=\(it.id) \(stemLock.logSummary) → full mix first, waiting for its local copy")
+                return
+            }
             stemLockUnavailableSongId = it.id
             StemLock.log("carry song=\(it.id) → UNAVAILABLE (DSP refused the file) — full mix, lock kept")
             return
@@ -3350,6 +3373,7 @@ final class SetlistPlayer {
     /// start path, right after the new source was handed over (same turn).
     private func applyLocksOnTrackStart(resumeAtMs: Int?, liveClock: Bool = false) {
         let wasEngaged = mixEngaged
+        endLockWait()      // the row (or its source) is new: any wait is for what played before
         // DJ Mode: a long silent opening is skipped, whichever lock engages the DSP first.
         let head = liveClock ? nil : djHeadStartMs(resumeAtMs: resumeAtMs)
         let resumeAtMs = head ?? resumeAtMs
@@ -3374,6 +3398,148 @@ final class SetlistPlayer {
     /// A lock wants the current/next rows on a LOCAL file (the lane's per-song cut, a whole-song
     /// prefetch) — the DSP can only carry stems / effects on a file it owns.
     private var localLaneWanted: Bool { stemLock.wantsStems || fxLock.wantsFX }
+    /// A lock carries something, so the PLAYING row is brought onto its local copy as well (whatever
+    /// it plays from, Apple Music included): locking is the touch Levi's Q1 asks for. Works without
+    /// Mix Mode (Apple TV has none). Off in the same cases as Mix Mode's buffering.
+    private var lockBuffering: Bool {
+        localLaneWanted && mixSessionActive?() != true && playbackMode() != .device
+    }
+    /// Rows may move to / start on local copies: Mix Mode buffering, or a lock that carries something.
+    private var laneBuffering: Bool { mixModeBuffering || lockBuffering }
+
+    // MARK: - Locks: the playing row waiting for its local copy
+
+    /// The row a lock is waiting to take over: it plays on (Apple Music, or a stream) until its local
+    /// copy can take the song at the playhead, then moves by itself (`takeOverForLocks`).
+    @ObservationIgnored private var lockWaitUid: UUID?
+    @ObservationIgnored private var lockWaitTask: Task<Void, Never>?
+    /// Take-overs the DSP refused for this row, and when the next try is due.
+    @ObservationIgnored private var lockWaitRefusals = 0
+    @ObservationIgnored private var lockWaitNextTry = Date.distantPast
+    nonisolated static let lockWaitPollNanos: UInt64 = 500_000_000
+    nonisolated static let lockWaitMaxRefusals = 6
+
+    /// Could `it` (the current row) still move onto a local copy during this play? `stems`: and does
+    /// it have stems to bring up?
+    private func lockCanWait(_ it: Item, stems: Bool) -> Bool {
+        guard lockBuffering, dsp != nil, !player.isLive, coordinator.activeBackend != .youtube,
+              lockWaitRefusals < Self.lockWaitMaxRefusals else { return false }
+        let t = prefetchTrack(it, isCurrent: true)
+        guard t.songLocal || t.songFetchable else { return false }
+        if !t.songLocal, let pf = prefetcher,
+           pf.songFailedRecently(t.audioId) || pf.songBlockedRecently(t.audioId) { return false }
+        return !stems || burns.stemsBurned(forSong: it.stemKey) || t.stemsRemote || !t.stemsLocal.isEmpty
+    }
+
+    private func beginLockWait(_ it: Item) {
+        guard lockWaitUid != it.uid else { return }
+        endLockWait()
+        lockWaitUid = it.uid
+        lockWaitTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: Self.lockWaitPollNanos)
+                guard !Task.isCancelled, let self, self.lockWaitUid != nil else { return }
+                self.takeOverForLocks(reason: "poll")
+            }
+        }
+    }
+
+    private func endLockWait() {
+        lockWaitUid = nil
+        lockWaitTask?.cancel(); lockWaitTask = nil
+        lockWaitRefusals = 0
+        lockWaitNextTry = .distantPast
+    }
+
+    /// The waiting row's local copy may be ready: move the song onto it at the playhead and bring the
+    /// carried stems / effects up. Called when a fetch lands, on first audio, as a buffer grows and
+    /// twice a second while waiting; cheap when there is nothing to do. A copy that can't arrive any
+    /// more ends the wait ("unavailable"); the lock itself stays for the next song.
+    private func takeOverForLocks(reason: String) {
+        guard let uid = lockWaitUid else { return }
+        guard isRunning, index < queue.count, queue[index].uid == uid, localLaneWanted, !mixEngaged else {
+            endLockWait(); return
+        }
+        guard !isHeldForResume, !isSingleActive, !pausedByCascade, mixSessionActive?() != true,
+              resolvingGeneration == nil, !isStartPending, Date() >= lockWaitNextTry else { return }
+        let it = queue[index]
+        let onAppleMusic = coordinator.activeBackend == .appleMusic
+        // Someone else holds the audio (a call, Siri): never move the song under it.
+        if onAppleMusic {
+            guard coordinator.appleMusic.isPlaying || coordinator.appleMusic.pauseIsIntentional else { return }
+        } else if player.interruptionOpen { return }
+        guard lockCanWait(it, stems: false) else {
+            endLockWait()
+            if stemLock.wantsStems { stemLockUnavailableSongId = it.id }
+            StemLock.log("wait song=\(it.id) → UNAVAILABLE (its local copy can't be fetched) — full mix, lock kept")
+            prefetchRevision &+= 1
+            return
+        }
+        let tried: Bool
+        if currentTrackMixable {
+            tried = true
+            engageMix()
+            if mixEngaged {
+                StemLock.log("wait song=\(it.id) → local copy took over reason=\(reason)")
+                endLockWait()
+                applyLocksOnTrackStart(resumeAtMs: nil, liveClock: true)
+                return
+            }
+        } else if !onAppleMusic, rips.nowPlaying?.url.isFileURL == false,
+                  hasDeviceFile(it) || prefetchedCutFile?(playedResolveId(it)) != nil {
+            tried = true
+            if handOffCurrentToLocal(reason: "lock-\(reason)") { return }   // (it applies the locks itself)
+        } else {
+            tried = false
+        }
+        guard tried, lockWaitUid == uid else { return }
+        lockWaitRefusals += 1
+        lockWaitNextTry = Date().addingTimeInterval(min(8, 0.5 * pow(2, Double(lockWaitRefusals))))
+    }
+
+    // MARK: - Held stems (surfaces with no lock button: Apple TV)
+
+    /// Is this part held OFF for the session?
+    func isStemHeldOff(_ name: String) -> Bool { stemLock.wantsStems && stemLock.muted.contains(name) }
+
+    /// Turn a part off (or back on) for THIS song and every one after it: one press on Vocals is the
+    /// instrumental version of whatever plays. With every part back on the songs play their full mix.
+    func toggleHeldStem(_ name: String) {
+        guard isRunning, MixEngine.stemNames.contains(name) else { return }
+        var st = stemLock
+        if !st.enabled {
+            st = StemLockState()
+            st.enabled = true
+            captureStemLock(into: &st)
+        }
+        if !st.stemsOn { st.stemsOn = true; st.muted = []; st.volumes = [:] }
+        st.muted = st.muted.contains(name) ? st.muted.filter { $0 != name } : (st.muted + [name]).sorted()
+        if st.muted.isEmpty, st.volumes.isEmpty { st.stemsOn = false }
+        stemLock = st
+        StemLock.log("held session=\(sessionId) song=\(currentSongId ?? "-") \(st.logSummary)")
+        if !st.stemsOn {
+            stemLockUnavailableSongId = nil
+            if !fxLock.wantsFX { endLockWait() }
+            if mixEngaged, let dsp {
+                applyingStemLock = true
+                dsp.stemPartsRequired = nil
+                dsp.applyCarriedStemControls(muted: [], volumes: [:])
+                _ = dsp.applyStemMode(false)
+                applyingStemLock = false
+            }
+        } else if mixEngaged, let dsp, dsp.stemMode {
+            applyingStemLock = true
+            dsp.applyCarriedStemControls(muted: Set(st.muted), volumes: st.volumes)
+            if dsp.stemPartsRequired != nil { dsp.stemPartsRequired = Set(st.enabledParts) }
+            applyingStemLock = false
+        } else if !isHeldForResume, !isSingleActive {
+            // A song already sounding from its file moves at its own position, in its own play state.
+            if !mixEngaged, !isStartPending, resolvingGeneration == nil, currentTrackMixable { engageMix() }
+            applyStemLockOnTrackStart(resumeAtMs: nil, liveClock: true)
+        }
+        persistSession()
+        scheduleStemLockReplan()
+    }
 
     // MARK: - FX Lock (carry the Now Playing EFFECTS across tracks — see `FXLock`)
 
@@ -3500,11 +3666,13 @@ final class SetlistPlayer {
         }
         guard dsp != nil, currentTrackMixable, coordinator.activeBackend != .appleMusic else {
             let why = coordinator.activeBackend == .appleMusic ? "Apple Music" : (player.isLive ? "live capture" : "not a local file")
+            if lockCanWait(it, stems: false) { beginLockWait(it) }     // it moves by itself once its copy is ready
             FXLock.log("carry song=\(it.id) \(fxLock.logSummary) → WAITING (\(why)) — dry, lock kept")
             return
         }
         engageMix(atSeconds: liveClock ? nil : (resumeAtMs.map { Double($0) / 1000 } ?? 0),
                   play: !player.pausedByListener)
+        if !mixEngaged, rips.nowPlaying?.url.isFileURL == false, lockCanWait(it, stems: false) { beginLockWait(it) }
         FXLock.log("carry song=\(it.id) \(fxLock.logSummary) → \(mixEngaged ? "engaged at start" : "WAITING (DSP refused the file) — dry, lock kept")")
     }
 
@@ -3521,6 +3689,7 @@ final class SetlistPlayer {
             dsp?.stemPartsLanded(songId)
         case let .song(id, _, _):
             if djMode.enabled { djAnalyzeUpcoming() }   // a next row landed: measure it before its mix
+            takeOverForLocks(reason: "landed")
             guard isRunning, index < queue.count, playedResolveId(queue[index]) == id else { return }
             handOffCurrentToLocal(reason: "landed")
         }
@@ -3581,6 +3750,7 @@ final class SetlistPlayer {
             window: cfg.ahead, stemLockWindow: Self.prefetchAhead, cellular: cfg.cellular,
             currentStemsPartial: partial, currentStemsWanted: mixEngaged && (dsp?.stemMode ?? false),
             isCatalogOwner: coordinator.isCatalogOwner(), fxLockSongs: fxLock.wantsFX,
+            lockCurrentSong: lockBuffering && (lockWaitUid == cur.uid || growingUid == cur.uid),
             ripPicks: ripAheadActive ? ripAheadPicks() : nil)
         let plan = NowPlayingPrefetcher.plan(input)
         if buffering {
@@ -3630,8 +3800,9 @@ final class SetlistPlayer {
         // The PLAYING row is fetched only when it can hand off (a presigned rip stream): an
         // Apple Music row finishes on Apple Music in phase 2 and a live capture has no file.
         // Phase 4: with Mix Mode buffering, a RIPPED row playing on Apple Music IS fetched — its
-        // local copy is what the first control touch switches to (Q1). Without Mix Mode it isn't.
-        if isCurrent, player.isLive || (coordinator.activeBackend == .appleMusic && !mixModeBuffering) { fetchable = false }
+        // local copy is what the first control touch switches to (Q1). So is one under a lock that
+        // carries something. Otherwise it isn't.
+        if isCurrent, player.isLive || (coordinator.activeBackend == .appleMusic && !laneBuffering) { fetchable = false }
         // An UPCOMING row with an explicit Download already pending lands on its own — the lane
         // neither streams it (that would cancel the download) nor waits on it (that would stall
         // the rows behind it). Only the playing row waits on it (`NowPlayingPrefetcher.live`).
@@ -3853,7 +4024,7 @@ final class SetlistPlayer {
     /// near the song's end, and while a Mix-tab session is live. Returns true when it handed off.
     @discardableResult
     func handOffCurrentToLocal(reason: String) -> Bool {
-        guard mixMode.enabled, isRunning, !isSingleActive, !isHeldForResume, index < queue.count, !mixEngaged,
+        guard mixMode.enabled || lockBuffering, isRunning, !isSingleActive, !isHeldForResume, index < queue.count, !mixEngaged,
               mixSessionActive?() != true, !pausedByCascade else { return false }
         guard coordinator.activeBackend != .appleMusic, !player.isLive, resolvingGeneration == nil else { return false }
         performanceSettle()   // shadow-DJ: the heard time up to the reload is settled before the playhead moves
@@ -5372,7 +5543,7 @@ final class SetlistPlayer {
     /// RIPPED row that would stream from the rip (an Apple-Music-first row stays on Apple Music
     /// until phase 4), and not refused this play.
     private func growingStartEligible(_ it: Item, resumeAtMs: Int? = nil) -> Bool {
-        guard mixModeBuffering, dsp != nil, openBufferStream != nil, growingRefusedUid != it.uid,
+        guard laneBuffering, dsp != nil, openBufferStream != nil, growingRefusedUid != it.uid,
               !StudioFactory.isStudioId(it.id), !ProfileSourceStore.isProfileSongId(it.id),
               let entry = rips.manifest[playedResolveId(it)], AppleMusicCatalog.storeID(fromSongID: it.id) == nil else { return false }
         // An analog song with no per-song CUT streams its whole album SIDE from byte 0: a song
@@ -5383,7 +5554,8 @@ final class SetlistPlayer {
         // The network policy says Mix Mode downloads NOTHING here (cellular "Off"): the buffer
         // stream would fetch the whole song — and keep fetching it after a skip, where the plain
         // AVPlayer stops. Plain stream.
-        if let pf = prefetcher, NowPlayingPrefetcher.mixReach(network: pf.network(), cellular: mixModeSettings().cellular,
+        // (A lock fetches its songs on every network that works: see `NowPlayingPrefetcher.plan`.)
+        if let pf = prefetcher, !lockBuffering || pf.network() == .offline, NowPlayingPrefetcher.mixReach(network: pf.network(), cellular: mixModeSettings().cellular,
                                                              window: mixModeSettings().ahead) == nil { return false }
         // Rule A: a vocals-muted substitution never goes to Apple Music (it would sound the
         // muted vocals) — it starts on its growing file like any ripped non-AM row.
@@ -5581,7 +5753,7 @@ final class SetlistPlayer {
     /// CURRENT row's and the row still streams from its presigned URL, its reach flipping
     /// "covers the playhead" re-renders the panel (the bytes themselves aren't observable).
     func noteBufferStreamProgress(_ audioId: String) {
-        guard mixMode.enabled, !mixEngaged, isRunning, index < queue.count,
+        guard mixMode.enabled || lockBuffering, !mixEngaged, isRunning, index < queue.count,
               queue[index].resolveId == audioId || laneAudioId(queue[index], isCurrent: true) == audioId
                 || vocalsMutedEditionSubstitute(queue[index]) == audioId else { return }
         // Phase 4: an Apple Music row — its local copy reaching MusicKit's playhead makes the
@@ -5608,7 +5780,7 @@ final class SetlistPlayer {
     /// same row cover the playhead (+ the resume runway)? A cheap byte estimate (no file open —
     /// `currentTrackMixable` reads it); the DSP re-checks exactly at the touch.
     private func growingTouchCovers(_ it: Item, _ np: RipsStore.NowPlaying) -> Bool {
-        guard mixModeBuffering, !mixEngaged, dsp != nil, growingRefusedUid != it.uid,
+        guard laneBuffering, !mixEngaged, dsp != nil, growingRefusedUid != it.uid,
               let s = bufferStream?(playedResolveId(it)), !s.failed, s.resolved else { return false }
         let songRel = max(0, player.currentTime - Double(np.startMs ?? 0) / 1000)
         // A per-song CUT starts at the song's 0:00; a digital file / an analog side is the
@@ -5768,7 +5940,7 @@ final class SetlistPlayer {
     /// row, audio started, not in the last seconds, and a local copy that covers the cut.
     private var appleMusicHandOffReady: Bool {
         _ = prefetchRevision                     // re-read when a buffer / burn lands
-        guard mixModeBuffering, dsp != nil, isRunning, index < queue.count, !isHeldForResume,
+        guard laneBuffering, dsp != nil, isRunning, index < queue.count, !isHeldForResume,
               coordinator.activeBackend == .appleMusic, !mixEngaged else { return false }
         let it = queue[index]
         let am = coordinator.appleMusic
@@ -5880,7 +6052,7 @@ final class SetlistPlayer {
     /// A rip the server finished (`RipsStore.onRipReady`, after the manifest refresh): a Mix
     /// Mode row that was Apple-Music-only is RIPPED now — re-plan so its song (+ stems) buffer.
     func noteRipLanded(_ songId: String) {
-        guard mixMode.enabled, isRunning, index < queue.count else { return }
+        guard mixMode.enabled || lockBuffering, isRunning, index < queue.count else { return }
         // A song further back just became mixable: DJ Mode may bring it forward.
         if ripAheadActive, djActive, queue[(index + 1)...].prefix(Self.djPlanWindow).contains(where: { $0.matches(songId) }) {
             scheduleDJReplan(reason: .analysis)
@@ -7220,7 +7392,7 @@ final class SetlistPlayer {
         let next = queue[index + 1]
         let local = rowOnDevice(next)
             || !coordinator.streamsAppleMusicFirst(id: next.id, title: next.title, artist: next.artist, variant: next.variant,
-                                                   preferLocalAudio: mixModeBuffering)
+                                                   preferLocalAudio: laneBuffering)
         guard local else { return }
         player.prearmHandoffSession(reason: "am-near-end next=\(next.id)")
     }
@@ -7739,7 +7911,7 @@ final class SetlistPlayer {
                 fresh && resumeAtMs == nil && albumLeadIn(it, startMs: rips.effectiveStartMs(it.id)) ? it.id : nil
             await coordinator.play(id: it.id, title: it.title, artist: it.artist,
                                    atMs: resumeAtMs, variant: substituted ? nil : it.variant,
-                                   preferLocalAudio: mixModeBuffering, ripFirst: substituted,
+                                   preferLocalAudio: laneBuffering, ripFirst: substituted,
                                    editionLocked: cleanOnlyLocked(it))
             coordinator.ripProvider.leadInSongId = nil   // one-shot: never outlives this resolve
             if resolvingGeneration == playGen { resolvingGeneration = nil }
@@ -7810,7 +7982,7 @@ final class SetlistPlayer {
             // MIX MODE: a presigned rip stream may hand off to its local copy — the file may have
             // landed WHILE this resolve was in flight (a hand-off is refused then), so check
             // again on first audio (and the buffer lane's landing checks too).
-            if mixMode.enabled, !player.isLive { handOffOwedUid = it.uid }
+            if mixMode.enabled || lockBuffering, !player.isLive { handOffOwedUid = it.uid }
             // A live HLS capture has no natural end → don't rely on the hook; offer "Next".
             if player.isLive {
                 waitingForLive = true

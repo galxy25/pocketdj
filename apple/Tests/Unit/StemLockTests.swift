@@ -297,6 +297,42 @@ final class StemLockTests: XCTestCase {
         XCTAssertEqual(r.seq.stemLockIndicator, .idle)
     }
 
+    /// ONE PRESS on Vocals (Apple TV has no lock button): this song and every later one play without
+    /// them, a song with no stems plays in full without losing the choice, and turning the part back
+    /// on returns to the full mix.
+    func testVocalsOffHoldsFromOnePress() async throws {
+        let all = MixEngine.stemNames
+        let r = try rig(burned: ["h1", "h2", "h3"], remote: ["h1", "h3"], stemsOnDisk: ["h1": all, "h3": all])
+        r.seq.play(["h1", "h2", "h3"].map(item))
+        await waitUntil("h1 playing") { r.rips.nowPlaying?.songId == "h1" && !r.seq.isStartPending }
+        r.seq.toggleHeldStem("vocals")
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        await waitUntil("h1 without vocals") { r.dsp.loadedSongId == "h1" && r.dsp.stemsOnAir }
+        XCTAssertTrue(r.dsp.isStemMuted("vocals"))
+        XCTAssertFalse(r.dsp.isStemMuted("bass"))
+        XCTAssertEqual(r.seq.index, 0, "the same play goes on")
+
+        r.seq.skipNext()
+        await waitUntil("h2 in full") { r.rips.nowPlaying?.songId == "h2" && r.seq.stemLockIndicator == .unavailable }
+        XCTAssertFalse(r.dsp.stemsOnAir)
+        XCTAssertTrue(r.seq.isStemHeldOff("vocals"))
+        r.seq.toggleHeldStem("drums")                        // pressed over the song that has none
+        XCTAssertTrue(r.seq.isStemHeldOff("vocals") && r.seq.isStemHeldOff("drums"))
+        try? await Task.sleep(nanoseconds: 100_000_000)      // the now-playing observer runs a turn later
+
+        r.seq.skipNext()
+        await waitUntil("h3 without vocals or drums") { r.dsp.loadedSongId == "h3" && r.dsp.stemsOnAir }
+        XCTAssertTrue(r.dsp.isStemMuted("vocals") && r.dsp.isStemMuted("drums"))
+        r.seq.toggleHeldStem("drums")
+        XCTAssertFalse(r.dsp.isStemMuted("drums"))
+        XCTAssertTrue(r.dsp.stemMode, "vocals are still off")
+        r.seq.toggleHeldStem("vocals")
+        XCTAssertFalse(r.seq.isStemHeldOff("vocals"))
+        XCTAssertFalse(r.seq.stemLock.stemsOn)
+        await waitUntil("back on the full mix") { !r.dsp.stemsOnAir }
+        XCTAssertTrue(r.dsp.isPlaying)
+    }
+
     /// A next track WITHOUT stems plays the full mix under the "unavailable" indicator — and the
     /// lock carries on to the track after it, which comes up on stems again.
     func testTrackWithoutStemsPlaysFullMixAndTheLockPersists() async throws {

@@ -14,10 +14,10 @@ import Foundation
 /// Effects need the DSP to own the audio. With the lock carrying at least one effect that is ON,
 /// a track that CAN be mixed (a local file, a Mix Mode growing file) engages the DSP at its start
 /// — the same engage-at-start the Stem Lock does — and the carried effects RAMP IN
-/// (`NowPlayingDSP.fxRampSeconds`) so a boundary never pops. A track the DSP can't own (an Apple
-/// Music stream, a plain cloud stream, a live capture) plays dry under an honest "waiting"
-/// indicator and the lock carries on; the effects come up the moment the DSP takes that track
-/// over (a control touch, a Mix Mode swap-on-land, the Apple Music touch hand-off). While a
+/// (`NowPlayingDSP.fxRampSeconds`) so a boundary never pops. A track that starts outside the DSP (an
+/// Apple Music or cloud stream) plays dry under a "waiting" indicator while its local copy is fetched
+/// first, then moves to that copy by itself at the playhead (`SetlistPlayer.beginLockWait`). A track
+/// with no local copy to fetch stays dry, and the lock carries on to the next one. While a
 /// Mix-tab session is live the lock is DORMANT (one DSP surface at a time), like the Stem Lock.
 ///
 /// SESSION scope, exactly like the Stem Lock: persisted in the durable session snapshot

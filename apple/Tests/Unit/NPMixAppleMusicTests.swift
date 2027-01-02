@@ -40,6 +40,28 @@ final class NPMixAppleMusicTests: XCTestCase {
                                 stemLockWindow: 3, cellular: cellular, isCatalogOwner: owner)
     }
 
+    // MARK: - Plan: a lock waiting for the playing song
+
+    /// The playing song's own copy comes before everything else when a lock waits for it, with or
+    /// without Mix Mode; never offline, and never for a song that is here already or can't be fetched.
+    func testTheSongALockWaitsForIsFetchedFirst() {
+        var i = input(current: t("a"), upcoming: [t("b"), t("c")], mix: false)
+        i.fxLockSongs = true
+        XCTAssertFalse(NowPlayingPrefetcher.plan(i).steps.contains { $0.songId == "a" })
+        i.lockCurrentSong = true
+        XCTAssertEqual(NowPlayingPrefetcher.plan(i).steps.first?.description, "song:a")
+        XCTAssertEqual(NowPlayingPrefetcher.plan(i).steps.filter { $0.description == "song:a" }.count, 1)
+        i.network = .expensive
+        XCTAssertEqual(NowPlayingPrefetcher.plan(i).steps.first?.description, "song:a")
+        i.network = .offline
+        XCTAssertTrue(NowPlayingPrefetcher.plan(i).steps.isEmpty)
+        i.network = .unmetered
+        i.current = t("a", local: true)
+        XCTAssertFalse(NowPlayingPrefetcher.plan(i).steps.contains { $0.description == "song:a" })
+        i.current = t("a", fetchable: false)
+        XCTAssertFalse(NowPlayingPrefetcher.plan(i).steps.contains { $0.description == "song:a" })
+    }
+
     // MARK: - Plan: rips (step 0)
 
     func testOwnerRipsTheFirstTwoAppleMusicOnlyRowsAhead() {

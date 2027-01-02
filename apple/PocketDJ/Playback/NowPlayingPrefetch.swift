@@ -33,6 +33,9 @@ struct NowPlayingPrefetchInput: Equatable {
     /// are made local within the lock window, so each boundary plays a file the DSP can take
     /// over at its start (effects need the DSP). Songs only — no stems for the FX Lock.
     var fxLockSongs: Bool = false
+    /// A lock carries something and the PLAYING row has to become local for it (Apple Music / a
+    /// stream): its whole song comes before anything else. Only matters with Mix Mode off.
+    var lockCurrentSong: Bool = false
     /// RIP AHEAD: the songs to ask the rip server for, already chosen by time (`RipAhead.picks`).
     /// nil ⇒ the first `ripAhead` Apple-Music-only rows.
     var ripPicks: [String]? = nil
@@ -218,6 +221,11 @@ final class NowPlayingPrefetcher {
             for s in fxLockSongSteps(upcoming: Array(i.upcoming.prefix(max(0, i.stemLockWindow))),
                                      network: i.network, window: i.stemLockWindow)
             where !lock.steps.contains(s) { lock.steps.append(s) }
+        }
+        if i.lockCurrentSong, i.network != .offline, let c = i.current, !c.songLocal, c.songFetchable {
+            let s = Step.song(id: c.audioId, title: c.title, artist: c.artist)
+            lock.steps.removeAll { $0 == s }
+            lock.steps.insert(s, at: 0)
         }
         guard i.mixMode.enabled, let reach = mixReach(network: i.network, cellular: i.cellular, window: i.window)
         else { return lock }
