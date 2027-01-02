@@ -38,6 +38,28 @@ struct DJModeSettings: Equatable, Sendable {
     }
 }
 
+/// The timbre vectors for DJ Mode's synchronous song facts: empty until the first ask has loaded
+/// them (the next re-plan then sees the energies).
+@MainActor
+final class DJTimbreTable {
+    private var map: [String: SimilarityFamilies.TimbreVector] = [:]
+    private var loading: Bool
+
+    /// `off` (test fixtures) never loads.
+    init(off: Bool = false) { loading = off }
+
+    subscript(id: String) -> SimilarityFamilies.TimbreVector? {
+        if map.isEmpty, !loading {
+            loading = true
+            Task {
+                map = await TimbreCatalog.shared.vectors()
+                loading = false
+            }
+        }
+        return map[id]
+    }
+}
+
 enum DJMode {
     /// The `[dj]` DiagLog lane (song ids only, never titles) + the Now Playing trace — plan,
     /// transition start / decline reasons, leveling gains.
@@ -78,9 +100,13 @@ extension DJMode {
         var year: Int?
         /// Credited artist keys — the selector's artist spacing (`DJSetPlanner.artistSpacing`).
         var artists: Set<String> = []
+        /// Energy from the song's timbre (`VibeArc.energy`), and its sentiment tags.
+        var energy: Double?
+        var mood: Set<String> = []
 
         init(bpm: Double? = nil, camelot: String? = nil, genre: String? = nil, year: Int? = nil,
-             artists: Set<String> = []) {
+             artists: Set<String> = [], energy: Double? = nil, mood: Set<String> = []) {
+            self.energy = energy; self.mood = mood
             self.bpm = bpm; self.camelot = camelot; self.genre = genre; self.year = year
             self.artists = artists
         }

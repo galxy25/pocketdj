@@ -5277,7 +5277,8 @@ final class SetlistPlayer {
         var c = DJSetPlanner.candidate(uid: it.uid, songId: it.id, bpm: f?.bpm, camelot: f?.camelot,
                                        rawGenre: f?.genre, year: f?.year,
                                        collections: djMembership.isEmpty ? [] : (djMembership[SongVariant.baseId(it.id)] ?? []),
-                                       fixed: fixed, artists: f?.artists ?? [])
+                                       fixed: fixed, artists: f?.artists ?? [],
+                                       energy: f?.energy, mood: f?.mood ?? [])
         c.deferrals = it.djDeferrals
         c.anchor = anchor
         if ripAheadActive {
