@@ -3473,7 +3473,7 @@ final class NowPlayingDSP {
         djRun = nil
         djPhase = .idle
         applyTail(t)
-        applyRate(); applyPitch(); applyVolume()
+        applyRate(); applyPitch(); applyVolume(); applyAllEQ()
         for e in MixEngine.Effect.allCases { applyEffect(e) }
         guard let start = StemSync.sampleStart(clocks: [inputMixer], lead: StemSync.startLead, rate: effectiveRate),
               let p = StemSync.voicePlayhead(t.player, sampleRate: t.sampleRate, segmentStart: t.startSongSeconds,
