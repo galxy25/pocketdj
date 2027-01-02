@@ -1009,6 +1009,7 @@ final class SetlistPlayer {
         endStartWindow(reason: "firstAudio.\(source)")
         endHandOffRunway(reason: "firstAudio.\(source)")
         retryOwedHandOff()
+        applyOwedStemPress()
         takeOverForLocks(reason: "first-audio")
     }
 
@@ -3476,6 +3477,7 @@ final class SetlistPlayer {
     }
 
     private func endLockWait() {
+        stemPressOwedUid = nil
         lockWaitUid = nil
         lockWaitTask?.cancel(); lockWaitTask = nil
         lockWaitRefusals = 0
@@ -3533,6 +3535,17 @@ final class SetlistPlayer {
 
     // MARK: - Held stems (surfaces with no lock button: Apple TV)
 
+    /// The row whose stems were pressed while it was still starting: applied at its first audio.
+    @ObservationIgnored private var stemPressOwedUid: UUID?
+
+    private func applyOwedStemPress() {
+        guard let uid = stemPressOwedUid else { return }
+        stemPressOwedUid = nil
+        guard isRunning, index < queue.count, queue[index].uid == uid, stemLock.wantsStems, !mixEngaged,
+              !isHeldForResume, !isSingleActive, resolvingGeneration == nil, !isStartPending else { return }
+        applyStemLockOnTrackStart(resumeAtMs: nil, liveClock: true)
+    }
+
     /// Is this part held OFF for the session?
     func isStemHeldOff(_ name: String) -> Bool { stemLock.wantsStems && stemLock.muted.contains(name) }
 
@@ -3568,12 +3581,11 @@ final class SetlistPlayer {
             applyingStemLock = false
         } else if !isHeldForResume, !isSingleActive {
             // A song already sounding from its file moves at its own position, in its own play state.
-            if !mixEngaged, isStartPending || resolvingGeneration != nil, index < queue.count,
-               lockCanWait(queue[index], stems: true) {
+            if !mixEngaged, isStartPending || resolvingGeneration != nil, index < queue.count {
                 // Still starting: the player's clock isn't at the song's position yet (a resumed song
-                // would restart from the top). First audio moves it.
+                // would restart from the top). First audio moves it, or finds it has no stems.
                 stemLockUnavailableSongId = nil
-                beginLockWait(queue[index])
+                stemPressOwedUid = queue[index].uid
             } else {
                 if !mixEngaged, !isStartPending, resolvingGeneration == nil, currentTrackMixable { engageMix() }
                 applyStemLockOnTrackStart(resumeAtMs: nil, liveClock: true)

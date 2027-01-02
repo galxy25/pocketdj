@@ -183,6 +183,27 @@ final class MixEndOfSongTests: XCTestCase {
         e.teardown()
     }
 
+    /// Play Now on a ready row while the fade waits on a buffering song: the row clicked plays, and the
+    /// buffering one stays queued after it.
+    func testPlayNowDuringAFrozenFadeTakesTheRowClicked() throws {
+        var rig = try makeRig(burned: ["x"])
+        try buffering(&rig, "h1")
+        try buffering(&rig, "h2")
+        let e = rig.engine
+        start(e, ["x", "h1", "h2"])
+        e.skipToNext(fadeSeconds: 1)
+        XCTAssertEqual(e.loaded(.b)?.songId, "h1")
+        XCTAssertTrue(e.isBuffering(.b), "precondition: the fade is frozen")
+        try complete(&rig, "h2")
+        XCTAssertTrue(e.autoQueuePlay(offset: 1, songId: "h2", dropEarlier: false, fadeSeconds: 1))
+        XCTAssertEqual(e.loaded(.b)?.songId, "h2")
+        XCTAssertEqual(e.autoQueueIdsForTesting, ["x", "h2", "h1"])
+        e.backdateAutoFadeStartForTesting(seconds: 10)
+        e.autoFireForTesting()
+        XCTAssertEqual(e.autoLiveDeck, .b)
+        e.teardown()
+    }
+
     /// The incoming stream DIES (presign / network failure) while the fade waits on it: the deck
     /// is ejected — and the fade must back out, not sweep the fader onto an empty deck (which
     /// left the mix silent for a whole song length).

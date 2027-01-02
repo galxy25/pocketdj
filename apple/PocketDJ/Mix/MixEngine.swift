@@ -2569,7 +2569,7 @@ final class MixEngine {
         rec(.resetDeck, deck)    // ONE semantic event (not a burst of per-parameter resets)
         // ↺ during an Auto DJ mix is a choice too: what it cleared stays cleared on the next song.
         if autoStems.enabled { holdStems(from: deck) }
-        if autoSlots != nil { for i in state(deck).slots.indices { holdSlot(i, from: deck) } }
+        if autoSlots != nil { for (i, s) in state(deck).slots.enumerated() { holdSlot(i, from: deck) { $0 = s } } }
         persistMixDeckSession()  // every parameter changed at once — persist immediately
     }
 
@@ -4092,7 +4092,7 @@ final class MixEngine {
         applySlot(i, on: deck)
         startModTickIfNeeded()                   // an enabled modulated slot may now need the tick
         rec(.effectToggle, deck, param: s.effect.rawValue, flag: enabled, slot: i)
-        holdSlot(i, from: deck)
+        holdSlot(i, from: deck) { $0.enabled = enabled }
         persistMixDeckSession()                  // discrete tap — persist immediately
     }
 
@@ -4102,7 +4102,7 @@ final class MixEngine {
         applySlot(i, on: deck)
         let s = state(deck).slots[i]
         rec(.effectStrength, deck, param: s.effect.rawValue, value: s.strength, slot: i)
-        holdSlot(i, from: deck)
+        holdSlot(i, from: deck) { $0.setStrength(strength) }
         persistMixDeckSession(debounced: true)   // slider surface — one write per burst
     }
 
@@ -4113,7 +4113,7 @@ final class MixEngine {
         mutate(deck) { $0.slots[i].setEffect(effect) }
         applySlot(i, on: deck)
         rec(.effectSlot, deck, param: effect.rawValue, slot: i)
-        holdSlot(i, from: deck)
+        holdSlot(i, from: deck) { $0.setEffect(effect) }
         persistMixDeckSession()
     }
 
@@ -4132,7 +4132,7 @@ final class MixEngine {
         }
         rec(.effectMod, deck, param: "\(mod.source.rawValue):\(mod.rate.rawValue):\(mod.shape.rawValue)",
             value: mod.depth, slot: i)
-        holdSlot(i, from: deck)
+        holdSlot(i, from: deck) { $0.mod = mod }
         startModTickIfNeeded()                   // may have just become worth ticking
         persistMixDeckSession()                  // discrete config change — persist immediately
     }
@@ -4144,7 +4144,7 @@ final class MixEngine {
         mutate(deck) { $0.slots[i].setVariant(variant) }
         applySlot(i, on: deck)
         rec(.effectVariant, deck, param: variant.rawValue, slot: i)
-        holdSlot(i, from: deck)
+        holdSlot(i, from: deck) { $0.setVariant(variant) }
         persistMixDeckSession()
     }
 
@@ -4168,15 +4168,18 @@ final class MixEngine {
     }
 
     /// A listener changed slot `i` on `deck` during an auto mix: hold it, and put it on the other
-    /// deck's waiting song (which deck counts, and when, is `holdStems`' rule).
-    private func holdSlot(_ i: Int, from deck: Deck) {
+    /// deck's waiting song (which deck counts, and when, is `holdStems`' rule). `change` is what they
+    /// changed, applied to the slot as THEY left it: a glide's own level is never taken for theirs.
+    private func holdSlot(_ i: Int, from deck: Deck, _ change: (inout FXSlot) -> Void) {
         guard autoMixing, !applyingAutoSlots, !isApplyingRemote, !isRestoringMixSession else { return }
         if !Self.heldStemsCoverBothDecks {
             if autoFadeStartedAt != nil, deck == autoFadeFrom { return }
             if autoPaused, isRunning { return }
         }
-        guard let now = state(deck).slots[safe: i] else { return }
-        var base = autoSlots ?? listenerSlots(deck)
+        let mine = listenerSlots(deck)
+        guard var now = mine[safe: i] else { return }
+        change(&now)
+        var base = autoSlots ?? mine
         guard base.indices.contains(i) else { return }
         base[i] = now
         autoSlots = base
@@ -6396,15 +6399,24 @@ final class MixEngine {
     /// before it queued after it; Jump to Here (`dropEarlier`) skips them. Unlike a skip, no other ready
     /// song takes its place: when this one is still loading, the live song plays on until it can air.
     /// `songId` is the row as shown, so a queue that moved under an open menu never starts the wrong song.
-    /// Refused (nothing changes) mid-transition, and for a song that can't be loaded right now.
+    /// Refused (nothing changes) mid-transition, and for a song that can't be loaded right now. A fade
+    /// frozen on a song still buffering is no reason to refuse: that song gives way, as it does to a skip.
     @discardableResult
     func autoQueuePlay(offset: Int, songId: String, dropEarlier: Bool, fadeSeconds: Double) -> Bool {
         let p = autoLivePos + 1, idx = p + offset
         guard autoEnabled, autoMixing, isReady, offset >= 0, autoQueue.indices.contains(idx),
               autoQueue[idx].loadable.songId == songId else { return false }
-        guard !autoTransitioning else { advLog("play \(songId) ignored — transition in flight"); return false }
         let item = autoQueue[idx]
         guard !blackBlindNow(origin: item.originCollectionId), blackAllowed(item) else { return false }
+        if autoTransitioning {
+            let incoming = other(autoFadeFrom)
+            guard autoFadeStartedAt != nil, autoPostrollStartedAt == nil,
+                  state(incoming).loaded == nil || streamHeld(incoming), state(incoming).loaded?.songId != songId else {
+                advLog("play \(songId) ignored — transition in flight")
+                return false
+            }
+            abandonTransition(reason: "play now while incoming buffering")   // (the cursor never moved)
+        }
         let standby = other(autoLiveDeck)
         if state(standby).loaded?.songId == songId {
             autoDeckDurationMs[standby] = item.durationMs
@@ -6782,8 +6794,12 @@ final class MixEngine {
     }
 
     private func deckSnapshot(_ deck: Deck) -> MixDeckSessionStore.DeckSnapshot? {
-        let s = state(deck)
+        var s = state(deck)
         guard let l = s.loaded else { return nil }
+        // Mid-glide the deck shows the glide's own levels: save what it will be left at, or a relaunch
+        // brings back a swept effect (or tempo) that never goes away.
+        s.slots = listenerSlots(deck)
+        if autoTransitionIsGlide, let c = glideCtx, c.mixOn, deck == c.to { s.rate = 1; s.pitch = 0 }
         // `lengthMs` round-trips the playback WINDOW (`duration` = the scheduled slice): a
         // per-song cut reports its full length (and re-load ignores it), an analog shared-album
         // fallback reports its song slice — exactly what its re-load needs to re-window.

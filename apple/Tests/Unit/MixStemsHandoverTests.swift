@@ -989,6 +989,43 @@ final class MixStemsHandoverTests: XCTestCase {
         e.stopAutoMix()
     }
 
+    /// Changing an effect's TYPE while a glide sweeps it changes only the type: the sweep's own level and
+    /// on state are never held for the following songs, nor saved for a relaunch.
+    func testChangingTheTypeDuringAGlideNeverHoldsTheSweep() async throws {
+        let r = try autoRig(["t1", "t2", "t3"], plain: ["t1", "t2", "t3"]); let e = r.engine
+        for i in e.slots(.a).indices {
+            e.setSlotStrength(i, 0.6, on: .a)
+            e.setSlot(i, enabled: false, on: .a)
+        }
+        e.setFXGlide(true)
+        e.setMixGlide(true)
+        e.skipToNext(fadeSeconds: 1)
+        XCTAssertTrue(e.autoTransitioning)
+        let i = try XCTUnwrap(e.slots(.b).firstIndex { $0.enabled }, "the glide is sweeping a slot")
+        let now = e.slots(.b)[i]
+        let other = try XCTUnwrap(EffectVariant.all(for: now.effect).first { $0 != now.variant })
+        e.setSlotVariant(other, slot: i, on: .b)
+        let held = try XCTUnwrap(e.autoSlots)[i]
+        XCTAssertEqual(held.variant, other)
+        XCTAssertFalse(held.enabled, "the sweep turned it on, not the listener")
+        XCTAssertEqual(held.strength, 0.6, accuracy: 1e-9)
+
+        let saved = try XCTUnwrap(e.mixDeckSnapshotForTesting()?.deckB)
+        XCTAssertEqual(saved.fxSlots?[i].on, false)
+        XCTAssertEqual(saved.fxSlots?[i].strength ?? 0, 0.6, accuracy: 1e-9)
+        XCTAssertEqual(saved.rate, 1, accuracy: 1e-9)
+        XCTAssertEqual(saved.pitch, 0, accuracy: 1e-9)
+
+        e.finishAutoCrossfadeForTesting()
+        await wait(timeout: 15) { !e.autoTransitioning }
+        for d in [MixEngine.Deck.a, .b] {
+            XCTAssertEqual(e.slots(d)[i].variant, other)
+            XCTAssertFalse(e.slots(d)[i].enabled)
+            XCTAssertEqual(e.slots(d)[i].strength, 0.6, accuracy: 1e-9)
+        }
+        e.stopAutoMix()
+    }
+
     /// Play Now on an Up Next row: that song is next on air, and the ones before it stay queued after it,
     /// including the one that was already waiting on the other deck.
     func testPlayNowFromTheQueueKeepsTheSongsBeforeIt() async throws {
