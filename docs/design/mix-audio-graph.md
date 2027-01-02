@@ -418,6 +418,13 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
  TAIL (attached at a transition's start, DETACHED when its crossfade lands — a wet one rings out first)    │
  tailPlayer(OWN AVAudioFile) → tailMixer(vol × handover × fade) → timePitch → comp → filter EQ(+boost + outgoing level dB)   │
      → reverb → flanger ───────────────────────────────────────────────── (next free mainMixer input bus) ──┘
+
+ TAIL, outgoing ON STEMS ("Locks hold through a mix", on by default): `tailPlayer` is replaced by
+ 4 (or the wired partial set's) tail stem players, each its OWN AVAudioFile, volume = mute / gain
+ tailVocals ┐
+ tailDrums  ┼→ tailMixer → … the same chain
+ tailBass   │
+ tailOther  ┘
 ```
 
 - **Leveling trim** (`levelTrim`): an `AVAudioUnitEQ` whose band is bypassed — only `globalGain`
@@ -439,6 +446,20 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   first, so their armed end is stale) and the deck's clock (`clockNode`) rides the tail. While it
   does (`tailCarriesSong`) the stem machinery (monitor, handover, stem-stream pump) stands still.
   The tail carries a leveling ramp that was in flight on at the same rate.
+- **Locks hold through the mix** (`DJModeSettings.locksThroughMix` → `DJTransition.locksThroughMix`;
+  np-dj-vibe stage 1). The outgoing on stems leaves ON them: 10 nodes attach (4 stem players + the
+  6 effect/mix nodes; the full-file `tailPlayer` is not attached). The tail chain has its own time
+  pitch, so its players are started on ONE SAMPLE FRAME of the tail's own render timeline
+  (`tailClock`; a group host time would flam them), the song position for that instant read off the
+  main stems (`mainStart` + `stemPlayhead`). The handover is main stems → tail stems at the same
+  gains, identical audio. In the pre-roll a mute / gain touch reaches the tail (no cut); at the
+  fade start the gains freeze. ▶ after a pause reschedules the tail stems (and the incoming's) on
+  one frame instead of resuming node by node. The INCOMING starts on its stems when the Stem Lock
+  carries stems and the enabled parts are on disk (`DJIncoming.stems`, stated by the host at the
+  fade start; `engage(startOnStems:)` wires them before anything sounds), else on its full mix (the
+  carry then asks for stems as at any track start). Carried FX Lock effects are at full strength
+  from its first sample (no ramp-in inside a blend), and a rolled texture that is a locked effect
+  is dropped (that blend has no sweep). Off: the behaviour above only, muted stems decline.
 - **Pre-roll**: the tail ramps its rate × / pitch + / texture toward the glide targets
   (`AutoTransition.outgoingRamp`) on top of the listener's LIVE controls (same song).
 - **Fade start**: the tail's controls freeze; `SetlistPlayer` advances (`onDJFadeStart` — index,
@@ -456,8 +477,8 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
 - **Transport**: pause pauses both decks (the conductor's clock freezes; a pause inside the 60 ms
   handover lands it WITHOUT starting the fade — the conductor starts it after ▶); `disengage`
   (skip / stop / track change), a seek, an interruption or an engine configuration change (paused
-  too) CUT the tail. Before the incoming engaged, a cut whose song keeps playing (a stem toggle /
-  mute in the pre-roll, the host refusing at the fade start) HANDS IT BACK (`beginDJReturn`): the
+  too) CUT the tail. Before the incoming engaged, a cut whose song keeps playing (a stem toggle, a
+  mute while the tail plays the full file, the host refusing at the fade start) HANDS IT BACK (`beginDJReturn`): the
   main chain is scheduled at the tail's playhead on a shared host time, at the tail's rate / pitch
   / texture as overlays, a 60 ms linear cross, the tail goes, the overlays ease to the listener's
   settings over `djEaseSeconds` (0.5 s); a stem handover asked for meanwhile runs once it lands. A
@@ -466,13 +487,14 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   the incoming (the fade carries on). A listener touch on tempo / pitch / effects ends the glide at
   once (the listener wins); the crossfade carries on.
 - **Declines** (no node attached, the song ends with the normal advance): not playing / holding,
-  a still-growing outgoing (complete-to-its-end rule), a stem handover in flight, muted stems
-  (`[dj] declined stems-muted`), STREAMING (partial) stems on air (`stems streaming`), an
+  a still-growing outgoing (complete-to-its-end rule), a stem handover in flight, muted stems with
+  the locks switch off (`[dj] declined stems-muted`), STREAMING (partial) stems on air (`stems streaming`), an
   unreadable incoming or outgoing re-open, a hand-back still in flight, < 0.3 s left.
 - **Test seams**: `tailDeckActiveForTesting`, `tailGainForTesting`, `tailRateForTesting`,
   `tailPlayingForTesting`, `tailPlayheadForTesting`, `mainFadeGainForTesting`,
   `attachedNodeCountForTesting`, `retiringTailCountForTesting`, `djReturningForTesting`,
-  `djRateOverlayForTesting`, `levelTrimGainDb` (`DJModeTests`).
+  `djRateOverlayForTesting`, `levelTrimGainDb` (`DJModeTests`); `captureMixForTesting` (main mixer:
+  main chain + tail), `tailStem…ForTesting` (`DJStemLockBlendTests`).
 
 ## Multiplayer Mix (SharePlay) — `Remote/MixSync.swift`
 
