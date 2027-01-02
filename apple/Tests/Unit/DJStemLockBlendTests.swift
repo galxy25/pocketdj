@@ -83,11 +83,12 @@ final class DJStemLockBlendTests: XCTestCase {
         let ledger = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djblend-\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: ledger) }
         let d = NowPlayingDSP(burns: BurnStore(rips: rips, fileURL: ledger))
+        try skipUnlessAudioDevice()
         d.profileStemResolve = { sets[$0] }
         addTeardownBlock { @MainActor in d.disengage() }
         d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: outID, play: true, stemKey: outID)
         await StemAudioProbe.wait(timeout: 8) { d.isReady }
-        try XCTSkipUnless(d.isReady, "no audio device on this test host")
+        XCTAssertTrue(d.isReady, "the DSP engaged")
         d.stemPartsRequired = parts
         XCTAssertTrue(d.applyStemMode(true))
         await waitUntil("A on its stems") { d.stemsOnAir && d.stemHandover == nil && d.stemNodesPlayingForTesting() }
@@ -234,6 +235,8 @@ final class DJStemLockBlendTests: XCTestCase {
         let paused = cap.count
         let gen = try XCTUnwrap(r.d.tailScheduleGenerationForTesting)
         r.d.resume()
+        XCTAssertEqual(try XCTUnwrap(r.d.tailStartSongSecondsForTesting), at, accuracy: 0.05,
+                       "rescheduled from where it paused")
         await StemAudioProbe.capture(cap, atLeast: 0.8)
         let y = cap.stop()
         XCTAssertEqual(r.d.djPhase, .preRoll, "measured before the fade")

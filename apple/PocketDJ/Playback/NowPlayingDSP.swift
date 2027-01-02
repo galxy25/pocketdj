@@ -2879,6 +2879,8 @@ final class NowPlayingDSP {
     /// A new value = the voices were rescheduled (main / tail stems).
     var scheduleGenerationForTesting: Int { generation }
     var tailScheduleGenerationForTesting: Int? { tail?.scheduleGen }
+    /// The song position the tail's voices were last scheduled from.
+    var tailStartSongSecondsForTesting: Double? { tail?.startSongSeconds }
     /// The in-flight transition's incoming song id (a ⏭ in its pre-roll is a skip INTO it).
     var djIncomingSongId: String? { djRun?.spec.incoming.songId }
     /// The in-flight transition's outgoing tempo target (the fade start pins the tail at it).

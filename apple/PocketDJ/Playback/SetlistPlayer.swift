@@ -4918,7 +4918,7 @@ final class SetlistPlayer {
         prefetchUpcoming()
         // The Stem Lock (stems on the incoming) and the DJ re-plan + arm + level, as at any start.
         applyLocksOnTrackStart(resumeAtMs: nil, liveClock: true)
-        if dsp.stemsOnAir { stemLockRequestedAt = nil }     // it came in on its stems: nothing pending
+        if djModeSettings().locksThroughMix, dsp.stemsOnAir { stemLockRequestedAt = nil }   // in on its stems
     }
 
     /// A ⏭'s mix was refused at its fade start (the queue moved, Transitions went off …): the
