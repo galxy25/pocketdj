@@ -1472,7 +1472,8 @@ struct PocketDJApp: App {
         // for user-originated changes (never a cloud pull or the seed), and `pushNow` is a
         // silent no-op for a non-owner or a song with no Apple Music identity — so this is
         // safe to wire unconditionally on every install.
-        favorites.onChanged = { [weak favoritesSync, weak collectionActivity, weak app] entry in
+        favorites.onChanged = { [weak favoritesSync, weak collectionActivity, weak app, weak setlistPlayer] entry in
+            setlistPlayer?.djLikesChanged()
             // HEART activity (F11): `onChanged` fires ONLY for user-originated toggles (never a
             // cloud pull / seed), so this is the exact user-only choke point. Synchronous record on
             // the main actor — NOT inside the AM-push Task — using `entry.favorited` to pick heart
@@ -1500,18 +1501,8 @@ struct PocketDJApp: App {
         _favorites = State(initialValue: favorites)
         // DJ Mode leaves only a song that isn't liked and was heard before this play (np-dj-vibe §1.3).
         setlistPlayer.djIsLiked = { [weak favorites] id in favorites?.isFavorite(SongVariant.baseId(id)) ?? true }
-        setlistPlayer.djHeardBefore = { [weak playHistory, weak playCounts] id, started in
-            let base = SongVariant.baseId(id)
-            // (the counters may already hold this play)
-            if (playCounts?.combinedPlayCount(base) ?? 0) >= 2 { return true }
-            let before = (started.timeIntervalSince1970 - 30) * 1000
-            return playHistory?.events.contains { $0.songId == base && $0.playedAt < before } ?? false
-        }
-        setlistPlayer.onDJCut = { [weak playHistory, weak skipTracker] id in
-            guard let event = skipTracker?.currentEventId, let current = skipTracker?.currentSongId,
-                  SongVariant.baseId(current) == SongVariant.baseId(id) else { return }
-            playHistory?.markDJCut(eventId: event)
-        }
+        setlistPlayer.wireDJHistory(playHistory, tracker: skipTracker,
+                                    playCount: { [weak playCounts] in playCounts?.combinedPlayCount($0) ?? 0 })
         _favoritesSync = State(initialValue: favoritesSync)
 
         // Bridge the Now Playing state to the widget extension (App Group snapshot + cover) and

@@ -121,6 +121,9 @@ enum DJBlendTiming {
         var incPower: StemPower?
         var headroomDb = BlendLoudness.maxLevelPlusMakeupDb
         var glideSeconds = 10.0
+        /// The leaving song's beats were fitted before an early exit: they must hold to the
+        /// blend's end, or its last beats are a guess.
+        var outMustHold = false
     }
 
     enum Answer: Equatable, Sendable {
@@ -170,6 +173,7 @@ enum DJBlendTiming {
             // `beats` are the leaving song's: an octave pair's arriving song counts twice or half as
             // many, so its stretch is taken in its own seconds.
             guard start >= out.holdsFrom - 0.05,
+                  !r.outMustHold || start + beats * songBeat <= out.holdsTo + 0.05,
                   r.incStart + beats * songBeat * rates.inc / rates.out <= into.holdsTo + 0.05 else { drifted = true; continue }
             inputs.lengthBars = bars
             inputs.outVocalEndBeat = r.vocalEnd.map { (start + beats * songBeat - $0) / songBeat }

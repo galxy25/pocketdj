@@ -3040,6 +3040,8 @@ final class NowPlayingDSP {
     /// Where the current song's sound ends (song seconds), when the silence after it is known
     /// (`SongAudibleSpan`). nil = the song's own end. Set by the host; cleared by every engage.
     @ObservationIgnored var djSoundEnd: Double?
+    /// The watch found the playhead past `djSoundEnd`; the host may move the end before it mixes.
+    @ObservationIgnored var onDJEndPassed: (() -> Void)?
     /// Once inside the trailing silence, a mix still gets this long (never more than is left).
     static var djInSilenceSeconds: Double = 2
 
@@ -3212,9 +3214,15 @@ final class NowPlayingDSP {
         djWatch?.cancel(); djWatch = nil
     }
 
+    #if DEBUG
+    /// Tests: one watch tick now, ahead of the timer and of the host's position tick.
+    func djWatchTickForTesting() { djWatchTick() }
+    #endif
+
     private func djWatchTick() {
         guard let arm = djArm, isEngaged, isPlaying, !isBuffering, !isScratching, djPhase == .idle, djReturn == nil,
               duration > 0 else { return }
+        if let end = djSoundEnd, currentTime >= end { onDJEndPassed?() }
         let left = djSecondsLeft
         if let ask = djBlendAsk, left > arm.lead, left <= Self.djBlendLeadSeconds, Self.hostNow() >= djNextBlendTry {
             djNextBlendTry = Self.hostNow() + Self.djRetrySeconds

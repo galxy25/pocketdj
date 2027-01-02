@@ -2157,7 +2157,7 @@ extension DJModeTests {
         var cfg = DJModeSettings.allOn
         cfg.stemBlends = false        // (the notice an earlier exit needs is then 8 s)
         r.seq.djModeSettings = { cfg }
-        r.seq.djHeardBefore = { _, _ in heard }
+        r.seq.djHeardBefore = { _ in heard }
         var map = SongMap(lengthMs: 60_000)
         map.vocalEndMs = 30_000
         map.trust.vocalEnd = true
@@ -2286,6 +2286,89 @@ extension DJModeTests {
             r.seq.stop()
             r.dsp.disengage()
         }
+    }
+
+    /// The real wiring: this play's own event and count are in place before anyone asks.
+    /// BREAK: drop `&& $0.id != current` in `wireDJHistory`.
+    func testThePlayInProgressDoesNotCountAsHeardBefore() async throws {
+        for (earlier, expected) in [(false, nil as Double?), (true, 38)] {
+            let r = try earlyRig(["x1", "x2"])
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djheard-\(UUID().uuidString).json")
+            addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+            let history = PlayHistoryStore(fileURL: url)
+            let tracker = SkipTracker()
+            history.onRecord = { tracker.noteTrackStarted($0) }
+            r.seq.wireDJHistory(history, tracker: tracker, playCount: { _ in 1 })
+            let now = Date().timeIntervalSince1970 * 1000
+            if earlier { _ = history.record(songId: "x1", context: .browser, at: now - 3_600_000) }
+            // (40 s old, as it is by the time a long blend has landed)
+            _ = history.record(songId: "x1", context: .browser, at: now - 40_000)
+            try await startDJ(r, ["x1", "x2"])
+            r.seq.applyDJSoundEnd()
+            XCTAssertEqual(r.seq.djExitSeconds, expected, "earlier play: \(earlier)")
+            withExtendedLifetime(history) {}   // (the player holds it weakly)
+            r.seq.stop()
+            r.dsp.disengage()
+        }
+    }
+
+    /// BREAK: `guard dsp.djPhase == .idle else { return ride.exit }` in `djEarlyExit`.
+    func testAScrubInThePreRollTakesTheExitBackBeforeTheWatch() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        r.seq.djTimings = { DJMode.Timings(lead: 8, fade: 0.6, glide: 4) }
+        try await startDJ(r, ["x1", "x2"])
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+        r.dsp.seek(toSongSeconds: 31)
+        await waitUntil("gliding into the mix") { r.dsp.djPhase == .preRoll }
+        r.dsp.seek(toSongSeconds: 39)
+        r.dsp.djWatchTickForTesting()
+        XCTAssertNil(r.dsp.djSoundEnd)
+        XCTAssertNil(r.seq.djExitSeconds)
+        XCTAssertFalse(r.dsp.djTransitioning)
+        XCTAssertEqual(r.seq.index, 0)
+    }
+
+    /// Past the exit with nobody's say-so (late stems, a scratch): no hurried mix mid-outro.
+    /// BREAK: delete `onDJEndPassed?()` from `djWatchTick`.
+    func testAnExitThePlayheadHasPassedIsDropped() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        try await startDJ(r, ["x1", "x2"])
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+        let seeks = r.dsp.onDJSeek
+        r.dsp.onDJSeek = nil            // (a scrub would count as the listener's own)
+        r.dsp.pause()
+        r.dsp.seek(toSongSeconds: 45)
+        r.dsp.onDJSeek = seeks
+        r.dsp.resume()
+        r.dsp.djWatchTickForTesting()
+        XCTAssertNil(r.seq.djExitSeconds)
+        XCTAssertNil(r.dsp.djSoundEnd)
+        XCTAssertFalse(r.dsp.djTransitioning)
+    }
+
+    /// BREAK: remove `djDropExit()` from `setDJMode(false)`.
+    func testDJModeOffTakesTheExitWithIt() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        var lengths: [Int?] = []
+        r.seq.onAdvanceAway = { _, _, length in lengths.append(length) }
+        try await startDJ(r, ["x1", "x2"])
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+        r.seq.setDJMode(false)
+        XCTAssertNil(r.seq.djExitSeconds)
+        XCTAssertNil(r.dsp.djSoundEnd)
+        r.seq.skipNext()
+        XCTAssertNotEqual(lengths.first ?? nil, 38_000)
+    }
+
+    /// BREAK: remove `!djVocalsOff()` from `djEarlyExit`.
+    func testWithTheVocalsOffTheSongRidesToTheEnd() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        try await startDJ(r, ["x1", "x2"])
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+        r.seq.setStemLockForTesting(StemLockState(enabled: true, stemsOn: true, muted: [StemPart.vocals.stemName]))
+        r.seq.applyDJSoundEnd()
+        XCTAssertNil(r.seq.djExitSeconds)
+        XCTAssertNil(r.dsp.djSoundEnd)
     }
 
     func testHistoryKeepsThatASongWasLeftEarly() throws {

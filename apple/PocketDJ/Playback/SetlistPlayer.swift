@@ -553,6 +553,11 @@ final class SetlistPlayer {
             guard let key = note.object as? LoudnessCache.Key else { return }
             MainActor.assumeIsolated { self?.djAnalysisLanded(key) }
         }
+        // A song map (the last sung word) can give the playing song its early exit.
+        mapObserver = NotificationCenter.default.addObserver(
+            forName: SongMapCache.landedNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyDJSoundEnd() }
+        }
         // Durable session: play/pause flips persist the position IMMEDIATELY (the throttled
         // ticker alone would leave the paused position up to a tick stale). Same one-shot
         // self-re-arming pattern as observeNowPlaying.
@@ -3186,6 +3191,7 @@ final class SetlistPlayer {
                 if self.mixEngaged, self.mixSessionActive?() == true { self.endMixEngagement() }
                 // DJ Mode waits with Mix Mode (np-dj-mode §1); the next track start resumes it.
                 if self.djMode.enabled {
+                    if self.mixSessionActive?() == true { self.djDropExit() }
                     DJMode.log("mix tab \(self.mixSessionActive?() == true ? "live — suspended" : "idle — resumes at the next track")")
                     self.prefetchRevision &+= 1
                 }
@@ -3274,6 +3280,7 @@ final class SetlistPlayer {
         StemLock.log("lock \(on ? "ON" : "OFF") session=\(sessionId) song=\(currentSongId ?? "-")\(on ? " carry " + st.logSummary : "")")
         persistSession()
         scheduleStemLockReplan()
+        applyDJSoundEnd()   // (the voice may be off now)
     }
 
     #if DEBUG
@@ -3410,6 +3417,7 @@ final class SetlistPlayer {
         // DJ Mode: a long silent opening is skipped, whichever lock engages the DSP first.
         let head = liveClock ? nil : djHeadStartMs(resumeAtMs: resumeAtMs)
         let resumeAtMs = head ?? resumeAtMs
+        djStartRide(entrySeconds: Double(resumeAtMs ?? 0) / 1000)
         applyStemLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyFXLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyDJOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
@@ -4313,6 +4321,7 @@ final class SetlistPlayer {
     @ObservationIgnored var analysisScheduler: AudioAnalysisScheduler?
     private var analysis: AudioAnalysisScheduler { analysisScheduler ?? .shared }
     @ObservationIgnored private var analysisObserver: NSObjectProtocol?
+    @ObservationIgnored private var mapObserver: NSObjectProtocol?
     @ObservationIgnored private var djMembership: [String: Set<String>] = [:]
     @ObservationIgnored private var djMembershipTask: Task<Void, Never>?
     /// The membership provider ran for this DJ-on (an EMPTY result — no collections — isn't
@@ -4342,8 +4351,8 @@ final class SetlistPlayer {
     @ObservationIgnored private var djHandPickedUid: UUID?
     /// SEAMS (wired by the app). Unwired: every song is a first listen, so none is left early.
     @ObservationIgnored var djIsLiked: (String) -> Bool = { _ in false }
-    /// Song id, this play's start: was it heard before this play?
-    @ObservationIgnored var djHeardBefore: (String, Date) -> Bool = { _, _ in false }
+    /// Was the song heard before the play in progress? (`wireDJHistory`.)
+    @ObservationIgnored var djHeardBefore: (String) -> Bool = { _ in false }
     /// The song just left early (History's `djCut`).
     @ObservationIgnored var onDJCut: ((String) -> Void)?
     /// The song maps (stem power, bar lines, last word). Test seam.
@@ -4431,7 +4440,7 @@ final class SetlistPlayer {
             djReplanTask?.cancel(); djReplanTask = nil
             (loudnessCache ?? .shared).cancelAll()
             dsp?.disarmDJ()
-            dsp?.djSoundEnd = nil
+            djDropExit()
             dsp?.setLevelingStatus(.inactive)
             analysis.cancelPending()
             if mixEngaged { dsp?.setLevel(db: 0, ramp: true) }
@@ -4469,7 +4478,10 @@ final class SetlistPlayer {
         djPlannedFacts = [:]
         djReplanPendingReason = nil
         dsp?.disarmDJ()
-        dsp?.djSoundEnd = nil
+        djDropExit()
+        djRide = nil
+        djHandPickedUid = nil
+        djRowKey = nil
         dsp?.setLevelingStatus(.inactive)
     }
 
@@ -4490,6 +4502,7 @@ final class SetlistPlayer {
                     DJMode.log("remote session attached — DJ Mode paused")
                     self.djReplanTask?.cancel(); self.djReplanTask = nil
                     self.dsp?.disarmDJ()
+                    self.djDropExit()
                     self.dsp?.setLevelingStatus(.inactive)
                     if self.mixEngaged { self.dsp?.setLevel(db: 0, ramp: true) }
                 } else {
@@ -4645,6 +4658,11 @@ final class SetlistPlayer {
         dsp?.onDJFadeStart = { [weak self] id in self?.djAdvanceAtFadeStart(id) ?? false }
         dsp?.onDJTouched = { [weak self] in self?.djRideOut() }
         dsp?.onDJSeek = { [weak self] seconds in self?.djNoteSeek(to: seconds) }
+        // Called every watch tick while past the sound's end: only an early exit is re-judged.
+        dsp?.onDJEndPassed = { [weak self] in
+            guard let self, self.djRide?.exit != nil else { return }
+            self.applyDJSoundEnd()
+        }
         dsp?.onDJIncomingEngaged = { [weak self] id, url, startMs in self?.djIncomingEngaged(id, url: url, startMs: startMs) }
         dsp?.onDJIncomingFailed = { [weak self] id in self?.djIncomingFailed(id) }
         dsp?.onDJDeclined = { [weak self] reason in
@@ -4867,6 +4885,7 @@ final class SetlistPlayer {
         if let m = outMap {
             // Leaving early: the beats and the level measured there, not at the song's end.
             let early = dsp.djSoundEnd != nil && dsp.djSoundEnd == djExitSeconds
+            r.outMustHold = early   // those beats are fitted mid-song: they must reach the exit
             r.outGrid = (early ? m.beatFits?["early"] : nil) ?? m.beatFits?["out"]
             r.outBarsTrusted = m.trust.bars
             if m.trust.vocalEnd { r.vocalEnd = m.vocalEndMs.map { Double($0) / 1000 } }
@@ -5094,6 +5113,9 @@ final class SetlistPlayer {
         // (past a skipped silent opening, a restore comes back to the music.)
         persistSession(positionMs: dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds ? Int(dsp.currentTime * 1000) : 0)
         prefetchUpcoming()
+        // (a new play even when the row is the same one again)
+        djRide = nil
+        djStartRide(entrySeconds: dsp.currentTime)
         // The Stem Lock (stems on the incoming) and the DJ re-plan + arm + level, as at any start.
         applyLocksOnTrackStart(resumeAtMs: nil, liveClock: true)
         if djModeSettings().locksThroughMix, dsp.stemsOnAir { stemLockRequestedAt = nil }   // in on its stems
@@ -5135,6 +5157,17 @@ final class SetlistPlayer {
     }
 
     @ObservationIgnored private var djKeyMemo: [String: LoudnessCache.Key] = [:]
+    /// The playing row's key, so re-judging the exit doesn't read the file's attributes again.
+    @ObservationIgnored private var djRowKey: (slot: String, key: LoudnessCache.Key)?
+    @ObservationIgnored private var djTicks = 0
+
+    private func djPlayingKey(_ it: Item, url: URL, startMs: Int?, lengthMs: Int?) -> LoudnessCache.Key? {
+        let slot = "\(it.uid)|\(url.path)|\(startMs ?? -1)|\(lengthMs ?? -1)"
+        if let row = djRowKey, row.slot == slot { return row.key }
+        guard let key = djLoudnessKey(it.id, url: url, startMs: startMs, lengthMs: lengthMs) else { return nil }
+        djRowKey = (slot, key)
+        return key
+    }
     /// SEAMS (tests stand in for a folder iOS won't let us read, and for opening it).
     @ObservationIgnored var readLoudnessKey: (String, URL, Int?, Int?) -> LoudnessCache.Key? = {
         LoudnessCache.key(songId: $0, url: $1, startMs: $2, lengthMs: $3)
@@ -5157,8 +5190,11 @@ final class SetlistPlayer {
     /// Where a local file's sound starts and ends (nil until measured; the analysis is kicked
     /// once, exactly like the loudness: it is the same pass over the file).
     private func djSpan(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> SongAudibleSpan? {
+        djLoudnessKey(songId, url: url, startMs: startMs, lengthMs: lengthMs).flatMap { djSpan($0, url: url) }
+    }
+
+    private func djSpan(_ key: LoudnessCache.Key, url: URL) -> SongAudibleSpan? {
         let cache = loudnessCache ?? .shared
-        guard let key = djLoudnessKey(songId, url: url, startMs: startMs, lengthMs: lengthMs) else { return nil }
         if let s = cache.span(for: key) { return s }
         if !cache.isSettledOrRunning(key) { djAnalyze(key, url: url) }
         return nil
@@ -5179,13 +5215,13 @@ final class SetlistPlayer {
         }
         let it = queue[index]
         let seg = djCurrentSegment(it)
-        let span = djSpan(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)
+        let key = djPlayingKey(it, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)
+        let span = key.flatMap { djSpan($0, url: url) }
         let silenceAt = span?.djEndSeconds(knownEnd: seg.startMs == nil ? nil
             : albumTimeline(forSong: it.id)?.confirmedEndSeconds(of: SongVariant.baseId(it.id)))
         var end = silenceAt
         if it.matches(rips.nowPlaying?.songId ?? ""),
-           let exit = djEarlyExit(it, measured: span != nil, audibleEnd: silenceAt ?? dsp.duration,
-                                  url: url, startMs: seg.startMs, lengthMs: seg.lengthMs) {
+           let exit = djEarlyExit(it, measured: span != nil, audibleEnd: silenceAt ?? dsp.duration, key: key) {
             end = exit
         }
         guard end != dsp.djSoundEnd else { return }
@@ -5201,7 +5237,6 @@ final class SetlistPlayer {
     private struct DJRide {
         var uid: UUID
         var entrySeconds: Double
-        var started = Date()
         var heardBefore: Bool?
         /// The listener touched the mixer or scrubbed: the song plays to its end.
         var touched = false
@@ -5210,6 +5245,43 @@ final class SetlistPlayer {
         /// The exit there will be if the next song is ready in time (rip ahead works to this).
         var planned: Double?
     }
+
+    /// "Heard before": the play counters or History, never counting the play in progress (its
+    /// event is in History from the moment it starts, however long ago that was).
+    func wireDJHistory(_ history: PlayHistoryStore, tracker: SkipTracker?, playCount: @escaping (String) -> Int) {
+        djHeardBefore = { [weak history, weak tracker] id in
+            let base = SongVariant.baseId(id)
+            // (the counters may already hold this play)
+            if playCount(base) >= 2 { return true }
+            let current = tracker?.currentSongId.map(SongVariant.baseId) == base ? tracker?.currentEventId : nil
+            return history?.events.contains { $0.songId == base && $0.id != current } ?? false
+        }
+        onDJCut = { [weak history, weak tracker] id in
+            guard let event = tracker?.currentEventId, let current = tracker?.currentSongId,
+                  SongVariant.baseId(current) == SongVariant.baseId(id) else { return }
+            history?.markDJCut(eventId: event)
+        }
+    }
+
+    /// This play's notes, made as the row starts so the entry is where it really came in. A row
+    /// that only changes its source keeps them.
+    private func djStartRide(entrySeconds: Double) {
+        guard index < queue.count, djRide?.uid != queue[index].uid else { return }
+        djRide = DJRide(uid: queue[index].uid, entrySeconds: entrySeconds)
+        djExitSeconds = nil
+        djRowKey = nil
+    }
+
+    /// DJ Mode stands down: the song is judged, ripped ahead and mixed on its full length again.
+    private func djDropExit() {
+        djRide?.exit = nil
+        djRide?.planned = nil
+        djExitSeconds = nil
+        dsp?.djSoundEnd = nil
+    }
+
+    /// A like or unlike can take the early exit back (or give it).
+    func djLikesChanged() { applyDJSoundEnd() }
 
     private func djRideFor(_ it: Item) -> DJRide {
         if let r = djRide, r.uid == it.uid { return r }
@@ -5225,12 +5297,12 @@ final class SetlistPlayer {
 
     /// Where to leave the playing song early, if at all. Reasons to stay are looked at every time,
     /// so a like, a touch or a lost next row takes the exit back.
-    private func djEarlyExit(_ it: Item, measured: Bool, audibleEnd: Double,
-                             url: URL, startMs: Int?, lengthMs: Int?) -> Double? {
+    private func djEarlyExit(_ it: Item, measured: Bool, audibleEnd: Double, key: LoudnessCache.Key?) -> Double? {
         guard let dsp, dsp.loadedSongId.map(it.matches) == true else { return nil }
         var ride = djRideFor(it)
-        // (a mix under way is built on the exit it has)
-        guard dsp.djPhase == .idle else { return ride.exit }
+        // A mix under way is built on the exit it has — unless the listener just said to stay:
+        // that exit is gone before their touch or scrub cuts the mix.
+        guard dsp.djPhase == .idle || ride.touched else { return ride.exit }
         let before = ride.exit
         defer {
             djRide = ride
@@ -5245,14 +5317,16 @@ final class SetlistPlayer {
         }
         var exit: Double?
         if djModeSettings().leaveEarly, measured, !ride.touched, !it.djUserNext, djHandPickedUid != it.uid,
-           djEndReason() == nil, !djVocalsOff(), !djIsLiked(it.id),
-           let key = djLoudnessKey(it.id, url: url, startMs: startMs, lengthMs: lengthMs) {
+           djEndReason() == nil, !djVocalsOff(), !djIsLiked(it.id), let key {
             exit = RidePlanner.exit(map: djSongMap(key), audibleEndSeconds: audibleEnd)
         }
         if exit != nil {
-            if ride.heardBefore == nil { ride.heardBefore = djHeardBefore(it.id, ride.started) }
+            if ride.heardBefore == nil { ride.heardBefore = djHeardBefore(it.id) }
             if ride.heardBefore != true { exit = nil }
         }
+        // The playhead is past it (stems that finished late, a scratch): the song's own end is
+        // the only mix point left. A hurried mix in the middle of the outro is not one.
+        if let e = exit, dsp.currentTime >= e { exit = nil }
         let inTime = exit.map { e in ride.exit.map { e >= $0 - 0.05 } == true || e - dsp.currentTime >= djExitNotice }
         ride.planned = inTime == true ? exit : nil
         ride.exit = ride.planned != nil && djNextRowReady() ? ride.planned : nil
@@ -5294,14 +5368,14 @@ final class SetlistPlayer {
     /// The scrubber's marks while a song will be left early: where it came in (when that wasn't its
     /// top) and where it leaves.
     func djScrubberTicks(songId: String) -> [Double] {
-        guard let exit = djExitSeconds, mixEngaged, index < queue.count, queue[index].matches(songId),
+        guard let exit = djExitSeconds, djActive, mixEngaged, index < queue.count, queue[index].matches(songId),
               let ride = djRide, ride.uid == queue[index].uid else { return [] }
         return ride.entrySeconds > 1 ? [ride.entrySeconds, exit] : [exit]
     }
 
     /// The length this play is judged against: to the early exit when there is one.
     private func djPlayedLengthMs() -> Int? {
-        if mixEngaged, index < queue.count, let r = djRide, r.uid == queue[index].uid, let exit = r.exit {
+        if djActive, mixEngaged, index < queue.count, let r = djRide, r.uid == queue[index].uid, let exit = r.exit {
             return Int(exit * 1000)
         }
         return currentDurationMs()
@@ -6482,6 +6556,9 @@ final class SetlistPlayer {
     /// A rip the server finished (`RipsStore.onRipReady`, after the manifest refresh): a Mix
     /// Mode row that was Apple-Music-only is RIPPED now — re-plan so its song (+ stems) buffer.
     func noteRipLanded(_ songId: String) {
+        // (the next row may be here now, or this one's file replaced)
+        djRowKey = nil
+        applyDJSoundEnd()
         guard mixMode.enabled || lockBuffering, isRunning, index < queue.count else { return }
         // A song further back just became mixable: DJ Mode may bring it forward.
         if ripAheadActive, djActive, queue[(index + 1)...].prefix(Self.djPlanWindow).contains(where: { $0.matches(songId) }) {
@@ -8920,8 +8997,9 @@ final class SetlistPlayer {
         let playing = sessionIsPlaying()
         sessionStore?.updatePosition(ms: sessionPositionMs(), isPlaying: playing)
         if playing { onAudiblePlayTick?() }
-        // A map, the next song landing, or a like can move the early exit.
-        if playing, mixEngaged, djActive { applyDJSoundEnd() }
+        // The events apply at once; this only catches what has none (a burn landing, a setting).
+        djTicks &+= 1
+        if djTicks % 5 == 0, playing, mixEngaged, djActive { applyDJSoundEnd() }
         if index < queue.count {
             onPositionSample?(queue[index].id, sessionPositionMs(), djPlayedLengthMs())
         }
@@ -8974,7 +9052,7 @@ extension SetlistPlayer {
     func ripRemainingMs() -> Int {
         var length = RipAhead.length(currentDurationMs())
         // The next song is needed by the early exit, whether or not it is here yet.
-        if mixEngaged, index < queue.count, let r = djRide, r.uid == queue[index].uid, let exit = r.planned {
+        if djActive, mixEngaged, index < queue.count, let r = djRide, r.uid == queue[index].uid, let exit = r.planned {
             length = min(length, Int(exit * 1000))
         }
         return max(0, length - sessionPositionMs())

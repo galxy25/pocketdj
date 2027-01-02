@@ -39,6 +39,8 @@ struct SongMap: Codable, Equatable, Sendable {
 @MainActor
 final class SongMapCache {
     static let shared = SongMapCache(fileURL: SongMapCache.defaultURL)
+    /// A map was stored (object: its key).
+    static let landedNotification = Notification.Name("pdj.songMapLanded")
 
     static var defaultURL: URL {
         LoudnessCache.defaultURL.deletingLastPathComponent().appendingPathComponent("songmaps.json")
@@ -74,6 +76,7 @@ final class SongMapCache {
         entries.append(Entry(key: key, inputs: inputs, map: map))
         if entries.count > Self.maxEntries { entries.removeFirst(entries.count - Self.maxEntries) }
         save()
+        NotificationCenter.default.post(name: Self.landedNotification, object: key)
     }
 
     /// The song's audio is another recording now.

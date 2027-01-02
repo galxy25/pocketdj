@@ -65,6 +65,16 @@ final class DJBlendTests: XCTestCase {
         XCTAssertEqual(held.schedule.lengthBeats, 32)
     }
 
+    /// An early exit's beats are fitted mid-song: a blend may not run past them on a guess.
+    /// BREAK: remove the `outMustHold` line from `DJBlendTiming.answer`.
+    func testBeatsFittedForAnEarlyExitMustReachIt() {
+        var r = request(position: 200)
+        r.outGrid?.holdsTo = 233
+        guard case .go = DJBlendTiming.answer(r) else { return XCTFail("a natural end is judged as before") }
+        r.outMustHold = true
+        XCTAssertEqual(DJBlendTiming.answer(r), .no("beats drift"))
+    }
+
     func testLessRunwayTakesAShorterBlendAndNoneSaysSo() throws {
         XCTAssertEqual(try blend(position: 220).schedule.lengthBeats, 32)
         XCTAssertEqual(DJBlendTiming.answer(request(position: 239)), .no("too little left"))
