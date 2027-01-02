@@ -733,6 +733,7 @@ final class NowPlayingDSP {
         guard built else { release?(); return }
         guard let f = try? AVAudioFile(forReading: url) else { release?(); return }   // unreadable / corrupt
         if !djEngagingIncoming { endDJRun(reason: "engage") }   // a foreign engage supersedes a transition
+        djOwedPaid = false
         let sr = f.processingFormat.sampleRate
         let total = f.length
         let segStart = min(max(0, AVAudioFramePosition((Double(startMs ?? 0) / 1000.0) * sr)), total)
@@ -817,6 +818,7 @@ final class NowPlayingDSP {
             return false
         }
         endDJRun(reason: "engage stream")
+        djOwedPaid = false
         resetStemIntent()
         _stemMode = false
         stemPartsRequired = nil
@@ -928,6 +930,7 @@ final class NowPlayingDSP {
         stopProbe()
         // DJ Mode: skip / stop / a track change cut the tail and forget the arm (np-dj-mode §3).
         endDJRun(reason: "disengage")
+        djOwedPaid = false
         flushRetiringTails()
         disarmDJ()
         levelingStatus = .inactive              // (published by the setLevel below)
@@ -999,7 +1002,7 @@ final class NowPlayingDSP {
     }
 
     func resume() {
-        guard isEngaged, !isPlaying else { return }
+        guard isEngaged, !isPlaying, !djOwedPaid else { return }   // the next song is on its way
         djClockLast = Self.hostNow()             // the paused time was not played (any DJ phase)
         cancelScratch()                          // a ▶ under a paused-deck scratch ends it at the head (else the song would start under it)
         if onDJResumeOwed?() == true { return }   // a ⏭ is owed: the next song, not this one
@@ -2917,6 +2920,7 @@ final class NowPlayingDSP {
         var pitchAdd = 0.0
         /// The tempo / pitch a glide still had when a ⏭ took over; gone early in the fade.
         var carry = (rate: 1.0, pitch: 0.0)
+        var carryFrom = (rate: 1.0, pitch: 0.0)
         var texture: (effect: MixEngine.Effect, strength: Double)?
         var handoverGain: Float = 0
         var fadeGain: Float = 1
@@ -3027,8 +3031,19 @@ final class NowPlayingDSP {
     /// A transition was dropped before its advance (a host with a ⏭ pending still owes it).
     /// `playing`: the song was sounding and may go on sounding (false in a call).
     @ObservationIgnored var onDJSkipCut: ((_ playing: Bool) -> Void)?
-    /// Asked by ▶ before anything starts. True: the host moved on instead.
+    /// Asked by ▶ before anything starts. True: this song is not to start (the host moved on, or
+    /// something holds the audio and a ⏭ is still owed).
     @ObservationIgnored var onDJResumeOwed: (() -> Bool)?
+    /// The host is moving to the next song: this one must not start again before it goes.
+    func djNoteOwedPaid() { if isEngaged { djOwedPaid = true } }
+    @ObservationIgnored private var djOwedPaid = false
+    /// What is left of a carried glide `elapsed` seconds into the crossfade: a straight line from
+    /// where it started to neutral over `over`.
+    nonisolated static func djCarry(_ from: (rate: Double, pitch: Double), elapsed: Double,
+                                    over: Double) -> (rate: Double, pitch: Double) {
+        let k = over > 0 ? min(1, max(0, 1 - elapsed / over)) : 0
+        return (1 + (from.rate - 1) * k, from.pitch * k)
+    }
     /// A glide is still on the main chain.
     var djRateOverlayActive: Bool { djPhase == .postRoll || djRateMul != 1 || djPitchAdd != 0 }
     /// A blend's fade is over.
@@ -3355,6 +3370,7 @@ final class NowPlayingDSP {
         let t = TailDeck(file: tf, sampleRate: tailStems.first?.file.processingFormat.sampleRate ?? sampleRate,
                          base: liveControls())
         t.carry = carry
+        t.carryFrom = carry
         t.stems = tailStems
         t.stemPrime = tailPrime
         t.ignoresStemControls = spec.blend != nil && !carryStems
@@ -3803,10 +3819,7 @@ final class NowPlayingDSP {
             let p = Float(min(1, run.phaseElapsed / max(0.05, plan.fadeSeconds)))
             let g = AutoTransition.equalPowerGains(progress: p)
             if let t = tail {
-                let k = max(0, 1 - run.phaseElapsed / max(0.05, Self.djEaseSeconds))
-                if k == 0 { t.carry = (1, 0) } else if t.carry.rate != 1 || t.carry.pitch != 0 {
-                    t.carry = (1 + (t.carry.rate - 1) * k, t.carry.pitch * k)
-                }
+                t.carry = Self.djCarry(t.carryFrom, elapsed: run.phaseElapsed, over: Self.djEaseSeconds)
                 t.fadeGain = g.outgoing; applyTail(t)
             }
             djMainFade = g.incoming
@@ -4166,8 +4179,8 @@ final class NowPlayingDSP {
         let tailRate = tailEffectiveRate(t)
         if !wasFade { t.base = liveControls() }    // freeze what the tail plays while it hands back
         // The main chain takes the tail's sound: its glide + texture as overlays.
-        djRateMul = (t.base.rate * t.rateMul) / max(0.01, _rate)
-        djPitchAdd = t.pitchAdd
+        djRateMul = (t.base.rate * t.rateMul * t.carry.rate) / max(0.01, _rate)
+        djPitchAdd = t.pitchAdd + t.carry.pitch
         djTexture = t.texture
         djMainFade = 1
         djRun = nil

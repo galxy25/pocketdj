@@ -4680,6 +4680,9 @@ final class SetlistPlayer {
         }
         dsp?.onDJResumeOwed = { [weak self] in
             guard let self, self.djOwedRowIsCurrent else { return false }
+            // A call coming in: nothing starts, the press waits. (The listener's own ▶ pays it
+            // in `routeListenerPlayPause`.)
+            if self.player.interruptionHoldsAudio { return true }
             self.djPayOwedSkip(mix: false)
             return true
         }
@@ -4699,9 +4702,20 @@ final class SetlistPlayer {
         }
         dsp?.onDJTransitionEnded = { [weak self] id, how in
             DJMode.log("transition end \(id.map { "song=\($0) " } ?? "")how=\(how)")
+            // A cut or dropped blend never reports done: the press waiting on it is paid now.
+            if self?.djSkipOwed?.mix == true, how == "cut" || how.hasPrefix("end") {
+                self?.djSkipOwed?.mix = false
+                Task { @MainActor [weak self] in self?.djPayOwedSkipIfItMaySound() }
+            }
             self?.djSkipPending = nil
             self?.prefetchRevision &+= 1
         }
+    }
+
+    /// Test seams for the owed ⏭'s backstop.
+    @ObservationIgnored var djBackstopOffForTesting = false
+    func djOweSkipForTesting() {
+        if index < queue.count { djSkipOwed = (queue[index].uid, false, false) }
     }
 
     private var djOwedRowIsCurrent: Bool {
@@ -4715,6 +4729,7 @@ final class SetlistPlayer {
     /// Pay it now unless that would start audio: held, paused, or the Mix tab is live.
     private func djPayOwedSkipIfItMaySound() {
         guard let owed = djSkipOwed, djOwedRowIsCurrent, !isHeldForResume, mixSessionActive?() != true,
+              !player.interruptionHoldsAudio,
               mixEngaged ? dsp?.isPlaying == true : isAudiblyPlaying else { return }
         djPayOwedSkip(mix: owed.mix)
     }
@@ -4726,6 +4741,7 @@ final class SetlistPlayer {
         exitHoldIfNeeded()
         if mix, djSkipMix(fast: owed.fast, reported: true) { return }
         DJMode.log("skip owed → advance")
+        dsp?.djNoteOwedPaid()
         advanceToNext(.user)
     }
 
@@ -9107,6 +9123,11 @@ final class SetlistPlayer {
         let playing = sessionIsPlaying()
         sessionStore?.updatePosition(ms: sessionPositionMs(), isPlaying: playing)
         if playing { onAudiblePlayTick?() }
+        // A ⏭ still owed with its song sounding and nothing under way: no event will pay it.
+        if playing, djSkipOwed != nil, dsp?.djBlending != true, dsp?.djStemsSettling != true,
+           !djBackstopOffForTesting {
+            djPayOwedSkipIfItMaySound()
+        }
         // The events apply at once; this only catches what has none (a burn landing, a setting).
         djTicks &+= 1
         if djTicks % 5 == 0, playing, mixEngaged, djActive { applyDJSoundEnd() }

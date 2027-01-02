@@ -1035,6 +1035,58 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertEqual(away, ["a", "b"])
     }
 
+    /// A cut after the advance ends the rush without "blend done": the second press still counts.
+    /// BREAK: remove the `how == "cut"` branch in `onDJTransitionEnded`.
+    func testACutDuringTheRushStillPaysTheSecondPress() async throws {
+        let r = try await skipRig(["a", "b", "c"])
+        r.seq.djBackstopOffForTesting = true
+        r.seq.skipNext(fast: true)
+        await waitUntil("blending into b", timeout: 8) { r.seq.index == 1 && r.dsp.djBlending }
+        r.seq.skipNext(fast: true)
+        XCTAssertEqual(r.dsp.djBlendForTesting?.rescuing, true)
+        r.dsp.seek(toSongSeconds: 3)
+        await waitUntil("the second press is paid", timeout: 3) { r.seq.index == 2 }
+        XCTAssertFalse(r.seq.isSkipOwed)
+    }
+
+    /// BREAK: remove the owed-press block from `positionTick`.
+    func testTheTickPaysAnOwedPressNoEventWill() async throws {
+        let r = try await skipRig(["a", "b"])
+        r.seq.djOweSkipForTesting()
+        r.seq.positionTickForTesting()
+        XCTAssertEqual(r.seq.index, 1)
+        XCTAssertFalse(r.seq.isSkipOwed)
+    }
+
+    /// Two ▶s end a call (the DSP's and the engine's): the second must not start the old song.
+    /// BREAK: remove `!djOwedPaid` from `NowPlayingDSP.resume`.
+    func testASecondResumeAfterPayingDoesNotStartTheOldSong() async throws {
+        let r = try await skipRig(["a", "b"])
+        r.seq.skipNext(fast: true)
+        r.dsp.simulateInterruptionForTesting(began: true)
+        r.dsp.resume()
+        XCTAssertEqual(r.seq.index, 1)
+        r.dsp.resume()
+        XCTAssertFalse(r.dsp.isPlaying)
+    }
+
+    /// The engine's stop notice arrives before the interruption's: nothing starts under the call.
+    /// BREAK: remove the `interruptionHoldsAudio` line from `onDJResumeOwed`.
+    func testAStopAsACallComesInStartsNothingUntilTheListenerPlays() async throws {
+        let r = try await skipRig(["a", "b"])
+        let probe = PlayerEngine.callActiveProbe
+        addTeardownBlock { @MainActor in PlayerEngine.callActiveProbe = probe }
+        r.seq.skipNext(fast: true)
+        PlayerEngine.callActiveProbe = { true }
+        r.dsp.simulateEngineStopForTesting()
+        try await Task.sleep(nanoseconds: 1_300_000_000)
+        XCTAssertEqual(r.seq.index, 0)
+        XCTAssertFalse(r.dsp.isPlaying)
+        XCTAssertTrue(r.seq.isSkipOwed)
+        XCTAssertTrue(r.seq.routeListenerPlayPause(.setPlaying(true)), "the listener's own ▶ goes through")
+        XCTAssertEqual(r.seq.index, 1)
+    }
+
     /// BREAK: remove the `onDJSkipCut?(…)` call in `djCut`.
     func testACallDuringTheSkipWaitKeepsThePress() async throws {
         let r = try await skipRig(["a", "b"])

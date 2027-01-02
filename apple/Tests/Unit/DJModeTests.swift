@@ -2407,6 +2407,15 @@ extension DJModeTests {
         await waitUntil("left early") { r.seq.index == 1 }
     }
 
+    /// BREAK: compute `djCarry` from `t.carry` (multiply the last value), not from the start:
+    /// here, return `(1 + (from.rate - 1) * k * k, from.pitch * k * k)`.
+    func testACarriedGlideTakesTheWholeEaseToGo() {
+        let from = (rate: 1.04, pitch: 1.0)
+        XCTAssertEqual(NowPlayingDSP.djCarry(from, elapsed: 0.25, over: 0.5).rate, 1.02, accuracy: 1e-9)
+        XCTAssertEqual(NowPlayingDSP.djCarry(from, elapsed: 0.25, over: 0.5).pitch, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(NowPlayingDSP.djCarry(from, elapsed: 0.6, over: 0.5).rate, 1, accuracy: 1e-9)
+    }
+
     /// BREAK: remove the `didSet` on `djSoundEnd`.
     func testANewEndForgetsTheTailClockMisses() async throws {
         let (d, _, _) = try playingDSP()
