@@ -1877,6 +1877,10 @@ struct EffectButton: View {
     let a11y: String
     let onToggle: () -> Void
     let onStrength: (Double) -> Void
+    /// The effect's type (LP / HP, Punch / Glue…) and its setter: the button then shows the type,
+    /// and the revealed face carries the same type menu as a Mix-tab slot.
+    var variant: EffectVariant? = nil
+    var onVariant: ((EffectVariant) -> Void)? = nil
 
     /// In-place flip (landscape / iPad / macOS): showing the strength slider vs the labelled button.
     @State private var editing = false
@@ -1907,9 +1911,22 @@ struct EffectButton: View {
             if !Task.isCancelled { editing = false }
         }
         .popover(isPresented: $showPopover, arrowEdge: .top) {
-            ChipStrengthPopover(title: effect.label, systemImage: effect.icon, tint: Theme.accent,
-                                value: strength, step: 0.05, a11y: "\(a11y)-strength",
-                                presented: $showPopover, onChange: onStrength)
+            VStack(spacing: 0) {
+                if variant != nil {
+                    HStack {
+                        Text("Type").font(.caption.weight(.medium)).foregroundStyle(Theme.fgDim)
+                        Spacer(minLength: 12)
+                        variantMenu
+                    }
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 16).padding(.top, 14)
+                }
+                ChipStrengthPopover(title: effect.label, systemImage: effect.icon, tint: Theme.accent,
+                                    value: strength, step: 0.05, a11y: "\(a11y)-strength",
+                                    presented: $showPopover, onChange: onStrength,
+                                    autoDismiss: variant == nil)   // browsing the menu reads as idle
+            }
+            .presentationCompactAdaptation(.popover)   // must sit on the popover's root
         }
     }
 
@@ -1919,7 +1936,7 @@ struct EffectButton: View {
     private var buttonFace: some View {
         HStack(spacing: 4) {
             Image(systemName: effect.icon)
-            Text(effect.label).lineLimit(1)
+            Text(variant?.label ?? effect.label).lineLimit(1).minimumScaleFactor(0.75)
         }
         .font(.caption.weight(.medium))
         .frame(maxWidth: .infinity, minHeight: 18)
@@ -1937,7 +1954,7 @@ struct EffectButton: View {
         .overlay(SecondaryClick { reveal() })
         #endif
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(effect.label)
+        .accessibilityLabel(variant.map { "\(effect.label), \($0.longLabel)" } ?? effect.label)
         .accessibilityIdentifier(a11y)
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -1957,6 +1974,7 @@ struct EffectButton: View {
                        onChange: onStrength, onInteract: { interaction += 1 })
             Text("\(Int((strength * 100).rounded()))%")
                 .monospacedDigit().frame(width: 30, alignment: .trailing)
+            if variant != nil { variantMenu }
         }
         .font(.caption.weight(.medium))
         .frame(maxWidth: .infinity, minHeight: 18)
@@ -1964,6 +1982,31 @@ struct EffectButton: View {
         .background(Theme.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Theme.accent, lineWidth: 1))
         .foregroundStyle(Theme.accent)
+    }
+
+    private var variantMenu: some View {
+        Menu {
+            ForEach(EffectVariant.all(for: effect)) { v in
+                Button { onVariant?(v); interaction += 1 } label: {
+                    Label(v.longLabel, systemImage: v == variant ? "checkmark" : "circle")
+                }
+                .accessibilityIdentifier("\(a11y)-variant-\(v.rawValue)")
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Text((variant ?? .default(for: effect)).label).lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 7, weight: .bold))
+            }
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 6).padding(.vertical, 4)
+            .background(Theme.bgOverlay, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
+        }
+        .fixedSize()
+        .help("Pick a type of \(effect.label)")
+        .accessibilityIdentifier("\(a11y)-variant")
+        .accessibilityLabel("Type")
+        .accessibilityValue((variant ?? .default(for: effect)).longLabel)
     }
 
     private func reveal() {

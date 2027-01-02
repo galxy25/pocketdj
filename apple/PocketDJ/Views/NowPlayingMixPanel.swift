@@ -292,6 +292,12 @@ struct NowPlayingMixPanel: View {
                                      engage()
                                      if dsp.displayEffect(effect).on, !dsp.isEnabled(effect) { dsp.setEffect(effect, enabled: true) }
                                      dsp.setEffectStrength(effect, v)
+                                 },
+                                 variant: dsp.variant(effect),
+                                 onVariant: { v in
+                                     engage()
+                                     dsp.setEffectVariant(v)
+                                     if !dsp.isEnabled(effect) { dsp.setEffect(effect, enabled: true) }
                                  })
                 }
             }

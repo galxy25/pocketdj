@@ -55,6 +55,9 @@ struct FXLockState: Codable, Equatable {
         var on: Bool
         /// 0…1 — the panel's strength knob (`NowPlayingDSP.setEffectStrength`).
         var strength: Double
+        /// `EffectVariant.rawValue` of a type other than the family's default (HP, Glue, Plate…).
+        /// A String, so a type a newer build added survives a round trip.
+        var variant: String? = nil
     }
 
     var enabled = false

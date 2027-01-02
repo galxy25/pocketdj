@@ -887,6 +887,23 @@ struct TVMixControlsRow: View {
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityIdentifier("tv-mix-fx-slot-\(i)")
                     .contextMenu {
+                        // Hold the button: pick its type, swap the effect, or set the strength.
+                        ForEach(EffectVariant.all(for: slot.effect)) { v in
+                            Button {
+                                engine.setSlotVariant(v, slot: i, on: deck)
+                                if !on { engine.setSlot(i, enabled: true, on: deck) }
+                            } label: {
+                                Label(v.longLabel, systemImage: v == slot.variant ? "checkmark" : slot.effect.icon)
+                            }
+                            .accessibilityIdentifier("tv-mix-fx-slot-\(i)-variant-\(v.rawValue)")
+                        }
+                        Menu("Change effect") {
+                            ForEach(MixEngine.Effect.allCases) { fx in
+                                Button { engine.setSlotEffect(fx, slot: i, on: deck) } label: {
+                                    Label(fx.label, systemImage: fx == slot.effect ? "checkmark" : fx.icon)
+                                }
+                            }
+                        }
                         ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { v in
                             Button("Strength \(Int(v * 100))%") {
                                 engine.setSlotStrength(i, v, on: deck)

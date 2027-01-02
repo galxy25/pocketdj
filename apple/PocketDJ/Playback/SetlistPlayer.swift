@@ -1039,8 +1039,9 @@ final class SetlistPlayer {
     private func performanceSettings() -> PerformanceSettings {
         guard mixEngaged, let dsp else { return .neutral }
         var effects: [String: PerformanceEffectSetting] = [:]
-        for e in MixEngine.Effect.allCases where dsp.isEnabled(e) || dsp.strength(e) != 0.5 {
-            effects[e.rawValue] = PerformanceEffectSetting(on: dsp.isEnabled(e), strength: dsp.strength(e))
+        for e in MixEngine.Effect.allCases where dsp.isEnabled(e) || dsp.strength(e) != 0.5 || dsp.variant(e) != .default(for: e) {
+            effects[e.rawValue] = PerformanceEffectSetting(on: dsp.isEnabled(e), strength: dsp.strength(e),
+                                                           variant: dsp.variant(e) == .default(for: e) ? nil : dsp.variant(e).rawValue)
         }
         var vols: [String: Double] = [:]
         for n in MixEngine.stemNames where dsp.stemVolume(n) != 1.0 { vols[n] = dsp.stemVolume(n) }

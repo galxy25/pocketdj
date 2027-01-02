@@ -229,6 +229,8 @@ final class NowPlayingDSP {
     private var _volume = 1.0
     private var _effectOn: [String: Bool] = [:]
     private var _effectStrength: [String: Double] = [:]
+    /// Effect rawValue → the type the listener picked (LP / HP, Punch / Glue…). Absent = the family default.
+    private var _effectVariant: [String: EffectVariant] = [:]
     /// The voice of record changed (stems on air, or the full song back on air). Fired after the flip, so
     /// a performance span settles on what was actually heard from that moment.
     @ObservationIgnored var onStemsOnAirChanged: (() -> Void)?
@@ -328,6 +330,9 @@ final class NowPlayingDSP {
     var volume: Double { _volume }
     func isEnabled(_ effect: MixEngine.Effect) -> Bool { _effectOn[effect.rawValue] ?? false }
     func strength(_ effect: MixEngine.Effect) -> Double { _effectStrength[effect.rawValue] ?? 0.5 }
+    /// Which type of this effect plays (the Mix tab's varieties). The defaults (Punch, Hall,
+    /// Flanger, Low-pass) are the families the panel always had; Punch takes the Mix tab's attack and release.
+    func variant(_ effect: MixEngine.Effect) -> EffectVariant { _effectVariant[effect.rawValue] ?? .default(for: effect) }
     /// Stem mode as the USER asked for it (drives the toggle): on stems or loading them, and not
     /// on the way back to the full song. The voice actually on air is `stemsOnAir`.
     var stemMode: Bool {
@@ -428,6 +433,13 @@ final class NowPlayingDSP {
     var flangerBypassed: Bool { flanger.bypass }
     var compressorBypassed: Bool { comp.bypass }
     var filterBandBypassed: Bool { filter.bands.first?.bypass ?? true }
+    var filterBandType: AVAudioUnitEQFilterType? { filter.bands.first?.filterType }
+    var flangerDelayTime: TimeInterval { flanger.delayTime }
+    var compressorHeadRoom: Float {
+        var v: AudioUnitParameterValue = 0
+        AudioUnitGetParameter(comp.audioUnit, kDynamicsProcessorParam_HeadRoom, kAudioUnitScope_Global, 0, &v)
+        return v
+    }
     func stemNodeVolume(_ name: String) -> Float? { stemNodes[name]?.volume }
 
     // Handover / alignment seams (tests listen to real samples — see `captureForTesting`).
@@ -867,6 +879,7 @@ final class NowPlayingDSP {
         _volume = 1.0
         _effectOn = [:]
         _effectStrength = [:]
+        _effectVariant = [:]
         _stemMode = false
         _stemHandover = nil
         _stemMuted = []
@@ -1223,14 +1236,28 @@ final class NowPlayingDSP {
         if after != before { reportListenerMove(ListenerMove(kind: .effectStrength, param: effect.rawValue, value: after, flag: nil)) }
     }
 
+    /// Pick a type of an effect (LP→HP, Punch→Glue…). Its on/off and strength stay as they are.
+    func setEffectVariant(_ variant: EffectVariant) {
+        let effect = variant.effect
+        guard self.variant(effect) != variant else { return }
+        djListenerTookControl("effect")
+        _effectVariant[effect.rawValue] = variant == .default(for: effect) ? nil : variant
+        effectRampScale[effect.rawValue] = nil
+        applyEffect(effect)
+        listenerChangedUnderAutomation()
+        onUserEffectChange?()
+        logProbe("fx-user")
+        reportListenerMove(ListenerMove(kind: .effectVariant, param: variant.rawValue, value: nil, flag: nil))
+    }
+
     // MARK: - FX Lock seams (`SetlistPlayer` drives these — see `FXLock`)
 
     /// The effects state as the FX Lock carries it: every effect that is ON or whose strength the
     /// listener set (an absent effect is off at the default strength).
     var effectSettings: [String: FXLockState.Setting] {
         var out: [String: FXLockState.Setting] = [:]
-        for e in MixEngine.Effect.allCases where isEnabled(e) || _effectStrength[e.rawValue] != nil {
-            out[e.rawValue] = .init(on: isEnabled(e), strength: strength(e))
+        for e in MixEngine.Effect.allCases where isEnabled(e) || _effectStrength[e.rawValue] != nil || _effectVariant[e.rawValue] != nil {
+            out[e.rawValue] = .init(on: isEnabled(e), strength: strength(e), variant: _effectVariant[e.rawValue]?.rawValue)
         }
         return out
     }
@@ -1242,13 +1269,17 @@ final class NowPlayingDSP {
         let wasOn = Set(MixEngine.Effect.allCases.filter { isEnabled($0) }.map(\.rawValue))
         var on: [String: Bool] = [:]
         var strength: [String: Double] = [:]
+        var variants: [String: EffectVariant] = [:]
         for e in MixEngine.Effect.allCases {
             guard let st = fx[e.rawValue] else { continue }
+            // A type this build doesn't know (a newer build's) plays as the family default.
+            if let v = st.variant.flatMap(EffectVariant.init(rawValue:)), v.effect == e { variants[e.rawValue] = v }
             if st.on { on[e.rawValue] = true }
             strength[e.rawValue] = min(max(st.strength, 0), 1)
         }
         _effectOn = on
         _effectStrength = strength
+        _effectVariant = variants
         guard built else { return }
         if isEngaged {
             rampInEffects(only: Set(on.keys).subtracting(wasOn))
@@ -2211,43 +2242,59 @@ final class NowPlayingDSP {
         var on = isEnabled(effect)
         // FX Lock ramp-in: the applied share of the strength (1 when settled).
         var s = Float(strength(effect)) * (effectRampScale[effect.rawValue] ?? 1)
+        var v = variant(effect)
         // DJ texture sweep on the incoming (np-dj-mode §3): an effect the listener has OFF is
         // swept by the transition; one they turned on is theirs and left alone.
         if !on, let t = djTexture, t.effect == effect {
             on = true
             s = Float(t.strength)
+            v = .default(for: effect)              // the sweep is the DJ's own sound
         }
-        Self.applyEffect(effect, on: on, strength: s, comp: comp, filter: filter, reverb: reverb, flanger: flanger)
+        Self.applyEffect(effect, v, on: on, strength: s, comp: comp, filter: filter, reverb: reverb, flanger: flanger)
         if let t = tail, djPhase == .preRoll { applyTail(t) }
     }
 
+    /// Which factory preset each reverb holds (the unit can't be asked). Weak keys: a tail's goes with it.
+    private static let loadedReverbPresets = NSMapTable<AVAudioUnitReverb, NSNumber>.weakToStrongObjects()
+
     /// Realize one effect's on/strength onto a chain's AUs (the main chain's and the DJ tail's).
-    private static func applyEffect(_ effect: MixEngine.Effect, on: Bool, strength s: Float,
+    /// The type's parameters come from `FXParams`, the Mix tab's own table.
+    private static func applyEffect(_ effect: MixEngine.Effect, _ v: EffectVariant, on: Bool, strength s: Float,
                                     comp: AVAudioUnitEffect, filter: AVAudioUnitEQ,
                                     reverb: AVAudioUnitReverb, flanger: AVAudioUnitDelay) {
         switch effect {
         case .reverb:
+            // Loading a preset drops the tail, so only when the type really changed (an off reverb
+            // loads it when it comes on).
+            let preset = FXParams.reverbPreset(v)
+            if on, loadedReverbPresets.object(forKey: reverb)?.intValue != preset.rawValue {
+                reverb.loadFactoryPreset(preset)
+                loadedReverbPresets.setObject(NSNumber(value: preset.rawValue), forKey: reverb)
+            }
             reverb.wetDryMix = s * 100; reverb.bypass = !on
         case .filter:
             guard let band = filter.bands.first else { return }
-            band.filterType = .resonantLowPass
-            band.frequency = Float(18_000 * pow(250.0 / 18_000.0, Double(s)))   // ~18 kHz → ~250 Hz
-            band.bandwidth = 0.5
+            band.filterType = FXParams.filterType(v)
+            band.frequency = FXParams.filterFrequency(v, Double(s))
+            band.bandwidth = FXParams.filterBandwidth(v, Double(s))
             band.bypass = !on
             // The EQ NODE stays active — its globalGain carries the >unity volume boost even when the
             // filter EFFECT is off (transparent passthrough at unity + filter-off).
             filter.bypass = false
         case .flanger:
-            flanger.delayTime = 0.004
-            flanger.feedback = s * 60
-            flanger.wetDryMix = s * 50
-            flanger.lowPassCutoff = 15_000
+            flanger.delayTime = FXParams.modDelayTime(v, Double(s))
+            flanger.feedback = FXParams.modFeedback(v, Double(s))
+            flanger.wetDryMix = FXParams.modWetDryMix(v, Double(s))
+            flanger.lowPassCutoff = FXParams.modLowPassCutoff(v)
             flanger.bypass = !on
         case .compressor:
-            AudioUnitSetParameter(comp.audioUnit, kDynamicsProcessorParam_Threshold,
-                                  kAudioUnitScope_Global, 0, AudioUnitParameterValue(-30 * s), 0)
-            AudioUnitSetParameter(comp.audioUnit, kDynamicsProcessorParam_OverallGain,
-                                  kAudioUnitScope_Global, 0, AudioUnitParameterValue(15 * s), 0)
+            for (param, value) in [(kDynamicsProcessorParam_Threshold, FXParams.compThreshold(v, Double(s))),
+                                   (kDynamicsProcessorParam_HeadRoom, FXParams.compHeadRoom(v)),
+                                   (kDynamicsProcessorParam_AttackTime, FXParams.compAttack(v)),
+                                   (kDynamicsProcessorParam_ReleaseTime, FXParams.compRelease(v)),
+                                   (kDynamicsProcessorParam_OverallGain, FXParams.compMakeup(v, Double(s)))] {
+                AudioUnitSetParameter(comp.audioUnit, param, kAudioUnitScope_Global, 0, value, 0)
+            }
             comp.bypass = !on
         }
     }
@@ -2623,10 +2670,12 @@ final class NowPlayingDSP {
         var volume = 1.0
         var effectOn: [String: Bool] = [:]
         var effectStrength: [String: Double] = [:]
+        var effectVariant: [String: EffectVariant] = [:]
     }
 
     private func liveControls() -> ControlState {
-        ControlState(rate: _rate, pitch: _pitch, volume: _volume, effectOn: _effectOn, effectStrength: _effectStrength)
+        ControlState(rate: _rate, pitch: _pitch, volume: _volume, effectOn: _effectOn, effectStrength: _effectStrength,
+                     effectVariant: _effectVariant)
     }
 
     /// The short-lived second chain (see the MARK above).
@@ -3251,7 +3300,7 @@ final class NowPlayingDSP {
         // The host refused at the fade start after the controls were frozen: they're the song's.
         if wasFade, let b = tail?.base {
             _rate = b.rate; _pitch = b.pitch; _volume = b.volume
-            _effectOn = b.effectOn; _effectStrength = b.effectStrength
+            _effectOn = b.effectOn; _effectStrength = b.effectStrength; _effectVariant = b.effectVariant
         }
         if run.handoverDone, restart, isPlaying, beginDJReturn(run, wasFade: wasFade) {
             publishDJDisplay()
@@ -3500,8 +3549,9 @@ final class NowPlayingDSP {
         for e in MixEngine.Effect.allCases {
             var on = c.effectOn[e.rawValue] ?? false
             var s = Float(c.effectStrength[e.rawValue] ?? 0.5)
-            if !on, let x = t.texture, x.effect == e { on = true; s = Float(x.strength) }
-            Self.applyEffect(e, on: on, strength: s, comp: t.comp, filter: t.filter, reverb: t.reverb, flanger: t.flanger)
+            var v = c.effectVariant[e.rawValue] ?? .default(for: e)
+            if !on, let x = t.texture, x.effect == e { on = true; s = Float(x.strength); v = .default(for: e) }
+            Self.applyEffect(e, v, on: on, strength: s, comp: t.comp, filter: t.filter, reverb: t.reverb, flanger: t.flanger)
         }
     }
 

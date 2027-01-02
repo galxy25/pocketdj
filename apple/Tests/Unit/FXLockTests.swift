@@ -51,6 +51,19 @@ final class FXLockTests: XCTestCase {
         XCTAssertEqual(future.effects["bitcrush"]?.strength, 0.4)
     }
 
+    /// The TYPE of an effect rides the lock: absent in older saves, and a type a newer build added
+    /// survives a round trip and plays as the family default.
+    func testEffectTypeSurvivesTheSaveAndOlderAndNewerSavesLoad() throws {
+        let st = FXLockState(enabled: true, effects: ["filter": .init(on: true, strength: 0.4, variant: "highPass")])
+        XCTAssertEqual(try JSONDecoder().decode(FXLockState.self, from: try JSONEncoder().encode(st)), st)
+        let old = try JSONDecoder().decode(FXLockState.self, from: Data(#"{"enabled":true,"effects":{"filter":{"on":true,"strength":0.4}}}"#.utf8))
+        XCTAssertNil(old.effects["filter"]?.variant)
+        let newer = try JSONDecoder().decode(FXLockState.self, from: Data(#"{"enabled":true,"effects":{"filter":{"on":true,"strength":0.4,"variant":"comb9"}}}"#.utf8))
+        XCTAssertEqual(newer.effects["filter"]?.variant, "comb9")
+        let again = try JSONDecoder().decode(FXLockState.self, from: try JSONEncoder().encode(newer))
+        XCTAssertEqual(again.effects["filter"]?.variant, "comb9")
+    }
+
     /// The FX Lock's lane: the next tracks' WHOLE SONGS only (no stems), Wi-Fi the window,
     /// cellular / Low Data the next track, offline none — and nothing at all without it (the Stem
     /// Lock / Mix Mode plans are byte-for-byte unchanged).
@@ -175,6 +188,45 @@ final class FXLockTests: XCTestCase {
         XCTAssertEqual(r.dsp.timePitchPitchCents, 0, accuracy: 1e-6)
         XCTAssertEqual(r.seq.fxLockIndicator, .applied)
         XCTAssertEqual(r.seq.index, 1, "no fake end, no skip")
+    }
+
+    /// Picking a type changes the sound at once, keeps the effect's on/off and strength, and is what
+    /// the next song comes up with; without the lock the next song is back on the default types.
+    func testEffectTypesApplyAndCarryToTheNextTrack() async throws {
+        NowPlayingDSP.fxRampSeconds = 0.05
+        let r = try rig(["t1", "t2", "t3"])
+        try await startEngaged(r, ["t1", "t2", "t3"])
+        r.dsp.setEffectStrength(.filter, 0.3)
+        r.dsp.setEffect(.filter, enabled: true)
+        XCTAssertEqual(r.dsp.variant(.filter), .lowPass)
+        XCTAssertEqual(r.dsp.filterBandType, .resonantLowPass)
+        r.dsp.setEffectVariant(.highPass)
+        XCTAssertEqual(r.dsp.filterBandType, .resonantHighPass)
+        XCTAssertTrue(r.dsp.isEnabled(.filter))
+        XCTAssertEqual(r.dsp.strength(.filter), 0.3, accuracy: 1e-9)
+        r.dsp.setEffect(.compressor, enabled: true)
+        r.dsp.setEffectVariant(.glue)
+        XCTAssertEqual(r.dsp.compressorHeadRoom, 10, accuracy: 0.01)
+        r.seq.setFXLock(true)
+        r.dsp.setEffect(.flanger, enabled: true)
+        r.dsp.setEffectVariant(.echo)                          // picked with the lock already on
+        XCTAssertEqual(r.seq.fxLock.effects["flanger"]?.variant, "echo")
+        XCTAssertEqual(r.seq.fxLock.effects["filter"]?.variant, "highPass")
+
+        r.seq.skipNext()
+        await waitUntil("t2 on the carry") { r.dsp.loadedSongId == "t2" && r.seq.mixEngaged && !r.dsp.effectRampInFlight }
+        XCTAssertEqual(r.dsp.variant(.filter), .highPass)
+        XCTAssertEqual(r.dsp.filterBandType, .resonantHighPass)
+        XCTAssertFalse(r.dsp.filterBandBypassed)
+        XCTAssertEqual(r.dsp.compressorHeadRoom, 10, accuracy: 0.01)
+        XCTAssertGreaterThan(r.dsp.flangerDelayTime, 0.1, "echo repeats, not the flanger's 4 ms")
+        await settle()
+
+        r.seq.setFXLock(false)
+        r.seq.skipNext()
+        await waitUntil("t3 playing") { r.rips.nowPlaying?.songId == "t3" }
+        XCTAssertEqual(r.dsp.variant(.filter), .lowPass, "unlocked: types reset with the rest")
+        XCTAssertEqual(r.dsp.variant(.flanger), .flange)
     }
 
     /// A change MID-TRACK is what carries; a user toggle during the ramp wins over the ramp.

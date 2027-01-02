@@ -15,6 +15,8 @@ let performanceSchemaVersion = 1
 struct PerformanceEffectSetting: Codable, Hashable, Sendable {
     var on: Bool
     var strength: Double
+    /// `EffectVariant.rawValue` when not the family's default (nil in older logs = the default).
+    var variant: String? = nil
 }
 
 /// The listener's own settings over a stretch of song time. Values are what the listener set:
