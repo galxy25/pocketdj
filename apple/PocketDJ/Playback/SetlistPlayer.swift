@@ -1078,10 +1078,13 @@ final class SetlistPlayer {
         let facts = djFacts(it)
         let newPlay = perf.openBaseSongId != it.id
         if newPlay { perfCarried = fxLock.wantsFX || stemLock.wantsStems }
-        let ctx = PerformanceContext(sessionId: sessionId, bpm: facts?.bpm, camelot: facts?.camelot,
+        let ride = djRide?.uid == it.uid ? djRide : nil
+        var ctx = PerformanceContext(sessionId: sessionId, bpm: facts?.bpm, camelot: facts?.camelot,
                                      genre: facts?.genre, lengthMs: it.lengthMs, prevSongId: perfLastSongId,
                                      profileId: (performanceProfileId().isEmpty ? nil : performanceProfileId()), djMode: djMode.enabled,
                                      fxLock: fxLock.enabled, stemLock: stemLock.enabled)
+        ctx.djExitPlanned = ride?.plannedEver == true ? true : (djMode.enabled ? false : nil)
+        ctx.audibleEndMs = ride?.audibleEnd.map { Int($0 * 1000) }
         if let closed = perf.begin(songId: it.resolveId, baseSongId: it.id, songMs: songMs ?? performanceSongMs(),
                                    settings: settings ?? performanceSettings(),
                                    automated: automated ?? performanceAutomated(),
@@ -1209,6 +1212,13 @@ final class SetlistPlayer {
     private func performancePause() {
         performanceSettle()
         stopPerformanceTick()
+    }
+
+    /// Tell the open play what DJ Mode knows of it (the exit habit learns only the listener's own).
+    private func performanceNoteDJ() {
+        guard performance != nil, perf.isOpen, let r = djRide,
+              let it = queue.first(where: { $0.uid == r.uid }), perf.openBaseSongId == it.id else { return }
+        perf.noteDJ(audibleEndMs: r.audibleEnd.map { Int($0 * 1000) }, exitPlanned: r.plannedEver)
     }
 
     private func performanceCheckpoint() {
@@ -5499,6 +5509,9 @@ final class SetlistPlayer {
         var exit: Double?
         /// The exit there will be if the next song is ready in time (rip ahead works to this).
         var planned: Double?
+        /// For the performance log: an exit was planned at some point, and the measured end.
+        var plannedEver = false
+        var audibleEnd: Double?
     }
 
     /// "Heard before": the play counters or History, never counting the play in progress (its
@@ -5560,8 +5573,11 @@ final class SetlistPlayer {
         // that exit is gone before their touch or scrub cuts the mix.
         guard dsp.djPhase == .idle || ride.touched else { return ride.exit }
         let before = ride.exit
+        if measured { ride.audibleEnd = audibleEnd }
         defer {
+            if ride.planned != nil { ride.plannedEver = true }
             djRide = ride
+            performanceNoteDJ()
             if djExitSeconds != ride.exit { djExitSeconds = ride.exit }
             if ride.exit != before {
                 if let exit = ride.exit {
@@ -5974,7 +5990,7 @@ final class SetlistPlayer {
 
     /// The listener turned the volume (system or Gain) while DJ Mode had the set.
     func djNoteVolume(delta: Double) {
-        guard djModeSettings().readRoom, djActive, isRunning, !isHeldForResume else { return }
+        guard djModeSettings().readRoom, djActive, isRunning, isAudiblyPlaying else { return }
         _ = smartShuffle?.ensureSession()
         let now = smartShuffle?.clock() ?? Date().timeIntervalSince1970 * 1000
         djVolumeMoves = Array((djVolumeMoves + [VolumeMove(atMs: now, delta: delta)]).suffix(100))
@@ -5988,6 +6004,9 @@ final class SetlistPlayer {
         let pull = SmartShuffleSignals.affinity(t, s, nowMs: ctrl.clock(), ctrl.signalsConfig)
         return it.djUserNext || djHandPickedUid == it.uid || djIsLiked(it.id) ? max(0, pull) : pull
     }
+
+    /// Room re-plans so far (tests).
+    @ObservationIgnored private(set) var djRoomReplanCount = 0
 
     /// Analysis re-plans so far (tests).
     @ObservationIgnored private(set) var djAnalysisReplanCount = 0
@@ -6055,6 +6074,7 @@ final class SetlistPlayer {
         djReplanTask?.cancel(); djReplanTask = nil
         djReplanPendingReason = nil
         if reason == DJReplanReason.analysis.rawValue { djAnalysisReplanCount &+= 1 }
+        if reason == DJReplanReason.room.rawValue { djRoomReplanCount &+= 1 }
         guard djActive, isRunning, !isHeldForResume, index < queue.count else { return }
         defer {
             applyDJSoundEnd()   // the next row changed: the current song may have joined or left an album run

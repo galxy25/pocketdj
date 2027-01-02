@@ -2485,3 +2485,129 @@ extension DJModeTests {
                                                 from: JSONEncoder().encode(history.events[0])).djCut, true)
     }
 }
+
+// MARK: - Reading the room (np-dj-vibe §1.2)
+
+extension DJModeTests {
+    private func roomController() -> SmartShuffleController {
+        let c = SmartShuffleController()
+        c.trackLookup = { SmartShuffle.Track(songId: $0, artistKeys: [$0.hasPrefix("w") ? "liked" : $0]) }
+        return c
+    }
+
+    private func exits(left: Double, dj: Bool?, planned: Bool?) throws -> PerformanceStore {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-room-perf-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        for _ in 0..<8 {
+            var p = PerformancePlay(id: UUID().uuidString, songId: "old", baseSongId: "old", startedAt: 0,
+                                    sessionId: "x", endReason: .skipped, events: [], heard: [],
+                                    transition: TransitionRecord(kind: .skip, atMs: 0, secondsLeft: left,
+                                                                 settingsAtExit: .neutral))
+            (p.djMode, p.djExitPlanned) = (dj, planned)
+            store.add(p)
+        }
+        return store
+    }
+
+    /// BREAK: in `djRoomChanged`, call `djReplan(reason: "room")` instead of scheduling it.
+    func testABurstMidBlendIsOneReplanThatTouchesNothingUnderWay() async throws {
+        SetlistPlayer.djReplanDebounceSeconds = 0.05
+        let ids = ["p", "q", "u", "w1", "s1", "s2", "w2", "w3"]
+        let r = try albumRig(side: ["s1", "s2"], songSeconds: 8, singles: ids.filter { !$0.hasPrefix("s") })
+        r.seq.djTimings = { DJMode.Timings(lead: 3, fade: 2.5, glide: 0.3) }
+        let smart = roomController()
+        r.seq.smartShuffle = smart
+        var items = ids.map(item)
+        items[2].djUserNext = true
+        try await startDJ(r, ids, items: items)
+        await waitUntil("blending into q", timeout: 14) { r.seq.index == 1 && r.dsp.djTransitioning }
+        let before = r.seq.queue.map(\.id)
+        let slots = ["u", "s1", "s2"].map { before.firstIndex(of: $0) }
+        let loaded = r.dsp.loadedSongId
+        let replans = r.seq.djRoomReplanCount
+        for id in ["w1", "w2", "w3"] {
+            smart.noteOutcome(songId: id, fraction: 0.1, skipped: true)
+            r.seq.djRoomChanged()
+        }
+        r.dsp.setVolume(0.8)
+        r.dsp.setVolume(0.7)
+        XCTAssertEqual(r.seq.djReadRoom()?.lowersAtMs.count, 1, "the Gain is read")
+        await waitUntil("the re-plan") { r.seq.djRoomReplanCount > replans }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(r.seq.djRoomReplanCount, replans + 1)
+        XCTAssertEqual(r.seq.index, 1)
+        XCTAssertEqual(r.dsp.loadedSongId, loaded)
+        XCTAssertTrue(r.dsp.djTransitioning)
+        let after = r.seq.queue.map(\.id)
+        XCTAssertEqual(Array(after.prefix(2)), ["p", "q"])
+        XCTAssertEqual(["u", "s1", "s2"].map { after.firstIndex(of: $0) }, slots)
+    }
+
+    /// BREAK: delete `guard djModeSettings().readRoom else { return }` in `djRoomChanged`.
+    func testSwitchOffIgnoresSkipsTurnsAndStoredExits() async throws {
+        SetlistPlayer.djReplanDebounceSeconds = 0.05
+        let ids = ["x1", "x2", "w1", "w2", "w3", "x3"]
+        func run(signals: Bool) async throws -> (order: [String], exit: Double?, replans: Int) {
+            let r = try earlyRig(ids)
+            var cfg = r.seq.djModeSettings()
+            cfg.readRoom = false
+            r.seq.djModeSettings = { cfg }
+            r.seq.djSongFacts = { id in
+                var f = DJMode.SongFacts()
+                f.bpm = id.hasPrefix("w") ? 128 : 90
+                return f
+            }
+            let smart = roomController()
+            r.seq.smartShuffle = smart
+            if signals { r.seq.performance = try exits(left: 12, dj: nil, planned: nil) }
+            try await startDJ(r, ids)
+            await waitUntil("the exit is planned") { r.seq.djExitSeconds != nil }
+            if signals {
+                smart.noteOutcome(songId: "w1", fraction: 0.1, skipped: true)
+                smart.noteOutcome(songId: "w2", fraction: 0.1, skipped: true)
+                r.seq.djRoomChanged()
+                r.seq.djNoteVolume(delta: -0.2)
+            }
+            try await Task.sleep(nanoseconds: 300_000_000)
+            r.seq.djReplan(reason: "test")
+            let out = (r.seq.queue.map(\.id), r.seq.djExitSeconds, r.seq.djRoomReplanCount)
+            r.seq.stop()
+            r.dsp.disengage()
+            return out
+        }
+        let plain = try await run(signals: false)
+        let noisy = try await run(signals: true)
+        XCTAssertEqual(noisy.order, plain.order)
+        XCTAssertEqual(noisy.exit, plain.exit)
+        XCTAssertEqual(noisy.replans, 0)
+    }
+
+    /// BREAK: pass `habitSeconds: nil` to `RidePlanner.exit` in `djEarlyExit`.
+    func testTheListenersOwnExitsMoveTheExit() async throws {
+        let cases: [(dj: Bool?, planned: Bool?, exit: Double)] = [
+            (nil, nil, 50), (true, false, 50), (true, true, 38), (true, nil, 38),
+        ]
+        for c in cases {
+            let r = try earlyRig(["x1", "x2"])
+            r.seq.performance = try exits(left: 12, dj: c.dj, planned: c.planned)
+            try await startDJ(r, ["x1", "x2"])
+            await waitUntil("exit \(c.exit)") { r.seq.djExitSeconds == c.exit }
+            r.seq.stop()
+            r.dsp.disengage()
+        }
+    }
+
+    /// BREAK: delete the `performanceNoteDJ()` line inside `djEarlyExit`.
+    func testAPlayWithAPlannedExitSaysSo() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        let store = try exits(left: 12, dj: true, planned: true)
+        r.seq.performance = store
+        try await startDJ(r, ["x1", "x2"])
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+        r.seq.skipNext()
+        await waitUntil("x1 stored") { store.plays.contains { $0.baseSongId == "x1" } }
+        XCTAssertEqual(store.plays.first { $0.baseSongId == "x1" }?.djExitPlanned, true)
+    }
+}

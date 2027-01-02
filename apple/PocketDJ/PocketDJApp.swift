@@ -1886,6 +1886,7 @@ struct PocketDJApp: App {
         // picked up immediately (weak so the id closures never retain the profile graph).
         rips.profileIdProvider = { [weak profile] in profile?.id ?? "" }
         setlistPlayer.performanceProfileId = { [weak profile] in profile?.id ?? "" }   // shadow-DJ: stamped on plays
+        setlistPlayer.smartShuffle?.profile = { [weak profile] in profile?.id ?? "" }
         musicSync.profileIdProvider = { [weak profile] in profile?.id ?? "" }
         // Jukebox calls now carry X-PocketDJ-Profile too (host + client). Load the persisted list of
         // JOINED jukeboxes so they show on the Jukebox home (no auto-poll / no auto-present — a panel

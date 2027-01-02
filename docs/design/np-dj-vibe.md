@@ -122,8 +122,6 @@ A library with no timbre and no tags scores exactly as today.
 
     // Playback/RoomRead.swift (new, pure)
     struct RoomRead: Equatable, Sendable {
-        var impatience: Double       // 0...1: skips, early skips count double
-        var warmth: Double           // 0...1: likes, full listens, volume raised, hands on the mixer
         var energyBias: Double       // -1...1: wants calmer / wants more
         var exitHabitSeconds: Double?  // how early THIS listener usually leaves a song
     }
@@ -131,6 +129,10 @@ A library with no timbre and no tags scores exactly as today.
         static func read(events: [SmartShuffleSession.Event], volume: [VolumeMove],
                          habits: [PerformancePlay], nowMs: Double) -> RoomRead
     }
+
+**Dropped in stage 8b**: `impatience` and `warmth`. Nothing read them (the second-chorus jump has no
+impatience gate), so the "Raises `impatience` / `warmth`" wording below and in §1.3 is not built. Skips
+still turn the arc, and likes and skips still move songs through the session's affinity.
 
 | Signal | Source | Exists? | What it does |
 |---|---|---|---|

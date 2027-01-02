@@ -86,6 +86,9 @@ final class SmartShuffleController {
     @ObservationIgnored var clock: () -> Double = { Date().timeIntervalSince1970 * 1000 }
     /// The id of the known place the listener is at right now, nil when unknown / off / on a trip.
     @ObservationIgnored var place: () -> String? = { nil }
+    /// The active profile's id: another profile starts a new session.
+    @ObservationIgnored var profile: () -> String = { "" }
+    @ObservationIgnored private var sessionProfile: String?
     /// One song's features, synchronously (events carry a snapshot of them). nil ⇒ unknown song.
     @ObservationIgnored var trackLookup: ((String) -> SmartShuffle.Track?)?
     /// The catalog / history snapshot the input builder reads.
@@ -112,8 +115,11 @@ final class SmartShuffleController {
     func ensureSession() -> SmartShuffleSession {
         let now = clock()
         let pid = place()
+        let who = profile()
+        let switched = sessionProfile.map { $0 != who } ?? false
+        sessionProfile = who
         if let s = session {
-            if let why = SmartShuffleSignals.expiry(s, nowMs: now, placeId: pid, signalsConfig) {
+            if let why = switched ? SmartShuffleSignals.Reset.newProfile : SmartShuffleSignals.expiry(s, nowMs: now, placeId: pid, signalsConfig) {
                 lastReset = why
                 resetCount += 1
                 session = Self.fresh(now: now, placeId: pid)
@@ -139,6 +145,7 @@ final class SmartShuffleController {
         let now = clock()
         if SmartShuffleSignals.expiry(restored, nowMs: now, placeId: place(), signalsConfig) != nil { return }
         session = SmartShuffleSignals.adopting(restored, placeId: place())
+        sessionProfile = profile()
     }
 
     /// Music is playing — keep the idle clock fresh. (~1 Hz; cheap and silent.)
@@ -157,20 +164,20 @@ final class SmartShuffleController {
     /// A playback finished (natural end, or advanced away). `skipped` is SkipTracker's verdict.
     func noteOutcome(songId: String, fraction: Double, skipped: Bool) {
         let strength = SmartShuffleSignals.strength(skipped: skipped, fraction: fraction, signalsConfig)
-        record(songId: songId, strength: strength)
+        record(songId: songId, strength: strength, skipped: skipped)
     }
 
     func noteLike(songId: String) { record(songId: songId, strength: signalsConfig.like) }
     func noteDislike(songId: String) { record(songId: songId, strength: signalsConfig.dislike) }
 
-    private func record(songId: String, strength: Double) {
+    private func record(songId: String, strength: Double, skipped: Bool? = nil) {
         guard strength != 0 else { _ = ensureSession(); touch(); return }
         let s = ensureSession()
         let base = SongVariant.baseId(songId)
         let t = trackLookup?(base)
         let e = SmartShuffleSession.Event(
             songId: base, atMs: clock(), strength: strength, artistKeys: t?.artistKeys ?? [],
-            albumId: t?.albumId, genre: t?.genre, bpm: t?.bpm, camelot: t?.camelot, sentiment: t?.sentiment ?? [])
+            albumId: t?.albumId, genre: t?.genre, bpm: t?.bpm, camelot: t?.camelot, sentiment: t?.sentiment ?? [], skipped: skipped)
         session = SmartShuffleSignals.recording(s, e)
         onSessionChanged?()
     }

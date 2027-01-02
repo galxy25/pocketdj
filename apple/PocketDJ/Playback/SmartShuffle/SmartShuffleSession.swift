@@ -16,6 +16,8 @@ struct SmartShuffleSession: Codable, Equatable, Sendable {
         var bpm: Double?
         var camelot: String?
         var sentiment: [String]
+        /// SkipTracker's verdict: a real skip (a 👎 is negative too, but is not one).
+        var skipped: Bool? = nil
     }
 
     var id: String
@@ -50,7 +52,7 @@ enum SmartShuffleSignals {
         var minSim = 0.5
     }
 
-    enum Reset: Equatable, Sendable { case idle, newPlace }
+    enum Reset: Equatable, Sendable { case idle, newPlace, newProfile }
 
     /// The signed strength of one playback outcome (the explicit, testable threshold).
     static func strength(skipped: Bool, fraction: Double, _ c: Config = Config()) -> Double {

@@ -9,11 +9,7 @@ struct VolumeMove: Equatable, Sendable {
 /// What the room is telling DJ Mode (docs/design/np-dj-vibe.md §1.2). It steers what comes next and
 /// the exits, never the song playing now. Pure; nothing here is stored or sent anywhere.
 struct RoomRead: Equatable, Sendable {
-    /// 0...1: skips, early skips count double.
-    var impatience = 0.0
-    /// 0...1: likes, full listens, volume raised.
-    var warmth = 0.0
-    /// -1...1: wants calmer / wants more.
+    /// -1...1: wants calmer / wants more (the volume).
     var energyBias = 0.0
     /// How early this listener usually leaves a song; nil = not known yet.
     var exitHabitSeconds: Double?
@@ -49,31 +45,34 @@ enum RoomReader {
     /// `events` and `volume` are the listening session's; `habits` is the performance log.
     static func read(events: [SmartShuffleSession.Event], volume: [VolumeMove],
                      habits: [PerformancePlay], nowMs: Double) -> RoomRead {
-        let c = SmartShuffleSignals.Config()
-        func decay(_ at: Double) -> Double { pow(0.5, max(0, nowMs - at) / c.halfLifeMs) }
+        let halfLifeMs = SmartShuffleSignals.Config().halfLifeMs
+        func decay(_ at: Double) -> Double { pow(0.5, max(0, nowMs - at) / halfLifeMs) }
         let turns = gestures(volume)
-        let skips = events.filter { $0.strength < 0 }
+        // Real skips only (a 👎 is not one), each song once.
+        var skips: [String: Double] = [:]
+        for e in events where e.skipped == true { skips[e.songId] = max(e.atMs, skips[e.songId] ?? e.atMs) }
         let raises = turns.filter { $0.delta > 0 }.map(\.atMs)
         let lowers = turns.filter { $0.delta < 0 }.map(\.atMs)
-        let ups = raises.reduce(0) { $0 + decay($1) }
+        let ups = raises.reduce(0.0) { $0 + decay($1) }
         // One turn down is just a loud song: it takes two.
-        let downs = lowers.count >= 2 ? lowers.reduce(0) { $0 + decay($1) } : 0
-        let impatience = skips.reduce(0) { $0 + ($1.strength <= c.fastSkip ? 2.0 : 1) * decay($1.atMs) }
-        let liked = events.filter { $0.strength > 0 }.reduce(0) { $0 + $1.strength * decay($1.atMs) }
-        return RoomRead(impatience: min(1, impatience / 4), warmth: min(1, (liked + 0.5 * ups) / 4),
-                        energyBias: min(1, max(-1, 0.5 * (ups - downs))),
+        let downs = lowers.count >= 2 ? lowers.reduce(0.0) { $0 + decay($1) } : 0
+        return RoomRead(energyBias: min(1, max(-1, 0.5 * (ups - downs))),
                         exitHabitSeconds: exitHabit(habits), nowMs: nowMs,
-                        skipsAtMs: skips.map(\.atMs), raisesAtMs: raises, lowersAtMs: lowers)
+                        skipsAtMs: skips.values.sorted(), raisesAtMs: raises, lowersAtMs: lowers)
     }
 
     /// The MOST-HELD of the listener's own exits in 5 s steps (never an average), the newest play
     /// breaking a tie. Only a ⏭ near the end is an exit habit: one with more of the song left than
-    /// DJ Mode may ever cut is a song they didn't want.
+    /// DJ Mode may ever cut is a song they didn't want. A play DJ Mode had planned to leave early
+    /// never counts (its own exits would pull the habit towards the cap), nor does a DJ Mode play
+    /// from before that was recorded. Measured from where the sound ends, when known.
     static func exitHabit(_ plays: [PerformancePlay]) -> Double? {
         var buckets: [Int: (count: Int, newest: Int64)] = [:]
         var total = 0
         for p in plays {
-            guard let t = p.transition, t.kind == .skip || t.kind == .djSkip, let left = t.secondsLeft,
+            guard p.djExitPlanned != true, p.djMode != true || p.djExitPlanned != nil,
+                  let t = p.transition, t.kind == .skip || t.kind == .djSkip,
+                  let left = p.audibleEndMs.map({ Double($0 - t.atMs) / 1000 }) ?? t.secondsLeft,
                   left > 0, left <= RidePlanner.maxEarlySeconds else { continue }
             let b = Int(left / habitBucketSeconds)
             let had = buckets[b] ?? (0, .min)

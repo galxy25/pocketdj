@@ -12,9 +12,9 @@ struct VolumeGate: Sendable {
     private var route: String?
     private(set) var routeChangedAtMs = -Double.infinity
 
-    mutating func routeChanged(nowMs: Double) {
+    mutating func routeChanged(nowMs: Double, volume: Double, route: String) {
         routeChangedAtMs = nowMs
-        level = nil
+        seed(volume: volume, route: route)
     }
 
     /// The level starts here (nothing is reported).
@@ -55,7 +55,7 @@ final class VolumeWatch {
         routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.gate.routeChanged(nowMs: Self.nowMs()) }
+            MainActor.assumeIsolated { self?.routeChanged() }
         }
         observation = session.observe(\.outputVolume, options: [.new]) { [weak self] _, _ in
             Task { @MainActor [weak self] in self?.read() }
@@ -67,6 +67,11 @@ final class VolumeWatch {
     private static func route(_ session: AVAudioSession) -> (key: String, isCar: Bool) {
         let outputs = session.currentRoute.outputs
         return (outputs.map(\.uid).joined(separator: "+"), outputs.contains { $0.portType == .carAudio })
+    }
+
+    private func routeChanged() {
+        let session = AVAudioSession.sharedInstance()
+        gate.routeChanged(nowMs: Self.nowMs(), volume: Double(session.outputVolume), route: Self.route(session).key)
     }
 
     private func read() {

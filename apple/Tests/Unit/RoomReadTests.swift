@@ -12,9 +12,10 @@ final class RoomReadTests: XCTestCase {
                         transition: TransitionRecord(kind: kind, atMs: 0, secondsLeft: left, settingsAtExit: .neutral))
     }
 
-    private func event(_ strength: Double, at: Double) -> SmartShuffleSession.Event {
-        SmartShuffleSession.Event(songId: "s", atMs: at, strength: strength, artistKeys: [], albumId: nil,
-                                  genre: nil, bpm: nil, camelot: nil, sentiment: [])
+    private func event(_ strength: Double, at: Double, song: String = "s", skipped: Bool? = nil)
+        -> SmartShuffleSession.Event {
+        SmartShuffleSession.Event(songId: song, atMs: at, strength: strength, artistKeys: [], albumId: nil,
+                                  genre: nil, bpm: nil, camelot: nil, sentiment: [], skipped: skipped)
     }
 
     // BREAK: in `exitHabit`, return the mean of `left` instead of the fullest bucket.
@@ -52,12 +53,85 @@ final class RoomReadTests: XCTestCase {
 
     // BREAK: in `RoomReader.read`, make `decay` return 1.
     func testSignalsDecay() {
-        let events = [event(-1, at: 0), event(1, at: 0)]
-        let fresh = RoomReader.read(events: events, volume: [], habits: [], nowMs: 0)
-        let old = RoomReader.read(events: events, volume: [], habits: [], nowMs: 30 * 60_000)
-        XCTAssertEqual(fresh.impatience, 0.5, accuracy: 1e-9, "an early skip counts double")
-        XCTAssertEqual(old.impatience, 0.25, accuracy: 1e-9)
-        XCTAssertEqual(old.warmth, fresh.warmth / 2, accuracy: 1e-9)
+        let up = [VolumeMove(atMs: 0, delta: 0.1)]
+        XCTAssertEqual(RoomReader.read(events: [], volume: up, habits: [], nowMs: 0).energyBias, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(RoomReader.read(events: [], volume: up, habits: [], nowMs: 30 * 60_000).energyBias, 0.25,
+                       accuracy: 1e-9)
+    }
+
+    // BREAK: in `RoomReader.read`, change `where e.skipped == true` to `where e.strength < 0`.
+    func testSkipsAreRealOnesAndOncePerSong() {
+        let events = [event(-1, at: 1, song: "a"),                    // a 👎
+                      event(-1, at: 2, song: "a", skipped: true),     // then ⏭ on it
+                      event(-0.6, at: 3, song: "a", skipped: true),
+                      event(-1, at: 4, song: "b")]                    // a 👎 elsewhere
+        XCTAssertEqual(RoomReader.read(events: events, volume: [], habits: [], nowMs: 5).skipsAtMs, [3])
+    }
+
+    // BREAK: in `exitHabit`, drop `p.djExitPlanned != true, p.djMode != true || p.djExitPlanned != nil,`.
+    func testPlaysDJModePlannedToLeaveAreNotTheListenersHabit() throws {
+        func plays(dj: Bool?, planned: Bool?) -> [PerformancePlay] {
+            (0..<8).map { _ in
+                var p = exitPlay(12)
+                (p.djMode, p.djExitPlanned) = (dj, planned)
+                return p
+            }
+        }
+        XCTAssertEqual(RoomReader.exitHabit(plays(dj: true, planned: false)), 10)
+        XCTAssertEqual(RoomReader.exitHabit(plays(dj: nil, planned: nil)), 10, "not a DJ Mode play")
+        XCTAssertNil(RoomReader.exitHabit(plays(dj: true, planned: true)))
+        XCTAssertNil(RoomReader.exitHabit(plays(dj: true, planned: nil)), "from before the field")
+        let old = try JSONDecoder().decode(PerformancePlay.self, from: Data(#"{"id":"x","djMode":true}"#.utf8))
+        XCTAssertNil(old.djExitPlanned)
+        XCTAssertNil(old.audibleEndMs)
+    }
+
+    // BREAK: in `exitHabit`, use `t.secondsLeft` alone (drop the `p.audibleEndMs` term).
+    func testTheHabitIsMeasuredFromWhereTheSoundEnds() {
+        let plays = (0..<8).map { _ -> PerformancePlay in
+            var p = exitPlay(32)
+            p.transition?.atMs = 200_000
+            p.audibleEndMs = 212_000
+            return p
+        }
+        XCTAssertEqual(RoomReader.exitHabit(plays), 10)
+    }
+
+    // BREAK: in `ensureSession`, set `switched` to false.
+    func testAnotherProfileStartsClean() {
+        let smart = SmartShuffleController()
+        var who = "one"
+        smart.profile = { who }
+        smart.noteOutcome(songId: "s", fraction: 0.1, skipped: true)
+        XCTAssertEqual(smart.ensureSession().events.count, 1)
+        who = "two"
+        XCTAssertTrue(smart.ensureSession().events.isEmpty)
+        XCTAssertEqual(smart.lastReset, .newProfile)
+    }
+
+    // BREAK: in `VolumeGate.routeChanged`, replace the `seed` call with `level = nil`.
+    func testTheFirstTurnAfterARouteChangeCounts() {
+        var g = VolumeGate()
+        g.seed(volume: 0.5, route: "speaker")
+        g.routeChanged(nowMs: 10_000, volume: 0.3, route: "pods")
+        XCTAssertEqual(g.observe(volume: 0.4, route: "pods", isCar: false, nowMs: 20_000) ?? 0, 0.1, accuracy: 1e-9)
+    }
+
+    // A generous bound: one re-plan's affinity pass (40 rows against a full session).
+    // BREAK: none wanted; this guards cost, not behaviour.
+    func testTheAffinityPassIsCheap() {
+        var s = SmartShuffleSession(id: "s", startedAtMs: 0, lastActiveAtMs: 0, placeId: nil, seed: 1)
+        s.events = (0..<SmartShuffleSignals.maxEvents).map { i in
+            SmartShuffleSession.Event(songId: "e\(i)", atMs: 0, strength: -0.6, artistKeys: ["a\(i)"], albumId: nil,
+                                      genre: "Rock", bpm: 100, camelot: "8A", sentiment: ["calm", "night"])
+        }
+        let rows = (0..<40).map { i in
+            SmartShuffle.Track(songId: "r\(i)", artistKeys: ["z\(i)"], bpm: 104, camelot: "9A", genre: "Rock",
+                               sentiment: ["party"])
+        }
+        let start = Date()
+        for t in rows { _ = SmartShuffleSignals.affinity(t, s, nowMs: 1) }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1)
     }
 
     // BREAK: delete `guard volume > 0 else { return nil }` in `VolumeGate.observe`.
@@ -120,19 +194,19 @@ final class RoomReadTests: XCTestCase {
         XCTAssertEqual(r.order, [liked.uid, disliked.uid])
     }
 
-    // BREAK: in `RidePlanner.exit`, remove `Double(vocalMs) / 1000, ` from `floor`.
+    // BREAK: in `RidePlanner.exit`, change `(habitSeconds == nil ? 0 : afterVocalSeconds)` to `0`.
     func testTheHabitReplacesTheDefaultButNeverCutsTheSinging() {
         var m = SongMap(lengthMs: 240_000)
         m.vocalEndMs = 201_000
         m.trust.vocalEnd = true
         XCTAssertEqual(RidePlanner.exit(map: m, audibleEndSeconds: 240, habitSeconds: 10), 230)
-        XCTAssertEqual(RidePlanner.exit(map: m, audibleEndSeconds: 240, habitSeconds: 45), 201)
+        XCTAssertEqual(RidePlanner.exit(map: m, audibleEndSeconds: 240, habitSeconds: 45), 209, "the last words get their 8 s")
         XCTAssertNil(RidePlanner.exit(map: m, audibleEndSeconds: 240, habitSeconds: 0), "they hear songs out")
         XCTAssertEqual(RidePlanner.exit(map: m, audibleEndSeconds: 240), 209)
         m.barLinesMs = stride(from: 0, to: 240_000, by: 2000).map { $0 }
         m.phraseLinesMs = stride(from: 0, to: 240_000, by: 8000).map { $0 }
         m.trust.bars = true
-        XCTAssertEqual(RidePlanner.exit(map: m, audibleEndSeconds: 240, habitSeconds: 45), 202, "the next bar line")
+        XCTAssertEqual(RidePlanner.exit(map: m, audibleEndSeconds: 240, habitSeconds: 45), 210, "the next bar line")
     }
 
     // BREAK: delete `guard djModeSettings().readRoom else { return nil }` in `djReadRoom`.

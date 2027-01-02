@@ -220,6 +220,11 @@ struct PerformancePlay: Codable, Identifiable, Hashable, Sendable {
     var djMode: Bool?
     var fxLock: Bool?
     var stemLock: Bool?
+    /// DJ Mode had planned to leave this song early at some point in the play. nil in a DJ Mode
+    /// play = written before the field existed.
+    var djExitPlanned: Bool?
+    /// Where the song's sound ends, when DJ Mode had measured it.
+    var audibleEndMs: Int?
 
     init(id: String, songId: String, baseSongId: String, startedAt: Int64, sessionId: String,
          bpm: Double? = nil, camelot: String? = nil, genre: String? = nil, lengthMs: Int? = nil,
@@ -270,10 +275,13 @@ struct PerformancePlay: Codable, Identifiable, Hashable, Sendable {
         djMode = try c.decodeIfPresent(Bool.self, forKey: .djMode)
         fxLock = try c.decodeIfPresent(Bool.self, forKey: .fxLock)
         stemLock = try c.decodeIfPresent(Bool.self, forKey: .stemLock)
+        djExitPlanned = try c.decodeIfPresent(Bool.self, forKey: .djExitPlanned)
+        audibleEndMs = try c.decodeIfPresent(Int.self, forKey: .audibleEndMs)
     }
     private enum Keys: String, CodingKey {
         case id, songId, baseSongId, startedAt, sessionId, bpm, camelot, genre, lengthMs
         case prevSongId, endReason, events, heard, transition, preset, profileId, djMode, fxLock, stemLock
+        case djExitPlanned, audibleEndMs
     }
 
     /// Time the listener heard untouched: the settings were the defaults and no DJ automation ran.
@@ -318,6 +326,8 @@ struct PerformanceContext: Equatable, Sendable {
     var djMode: Bool? = nil
     var fxLock: Bool? = nil
     var stemLock: Bool? = nil
+    var djExitPlanned: Bool? = nil
+    var audibleEndMs: Int? = nil
 }
 
 // MARK: - Pure accumulator
@@ -407,6 +417,14 @@ struct PerformanceAccumulator {
         open = makeOpen(songId: songId, baseSongId: baseSongId, songMs: songMs, settings: settings,
                         automated: automated, carried: carried, context: context)
         return nil
+    }
+
+    /// What DJ Mode knows about the open play: where its sound ends, and an early exit planned.
+    mutating func noteDJ(audibleEndMs: Int?, exitPlanned: Bool) {
+        guard var o = open else { return }
+        if let audibleEndMs { o.context.audibleEndMs = audibleEndMs }
+        if exitPlanned { o.context.djExitPlanned = true }
+        open = o
     }
 
     /// The play just opened really started at `songMs` (nothing heard yet).
@@ -550,13 +568,16 @@ struct PerformanceAccumulator {
                                       texture: texture, toSongId: toSongId, toBpm: toBpm,
                                       toCamelot: toCamelot, settingsAtExit: settings)
         }
-        return PerformancePlay(id: o.id, songId: o.songId, baseSongId: o.baseSongId, startedAt: o.startedAt,
+        var play = PerformancePlay(id: o.id, songId: o.songId, baseSongId: o.baseSongId, startedAt: o.startedAt,
                                sessionId: o.context.sessionId, bpm: o.context.bpm, camelot: o.context.camelot,
                                genre: o.context.genre, lengthMs: o.context.lengthMs,
                                prevSongId: o.context.prevSongId, endReason: reason, events: o.events,
                                heard: o.heard, transition: record, preset: nil,
                                profileId: o.context.profileId, djMode: o.context.djMode,
                                fxLock: o.context.fxLock, stemLock: o.context.stemLock)
+        play.djExitPlanned = o.context.djExitPlanned
+        play.audibleEndMs = o.context.audibleEndMs
+        return play
     }
 
     /// Record the stretch from the open span to `songMs` when the song really moved forward by an amount
