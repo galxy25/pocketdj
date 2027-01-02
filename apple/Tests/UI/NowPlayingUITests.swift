@@ -275,7 +275,7 @@ final class NowPlayingUITests: XCTestCase {
     /// Fully expanding the Now Playing surface (req 7's resizable overlay, raised by
     /// dragging the resize handle past the dock edge) must not regress to a bare-bones
     /// queue: Up Next there offers the SAME context menu as the docked panel — Move to
-    /// top/bottom and Song details alongside Remove, not just Remove.
+    /// Play Now / Play Next / Jump to Here, Move to bottom, Song details and Delete.
     func testExpandedQueueContextMenuMatchesDockedPanel() throws {
         #if os(macOS)
         throw XCTSkip("resize-drag exercised on iOS (macOS UI automation unavailable headless)")
@@ -302,14 +302,15 @@ final class NowPlayingUITests: XCTestCase {
         let queueRow = app.any("np-x-queue-0")
         XCTAssertTrue(queueRow.waitForExistence(timeout: 8), "Drift is up next in the expanded queue")
         queueRow.press(forDuration: 0.9)
-        XCTAssertTrue(app.buttons["Move to top"].firstMatch.waitForExistence(timeout: 5),
-                      "expanded Up Next menu offers Move to top")
+        XCTAssertTrue(app.buttons["Play Next"].firstMatch.waitForExistence(timeout: 5),
+                      "expanded Up Next menu offers Play Next")
+        XCTAssertTrue(app.buttons["Play Now"].firstMatch.exists, "…and Play Now")
+        XCTAssertTrue(app.buttons["Jump to Here"].firstMatch.exists, "…and Jump to Here")
         XCTAssertTrue(app.buttons["Move to bottom"].firstMatch.exists,
                       "…and Move to bottom")
         XCTAssertTrue(app.buttons["Song details"].firstMatch.exists,
                       "…and Song details")
-        XCTAssertTrue(app.buttons["Remove"].firstMatch.exists,
-                      "…alongside the Remove the expanded view already had")
+        XCTAssertTrue(app.buttons["Delete"].firstMatch.exists, "…and Delete")
 
         // Dismiss the still-open menu through the menu ITSELF. Two earlier attempts don't work:
         // tapping the trigger row throws (while the platter is up the row underneath resolves to
@@ -318,15 +319,15 @@ final class NowPlayingUITests: XCTestCase {
         // backdrop, so the coordinate was outside the platter as intended, but 3% of an 874pt
         // screen is y≈26, inside the status-bar/Dynamic-Island band that the system owns; the
         // synthesized touch never reaches the app.
-        // "Move to top" on the FIRST upcoming row is a provable no-op — SetlistPlayer removes
+        // "Play Next" on the FIRST upcoming row is a provable no-op — SetlistPlayer removes
         // the item at index+1 and re-inserts it at index+1 — so it closes the platter without
         // disturbing the queue, and the assertion below still proves the menu really closed.
         // Collapsing back matters because the resize fraction rides @AppStorage — same
         // restore-the-default discipline as the history toggle above — so a run that stopped
         // here would leave every LATER test launching straight into the expanded overlay
         // instead of the docked panel.
-        app.buttons["Move to top"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Move to top"].firstMatch.waitForNonExistence(timeout: 5),
+        app.buttons["Play Next"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Play Next"].firstMatch.waitForNonExistence(timeout: 5),
                       "choosing a menu item should dismiss the context menu")
         let collapse = app.el("np-x-collapse")
         XCTAssertTrue(collapse.waitForExistence(timeout: 5), "expanded surface offers a collapse control")
