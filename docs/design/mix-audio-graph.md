@@ -523,6 +523,30 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   `djRateOverlayForTesting`, `levelTrimGainDb` (`DJModeTests`); `captureMixForTesting` (main mixer:
   main chain + tail), `tailStem…ForTesting` (`DJStemLockBlendTests`).
 
+### Stem blend (`docs/design/np-dj-vibe.md` §2-§4; `DJModeSettings.stemBlends`, "Stem blends", on by default)
+
+No new node types. When both songs have the parts on disk (and a BPM, a beat grid and tempos that
+can meet), the transition is a stem swap in place of the crossfade: `DJBlend` /
+`DJBlendTiming` (when), `BlendPlanner` / `BlendSchedule` (who sounds), `DJBlendConductor` (the
+running gains). Any other pair keeps the graph and gains described above.
+
+- **Tail**: on its four stem players even when the outgoing plays its full file (they are opened
+  for the blend; `TailDeck.stemScope` is released with the tail). The handover is the same 60 ms
+  main → tail cross, main full file → tail stems.
+- **Incoming**: starts on its stems on the main chain; after the blend it goes back to its full mix
+  over the stem handover's 60 ms unless the Stem Lock holds it on stems.
+- **Part gains** are the stem players' `volume` (listener's mute / gain × handover × part gain), so
+  they sit UPSTREAM of the time stretcher. They are computed from the tail's input-side playhead,
+  the same audio they are applied to.
+- **Makeup** (-4 to +3 dB, slewed 6 dB/s) rides the two gain stages after the stretchers that hold
+  leveling: `levelTrim.globalGain = level + makeup` (main) and the tail filter EQ's `globalGain`.
+- **Clock**: the beat is read off the tail's render clock on every conductor tick; a late tick
+  lands on the right gains.
+- **Falls**: no outgoing / incoming stems at the begin: declined, the row gets the crossfade.
+  Incoming stems fail to wire at the fade start: equal-power fade over the blend's length. A stem
+  player stops, every part stays under -20 dB for 250 ms, or the listener moves tempo, pitch, an
+  effect or the stem mode: the arriving song comes to its base over one beat as the other goes.
+
 ## Multiplayer Mix (SharePlay) — `Remote/MixSync.swift`
 
 **No graph change.** Several DJs mix the same two decks over a Remote (SharePlay Listen

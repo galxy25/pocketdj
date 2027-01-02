@@ -4322,6 +4322,15 @@ final class SetlistPlayer {
     @ObservationIgnored private var djFxPrng: UInt64 = 0
     @ObservationIgnored private var djTextureRun: (effect: MixEngine.Effect, peak: Double, left: Int)?
     @ObservationIgnored private var djLastDecline: (songId: String, reason: String)?
+    /// The row whose stem blend the DSP refused.
+    @ObservationIgnored private var djBlendRefused: UUID?
+    /// No stem blends in Low Power Mode or when the device runs hot (§4.3). Test seam.
+    @ObservationIgnored var djDeviceAllowsBlend: () -> Bool = {
+        !ProcessInfo.processInfo.isLowPowerModeEnabled
+            && ![.serious, .critical].contains(ProcessInfo.processInfo.thermalState)
+    }
+    /// The song maps (stem power, bar lines, last word). Test seam.
+    @ObservationIgnored var djSongMap: (LoudnessCache.Key) -> SongMap? = { SongMapCache.shared.map(for: $0) }
     /// A ⏭ is mixing into this song id: its fade-start advance is the listener's SKIP (tagged
     /// `.user`, repeat-one overridden), not a natural end. Cleared when the transition ends.
     @ObservationIgnored private var djSkipPending: String?
@@ -4609,7 +4618,9 @@ final class SetlistPlayer {
 
     private func armDJ() {
         guard let dsp, mixEngaged, djActive else { return }
-        dsp.armDJ(lead: djTimings().lead) { [weak self] in self?.djBuildTransition() }
+        dsp.armDJ(lead: djTimings().lead, begin: { [weak self] in self?.djBuildTransition() },
+                  blend: djModeSettings().stemBlends
+                      ? { [weak self] in self?.djMakeTransition(skipFade: nil, blendOnly: true) } : nil)
     }
 
     /// The DSP's DJ hooks (re-armed whenever the DSP seam is set).
@@ -4619,6 +4630,8 @@ final class SetlistPlayer {
         dsp?.onDJIncomingFailed = { [weak self] id in self?.djIncomingFailed(id) }
         dsp?.onDJDeclined = { [weak self] reason in
             guard let self, self.index < self.queue.count else { return }
+            // A refused stem blend is not asked for again: this song ends with the crossfade.
+            if reason.hasPrefix("blend:") { self.djBlendRefused = self.queue[self.index].uid }
             self.djDecline(self.queue[self.index].id, reason)
         }
         dsp?.onDJTransitionEnded = { [weak self] id, how in
@@ -4709,21 +4722,52 @@ final class SetlistPlayer {
     /// The transition out of the current row into the next: the end-of-song mix (`skipFade` nil —
     /// `advancePlan` on the runway left) or a ⏭ (`immediatePlan`: no pre-roll, a `skipFade`
     /// crossfade — the Mix tab's Skip). nil declines (logged once per song + reason).
-    private func djMakeTransition(skipFade: Double?) -> NowPlayingDSP.DJTransition? {
+    private func djMakeTransition(skipFade: Double?, blendOnly: Bool = false) -> NowPlayingDSP.DJTransition? {
         guard djActive, isRunning, !isHeldForResume, index < queue.count, mixEngaged, let dsp else { return nil }
         let cur = queue[index]
         let cfg = djModeSettings()
         func decline(_ r: String) -> NowPlayingDSP.DJTransition? {
             djDecline(cur.id, skipFade == nil ? r : "skip: \(r)"); return nil
         }
-        if let reason = djEndReason(forSkip: skipFade != nil) { return decline(reason.rawValue) }
+        // (`blendOnly`: asked ahead of the crossfade's window, which says its own declines.)
+        if let reason = djEndReason(forSkip: skipFade != nil) { return blendOnly ? nil : decline(reason.rawValue) }
         let next = queue[index + 1]
-        guard let src = djLocalSource(next) else { return decline("next not local") }
-        guard mayStartRow(index + 1) else { return decline("blind: incoming not allowed") }
+        guard let src = djLocalSource(next) else { return blendOnly ? nil : decline("next not local") }
+        guard mayStartRow(index + 1) else {
+            src.release?()
+            return blendOnly ? nil : decline("blind: incoming not allowed")
+        }
         let t = djTimings()
         let mixGlide = cfg.tempoMatch || cfg.keyMatch
         let fa = djFacts(cur), fb = djFacts(next)
         let ba = djBeat(cur, fa), bb = djBeat(next, fb)
+        let level = cfg.volumeLeveling ? (djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) ?? 0) : 0
+        let head = djSpan(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs)?.djStartSeconds ?? 0
+        if skipFade == nil, cfg.stemBlends, djBlendRefused != cur.uid {
+            switch djStemBlend(cur, next, src: src, facts: (fa, fb), beats: (ba, bb), levelDb: level, head: head) {
+            case .go(let blend, let startSeconds):
+                let incoming = Self.djIncoming(next, source: src, beat: bb, levelDb: level, startSeconds: startSeconds)
+                let plan = AutoTransition.blendPlan(lengthSeconds: blend.schedule.lengthSeconds,
+                                                    preRollSeconds: blend.preRollSeconds, glideSeconds: t.glide)
+                return NowPlayingDSP.DJTransition(plan: plan, outRate: blend.outRate, outPitch: 0,
+                                                  inRate: blend.inRate, inPitch: blend.inPitch, texture: nil,
+                                                  outgoingBeat: ba, incoming: incoming,
+                                                  locksThroughMix: cfg.locksThroughMix, blend: blend)
+            case .wait:
+                src.release?()
+                return nil
+            case .no(let why):
+                if blendOnly {
+                    src.release?()
+                    return nil
+                }
+                if why != "no stems" { DJMode.log("no blend song=\(cur.id) \(why) → crossfade") }
+            }
+        }
+        if blendOnly {
+            src.release?()
+            return nil
+        }
         // The outgoing's EFFECTIVE tempo (the listener may have moved its rate) meets the incoming's.
         let g = mixGlide
             ? AutoTransition.glideParams(fromCamelot: cfg.keyMatch ? fa?.camelot : nil,
@@ -4746,8 +4790,6 @@ final class SetlistPlayer {
             plan = AutoTransition.advancePlan(secondsLeft: left, fadeSeconds: t.fade,
                                               glideSeconds: t.glide, fxGlide: cfg.effectSweeps, mixGlide: mixGlide)
         }
-        let level = cfg.volumeLeveling ? (djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) ?? 0) : 0
-        let head = djSpan(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs)?.djStartSeconds ?? 0
         let incoming = Self.djIncoming(next, source: src, beat: bb, levelDb: level, startSeconds: head)
         var texture = cfg.effectSweeps ? nextDJTexture() : nil
         // A sweep never takes a locked effect: that blend goes without one.
@@ -4761,11 +4803,97 @@ final class SetlistPlayer {
                                           locksThroughMix: cfg.locksThroughMix)
     }
 
+    // MARK: DJ — the stem blend's facts (np-dj-vibe §4.4)
+
+    private enum DJStemBlend {
+        case no(String), wait, go(DJBlend, startSeconds: Double)
+    }
+
+    /// Rung 1 of the ladder: can the song playing leave on a stem swap into `next`, and is it time?
+    private func djStemBlend(_ cur: Item, _ next: Item,
+                             src: (url: URL, release: (() -> Void)?, startMs: Int?, lengthMs: Int?),
+                             facts: (DJMode.SongFacts?, DJMode.SongFacts?),
+                             beats: (AutoTransition.BeatRef, AutoTransition.BeatRef),
+                             levelDb: Double, head: Double) -> DJStemBlend {
+        let cfg = djModeSettings()
+        guard let dsp, let outKeyId = dsp.stemSongId,
+              burns.stemsBurned(forSong: outKeyId) || djProfileStems(outKeyId) else { return .no("no stems") }
+        let lockCarries = cfg.locksThroughMix && stemLock.wantsStems
+        let incParts: Set<StemPart> = djStemParts(next.stemKey)
+        guard !incParts.isEmpty else { return .no("no stems") }
+        guard djDeviceAllowsBlend() else { return .no("low power or heat") }
+        guard cfg.tempoMatch else { return .no("tempo match off") }
+        guard abs(dsp.rate - 1) < 0.005, abs(dsp.pitch) < 0.01 else { return .no("tempo or pitch moved") }
+        func lock(_ muted: Set<String>, _ volumes: [String: Double]) -> [StemPart: Double] {
+            Dictionary(uniqueKeysWithValues: StemPart.allCases.map {
+                ($0, muted.contains($0.stemName) ? 0 : volumes[$0.stemName] ?? 1)
+            })
+        }
+        var r = DJBlendTiming.Request()
+        r.position = dsp.currentTime
+        r.exit = min(dsp.djSoundEnd ?? dsp.duration, dsp.duration)
+        r.outBPM = beats.0.bpm
+        r.incBPM = beats.1.bpm
+        r.outDownbeat = beats.0.firstDownbeatMs.map { Double($0) / 1000 }
+        r.incDownbeat = beats.1.firstDownbeatMs.map { Double($0) / 1000 }
+        r.outKey = facts.0?.camelot
+        r.incKey = facts.1?.camelot
+        r.bendKeys = cfg.keyMatch
+        r.outStems = djStemParts(outKeyId)
+        r.incStems = incParts
+        if dsp.stemsOnAir { r.outLock = lock(dsp.mutedStems, dsp.stemVolumes) }
+        if lockCarries { r.incLock = lock(Set(stemLock.muted), stemLock.volumes) }
+        let seg = djCurrentSegment(cur)
+        let outMap = rips.nowPlaying.flatMap { djLoudnessKey(cur.id, url: $0.url, startMs: seg.startMs, lengthMs: seg.lengthMs) }
+            .flatMap { djSongMap($0) }
+        let incMap = djLoudnessKey(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs)
+            .flatMap { djSongMap($0) }
+        if let m = outMap {
+            if m.trust.bars { r.outBarLines = (m.barLinesMs ?? []).map { Double($0) / 1000 } }
+            if m.trust.vocalEnd { r.vocalEnd = m.vocalEndMs.map { Double($0) / 1000 } }
+            r.outPower = m.stemPower["out"]
+        }
+        // The arriving song starts on a bar line of its own when one is near its entry.
+        var startSeconds = head
+        if let m = incMap {
+            r.incPower = m.stemPower["in"]
+            if m.trust.bars, let bar = (m.barLinesMs ?? []).map({ Double($0) / 1000 }).first(where: { $0 >= head - 0.05 }),
+               bar - head < 8 {
+                r.incBarsTrusted = true
+                startSeconds = bar
+            }
+        }
+        let outLevel = cfg.volumeLeveling ? dsp.levelTargetDb : 0
+        r.headroomDb = BlendLoudness.maxLevelPlusMakeupDb - max(outLevel, levelDb)
+        r.glideSeconds = djTimings().glide
+        switch DJBlendTiming.answer(r) {
+        case .no(let why): return .no(why)
+        case .wait: return .wait
+        case .go(let blend): return .go(blend, startSeconds: startSeconds)
+        }
+    }
+
+    private func djProfileStems(_ stemKey: String) -> Bool {
+        ProfileSourceStore.isProfileSongId(stemKey) && dsp?.profileStemResolve?(stemKey) != nil
+    }
+
+    /// The parts of a song that are on disk.
+    private func djStemParts(_ stemKey: String) -> Set<StemPart> {
+        var names: [String] = []
+        if ProfileSourceStore.isProfileSongId(stemKey), let u = dsp?.profileStemResolve?(stemKey) {
+            names = Array(u.keys)
+        } else if let got = burns.localStemPartURLs(forSong: stemKey) {
+            names = Array(got.urls.keys)
+            got.release?()
+        }
+        return Set(StemPart.allCases.filter { names.contains($0.stemName) })
+    }
+
     /// A ⏭ now would be ignored: a skip's mix is starting, or the new song is still fading in.
     /// A remote waits for this instead of losing the skip.
     var isSkipBlending: Bool {
         guard djActive, isRunning, mixEngaged, !isHeldForResume, let dsp else { return false }
-        return djSkipPending != nil || dsp.djPhase == .fade
+        return djSkipPending != nil || (dsp.djPhase == .fade && !dsp.djBlending)
     }
 
     /// ⏭ with DJ Mode on (np-dj-mode §3 transport) — the Mix tab's Skip on the Now Playing
@@ -4781,6 +4909,9 @@ final class SetlistPlayer {
         guard djActive, isRunning, !isHeldForResume, mixEngaged, let dsp, index < queue.count else { return false }
         let fade = fast ? DJMode.fastSkipFadeSeconds : djTimings().skipFade
         switch dsp.djPhase {
+        case .fade where dsp.djBlending:
+            // A stem blend is long: ⏭ is the listener's next song, not a press to swallow.
+            return false
         case .fade:
             DJMode.log("skip ignored — fade in flight song=\(queue[index].id)")
             return true

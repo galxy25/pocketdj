@@ -1501,6 +1501,7 @@ final class NowPlayingDSP {
         // runs on the main chain once the hand-back lands). After it, the stems are the
         // INCOMING's on the main chain — the fade carries on.
         if djPhase != .idle, djRun?.incomingEngaged != true { djCut(reason: "stems toggled", restart: true) }
+        if djBlending { djRun?.blend?.rescue() }     // the full mix can't ride a part-by-part blend
         let before = stemMode
         let ok = applyStemMode(on)
         if ok { onUserStemChange?() }
@@ -2249,7 +2250,8 @@ final class NowPlayingDSP {
         // (The mute is set FIRST: a hand-back schedules the stems with it already applied.)
         // A tail that holds this part takes the mute itself (`applyStemGains`): the transition
         // carries on. One that doesn't (the full file, a partial set) is cut back.
-        if djPhase != .idle, djRun?.incomingEngaged != true, tail?.stems.contains(where: { $0.name == name }) != true {
+        if djPhase != .idle, djRun?.incomingEngaged != true,
+           tail?.stems.contains(where: { $0.name == name }) != true || tail?.ignoresStemControls == true {
             djCut(reason: "stem mute", restart: true)
         }
         applyStemGains()
@@ -2386,7 +2388,8 @@ final class NowPlayingDSP {
         guard built else { return }
         for (name, node) in stemNodes {
             // × the handover crossfade gain (1 when settled).
-            node.volume = _stemMuted.contains(name) ? 0 : Float(_stemVol[name] ?? 1.0) * stemVoiceGain
+            node.volume = _stemMuted.contains(name) ? 0
+                : Float(_stemVol[name] ?? 1.0) * stemVoiceGain * (djPartGain[name] ?? 1)
         }
         if let t = tail, t.carriesStems, djPhase == .preRoll { applyTail(t) }
     }
@@ -2817,6 +2820,9 @@ final class NowPlayingDSP {
         /// `DJModeSettings.locksThroughMix`: the stem and effect state holds through the blend.
         /// Off: muted stems decline the transition and the outgoing leaves on its full mix.
         var locksThroughMix = true
+        /// The stem swap this transition plays instead of the crossfade; `plan`, `outRate`,
+        /// `inRate` and `inPitch` are then the blend's.
+        var blend: DJBlend?
     }
 
     enum DJPhase: String { case idle, preRoll, fade, postRoll }
@@ -2911,6 +2917,13 @@ final class NowPlayingDSP {
         var scheduleGen = 0
         /// The outgoing's song second when a pause parked the stems (▶ reschedules them from it).
         var pausedSongSeconds: Double?
+        /// The stem blend's gain per part, on top of the listener's.
+        var partGain: [String: Float] = [:]
+        /// A blend out of a song on its full mix: the tail's stems are all of it, whatever the
+        /// (unused) stem controls say.
+        var ignoresStemControls = false
+        /// The scope of stems the tail opened for itself.
+        var stemScope: (() -> Void)?
         var carriesStems: Bool { !stems.isEmpty }
         var voices: [AVAudioPlayerNode] { carriesStems ? stems.map { $0.node } : [player] }
         /// The voice whose clock is the outgoing's playhead.
@@ -2949,6 +2962,8 @@ final class NowPlayingDSP {
         var glideFrom: Double?
         var glideDropped = false
         var incomingEngaged = false
+        /// Set from the fade start while a stem blend conducts it.
+        var blend: DJBlendConductor?
         /// The main chain's clock before the handover (restored if it's cut before landing).
         var savedClock: (node: AVAudioPlayerNode?, sr: Double, segStart: Double)
     }
@@ -2972,8 +2987,22 @@ final class NowPlayingDSP {
     @ObservationIgnored private var djTexture: (effect: MixEngine.Effect, strength: Double)?
     /// The crossfade's incoming gain on the main chain (1 outside a transition).
     @ObservationIgnored private var djMainFade: Float = 1
+    /// The stem blend's gain per part of the arriving song, on the main chain ([:] = none).
+    @ObservationIgnored private var djPartGain: [String: Float] = [:]
+    /// The blend's makeup (dB), on both decks on top of their leveling.
+    @ObservationIgnored private var djMakeupDb = 0.0
+    /// A stem blend is past its fade start.
+    var djBlending: Bool { djPhase == .fade && djRun?.blend != nil }
+    var djBlendForTesting: DJBlendConductor? { djRun?.blend }
+    var djMainPartGainsForTesting: [String: Float] { djPartGain }
+    var djMakeupDbForTesting: Double { djMakeupDb }
     @ObservationIgnored private var djEngagingIncoming = false
     @ObservationIgnored private var djArm: (lead: Double, begin: () -> DJTransition?)?
+    /// A stem blend is longer than the crossfade's lead window: it is asked for separately, ahead
+    /// of it, so a song without stems keeps its timing.
+    @ObservationIgnored private var djBlendAsk: (() -> DJTransition?)?
+    @ObservationIgnored private var djNextBlendTry: Double = 0
+    static let djBlendLeadSeconds: Double = 75
     @ObservationIgnored private var djWatch: Task<Void, Never>?
     @ObservationIgnored private var djNextTry: Double = 0
     /// "no tail clock" declines for the loaded song; at the max the watch stops trying.
@@ -3134,8 +3163,10 @@ final class NowPlayingDSP {
     /// left, `begin` is asked for the transition (the host re-validates the next row then — nil
     /// declines) and it starts. A declined attempt is retried every `djRetrySeconds` (the next
     /// row may land meanwhile) until `djMinSecondsLeft`. `disengage` disarms.
-    func armDJ(lead: Double, begin: @escaping () -> DJTransition?) {
+    func armDJ(lead: Double, begin: @escaping () -> DJTransition?, blend: (() -> DJTransition?)? = nil) {
         djArm = (lead, begin)
+        djBlendAsk = blend
+        djNextBlendTry = 0
         djNextTry = 0
         guard djWatch == nil else { return }
         djWatch = Task { @MainActor [weak self] in
@@ -3149,6 +3180,7 @@ final class NowPlayingDSP {
 
     func disarmDJ() {
         djArm = nil
+        djBlendAsk = nil
         djWatch?.cancel(); djWatch = nil
     }
 
@@ -3156,6 +3188,11 @@ final class NowPlayingDSP {
         guard let arm = djArm, isEngaged, isPlaying, !isBuffering, !isScratching, djPhase == .idle, djReturn == nil,
               duration > 0 else { return }
         let left = djSecondsLeft
+        if let ask = djBlendAsk, left > arm.lead, left <= Self.djBlendLeadSeconds, Self.hostNow() >= djNextBlendTry {
+            djNextBlendTry = Self.hostNow() + Self.djRetrySeconds
+            if let spec = ask(), let reason = beginDJTransition(spec) { onDJDeclined?(reason) }
+            return
+        }
         guard AutoTransition.inLeadWindow(secondsLeft: left, lead: arm.lead), left > Self.djMinSecondsLeft else { return }
         let now = Self.hostNow()
         guard now >= djNextTry, djClockMisses < Self.djMaxClockMisses else { return }
@@ -3203,6 +3240,37 @@ final class NowPlayingDSP {
             }
             guard !tailStems.isEmpty else { return decline("outgoing unreadable") }
         }
+        // A stem blend needs both songs' parts now: refused here, nothing has been touched and the
+        // host asks again for a crossfade.
+        var tailScope: (() -> Void)?
+        var tailPrime = stemPrime
+        var tookScope = false
+        defer { if !tookScope { tailScope?() } }
+        if let b = spec.blend {
+            guard abs(_rate - 1) < 0.005, abs(_pitch) < 0.01 else { return decline("blend: tempo or pitch moved") }
+            if !carryStems {
+                guard !_stemMode, let id = stemSongId, let got = djStemURLs(id) else {
+                    return decline("blend: no outgoing stems")
+                }
+                tailScope = got.release
+                var opened: [String: AVAudioFile] = [:]
+                for name in MixEngine.stemNames {
+                    guard let url = got.urls[name], let own = try? AVAudioFile(forReading: url) else {
+                        return decline("blend: no outgoing stems")
+                    }
+                    opened[name] = own
+                    tailStems.append((name, AVAudioPlayerNode(), own))
+                }
+                tailPrime = StemSync.setPrimingFrames(opened, order: MixEngine.stemNames)
+            }
+            guard tailStems.allSatisfy({ StemSync.songSeconds($0.file, prime: tailPrime) >= min(duration, b.endSongSeconds) - 0.5 })
+            else { return decline("blend: outgoing stems are short") }
+            let needed = StemPart.allCases.filter { (b.inputs.incLock[$0] ?? 1) > 0 }.map(\.stemName)
+            let incoming = djStemURLs(spec.incoming.stemKey)
+            let have = Set(incoming?.urls.keys.map { $0 } ?? [])
+            incoming?.release?()
+            guard have.isSuperset(of: needed) else { return decline("blend: no incoming stems") }
+        }
         // A glide ease left over from a hand-back settles first (its overlays are the main chain's).
         settleDJEase()
         guard let start = StemSync.sampleStart(clocks: [inputMixer], lead: Self.djHandoverLead, rate: effectiveRate) else {
@@ -3221,7 +3289,10 @@ final class NowPlayingDSP {
         let t = TailDeck(file: tf, sampleRate: tailStems.first?.file.processingFormat.sampleRate ?? sampleRate,
                          base: liveControls())
         t.stems = tailStems
-        t.stemPrime = stemPrime
+        t.stemPrime = tailPrime
+        t.ignoresStemControls = spec.blend != nil && !carryStems
+        t.stemScope = tailScope
+        tookScope = true                        // `disposeTail` releases it
         let canonical = Self.canonicalFormat
         for n in t.nodes { engine.attach(n) }
         t.reverb.loadFactoryPreset(.mediumHall)
@@ -3453,7 +3524,8 @@ final class NowPlayingDSP {
         run.glideFrom = run.phaseElapsed
         djRun = run
         onHandoverLandedForTesting?()
-        if startFade, isPlaying, engine.isRunning, run.tailEnded || !run.spec.plan.hasPreRoll { djStartFade() }
+        if startFade, isPlaying, engine.isRunning,
+           run.tailEnded || (run.spec.blend == nil && !run.spec.plan.hasPreRoll) { djStartFade() }
     }
 
     /// The outgoing left a begin needs: the start lead, the stretcher settle and the cross.
@@ -3539,7 +3611,62 @@ final class NowPlayingDSP {
         }
     }
 
+    /// A song's stems on disk (a profile item's, else the burned parts), with their scope.
+    private func djStemURLs(_ songId: String) -> (urls: [String: URL], release: (() -> Void)?)? {
+        if ProfileSourceStore.isProfileSongId(songId), let u = profileStemResolve?(songId) { return (u, nil) }
+        return burns.localStemPartURLs(forSong: songId).map { ($0.urls, $0.release) }
+    }
+
+    /// TEST SEAM: the conductor's next ticks do nothing for this long (a stalled main actor).
+    @ObservationIgnored var stallConductorSecondsForTesting = 0.0
+    /// TEST SEAM: a tail stem player dies mid-blend.
+    func failTailStemForTesting(_ name: String) { tail?.stems.first { $0.name == name }?.node.stop() }
+
+    /// One step of a stem blend: gains from the leaving song's clock, then the checks of §4.5.
+    private func djBlendTick(_ run: inout DJRun, _ dt: Double) {
+        guard var b = run.blend, let t = tail else { return }
+        let died = t.voices.contains { !$0.isPlaying } || stemVoices().contains { !$0.isPlaying }
+        if died, !b.rescuing {
+            DJMode.log("blend: a stem player stopped — the new song takes over in one beat")
+            b.rescue()
+        }
+        b.tick(songSeconds: tailPlayhead(), dt: dt)
+        applyBlend(b)
+        let loudest = max(t.stems.map { Double($0.node.volume * t.fadeGain) }.max() ?? 0,
+                          stemVoices().map { Double($0.volume * djMainFade) }.max() ?? 0)
+        if b.fellThrough(loudestApplied: loudest, dt: dt), !b.rescuing {
+            DJMode.log("blend-floor song=\(loadedSongId ?? "-") beat=\(String(format: "%.1f", b.beat))")
+            b.rescue()
+        }
+        run.blend = b
+        djRun = run
+        if b.finished { djEndFade() }
+    }
+
+    private func applyBlend(_ b: DJBlendConductor) {
+        djPartGain = Dictionary(uniqueKeysWithValues: StemPart.allCases.map { ($0.stemName, Float(b.gains.inc[$0] ?? 0)) })
+        djMakeupDb = b.makeupDb
+        applyStemGains()
+        applyLevelTrim()
+        if let t = tail {
+            t.partGain = Dictionary(uniqueKeysWithValues: StemPart.allCases.map { ($0.stemName, Float(b.gains.out[$0] ?? 0)) })
+            applyTail(t)
+        }
+    }
+
+    private func applyLevelTrim() {
+        if built { levelTrim.globalGain = Float(appliedLevelDb + djMakeupDb) }
+    }
+
+    /// The blend is over (or cut after the advance): an arriving song nobody locked to its stems
+    /// goes back to its full mix, over the handover's 60 ms.
+    private func djLeaveBlendStems(_ run: DJRun?) {
+        guard let run, run.blend != nil, run.incomingEngaged, run.spec.incoming.stems == nil, _stemMode, isEngaged else { return }
+        applyStemMode(false)
+    }
+
     private func djTick(_ dt: Double) {
+        if stallConductorSecondsForTesting > 0 { stallConductorSecondsForTesting -= dt; return }
         guard var run = djRun else { return }
         run.phaseElapsed += dt
         djRun = run
@@ -3575,7 +3702,13 @@ final class NowPlayingDSP {
                 t.texture = run.spec.texture.map { ($0.effect, r.fxStrength) }
             }
             applyTail(t)
-            if p >= 1 || run.tailEnded, run.handoverDone { djStartFade() }
+            // A stem blend starts where it was planned on the leaving song's own grid.
+            let due = run.spec.blend.map { b in
+                (tailPlayhead() ?? 0) + StemSync.startLead * tailEffectiveRate(t) >= b.startSongSeconds
+            } ?? (p >= 1)
+            if due || run.tailEnded, run.handoverDone { djStartFade() }
+        case .fade where run.blend != nil:
+            djBlendTick(&run, dt)
         case .fade:
             let p = Float(min(1, run.phaseElapsed / max(0.05, plan.fadeSeconds)))
             let g = AutoTransition.equalPowerGains(progress: p)
@@ -3623,6 +3756,14 @@ final class NowPlayingDSP {
             djCut(reason: "host refused the advance", restart: true)
             return
         }
+        // In a stem blend the part gains hold the incoming silent, not the deck's fader. A listener
+        // who took the tempo during the pre-roll gets the crossfade: the beats would not meet.
+        let swap = run.glideDropped ? nil : run.spec.blend
+        if let swap {
+            let first = swap.schedule.gains(atBeat: 0)
+            djPartGain = Dictionary(uniqueKeysWithValues: StemPart.allCases.map { ($0.stemName, Float(first.inc[$0] ?? 0)) })
+            djMainFade = 1
+        }
         // The tail keeps the outgoing's scope; the main chain takes the incoming's.
         let fileScope = fileRelease
         let stemScope = t.carriesStems ? stemRelease : nil
@@ -3630,7 +3771,8 @@ final class NowPlayingDSP {
         fileRelease = nil
         if t.carriesStems { stemRelease = nil }
         let blend = djRun?.spec.locksThroughMix == true
-        let stemParts = blend ? djRun?.spec.incoming.stems : nil    // (the host's, stated just now)
+        var stemParts = blend ? djRun?.spec.incoming.stems : nil    // (the host's, stated just now)
+        if swap != nil { stemParts = stemParts ?? Set(MixEngine.stemNames) }
         djEngagingIncoming = true
         engage(url: inc.url, startMs: inc.startMs, lengthMs: inc.lengthMs, atSeconds: inc.startSeconds, songId: inc.songId,
                play: false, release: inc.release, stemKey: inc.stemKey, startOnStems: stemParts, settledEffects: blend)
@@ -3646,6 +3788,13 @@ final class NowPlayingDSP {
         }
         run.incomingEngaged = true
         djRun = run
+        if swap != nil, !_stemMode {
+            // The stems didn't wire: an equal-power fade over the same length, never a gap.
+            DJMode.log("blend: incoming stems did not load — crossfade")
+            djPartGain = [:]
+            djMainFade = 0
+        }
+        let conducts = swap != nil && _stemMode
         logProbe("dj-fade-start")
         // The incoming's level lands over a few ms while its gain is still ~0 (the main chain's
         // reverb / flanger may still ring the outgoing's pre-handover audio — never a step).
@@ -3666,6 +3815,13 @@ final class NowPlayingDSP {
         // From the song's top a BACKWARD offset can't be taken — the same phase one beat later can.
         if offset < 0, let beat = AutoTransition.beatPhase(inc.beat, at: inc.startSeconds)?.beatSeconds { offset += beat }
         let at = min(inc.startSeconds + max(0, offset), max(0, duration - 0.5))
+        if conducts, let swap {
+            run.blend = DJBlendConductor(blend: swap, startSongSeconds: swap.onBeat(tailAt),
+                                         headroomDb: BlendLoudness.maxLevelPlusMakeupDb - max(t.levelDb, inc.levelDb))
+            djRun = run
+            DJMode.log("blend stemSwap bars=\(Int(swap.schedule.lengthBeats / 4)) seconds=\(String(format: "%.1f", swap.schedule.lengthSeconds)) "
+                       + "swapBar=\(Int(swap.schedule.vocalSwapBeat / 4)) measured=\(swap.inputs.measured ? "y" : "n")")
+        }
         startAudio(fromSongSeconds: at)
         DJMode.log("fade start song=\(run.outgoingSongId) → \(inc.songId) incoming@\(String(format: "%.3f", at))s "
                    + "(phase offset \(String(format: "%+.3f", offset))s, outgoing@\(String(format: "%.3f", tailAt))s)")
@@ -3679,7 +3835,13 @@ final class NowPlayingDSP {
         guard var run = djRun, djPhase == .fade else { return }
         retireTail(fadeOut: 0, ring: tail?.rings == true ? Self.djTailRingSeconds : 0)
         djMainFade = 1
+        djPartGain = [:]
+        djMakeupDb = 0
         applyVolume()
+        applyLevelTrim()
+        djLeaveBlendStems(run)
+        run.blend = nil
+        djRun?.blend = nil
         if run.spec.plan.hasPostRoll, !run.glideDropped {
             djPhase = .postRoll
             run.phaseElapsed = 0
@@ -3703,6 +3865,7 @@ final class NowPlayingDSP {
             applyRate(); applyPitch(); applyVolume()
             for e in MixEngine.Effect.allCases { applyEffect(e) }
         }
+        djLeaveBlendStems(run)
         publishDJDisplay()
         logProbe("dj-finish:\(how)")
         if let run { onDJTransitionEnded?(run.incomingEngaged ? run.spec.incoming.songId : nil, how) }
@@ -3713,6 +3876,10 @@ final class NowPlayingDSP {
         djPitchAdd = 0
         djTexture = nil
         djMainFade = 1
+        djPartGain = [:]
+        djMakeupDb = 0
+        applyStemGains()
+        applyLevelTrim()
     }
 
     // MARK: Transport during a transition
@@ -3736,7 +3903,7 @@ final class NowPlayingDSP {
             t.player.play()
         }
         if djPhase != .preRoll {
-            if _stemMode, djRun?.spec.locksThroughMix == true {
+            if _stemMode, djRun?.spec.locksThroughMix == true || djRun?.blend != nil {
                 startAudio(fromSongSeconds: currentTime)     // the incoming's stems, on one frame
             } else {
                 if _stemMode { for n in stemVoices() { n.play() } } else { player.play() }
@@ -3761,6 +3928,7 @@ final class NowPlayingDSP {
         case .preRoll:
             if let t = tail { t.rateMul = 1; t.pitchAdd = 0; t.texture = nil; applyTail(t) }
         case .fade:
+            djRun?.blend?.rescue()                 // the beats would drift apart: finish it now
             djRateMul = 1; djPitchAdd = 0; djTexture = nil
             applyRate(); applyPitch()
             for e in MixEngine.Effect.allCases { applyEffect(e) }
@@ -3777,6 +3945,7 @@ final class NowPlayingDSP {
     @discardableResult
     func djSkipDuringPreRoll(fadeSeconds: Double) -> Bool {
         guard var run = djRun, djPhase == .preRoll else { return false }
+        run.spec.blend = nil                     // a skip crossfades
         run.spec.plan.preRollSeconds = 0
         run.spec.plan.fadeSeconds = max(AutoTransition.minImmediateFadeSeconds, fadeSeconds)
         djRun = run
@@ -4060,6 +4229,7 @@ final class NowPlayingDSP {
             for n in t.nodes { engine.detach(n) }
         }
         t.release?(); t.release = nil
+        t.stemScope?(); t.stemScope = nil
     }
 
     /// Detach every ringing / ramping tail now (disengage, a graph rebuild).
@@ -4081,8 +4251,11 @@ final class NowPlayingDSP {
         t.timePitch.pitch = Float(Self.clampPitchCents((c.pitch + t.pitchAdd) * 100))
         t.mixer.outputVolume = Float(min(c.volume, 1)) * t.fadeGain
         t.fader.outputVolume = t.handoverGain
-        t.filter.globalGain = Float(20 * log10(max(c.volume, 1)) + t.levelDb)
-        for s in t.stems { s.node.volume = c.stemMuted.contains(s.name) ? 0 : Float(c.stemVol[s.name] ?? 1.0) }
+        t.filter.globalGain = Float(20 * log10(max(c.volume, 1)) + t.levelDb + djMakeupDb)
+        for s in t.stems {
+            let own = t.ignoresStemControls ? 1 : c.stemMuted.contains(s.name) ? 0 : Float(c.stemVol[s.name] ?? 1.0)
+            s.node.volume = own * (t.partGain[s.name] ?? 1)
+        }
         for e in MixEngine.Effect.allCases {
             var on = c.effectOn[e.rawValue] ?? false
             var s = Float(c.effectStrength[e.rawValue] ?? 0.5)
@@ -4166,7 +4339,7 @@ final class NowPlayingDSP {
         let total = seconds ?? Self.levelRampSeconds
         guard ramp, built, isEngaged, abs(target - appliedLevelDb) > 0.01, total > 0 else {
             appliedLevelDb = target
-            if built { levelTrim.globalGain = Float(target) }
+            applyLevelTrim()
             publishLevelReadout()
             return
         }
@@ -4180,7 +4353,7 @@ final class NowPlayingDSP {
                 guard let self, !Task.isCancelled else { return }
                 let v = from + (target - from) * Double(i) / Double(steps)
                 self.appliedLevelDb = v
-                self.levelTrim.globalGain = Float(v)
+                self.applyLevelTrim()
                 // The readout follows the ramp at ~16 Hz (every 3rd 20 ms step), not per step.
                 if i % 3 == 0 { self.publishLevelReadout() }
             }

@@ -45,8 +45,15 @@ enum SongMapJob {
         if let stems = s.stems {
             let start = s.span?.djStartSeconds ?? 0
             let end = map.vocalEndMs.map { Double($0) / 1000 } ?? s.span?.endSeconds ?? seconds
-            map.stemPower["in"] = StemPowerMeter.measure(stems: stems, window: start..<(start + 30))
-            map.stemPower["out"] = StemPowerMeter.measure(stems: stems, window: max(0, end - 30)..<max(end, 1))
+            let entry = start..<(start + 30), ending = max(0, end - 30)..<max(end, 1)
+            map.stemPower["in"] = StemPowerMeter.measure(stems: stems, window: entry)
+            map.stemPower["out"] = StemPowerMeter.measure(stems: stems, window: ending)
+            // The level is where the blend plays: the song's last stretch, outro and all.
+            let last = s.span?.endSeconds ?? seconds
+            if let mix {
+                map.stemPower["in"]?.levelDb = StemPowerMeter.windowLevelDb(mix, window: entry)
+                map.stemPower["out"]?.levelDb = StemPowerMeter.windowLevelDb(mix, window: max(0, last - 30)..<max(last, 1))
+            }
         }
         return map
     }

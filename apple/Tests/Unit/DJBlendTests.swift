@@ -1,0 +1,96 @@
+import XCTest
+@testable import PocketDJ
+
+/// When a stem swap starts (`DJBlendTiming`) and how it is conducted (`DJBlendConductor`). Pure.
+final class DJBlendTests: XCTestCase {
+    private static let shares = StemPower(share: [.vocals: 0.30, .drums: 0.30, .bass: 0.20, .other: 0.20])
+
+    /// Two 120 BPM songs in one key with every stem; the leaving one ends at 240 s.
+    private func request(position: Double) -> DJBlendTiming.Request {
+        var r = DJBlendTiming.Request()
+        r.position = position
+        r.exit = 240
+        r.outBPM = 120; r.incBPM = 120
+        r.outDownbeat = 0; r.incDownbeat = 0
+        r.outKey = "8A"; r.incKey = "8A"
+        r.outStems = Set(StemPart.allCases); r.incStems = Set(StemPart.allCases)
+        r.outPower = Self.shares; r.incPower = Self.shares
+        return r
+    }
+
+    private struct NoBlend: Error { let answer: DJBlendTiming.Answer }
+
+    private func blend(position: Double = 200) throws -> DJBlend {
+        let answer = DJBlendTiming.answer(request(position: position))
+        guard case .go(let b) = answer else { throw NoBlend(answer: answer) }
+        return b
+    }
+
+    func testTheSwapStartsSixteenBarsBeforeTheExitAndWaitsUntilTheGlideIsDue() throws {
+        XCTAssertEqual(DJBlendTiming.answer(request(position: 10)), .wait)
+        let b = try blend()
+        XCTAssertEqual(b.schedule.lengthBeats, 64)
+        XCTAssertEqual(b.startSongSeconds, 208, accuracy: 1e-6)
+        XCTAssertEqual(b.preRollSeconds, 6.5, accuracy: 1e-6)
+    }
+
+    func testLessRunwayTakesAShorterBlendAndNoneSaysSo() throws {
+        XCTAssertEqual(try blend(position: 220).schedule.lengthBeats, 32)
+        XCTAssertEqual(DJBlendTiming.answer(request(position: 239)), .no("too little left"))
+    }
+
+    func testABlendNeverTakesMoreThanTheSecondHalfOfAShortSong() {
+        var r = request(position: 18)
+        r.exit = 40
+        guard case .go(let b) = DJBlendTiming.answer(r) else { return XCTFail("no blend") }
+        XCTAssertGreaterThanOrEqual(b.startSongSeconds, 20)
+    }
+
+    func testAPairWithoutATempoOrTooFarApartGetsTheCrossfade() {
+        var r = request(position: 200)
+        r.incBPM = nil
+        XCTAssertEqual(DJBlendTiming.answer(r), .no("no BPM"))
+        r.incBPM = 150
+        XCTAssertEqual(DJBlendTiming.answer(r), .no("tempo"))
+    }
+
+    func testALateTickLandsOnTheGainsOfTheSongsOwnBeat() throws {
+        let b = try blend()
+        var c = DJBlendConductor(blend: b, startSongSeconds: 208, headroomDb: 6)
+        c.tick(songSeconds: 208 + 20, dt: 0.02)                  // 40 beats in one late tick
+        XCTAssertEqual(c.beat, 40, accuracy: 1e-6)
+        XCTAssertEqual(c.gains, b.schedule.gains(atBeat: 40))
+        c.tick(songSeconds: 208 + 10, dt: 0.02)
+        XCTAssertEqual(c.beat, 40, accuracy: 1e-6, "the blend never runs backwards")
+        XCTAssertFalse(c.finished)
+        c.tick(songSeconds: 208 + 32, dt: 0.02)
+        XCTAssertTrue(c.finished)
+    }
+
+    func testARescueBringsTheNewSongToFullInOneBeatEvenOnAStoppedClock() throws {
+        var c = DJBlendConductor(blend: try blend(), startSongSeconds: 208, headroomDb: 6)
+        c.tick(songSeconds: 212, dt: 0.02)
+        c.rescue()
+        for _ in 0..<30 { c.tick(songSeconds: 212, dt: 0.02) }    // 0.6 s: over a beat of 0.5 s
+        XCTAssertTrue(c.finished)
+        for p in StemPart.allCases {
+            XCTAssertEqual(c.gains.inc[p] ?? 0, 1, accuracy: 1e-6, p.rawValue)
+            XCTAssertEqual(c.gains.out[p] ?? 1, 0, accuracy: 1e-6, p.rawValue)
+        }
+    }
+
+    func testSilenceForAQuarterSecondTripsTheFloorAndASoundResetsIt() throws {
+        var c = DJBlendConductor(blend: try blend(), startSongSeconds: 208, headroomDb: 6)
+        XCTAssertFalse(c.fellThrough(loudestApplied: 0.05, dt: 0.2))
+        XCTAssertFalse(c.fellThrough(loudestApplied: 0.5, dt: 0.1))
+        XCTAssertFalse(c.fellThrough(loudestApplied: 0.05, dt: 0.2))
+        XCTAssertTrue(c.fellThrough(loudestApplied: 0.05, dt: 0.1))
+    }
+
+    func testAQuietWindowWeighsLessThanAFullOne() {
+        var quiet = Self.shares
+        quiet.levelDb = -10
+        XCTAssertEqual(quiet.weight(.drums), 0.03, accuracy: 1e-9)
+        XCTAssertEqual(Self.shares.weight(.drums), 0.30, accuracy: 1e-9)
+    }
+}

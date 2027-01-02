@@ -3,6 +3,14 @@ import AVFoundation
 /// Each stem's share of a song's power in a window (np-dj-vibe §3.2).
 struct StemPower: Codable, Equatable, Sendable {
     var share: [StemPart: Double]
+    /// The window's level against the whole song's (dB; -6 = a quarter of the power). The shares
+    /// are of the window, so without this a quiet outro counts as a full-level one. nil = 0.
+    var levelDb: Double? = nil
+
+    /// A part's power in this window, where the song's own level is 1.
+    func weight(_ part: StemPart) -> Double {
+        (share[part] ?? 0) * pow(10, min(6, max(-30, levelDb ?? 0)) / 10)
+    }
 }
 
 extension StemPart: Codable, CodingKeyRepresentable {}
@@ -40,6 +48,21 @@ enum StemPowerMeter {
             }
         }
         return out.isEmpty ? nil : out
+    }
+
+    /// The mean power of `levels` (100 ms RMS) over `window`, in dB against the whole song's, the
+    /// song's silent and very quiet blocks (10 dB under its mean) left out as loudness gating does.
+    static func windowLevelDb(_ levels: [Float], window: Range<Double>) -> Double? {
+        let power = levels.map { Double($0) * Double($0) }
+        guard !power.isEmpty else { return nil }
+        let mean = power.reduce(0, +) / Double(power.count)
+        let gated = power.filter { $0 > mean / 10 }
+        let from = max(0, Int(window.lowerBound * 10)), to = min(power.count, Int(window.upperBound * 10))
+        guard !gated.isEmpty, from < to else { return nil }
+        let song = gated.reduce(0, +) / Double(gated.count)
+        let part = power[from..<to].reduce(0, +) / Double(to - from)
+        guard song > 0 else { return nil }
+        return 10 * log10(max(part, song / 1000) / song)
     }
 
     /// Shares over `window` (song seconds). nil unless all four stems read and something sounds.

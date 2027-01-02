@@ -32,6 +32,8 @@ struct DJModeSettings: Equatable, Sendable {
     /// listener's mutes; a Stem Locked incoming starts on its stems; a sweep never takes a
     /// locked effect). Off: muted stems end with a plain advance.
     var locksThroughMix = true
+    /// A song with stems leaves on a stem swap (np-dj-vibe §2). Off: today's crossfade.
+    var stemBlends = true
 
     static let allOn = DJModeSettings()
 

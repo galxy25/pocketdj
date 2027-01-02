@@ -1,0 +1,179 @@
+import Foundation
+
+/// One planned stem blend (np-dj-vibe §2, §4.2): what the DSP plays and where it starts. Pure.
+struct DJBlend: Equatable, Sendable {
+    var schedule: BlendSchedule
+    var inputs: BlendInputs
+    /// The leaving song's second at beat 0, as planned (on one of its bar lines, else a beat).
+    var startSongSeconds: Double
+    /// One beat of the leaving song in ITS OWN seconds (60 / its BPM): the blend is counted on
+    /// that song's audio, whatever speed it plays at.
+    var songBeatSeconds: Double
+    /// One of the leaving song's beats (song seconds), for snapping the real start onto the grid.
+    var gridOriginSeconds: Double
+    var outRate = 1.0
+    var inRate = 1.0
+    var inPitch = 0.0
+    var preRollSeconds = 0.0
+
+    var endSongSeconds: Double { startSongSeconds + schedule.lengthBeats * songBeatSeconds }
+
+    /// `seconds` moved to the nearest beat of the leaving song.
+    func onBeat(_ seconds: Double) -> Double {
+        guard songBeatSeconds > 0 else { return seconds }
+        return gridOriginSeconds + ((seconds - gridOriginSeconds) / songBeatSeconds).rounded() * songBeatSeconds
+    }
+}
+
+/// The blend while it plays: the beat is read off the leaving song's render clock, so a late tick
+/// lands on the right gains (§4.2). Anything that breaks the blend ends it the same way: the
+/// arriving song comes to its base over one beat as the leaving one goes (§4.5).
+struct DJBlendConductor: Equatable, Sendable {
+    let blend: DJBlend
+    /// The leaving song's second at beat 0, as it really started.
+    let startSongSeconds: Double
+    private(set) var beat = 0.0
+    private(set) var gains: BlendGains          // before the locks: the players multiply those in
+    private(set) var makeupDb = 0.0
+    private var rescueFrom: BlendGains?
+    private var rescueBeat = 0.0
+    private var quietSeconds = 0.0
+    private var headroomDb: Double
+
+    static let floorGain = 0.1                  // -20 dB
+    static let floorSeconds = 0.25
+
+    init(blend: DJBlend, startSongSeconds: Double, headroomDb: Double) {
+        self.blend = blend
+        self.startSongSeconds = startSongSeconds
+        self.headroomDb = headroomDb
+        gains = blend.schedule.gains(atBeat: 0)
+    }
+
+    var rescuing: Bool { rescueFrom != nil }
+    var finished: Bool { rescuing ? beat - rescueBeat >= 1 : beat >= blend.schedule.lengthBeats }
+
+    mutating func rescue() {
+        guard rescueFrom == nil else { return }
+        rescueFrom = gains
+        rescueBeat = beat
+    }
+
+    /// `songSeconds`: the leaving song's playhead (nil while its clock can't be read: the beat then
+    /// follows `dt`). `dt`: wall seconds since the last tick, for the makeup's slew.
+    mutating func tick(songSeconds: Double?, dt: Double) {
+        let timed = beat + max(0, dt) / blend.schedule.beatSeconds
+        var next = songSeconds.map { ($0 - startSongSeconds) / blend.songBeatSeconds } ?? timed
+        // A rescue must finish even when the clock it was read from has stopped.
+        if rescuing { next = max(next, timed) }
+        if next.isFinite { beat = max(beat, next) }
+        if let from = rescueFrom {
+            let x = min(1, max(0, beat - rescueBeat)) * .pi / 2
+            gains = BlendGains(out: from.out.mapValues { $0 * cos(x) },
+                               inc: Dictionary(uniqueKeysWithValues: StemPart.allCases.map {
+                                   let g = from.inc[$0] ?? 0
+                                   return ($0, g + (1 - g) * sin(x))
+                               }))
+        } else {
+            gains = blend.schedule.gains(atBeat: beat)
+        }
+        let i = blend.inputs
+        let out = i.outPower ?? BlendLoudness.unmeasured, inc = i.incPower ?? BlendLoudness.unmeasured
+        let target = BlendLoudness.makeupDb(
+            power: BlendLoudness.power(gains, out: out, inc: inc, outLock: i.outLock, incLock: i.incLock),
+            reference: BlendLoudness.reference(progress: rescuing ? 1 : beat / blend.schedule.lengthBeats,
+                                               outBase: BlendLoudness.base(out, lock: i.outLock),
+                                               incBase: BlendLoudness.base(inc, lock: i.incLock)),
+            headroomDb: headroomDb, measured: i.measured)
+        makeupDb = BlendLoudness.slewed(from: makeupDb, to: target, dt: dt)
+    }
+
+    /// §2.3 rule 3 against what the players really have: true once every part of both songs has
+    /// been under -20 dB for 250 ms.
+    mutating func fellThrough(loudestApplied: Double, dt: Double) -> Bool {
+        quietSeconds = loudestApplied < Self.floorGain ? quietSeconds + dt : 0
+        return quietSeconds >= Self.floorSeconds
+    }
+}
+
+/// When and how the song playing now leaves on a stem swap. Pure: the host gathers the facts.
+enum DJBlendTiming {
+    struct Request: Equatable, Sendable {
+        var position = 0.0                  // the leaving song, now (its seconds)
+        var exit = 0.0                      // where its sound ends
+        var outBPM: Double?
+        var incBPM: Double?
+        var outDownbeat: Double?            // seconds
+        var incDownbeat: Double?
+        var outBarLines: [Double] = []      // trusted bar lines only
+        var incBarsTrusted = false
+        var outKey: String?
+        var incKey: String?
+        var bendKeys = true
+        var vocalEnd: Double?               // the leaving song's last sung word, if trusted
+        var outStems: Set<StemPart> = []
+        var incStems: Set<StemPart> = []
+        var outLock: [StemPart: Double] = [:]
+        var incLock: [StemPart: Double] = [:]
+        var outPower: StemPower?
+        var incPower: StemPower?
+        var headroomDb = BlendLoudness.maxLevelPlusMakeupDb
+        var glideSeconds = 10.0
+    }
+
+    enum Answer: Equatable, Sendable {
+        case no(String)          // this pair gets today's transition
+        case wait                // a stem swap, but not yet
+        case go(DJBlend)
+    }
+
+    /// The handover has to land before beat 0.
+    static let startMarginSeconds = 1.5
+    /// Room to bring the tempos together when they differ.
+    static let minGlideSeconds = 4.0
+
+    static func answer(_ r: Request) -> Answer {
+        guard let outBPM = r.outBPM, let incBPM = r.incBPM, outBPM > 0, incBPM > 0 else { return .no("no BPM") }
+        guard let origin = r.outBarLines.first ?? r.outDownbeat, r.incDownbeat != nil || r.incBarsTrusted else {
+            return .no("no beat grid")
+        }
+        let tempo = BlendPlanner.tempoFit(fromBPM: outBPM, toBPM: incBPM)
+        guard tempo == .locked || tempo == .near else { return .no("tempo") }
+        let rates = BlendPlanner.meetRates(fromBPM: outBPM, toBPM: incBPM)
+        let songBeat = 60 / outBPM
+        var key = BlendPlanner.keyFit(from: r.outKey, to: r.incKey)
+        if !r.bendKeys, key.fit == .bendable { key = (.clash, 0) }
+        var inputs = BlendInputs(tempo: tempo, key: key.fit,
+                                 outGrid: r.outBarLines.isEmpty ? .beats : .bars,
+                                 incGrid: r.incBarsTrusted ? .bars : .beats,
+                                 outStems: r.outStems, incStems: r.incStems,
+                                 outLock: r.outLock, incLock: r.incLock,
+                                 beatSeconds: songBeat / rates.out,
+                                 outPower: r.outPower, incPower: r.incPower, headroomDb: r.headroomDb)
+        let needsGlide = abs(rates.out - 1) > 0.005
+        let lead = startMarginSeconds + (needsGlide ? minGlideSeconds : 0)
+
+        var tooShort = true
+        for bars in BlendPlanner.barChoices.reversed() where bars <= (tempo == .near ? 8 : 16) {
+            let beats = Double(bars) * BlendPlanner.beatsPerBar
+            let latest = r.exit - beats * songBeat
+            // The bar line (else beat) at or before the latest start.
+            let start = r.outBarLines.last { $0 <= latest + 0.02 }
+                ?? origin + ((latest - origin) / songBeat + 0.02).rounded(.down) * songBeat
+            // Never more than the song's second half.
+            guard start >= r.exit / 2, start - r.position >= lead else { continue }
+            tooShort = false
+            inputs.lengthBars = bars
+            inputs.outVocalEndBeat = r.vocalEnd.map { (start + beats * songBeat - $0) / songBeat }
+            guard BlendPlanner.choose(inputs) == .stemSwap,
+                  let schedule = BlendPlanner.schedule(.stemSwap, inputs) else { continue }
+            let runUp = (start - r.position) - startMarginSeconds
+            if runUp > r.glideSeconds + startMarginSeconds { return .wait }
+            return .go(DJBlend(schedule: schedule, inputs: inputs, startSongSeconds: start,
+                               songBeatSeconds: songBeat, gridOriginSeconds: origin,
+                               outRate: rates.out, inRate: rates.inc, inPitch: key.bendSemitones,
+                               preRollSeconds: max(0, min(r.glideSeconds, runUp))))
+        }
+        return .no(tooShort ? "too little left" : "level or stems")
+    }
+}

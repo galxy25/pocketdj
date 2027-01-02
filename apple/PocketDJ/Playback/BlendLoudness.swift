@@ -16,14 +16,14 @@ enum BlendLoudness {
                       outLock: [StemPart: Double], incLock: [StemPart: Double]) -> Double {
         let l = g.locked(out: outLock, inc: incLock)
         return StemPart.allCases.reduce(0) { sum, p in
-            sum + (l.out[p] ?? 0) * (l.out[p] ?? 0) * (out.share[p] ?? 0)
-                + (l.inc[p] ?? 0) * (l.inc[p] ?? 0) * (inc.share[p] ?? 0)
+            sum + (l.out[p] ?? 0) * (l.out[p] ?? 0) * out.weight(p)
+                + (l.inc[p] ?? 0) * (l.inc[p] ?? 0) * inc.weight(p)
         }
     }
 
     /// One song's own level under its lock — what the listener hears of it outside a blend.
     static func base(_ song: StemPower, lock: [StemPart: Double]) -> Double {
-        StemPart.allCases.reduce(0) { $0 + (lock[$1] ?? 1) * (lock[$1] ?? 1) * (song.share[$1] ?? 0) }
+        StemPart.allCases.reduce(0) { $0 + (lock[$1] ?? 1) * (lock[$1] ?? 1) * song.weight($1) }
     }
 
     /// The straight line, in dB, from the leaving song's level to the arriving one's.

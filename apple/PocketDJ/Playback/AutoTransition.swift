@@ -111,6 +111,12 @@ enum AutoTransition {
                     fadeRestore: fadeOverridePending ? nil : baselineFadeSeconds)
     }
 
+    /// A stem blend's plan: the glide to the meet tempo, the blend, the ease back.
+    static func blendPlan(lengthSeconds: Double, preRollSeconds: Double, glideSeconds: Double) -> Plan {
+        Plan(isGlide: true, preRollSeconds: preRollSeconds, fadeSeconds: lengthSeconds,
+             postRollSeconds: glideSeconds, fadeRestore: nil)
+    }
+
     // MARK: - Equal-power crossfade
 
     /// The equal-power (cosine) crossfade law. `progress` 0 = all outgoing, 1 = all incoming;
