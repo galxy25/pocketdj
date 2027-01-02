@@ -793,10 +793,13 @@ final class DJStemLockBlendTests: XCTestCase {
         var mark = cap.count
         var plan = spec(r.b, preRoll: glide ? 2 : 6)
         if glide { plan.outRate = 1.05; plan.outPitch = 1 }
+        var landedAt = Int.max
+        r.d.onHandoverLandedForTesting = { landedAt = min(landedAt, cap.count) }
         XCTAssertNil(r.d.beginDJTransition(plan))
         await waitUntil("tail on air") {
             r.d.tailPlayingForTesting && !r.d.stemNodesPlayingForTesting() && !r.d.mainVoiceRenderingForTesting()
         }
+        XCTAssertNotEqual(landedAt, .max, "the landing was seen")
         var done = cap.count
         if glide { XCTAssertEqual(r.d.tailRateForTesting ?? 0, 1, accuracy: 0.01, "no glide while the copies overlap") }
         if move == .handBack {
@@ -810,10 +813,12 @@ final class DJStemLockBlendTests: XCTestCase {
         await StemAudioProbe.capture(cap, atLeast: 0.9)
         if glide { await waitUntil("the glide runs after the landing") { (r.d.tailRateForTesting ?? 0) > 1.04 } }
         let y = cap.stop()
-        // With a glide: printed to 150 ms past the landing, asserted only to 100 ms past it.
+        // With a glide: printed to 150 ms past the landing, asserted only to the landing
+        // itself. The glide starts there, and the time-stretch alone dips single tones by far more
+        // than 0.5 dB once it moves (testFineControlGlidePrints: no transition, same dips).
         let worst = printFine(name, y, from: mark - 8_820, to: done + (glide ? 6_615 : 30_870), tones: Self.fineOutTones,
                               marks: [(move == .tail ? "begin" : "cut", mark), ("landed", done)],
-                              judged: glide ? done + 4_410 : .max)
+                              judged: glide ? landedAt : .max)
         XCTAssertEqual(worst.count, 4, "all four tones were read")
         guard assert else { return }
         for (tone, db) in worst { XCTAssertLessThan(db, 0.5, "\(tone) steps \(db) dB across the move") }
@@ -833,7 +838,8 @@ final class DJStemLockBlendTests: XCTestCase {
     func testFineStemTailMoveWithAGlide() async throws {
         try await measure("glideStem", .tail, stems: true, glide: true, assert: true)
     }
-    func testFineStemTailMovePrints() async throws { try await measure("stemMove", .tail, stems: true, assert: false) }
+    /// The stem move over its whole length (no glide, so no stretcher dips to excuse).
+    func testFineStemTailMove() async throws { try await measure("stemMove", .tail, stems: true, assert: true) }
 
     /// Control, no transition: a deck held at tempo 1.06, 3 s. Prints only.
     func testFineControlRate106Prints() async throws {

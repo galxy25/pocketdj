@@ -1212,15 +1212,15 @@ extension DJModeTests {
     /// is not lost with the transition.
     /// BREAK: drop the `mainEnded` landing at the top of `djCut`.
     func testACutAfterAHeldMainEndStillEndsTheSong() async throws {
-        let (d, _, b) = try playingDSP(aSeconds: 8, at: 6.6)
-        await waitUntil("A rendering near its end") { d.isPlaying && d.mainNodePlayingForTesting() && d.currentTime > 6.62 }
+        let (d, _, b) = try playingDSP()                       // 4 s left: a first engine start can take over 1 s
+        await rendering(d)
         var ended = 0
         d.onReachedEnd = { ended += 1 }
         XCTAssertNil(d.beginDJTransition(spec(b, preRoll: 6, outRate: 1, inRate: 1, texture: false)))
         d.mainEndArrivesForTesting()
         d.cutDJForTesting()
         XCTAssertEqual(d.djPhase, .idle)
-        await waitUntil("the song ends", timeout: 4) { ended >= 1 }
+        await waitUntil("the song ends", timeout: 7) { ended >= 1 }
         XCTAssertEqual(ended, 1, "exactly one end")
         XCTAssertFalse(d.isPlaying)
     }

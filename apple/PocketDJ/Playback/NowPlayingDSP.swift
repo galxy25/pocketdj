@@ -3451,7 +3451,8 @@ final class NowPlayingDSP {
         run.handoverDone = true
         run.glideFrom = run.phaseElapsed
         djRun = run
-        if startFade, isPlaying, run.tailEnded || !run.spec.plan.hasPreRoll { djStartFade() }
+        onHandoverLandedForTesting?()
+        if startFade, isPlaying, engine.isRunning, run.tailEnded || !run.spec.plan.hasPreRoll { djStartFade() }
     }
 
     /// The outgoing left a begin needs: the start lead, the stretcher settle and the cross.
@@ -3500,7 +3501,8 @@ final class NowPlayingDSP {
     /// The tail ran out (before the fade could start — a short runway): fade now, or as soon as
     /// the handover lands.
     private func tailReachedEnd(_ runId: Int) {
-        guard var run = djRun, run.id == runId, djPhase == .preRoll else { return }
+        // A stopping engine completes what it had scheduled: that is not the tail's end.
+        guard engine.isRunning, var run = djRun, run.id == runId, djPhase == .preRoll else { return }
         run.tailEnded = true
         djRun = run
         if run.handoverDone { djStartFade() }
@@ -3508,22 +3510,28 @@ final class NowPlayingDSP {
 
     /// TEST: drop the tail's own completion; deliver the main voice's / the tail's end now; cut.
     @ObservationIgnored var dropTailCompletionForTesting = false
+    /// TEST: the handover just landed (synchronous, before anything after it is heard).
+    @ObservationIgnored var onHandoverLandedForTesting: (() -> Void)?
     func mainEndArrivesForTesting() { handleReachedEnd(generation) }
     func tailEndArrivesForTesting() { if let id = djRun?.id { tailReachedEnd(id) } }
     func cutDJForTesting() { djCut(reason: "test", restart: true) }
 
     // MARK: Conductor
 
+    /// The conductor's last tick. Restarted by a resume: an app suspended while paused would
+    /// otherwise count the whole suspension as played.
+    @ObservationIgnored private var djClockLast = 0.0
+
     private func startDJConductor(_ runId: Int) {
         djConductor?.cancel()
         djConductor = Task { @MainActor [weak self] in
-            var last = Self.hostNow()
+            self?.djClockLast = Self.hostNow()
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: UInt64(max(0.005, Self.djTickSeconds) * 1_000_000_000))
                 guard !Task.isCancelled, let self, self.djRun?.id == runId else { return }
                 let now = Self.hostNow()
-                let dt = now - last
-                last = now
+                let dt = now - self.djClockLast
+                self.djClockLast = now
                 // The clock only runs while the audio does (pause freezes the transition).
                 if self.isPlaying, self.engine.isRunning { self.djTick(dt) }
             }
@@ -3711,6 +3719,7 @@ final class NowPlayingDSP {
     /// ▶ mid-transition: both decks resume where they paused (the conductor's clock with them —
     /// a fade the pause held back starts on its next tick).
     private func djResume() {
+        djClockLast = Self.hostNow()
         guard let t = tail else { return }
         if let run = djRun, !run.handoverDone { djHandoverLanded(run.id, startFade: false) }
         configureSession()
