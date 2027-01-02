@@ -1706,8 +1706,8 @@ struct PocketDJApp: App {
             collectionActivity?.record(kind: .catalogRemove, itemId: itemId, itemTitle: itemTitle)
         }
         rips.discoverAdds = discoverAdds
-        rips.onDiscoverAlbumRefreshed = { [weak app] updated, added, album in
-            app?.refreshDiscoverRows(updated: updated, added: added, album: album)
+        rips.onDiscoverAlbumsRefreshed = { [weak app] updated, added, albums in
+            await app?.refreshDiscoverRows(updated: updated, added: added, albums: albums)
         }
         _discoverAdds = State(initialValue: discoverAdds)
 

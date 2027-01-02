@@ -1661,14 +1661,28 @@ final class RipsStore {
     /// `DiscoverAddsStore.needsRefresh`). A download-intent album also fans rips out for its new
     /// tracks. Runs at launch/foreground; each album is checked at most daily until release day.
     func refreshProvisionalAlbums(now: Date = Date()) async {
-        guard let store = discoverAdds, hasServer else { return }
+        // Launch and foreground can both ask at once; a second pass would fetch the same albums.
+        guard let store = discoverAdds, hasServer, !refreshingProvisionalAlbums else { return }
+        refreshingProvisionalAlbums = true
+        defer { refreshingProvisionalAlbums = false }
         let nowMs = now.timeIntervalSince1970 * 1000
         let due = store.albums.filter { a in
             DiscoverAddsStore.needsRefresh(a, tracks: store.entries.filter { $0.albumId == a.albumId }, nowMs: nowMs)
         }
+        guard !due.isEmpty else { return }
+        // Read every due album FIRST, then change the catalog once. One rebuild per album held the
+        // main thread for two minutes on an Apple TV with 16 due albums (2027-01-01).
+        var reads: [(album: DiscoverAddsStore.AlbumEntry, expansion: AlbumExpansion)] = []
         for a in due {
             let exp = await fetchAlbumExpansion(collectionId: a.appleMusicId)
             guard !exp.tracks.isEmpty || exp.album != nil else { continue }   // offline / lookup miss → next launch
+            reads.append((a, exp))
+        }
+        var updated: [DiscoverAddsStore.Entry] = []
+        var added: [DiscoverAddsStore.Entry] = []
+        var albums: [DiscoverAddsStore.AlbumEntry] = []
+        var toRip: [DiscoverAddsStore.Entry] = []
+        for (a, exp) in reads {
             let releaseMs = exp.album?.releaseDate.flatMap { ISO8601DateFormatter().date(from: $0) }
                 .map { $0.timeIntervalSince1970 * 1000 }
             let r = store.applyAlbumRefresh(
@@ -1678,22 +1692,29 @@ final class RipsStore {
                 nowMs: nowMs)
             if !r.updated.isEmpty || !r.added.isEmpty || r.album != nil {
                 DiagLog.shared.log("discover", "album refresh \(a.appleMusicId): \(r.updated.count) retitled, \(r.added.count) new track(s)")
-                onDiscoverAlbumRefreshed?(r.updated.map(DiscoverAddsStore.indexSong),
-                                          r.added.map(DiscoverAddsStore.indexSong),
-                                          r.album.map(DiscoverAddsStore.indexAlbum))
             }
-            if a.preparedCopies != false {
-                for e in r.added {
-                    _ = await requestRip(songId: e.songId, title: e.title, artist: e.artist,
-                                         appleMusicId: e.appleMusicId, lengthMs: e.durationMs)
-                }
-            }
+            updated += r.updated
+            added += r.added
+            if let album = r.album { albums.append(album) }
+            if a.preparedCopies != false { toRip += r.added }
+        }
+        if !updated.isEmpty || !added.isEmpty || !albums.isEmpty {
+            let t0 = Date()
+            await onDiscoverAlbumsRefreshed?(updated.map(DiscoverAddsStore.indexSong),
+                                             added.map(DiscoverAddsStore.indexSong),
+                                             albums.map(DiscoverAddsStore.indexAlbum))
+            DiagLog.shared.log("discover", "album refresh applied: \(reads.count)/\(due.count) albums, one rebuild, \(Int(Date().timeIntervalSince(t0) * 1000))ms")
+        }
+        for e in toRip {
+            _ = await requestRip(songId: e.songId, title: e.title, artist: e.artist,
+                                 appleMusicId: e.appleMusicId, lengthMs: e.durationMs)
         }
     }
+    @ObservationIgnored private var refreshingProvisionalAlbums = false
 
-    /// Wired in PocketDJApp to `AppModel.refreshDiscoverRows` — replaces retitled provisional rows
-    /// and appends new ones with ONE catalog rebuild.
-    @ObservationIgnored var onDiscoverAlbumRefreshed: ((_ updated: [IndexSong], _ added: [IndexSong], _ album: IndexAlbum?) -> Void)?
+    /// Wired in PocketDJApp to `AppModel.refreshDiscoverRows`: replaces every retitled provisional
+    /// row and appends the new ones with ONE catalog rebuild for the whole pass.
+    @ObservationIgnored var onDiscoverAlbumsRefreshed: ((_ updated: [IndexSong], _ added: [IndexSong], _ albums: [IndexAlbum]) async -> Void)?
 
     /// What an album add owes BEYOND the Apple Music library write. Stated by the CALLER, with
     /// no default, because the two surfaces that add an album mean genuinely different things

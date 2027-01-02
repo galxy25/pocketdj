@@ -873,6 +873,12 @@ final class AppModel {
     /// above, and the one the New tile actually walks: "Add remaining (n)" on a part-owned album
     /// expands to EVERY track, so without it every track the user already had became a twin.
     func injectDiscoverAlbumBatch(songs newSongs: [IndexSong], album: IndexAlbum?) {
+        if appendDiscoverBatch(songs: newSongs, album: album) { applyEdits() }
+    }
+
+    /// The raw half of `injectDiscoverAlbumBatch`: appends / supersedes, never rebuilds.
+    /// True when a row was appended and the caller owes a rebuild.
+    private func appendDiscoverBatch(songs newSongs: [IndexSong], album: IndexAlbum?) -> Bool {
         var changed = false
         var songPairs: [(from: String, to: String)] = []
         var albumPairs: [(from: String, to: String)] = []
@@ -899,19 +905,48 @@ final class AppModel {
         if !songPairs.isEmpty || !albumPairs.isEmpty {
             applySupersede(discover: songPairs, discoverAlbums: albumPairs)
         }
-        guard changed else { return }
+        guard changed else { return false }
         if !availableSources.contains(DiscoverAddsStore.sourceName) {
             availableSources.append(DiscoverAddsStore.sourceName)
         }
+        return true
+    }
+
+    /// Provisional Discover albums were rechecked against the catalog: REPLACE their retitled rows
+    /// (and the album rows) in place, append the new tracks, and rebuild ONCE for all of them, off
+    /// the main actor: this runs right after launch, when the listener is trying to use the app.
+    /// Only rows this source still owns are replaced; a row an indexed twin superseded stays gone.
+    func refreshDiscoverRows(updated: [IndexSong], added: [IndexSong], albums: [IndexAlbum]) async {
+        // Another rebuild landing while ours is in flight (an edit, a catalog refresh) makes ours
+        // stale: put the rows back (a refresh replaces the raw catalog) and build again.
+        for _ in 0..<3 {
+            guard applyDiscoverRefresh(updated: updated, added: added, albums: albums) else { return }
+            let revision = catalogRevision
+            let (rAlbums, rSongs, aSrc, sSrc) = (rawAlbums, rawSongs, albumSourceById, songSourceById)
+            let (aEdits, sEdits) = (edits?.doc.albums ?? [:], edits?.doc.songs ?? [:])
+            let built = await Task.detached(priority: .userInitiated) {
+                AppModel.buildEffective(rawAlbums: rAlbums, rawSongs: rSongs,
+                                        albumSourceById: aSrc, songSourceById: sSrc,
+                                        albumEdits: aEdits, songEdits: sEdits)
+            }.value
+            #if DEBUG
+            discoverRefreshBuiltForTesting?()
+            #endif
+            if catalogRevision == revision { assign(effective: built); return }
+        }
+        _ = applyDiscoverRefresh(updated: updated, added: added, albums: albums)
         applyEdits()
     }
 
-    /// A provisional Discover album was rechecked against the catalog: REPLACE its retitled rows
-    /// (and the album row) in place, append its new tracks, and rebuild ONCE. Only rows this
-    /// source still owns are replaced — a row an indexed twin already superseded stays gone.
-    func refreshDiscoverRows(updated: [IndexSong], added: [IndexSong], album: IndexAlbum?) {
+    #if DEBUG
+    /// Tests: runs after the off-main build and before it is assigned.
+    @ObservationIgnored var discoverRefreshBuiltForTesting: (() -> Void)?
+    #endif
+
+    /// The raw half of `refreshDiscoverRows`. Safe to repeat. True when a rebuild is owed.
+    private func applyDiscoverRefresh(updated: [IndexSong], added: [IndexSong], albums: [IndexAlbum]) -> Bool {
         var changed = false
-        let byId = Dictionary(updated.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let byId = Dictionary(updated.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
         if !byId.isEmpty {
             for i in rawSongs.indices {
                 guard let u = byId[rawSongs[i].id], songSourceById[u.id] == DiscoverAddsStore.sourceName else { continue }
@@ -920,16 +955,19 @@ final class AppModel {
                 changed = true
             }
         }
-        if let album, albumSourceById[album.id] == DiscoverAddsStore.sourceName,
-           let j = rawAlbums.firstIndex(where: { $0.id == album.id }) {
-            rawAlbums[j] = album
-            rawAlbumsById[album.id] = album
-            changed = true
+        let albumsById = Dictionary(albums.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
+        if !albumsById.isEmpty {
+            for j in rawAlbums.indices {
+                guard let a = albumsById[rawAlbums[j].id], albumSourceById[a.id] == DiscoverAddsStore.sourceName else { continue }
+                rawAlbums[j] = a
+                rawAlbumsById[a.id] = a
+                changed = true
+            }
         }
-        if !added.isEmpty {
-            injectDiscoverAlbumBatch(songs: added, album: nil)   // rebuilds itself when it appends
-        }
-        if changed { applyEdits() }
+        // A retry finds the new rows already in the raw catalog: a rebuild is still owed for them.
+        if appendDiscoverBatch(songs: added, album: nil) { changed = true }
+        if added.contains(where: { rawSongsById[$0.id] != nil && songsById[$0.id] == nil }) { changed = true }
+        return changed
     }
 
     /// An IMPORT landing while the catalog is LIVE: append every unknown row (songs AND

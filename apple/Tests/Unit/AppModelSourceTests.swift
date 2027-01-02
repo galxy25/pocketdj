@@ -414,6 +414,39 @@ final class DiscoverDuplicateIdentityTests: XCTestCase {
         XCTAssertEqual(supersededPairs.map(\.to), ["sng_real"])
     }
 
+    /// A launch recheck of many pre-release albums costs ONE catalog rebuild, not two per album:
+    /// that held an Apple TV's main thread for two minutes (2027-01-01).
+    func testManyRecheckedAlbumsCostOneRebuild() async {
+        let app = AppModel()
+        for n in 1...16 {
+            app.injectDiscoverAlbumBatch(songs: [indexSong("amrec_\(n)", am: "\(n)")], album: indexAlbum("amrec_album_\(n)", am: "9\(n)"))
+        }
+        let before = app.catalogRevision
+        let added = (1...16).map { indexSong("amrec_new\($0)", am: "500\($0)") }
+        await app.refreshDiscoverRows(updated: [indexSong("amrec_3", am: "3", name: "Real Title")], added: added,
+                                      albums: (1...16).map { indexAlbum("amrec_album_\($0)", am: "9\($0)") })
+        XCTAssertEqual(app.catalogRevision, before + 1, "one rebuild for the whole pass")
+        XCTAssertEqual(app.songsById["amrec_3"]?.name, "Real Title")
+        for s in added { XCTAssertNotNil(app.songsById[s.id], "\(s.id) reached the live catalog") }
+        XCTAssertEqual(app.songs.count, 32, "no row duplicated")
+    }
+
+    /// An edit or an import landing while the recheck builds off the main actor must survive it.
+    func testAChangeDuringTheRecheckBuildIsNotLost() async {
+        let app = AppModel()
+        app.injectDiscoverAlbumBatch(songs: [indexSong("amrec_1", am: "1")], album: nil)
+        var landed = false
+        app.discoverRefreshBuiltForTesting = {
+            guard !landed else { return }
+            landed = true
+            app.injectImported(songs: [self.indexSong("sng_mid", am: "777")], albums: [])
+        }
+        await app.refreshDiscoverRows(updated: [], added: [indexSong("amrec_2", am: "2")], albums: [])
+        XCTAssertTrue(landed)
+        XCTAssertNotNil(app.songsById["sng_mid"], "the change that landed mid-build stays")
+        XCTAssertNotNil(app.songsById["amrec_2"])
+    }
+
     /// The provisional ALBUM row has the same failure mode — two album rows for one release,
     /// which is how the same album shows up twice in Browse.
     func testAlbumAddDoesNotMintASecondAlbumIdentity() {
