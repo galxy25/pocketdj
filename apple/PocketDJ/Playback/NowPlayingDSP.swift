@@ -3001,7 +3001,7 @@ final class NowPlayingDSP {
     @ObservationIgnored private var djMakeupDb = 0.0
     /// The arriving song is on stems only because the blend put it there: it goes back to its full
     /// mix afterwards. Any stem choice of the listener's, or a Stem Lock carry, makes them theirs.
-    @ObservationIgnored private var djOwnsStems = false
+    @ObservationIgnored private(set) var djOwnsStems = false
     /// TEST SEAM: the arriving song's stems fail to wire at the fade start.
     @ObservationIgnored var dropIncomingStemsForTesting = false
     var engineRunningForTesting: Bool { engine.isRunning }

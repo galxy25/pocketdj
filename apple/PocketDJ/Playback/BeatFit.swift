@@ -11,6 +11,10 @@ struct BeatFit: Codable, Equatable, Sendable {
     var onBar: Bool
     /// RMS of the kept beats off the line.
     var residualSeconds: Double
+    /// The stretch of the song over which the measured beats stay on this line: a blend may not
+    /// reach outside it.
+    var holdsFrom = 0.0
+    var holdsTo = 1e9
 
     var bpm: Double { 60 / beatSeconds }
 
@@ -32,6 +36,8 @@ struct BeatFit: Codable, Equatable, Sendable {
     static let minBeats = 24
     static let maxResidualSeconds = 0.030
     private static let outlierSeconds = 0.045
+    /// Slower than this is a half-time beat list (every other beat).
+    static let slowestBPM = 70.0
 
     /// nil: too few beats, or they don't lie on one line (a drifting or mistracked stretch).
     static func fit(beatsMs: [Int], downbeatsMs: [Int], near seconds: Double) -> BeatFit? {
@@ -97,9 +103,40 @@ struct BeatFit: Codable, Equatable, Sendable {
         let total = votes.reduce(0, +)
         let best = votes.indices.max { votes[$0] < votes[$1] } ?? 0
         let onBar = votes[best] >= 3 && Double(votes[best]) >= 0.6 * Double(total)
+            && evenBars(downbeatsMs, through: beats[beats.count - 1])
         var k = Int((kept.reduce(0) { $0 + $1.k } / Double(kept.count)).rounded())
         if onBar { k += ((best - k % 4) + 4) % 4 }
-        return BeatFit(beatSeconds: period, originSeconds: at + period * Double(k),
-                       onBar: onBar, residualSeconds: residual)
+        let origin = at + period * Double(k)
+        let holds = reach(all, window: low..<high, at: at, period: period)
+        // A half-time list: the song's beat is half the detected one. The origin stays a bar line,
+        // and a bar stays four (real) beats: every detected bar was two.
+        if 60 / period < slowestBPM { period /= 2 }
+        return BeatFit(beatSeconds: period, originSeconds: origin, onBar: onBar, residualSeconds: residual,
+                       holdsFrom: holds.from, holdsTo: holds.to)
+    }
+
+    /// The sidecar's downbeats are every 4th DETECTED beat: after a dropped or doubled one they are
+    /// off the bar, and show as a spacing unlike the others.
+    private static func evenBars(_ downbeatsMs: [Int], through end: Double) -> Bool {
+        let d = downbeatsMs.sorted().map { Double($0) / 1000 }.filter { $0 <= end + 0.1 }
+        let gaps = zip(d.dropFirst(), d).map { $0 - $1 }
+        guard !gaps.isEmpty else { return true }
+        let usual = gaps.sorted()[gaps.count / 2]
+        return gaps.allSatisfy { abs($0 - usual) <= usual / 8 }
+    }
+
+    /// Outwards from the fitted window for as long as the beats around each one stay on the line
+    /// (the median of eight, so a stray or doubled beat doesn't end it).
+    private static func reach(_ all: [Double], window: Range<Int>, at: Double,
+                              period: Double) -> (from: Double, to: Double) {
+        func off(_ t: Double) -> Double { abs(t - at - ((t - at) / period).rounded() * period) }
+        func holds(_ i: Int) -> Bool {
+            let near = all[max(0, i - 4)..<min(all.count, i + 4)].map(off).sorted()
+            return near[near.count / 2] <= outlierSeconds
+        }
+        var first = window.lowerBound, last = window.upperBound - 1
+        while first > 0, all[first] - all[first - 1] <= 4 * period, holds(first - 1) { first -= 1 }
+        while last < all.count - 1, all[last + 1] - all[last] <= 4 * period, holds(last + 1) { last += 1 }
+        return (all[first], all[last])
     }
 }

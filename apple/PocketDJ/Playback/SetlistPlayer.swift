@@ -3287,7 +3287,8 @@ final class SetlistPlayer {
     /// The current track's stem state (when the DSP owns it) into `st`.
     private func captureStemLock(into st: inout StemLockState) {
         guard mixEngaged, let dsp else { st.stemsOn = false; st.muted = []; st.volumes = [:]; return }
-        st.stemsOn = dsp.stemMode
+        // Stems a blend put there are not the listener's: locking them would keep them for good.
+        st.stemsOn = dsp.stemMode && !dsp.djOwnsStems
         st.muted = dsp.mutedStems.sorted()
         st.volumes = dsp.stemVolumes
     }
@@ -4863,6 +4864,7 @@ final class SetlistPlayer {
                 if line - head < 8 { startSeconds = line }
             }
         }
+        r.incStart = startSeconds
         let outLevel = cfg.volumeLeveling ? dsp.levelTargetDb : 0
         r.headroomDb = BlendLoudness.maxLevelPlusMakeupDb - max(outLevel, levelDb)
         r.glideSeconds = djTimings().glide

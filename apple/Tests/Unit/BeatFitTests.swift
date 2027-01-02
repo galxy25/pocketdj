@@ -34,6 +34,31 @@ final class BeatFitTests: XCTestCase {
         assertTrueGrid(try XCTUnwrap(BeatFit.fit(beatsMs: odd, downbeatsMs: downbeats, near: 184)))
     }
 
+    func testTheLineHoldsOnlyAsFarAsTheBeatsStayOnIt() throws {
+        // Everything before beat 340 (170 s) sits 120 ms late.
+        let moved = beats().enumerated().map { $0.offset < 340 ? $0.element + 120 : $0.element }
+        let f = try XCTUnwrap(BeatFit.fit(beatsMs: moved, downbeatsMs: downbeats, near: 184))
+        XCTAssertEqual(f.holdsFrom, 170.6, accuracy: 1.5)
+        XCTAssertEqual(f.holdsTo, Double(try XCTUnwrap(moved.last)) / 1000, accuracy: 0.001)
+    }
+
+    func testAHalfTimeListIsCountedAtTheSongsBeat() throws {
+        let slow = (0..<100).map { 200 + 1_000 * $0 }
+        let bars = slow.enumerated().filter { $0.offset % 4 == 0 }.map(\.element)
+        let f = try XCTUnwrap(BeatFit.fit(beatsMs: slow, downbeatsMs: bars, near: 60))
+        XCTAssertEqual(f.bpm, 120, accuracy: 0.12)
+        XCTAssertTrue(f.onBar)
+        let fromADownbeat = (f.originSeconds - 0.2) / 4
+        XCTAssertEqual(fromADownbeat, fromADownbeat.rounded(), accuracy: 0.01)
+    }
+
+    func testEveryFourthDetectedBeatAfterADroppedOneIsNotABarLine() throws {
+        var detected = beats()
+        detected.remove(at: 41)
+        let counted = detected.enumerated().filter { $0.offset % 4 == 0 }.map(\.element)
+        XCTAssertFalse(try XCTUnwrap(BeatFit.fit(beatsMs: detected, downbeatsMs: counted, near: 184)).onBar)
+    }
+
     func testADriftingStretchOrTooFewBeatsHaveNoGrid() {
         var t = 0.0
         let drifting = (0..<48).map { i -> Int in

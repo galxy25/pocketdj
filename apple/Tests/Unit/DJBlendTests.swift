@@ -38,6 +38,20 @@ final class DJBlendTests: XCTestCase {
         XCTAssertEqual(b.preRollSeconds, 6.5, accuracy: 1e-6)
     }
 
+    func testABlendStaysWhereTheBeatsWereMeasured() throws {
+        var r = request(position: 200)
+        r.glideSeconds = 30
+        r.outGrid?.holdsFrom = 215                 // 16 bars would start at 208
+        guard case .go(let late) = DJBlendTiming.answer(r) else { return XCTFail("no blend") }
+        XCTAssertEqual(late.schedule.lengthBeats, 32)
+        r.outGrid?.holdsFrom = 0
+        r.incGrid?.holdsTo = 17                    // 16 bars would run to 32
+        guard case .go(let early) = DJBlendTiming.answer(r) else { return XCTFail("no blend") }
+        XCTAssertEqual(early.schedule.lengthBeats, 32)
+        r.outGrid?.holdsFrom = 239
+        XCTAssertEqual(DJBlendTiming.answer(r), .no("beats drift"))
+    }
+
     func testLessRunwayTakesAShorterBlendAndNoneSaysSo() throws {
         XCTAssertEqual(try blend(position: 220).schedule.lengthBeats, 32)
         XCTAssertEqual(DJBlendTiming.answer(request(position: 239)), .no("too little left"))

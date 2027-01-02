@@ -995,6 +995,40 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertEqual(r.dsp.mutedStems, ["vocals"])
     }
 
+    /// Stem Lock turned on while a blend has the new song on stems locks the listener's full mix.
+    /// BREAK: capture `dsp.stemMode` alone in `captureStemLock`.
+    func testStemLockTurnedOnMidBlendDoesNotLockTheBlendsStems() async throws {
+        let r = try rig(["a", "b"])
+        try writeStems(r, ["a", "b"])
+        try await startDJ(r, ["a", "b"])
+        r.dsp.onDJFadeStart = { _ in true }            // the blend is ours, not the host's
+        r.dsp.onDJIncomingEngaged = { _, _, _ in }
+        r.dsp.seek(toSongSeconds: 1)
+        await waitUntil("playing at 1 s") { r.dsp.isPlaying && !r.dsp.isBuffering && r.dsp.currentTime < 2 }
+        let all = Set(StemPart.allCases)
+        let shares = StemPower(share: [.vocals: 0.30, .drums: 0.30, .bass: 0.20, .other: 0.20])
+        let inputs = BlendInputs(tempo: .locked, key: .compatible, outGrid: .bars, incGrid: .bars, outStems: all,
+                                 incStems: all, lengthBars: 2, beatSeconds: 0.5, outPower: shares, incPower: shares)
+        let blend = DJBlend(schedule: try XCTUnwrap(BlendPlanner.schedule(.stemSwap, inputs)), inputs: inputs,
+                            startSongSeconds: 4, songBeatSeconds: 0.5, gridOriginSeconds: 0,
+                            outRate: 1, inRate: 1, inPitch: 0, preRollSeconds: 1)
+        var next = spec(try XCTUnwrap(r.burns.localURL(forSong: "b")))
+        next.plan = AutoTransition.blendPlan(lengthSeconds: blend.schedule.lengthSeconds, preRollSeconds: 1,
+                                             glideSeconds: 1)
+        next.incoming.songId = "b"
+        next.incoming.stemKey = "b"
+        next.blend = blend
+        next.fallbackFadeSeconds = 1
+        XCTAssertNil(r.dsp.beginDJTransition(next))
+        await waitUntil("blending", timeout: 10) { r.dsp.djBlending }
+        XCTAssertTrue(r.dsp.stemsOnAir, "the blend has the new song on stems")
+        r.seq.setStemLock(true)
+        await waitUntil("over", timeout: 10) { r.dsp.djPhase == .idle }
+        XCTAssertTrue(r.seq.stemLock.enabled)
+        XCTAssertFalse(r.seq.stemLock.stemsOn)
+        XCTAssertFalse(r.dsp.stemsOnAir)
+    }
+
     /// Vocals switched off AFTER the mix began: the next song starts with them off.
     /// BREAK: delete `onUserStemChange?()` in `toggleStemMute` (the lock keeps the old set).
     func testStemLockChangedInThePreRollReachesTheNextSong() async throws {

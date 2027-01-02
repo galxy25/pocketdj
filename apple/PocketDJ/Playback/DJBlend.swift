@@ -108,6 +108,7 @@ enum DJBlendTiming {
         var incGrid: BeatFit?               // and where the arriving one starts
         var outBarsTrusted = false
         var incBarsTrusted = false
+        var incStart = 0.0                  // where the arriving one starts (its seconds)
         var outKey: String?
         var incKey: String?
         var bendKeys = true
@@ -155,7 +156,7 @@ enum DJBlendTiming {
         let needsGlide = abs(rates.out - 1) > 0.005
         let lead = startMarginSeconds + (needsGlide ? minGlideSeconds : 0)
 
-        var tooShort = true
+        var tooShort = true, drifted = false
         for bars in BlendPlanner.barChoices.reversed() where bars <= (tempo == .near ? 8 : 16) {
             let beats = Double(bars) * BlendPlanner.beatsPerBar
             let latest = r.exit - beats * songBeat
@@ -165,6 +166,9 @@ enum DJBlendTiming {
             // Never more than the song's second half.
             guard start >= r.exit / 2, start - r.position >= lead else { continue }
             tooShort = false
+            // Counted beats are only as good as the measured ones at the blend's far end.
+            guard start >= out.holdsFrom - 0.05,
+                  r.incStart + beats * into.beatSeconds <= into.holdsTo + 0.05 else { drifted = true; continue }
             inputs.lengthBars = bars
             inputs.outVocalEndBeat = r.vocalEnd.map { (start + beats * songBeat - $0) / songBeat }
             guard BlendPlanner.choose(inputs) == .stemSwap,
@@ -176,7 +180,7 @@ enum DJBlendTiming {
                                outRate: rates.out, inRate: rates.inc, inPitch: key.bendSemitones,
                                preRollSeconds: max(0, min(r.glideSeconds, runUp))))
         }
-        return .no(tooShort ? "too little left" : "level or stems")
+        return .no(tooShort ? "too little left" : drifted ? "beats drift" : "level or stems")
     }
 }
 
