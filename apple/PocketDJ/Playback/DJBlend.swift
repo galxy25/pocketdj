@@ -15,6 +15,8 @@ struct DJBlend: Equatable, Sendable {
     var inRate = 1.0
     var inPitch = 0.0
     var preRollSeconds = 0.0
+    /// A ⏭'s blend: the listener is waiting, so nothing may hold it to the song's end.
+    var isSkip = false
 
     var endSongSeconds: Double { startSongSeconds + schedule.lengthBeats * songBeatSeconds }
 
@@ -136,6 +138,53 @@ enum DJBlendTiming {
     static let startMarginSeconds = 1.5
     /// Room to bring the tempos together when they differ.
     static let minGlideSeconds = 4.0
+
+    /// A ⏭'s blend begins at least this far ahead: the handover has to land first.
+    static let skipMarginSeconds = 0.4
+
+    /// ⏭ as a stem swap from the next bar line (the next beat without bars), np-dj-vibe §7. There
+    /// is no time to glide, so the leaving song keeps its tempo and the arriving one comes all the
+    /// way to it. Its length is the choice nearest the Skip fade, 2 bars when `fast`.
+    /// nil: today's skip crossfade.
+    static func skip(_ r: Request, fadeSeconds: Double, fast: Bool) -> DJBlend? {
+        guard let out = r.outGrid, let into = r.incGrid, r.outPower != nil, r.incPower != nil,
+              let ratio = BlendPlanner.foldedRatio(fromBPM: out.bpm, toBPM: into.bpm),
+              abs(ratio - 1) <= BlendPlanner.stretchCap + 1e-9 else { return nil }
+        let tempo = BlendPlanner.tempoFit(fromBPM: out.bpm, toBPM: into.bpm)
+        guard tempo == .locked || tempo == .near else { return nil }
+        let songBeat = out.beatSeconds
+        var key = BlendPlanner.keyFit(from: r.outKey, to: r.incKey)
+        if !r.bendKeys, key.fit == .bendable { key = (.clash, 0) }
+        var line = out
+        line.onBar = r.outBarsTrusted && out.onBar
+        let start = line.line(atOrAfter: r.position + skipMarginSeconds)
+        var inputs = BlendInputs(tempo: tempo, key: key.fit,
+                                 outGrid: line.onBar ? .bars : .beats,
+                                 incGrid: r.incBarsTrusted && into.onBar ? .bars : .beats,
+                                 outStems: r.outStems, incStems: r.incStems,
+                                 outLock: r.outLock, incLock: r.incLock,
+                                 beatSeconds: songBeat,
+                                 outPower: r.outPower, incPower: r.incPower, headroomDb: r.headroomDb)
+        func seconds(_ bars: Int) -> Double { Double(bars) * BlendPlanner.beatsPerBar * songBeat }
+        let most = tempo == .near ? 8 : 16
+        let wanted = fast ? 2 : BlendPlanner.barChoices.filter { $0 <= 16 }
+            .min { abs(seconds($0) - fadeSeconds) < abs(seconds($1) - fadeSeconds) } ?? 2
+        for bars in BlendPlanner.barChoices.reversed() where bars <= min(wanted, most) {
+            let end = start + seconds(bars)
+            guard end <= r.exit + 0.05, start >= out.holdsFrom - 0.05, end <= out.holdsTo + 0.05,
+                  r.incStart + seconds(bars) * ratio <= into.holdsTo + 0.05 else { continue }
+            inputs.lengthBars = bars
+            // Only a last word that falls inside the blend moves the vocal swap.
+            inputs.outVocalEndBeat = r.vocalEnd.flatMap { $0 > start && $0 <= end ? (end - $0) / songBeat : nil }
+            guard BlendPlanner.choose(inputs) == .stemSwap,
+                  let schedule = BlendPlanner.schedule(.stemSwap, inputs) else { continue }
+            return DJBlend(schedule: schedule, inputs: inputs, startSongSeconds: start,
+                           songBeatSeconds: songBeat, gridOriginSeconds: out.originSeconds,
+                           outRate: 1, inRate: ratio, inPitch: key.bendSemitones,
+                           preRollSeconds: max(0, start - r.position), isSkip: true)
+        }
+        return nil
+    }
 
     static func answer(_ r: Request) -> Answer {
         guard let out = r.outGrid, let into = r.incGrid else { return .no("no beat grid") }

@@ -4666,6 +4666,12 @@ final class SetlistPlayer {
         }
         dsp?.onDJIncomingEngaged = { [weak self] id, url, startMs in self?.djIncomingEngaged(id, url: url, startMs: startMs) }
         dsp?.onDJIncomingFailed = { [weak self] id in self?.djIncomingFailed(id) }
+        dsp?.onDJSkipCut = { [weak self] in
+            guard let self, self.djSkipPending != nil else { return }
+            self.djSkipPending = nil
+            // (after the listener's own seek or pad press has finished)
+            Task { @MainActor [weak self] in self?.skipAfterRefusedMix() }
+        }
         dsp?.onDJDeclined = { [weak self] reason in
             guard let self, self.index < self.queue.count else { return }
             // A refused stem blend is not asked for again: this song ends with the crossfade.
@@ -4760,7 +4766,8 @@ final class SetlistPlayer {
     /// The transition out of the current row into the next: the end-of-song mix (`skipFade` nil —
     /// `advancePlan` on the runway left) or a ⏭ (`immediatePlan`: no pre-roll, a `skipFade`
     /// crossfade — the Mix tab's Skip). nil declines (logged once per song + reason).
-    private func djMakeTransition(skipFade: Double?, blendOnly: Bool = false) -> NowPlayingDSP.DJTransition? {
+    private func djMakeTransition(skipFade: Double?, blendOnly: Bool = false, skipFast: Bool = false,
+                                  allowBlend: Bool = true) -> NowPlayingDSP.DJTransition? {
         guard djActive, isRunning, !isHeldForResume, index < queue.count, mixEngaged, let dsp else { return nil }
         let cur = queue[index]
         let cfg = djModeSettings()
@@ -4781,8 +4788,11 @@ final class SetlistPlayer {
         let ba = djBeat(cur, fa), bb = djBeat(next, fb)
         let level = cfg.volumeLeveling ? (djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) ?? 0) : 0
         let head = djSpan(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs)?.djStartSeconds ?? 0
-        if skipFade == nil, cfg.stemBlends, djBlendRefused != cur.uid {
-            switch djStemBlend(cur, next, src: src, facts: (fa, fb), levelDb: level, head: head) {
+        // A ⏭ is blended only while the song sounds; a refusal of the end's blend isn't its own.
+        if allowBlend, cfg.stemBlends,
+           skipFade == nil ? djBlendRefused != cur.uid : dsp.isPlaying && !dsp.isBuffering {
+            switch djStemBlend(cur, next, src: src, facts: (fa, fb), levelDb: level, head: head,
+                               skip: skipFade.map { (seconds: $0, fast: skipFast) }) {
             case .go(let blend, let grids, let startSeconds):
                 let incoming = Self.djIncoming(next, source: src, beat: grids.inc.ref, levelDb: level,
                                                startSeconds: startSeconds)
@@ -4792,7 +4802,9 @@ final class SetlistPlayer {
                                                   inRate: blend.inRate, inPitch: blend.inPitch, texture: nil,
                                                   outgoingBeat: grids.out.ref, incoming: incoming,
                                                   locksThroughMix: cfg.locksThroughMix, blend: blend,
-                                                  fallbackFadeSeconds: t.fade)
+                                                  fallbackFadeSeconds: skipFade.map {
+                                                      min($0, max(1, dsp.djSecondsLeft - blend.preRollSeconds - 0.5))
+                                                  } ?? t.fade)
             case .wait:
                 src.release?()
                 return nil
@@ -4801,7 +4813,7 @@ final class SetlistPlayer {
                     src.release?()
                     return nil
                 }
-                if why != "no stems" { DJMode.log("no blend song=\(cur.id) \(why) → crossfade") }
+                if why != "no stems" { DJMode.log("no \(skipFade == nil ? "" : "skip ")blend song=\(cur.id) \(why) → crossfade") }
             }
         }
         if blendOnly {
@@ -4853,7 +4865,8 @@ final class SetlistPlayer {
     private func djStemBlend(_ cur: Item, _ next: Item,
                              src: (url: URL, release: (() -> Void)?, startMs: Int?, lengthMs: Int?),
                              facts: (DJMode.SongFacts?, DJMode.SongFacts?),
-                             levelDb: Double, head: Double) -> DJStemBlend {
+                             levelDb: Double, head: Double,
+                             skip: (seconds: Double, fast: Bool)? = nil) -> DJStemBlend {
         let cfg = djModeSettings()
         guard let dsp, let outKeyId = dsp.stemSongId,
               burns.stemsBurned(forSong: outKeyId) || djProfileStems(outKeyId) else { return .no("no stems") }
@@ -4907,6 +4920,19 @@ final class SetlistPlayer {
         let outLevel = cfg.volumeLeveling ? dsp.levelTargetDb : 0
         r.headroomDb = BlendLoudness.maxLevelPlusMakeupDb - max(outLevel, levelDb)
         r.glideSeconds = djTimings().glide
+        if let skip {
+            // A ⏭ leaves from here: to the sound's end (not the early exit), on whichever of the
+            // song's fitted stretches holds the next few bars.
+            if dsp.djSoundEnd == djExitSeconds { r.exit = dsp.duration }
+            for place in ["early", "out", "in"] {
+                r.outGrid = outMap?.beatFits?[place]
+                r.outPower = outMap?.stemPower[place] ?? outMap?.stemPower["out"]
+                guard let blend = DJBlendTiming.skip(r, fadeSeconds: skip.seconds, fast: skip.fast),
+                      let out = r.outGrid, let inc = r.incGrid else { continue }
+                return .go(blend, grids: (out, inc), startSeconds: startSeconds)
+            }
+            return .no("no beat within a bar")
+        }
         switch djBlendMemo.answer(r) {
         case .no(let why): return .no(why)
         case .wait: return .wait
@@ -4943,15 +4969,18 @@ final class SetlistPlayer {
     /// decks. True when the skip was taken here; false ⇒ the caller's immediate advance (DJ off or
     /// suspended, the current row not on the DSP, the next row not a complete local file, the
     /// last row, an album side, Transitions off …).
-    ///  • idle — a transition starts NOW: no pre-roll, a `fade`-second crossfade, the glide / FX
-    ///    exactly as at a song's end;
+    ///  • idle — a stem blend from the next bar line when both songs have stems and beats; else a
+    ///    transition NOW: no pre-roll, a `fade`-second crossfade, the glide / FX as at a song's end;
     ///  • pre-roll (the end-of-song mix is ramping in, not yet advanced) — the fade starts now;
     ///  • fade — ignored (the advance already happened; a second jump would yank the fader);
+    ///    a stem blend brings the new song in, and a ⏭'s own blend is skipped again;
     ///  • post-roll — the glide ends (the listener wins) and the skip mixes out of the new song.
     private func djSkipMix(fast: Bool) -> Bool {
         guard djActive, isRunning, !isHeldForResume, mixEngaged, let dsp, index < queue.count else { return false }
         let fade = fast ? DJMode.fastSkipFadeSeconds : djTimings().skipFade
         switch dsp.djPhase {
+        case .fade where dsp.djSkipBlendRunning:
+            return false        // the second press: past the new song too
         case .fade where dsp.djBlending:
             // Before the vocals change hands ⏭ means "get on with it": the new song takes over.
             // After that the new song is the one playing, and ⏭ skips it.
@@ -4962,6 +4991,14 @@ final class SetlistPlayer {
             DJMode.log("skip ignored — fade in flight song=\(queue[index].id)")
             return true
         case .preRoll:
+            // A ⏭'s blend takes up to a bar to change songs: a second press means two songs.
+            if djSkipPending != nil, dsp.djSkipBlendRunning {
+                DJMode.log("skip twice → both songs now song=\(queue[index].id)")
+                djSkipPending = nil
+                dsp.djAbandonForSkip()
+                advanceToNext(.user)        // the first press (already reported away)
+                return false                // the second, from there
+            }
             // A skip's own mix is still landing its 60 ms handover: a second press is the same skip.
             if djSkipPending != nil {
                 DJMode.log("skip ignored — a skip mix is starting song=\(queue[index].id)")
@@ -4985,10 +5022,18 @@ final class SetlistPlayer {
         case .idle:
             break
         }
-        guard let spec = djMakeTransition(skipFade: fade) else { return false }
+        guard var spec = djMakeTransition(skipFade: fade, skipFast: fast) else { return false }
         let from = queue[index].id
         djSkipPending = spec.incoming.songId
-        if let reason = dsp.beginDJTransition(spec) {
+        var refusal = dsp.beginDJTransition(spec)
+        if let reason = refusal, spec.blend != nil,
+           let plain = djMakeTransition(skipFade: fade, allowBlend: false) {
+            DJMode.log("skip blend refused (\(reason)) → crossfade song=\(from)")
+            spec = plain
+            djSkipPending = plain.incoming.songId
+            refusal = dsp.beginDJTransition(plain)
+        }
+        if let reason = refusal {
             djSkipPending = nil
             djDecline(from, "skip: \(reason)")
             return false
@@ -5126,7 +5171,7 @@ final class SetlistPlayer {
     /// listener still pressed ⏭ — the immediate advance (the skip was already reported away).
     private func skipAfterRefusedMix() {
         guard isRunning, !isHeldForResume else { return }
-        DJMode.log("skip mix refused → immediate advance")
+        DJMode.log("skip mix dropped → immediate advance")
         exitHoldIfNeeded()
         advanceToNext(.user)
     }

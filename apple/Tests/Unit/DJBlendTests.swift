@@ -75,6 +75,37 @@ final class DJBlendTests: XCTestCase {
         XCTAssertEqual(DJBlendTiming.answer(r), .no("beats drift"))
     }
 
+    // MARK: ⏭
+
+    /// BREAK: in `skip`, take `wanted` as 16.
+    func testASkipBlendsFromTheNextBarLineOverTheSkipFade() throws {
+        let r = request(position: 100.3)              // 120 BPM: a bar is 2 s
+        let tap = try XCTUnwrap(DJBlendTiming.skip(r, fadeSeconds: 15, fast: false))
+        XCTAssertEqual(tap.startSongSeconds, 102, accuracy: 1e-6)
+        XCTAssertEqual(tap.preRollSeconds, 1.7, accuracy: 1e-6)
+        XCTAssertEqual(tap.schedule.lengthBeats, 32, "15 s is 8 bars")
+        XCTAssertTrue(tap.isSkip)
+        XCTAssertEqual(tap.outRate, 1)
+        XCTAssertEqual(DJBlendTiming.skip(r, fadeSeconds: 5, fast: true)?.schedule.lengthBeats, 8, "2 bars")
+    }
+
+    /// No time to glide, so only the arriving song is stretched.
+    /// BREAK: remove the `stretchCap` condition in `skip`.
+    func testASkipBlendStretchesOnlyTheArrivingSongAndNotFar() throws {
+        var r = request(position: 100)
+        r.incGrid = Self.grid(0.51)
+        XCTAssertEqual(try XCTUnwrap(DJBlendTiming.skip(r, fadeSeconds: 15, fast: false)).inRate, 1.02, accuracy: 1e-6)
+        r.incGrid = Self.grid(0.53)
+        XCTAssertNil(DJBlendTiming.skip(r, fadeSeconds: 15, fast: false))
+    }
+
+    /// BREAK: remove `end <= out.holdsTo + 0.05` in `skip`.
+    func testASkipBlendNeedsBeatsWhereItIs() {
+        var r = request(position: 100)
+        r.outGrid?.holdsTo = 104
+        XCTAssertNil(DJBlendTiming.skip(r, fadeSeconds: 5, fast: true))
+    }
+
     func testLessRunwayTakesAShorterBlendAndNoneSaysSo() throws {
         XCTAssertEqual(try blend(position: 220).schedule.lengthBeats, 32)
         XCTAssertEqual(DJBlendTiming.answer(request(position: 239)), .no("too little left"))

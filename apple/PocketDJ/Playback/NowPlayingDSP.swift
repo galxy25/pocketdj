@@ -3019,6 +3019,10 @@ final class NowPlayingDSP {
         djRun?.blend?.rescue()
         return true
     }
+    /// The transition under way is a ⏭'s blend, before or after its advance.
+    var djSkipBlendRunning: Bool { (djPhase == .preRoll || djBlending) && djRun?.spec.blend?.isSkip == true }
+    /// The listener's own action cut a ⏭'s blend before it advanced: the press still counts.
+    @ObservationIgnored var onDJSkipCut: (() -> Void)?
     /// A stem blend is past its fade start.
     var djBlending: Bool { djPhase == .fade && djRun?.blend != nil }
     var djBlendForTesting: DJBlendConductor? { djRun?.blend }
@@ -3766,7 +3770,9 @@ final class NowPlayingDSP {
             // A stem blend starts where it was planned on the leaving song's own grid.
             // (A listener who took the tempo gets the crossfade, at the song's end.)
             let due = run.spec.blend.map { b -> Bool in
-                let at = run.glideDropped ? b.endSongSeconds - (run.spec.fallbackFadeSeconds ?? 0) : b.startSongSeconds
+                // (a ⏭'s blend that was dropped crossfades at once: the listener is waiting)
+                let at = !run.glideDropped ? b.startSongSeconds
+                    : b.isSkip ? 0 : b.endSongSeconds - (run.spec.fallbackFadeSeconds ?? 0)
                 return (tailPlayhead() ?? 0) + StemSync.startLead * tailEffectiveRate(t) >= at
             } ?? (p >= 1)
             if due || run.tailEnded, run.handoverDone { djStartFade() }
@@ -4063,6 +4069,9 @@ final class NowPlayingDSP {
         if run.incomingEngaged {
             djFinish(how: "cut")
             return
+        }
+        if run.spec.blend?.isSkip == true, ["seek", "scratch", "stems toggled", "stem mute"].contains(reason) {
+            onDJSkipCut?()
         }
         // After the handover the main chain may be wanted at once. Before it, the main voices are
         // still the song: they come back up as the tail ramps out (below).

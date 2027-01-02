@@ -970,6 +970,92 @@ final class DJStemLockBlendTests: XCTestCase {
         if !r.dsp.isPlaying { r.dsp.resume() }
     }
 
+    // MARK: ⏭ as a stem blend
+
+    /// DJ on, every song with stems, beats at 120 BPM and measured shares.
+    private func skipRig(_ ids: [String]) async throws -> Rig {
+        let r = try rig(ids)
+        try writeStems(r, ids)
+        var cfg = DJModeSettings.allOn
+        cfg.stemBlends = true
+        r.seq.djModeSettings = { cfg }
+        r.seq.djDeviceAllowsBlend = { true }
+        r.seq.djSongFacts = { _ in DJMode.SongFacts(camelot: "8A") }
+        let grid = BeatFit(beatSeconds: 0.5, originSeconds: 0, onBar: true, residualSeconds: 0)
+        let shares = StemPower(share: [.vocals: 0.30, .drums: 0.30, .bass: 0.20, .other: 0.20])
+        var map = SongMap(lengthMs: 12_000)
+        map.beatFits = ["in": grid, "out": grid]
+        map.stemPower = ["in": shares, "out": shares]
+        map.trust.bars = true
+        r.seq.djSongMap = { _ in map }
+        try await startDJ(r, ids)
+        return r
+    }
+
+    /// BREAK: put `skipFade == nil,` back on the stem-blend condition in `djMakeTransition`.
+    func testNextBlendsFromTheNextBarAndIsOneSkip() async throws {
+        let r = try await skipRig(["a", "b"])
+        var away: [String] = []
+        r.seq.onAdvanceAway = { id, _, _ in away.append(id) }
+        r.seq.skipNext(fast: true)
+        XCTAssertTrue(r.dsp.djSkipBlendRunning)
+        XCTAssertLessThanOrEqual(r.dsp.djPlanForTesting?.preRollSeconds ?? 99, 2.45, "within about a bar")
+        await waitUntil("blending into b", timeout: 8) { r.seq.index == 1 && r.dsp.djBlending }
+        XCTAssertEqual(r.seq.lastTransitionCause, .user)
+        XCTAssertEqual(away, ["a"])
+    }
+
+    /// BREAK: remove the `djSkipBlendRunning` branch under `case .preRoll` in `djSkipMix`.
+    func testTwoQuickPressesSkipTwoSongs() async throws {
+        let r = try await skipRig(["a", "b", "c"])
+        var away: [String] = []
+        r.seq.onAdvanceAway = { id, _, _ in away.append(id) }
+        r.seq.skipNext(fast: true)
+        XCTAssertTrue(r.dsp.djSkipBlendRunning)
+        r.seq.skipNext(fast: true)
+        XCTAssertEqual(r.seq.index, 2)
+        XCTAssertEqual(away, ["a", "b"])
+    }
+
+    /// BREAK: remove `case .fade where dsp.djSkipBlendRunning` from `djSkipMix`.
+    func testASecondPressDuringTheSkipBlendSkipsTheNewSong() async throws {
+        let r = try await skipRig(["a", "b", "c"])
+        r.seq.skipNext(fast: true)
+        await waitUntil("blending into b", timeout: 8) { r.seq.index == 1 && r.dsp.djBlending }
+        r.seq.skipNext(fast: true)
+        XCTAssertEqual(r.seq.index, 2)
+    }
+
+    /// BREAK: drop `b.isSkip ? 0 :` from the pre-roll's `due`.
+    func testATempoTouchInTheSkipPreRollCrossfadesAtOnce() async throws {
+        let r = try await skipRig(["a", "b"])
+        r.seq.skipNext(fast: true)
+        XCTAssertTrue(r.dsp.djSkipBlendRunning)
+        r.dsp.setRate(1.02)
+        await waitUntil("advanced", timeout: 1.5) { r.seq.index == 1 }
+        XCTAssertNil(r.dsp.djBlendForTesting)
+    }
+
+    /// BREAK: remove the `onDJSkipCut?()` call in `djCut`.
+    func testASeekThatCutsTheSkipBlendStillSkips() async throws {
+        let r = try await skipRig(["a", "b"])
+        r.seq.skipNext(fast: true)
+        XCTAssertTrue(r.dsp.djSkipBlendRunning)
+        r.dsp.seek(toSongSeconds: 3)
+        await waitUntil("still skipped", timeout: 2) { r.seq.index == 1 }
+    }
+
+    /// BREAK: remove the retry with `allowBlend: false` in `djSkipMix`.
+    func testARefusedSkipBlendFallsBackToTheCrossfade() async throws {
+        let r = try await skipRig(["a", "b"])
+        r.dsp.noTailClockForTesting = true          // (refuses a stem tail; a full file crosses anyway)
+        r.seq.skipNext(fast: true)
+        XCTAssertTrue(r.dsp.djTransitioning)
+        XCTAssertFalse(r.dsp.djSkipBlendRunning)
+        XCTAssertEqual(r.dsp.djPlanForTesting?.preRollSeconds, 0)
+        await waitUntil("advanced", timeout: 3) { r.seq.index == 1 }
+    }
+
     /// The Stem Lock's incoming is on its stems, vocals off, BEFORE the host's track-start steps.
     /// BREAK: remove `dsp.setDJIncomingStems(Set(stemLock.enabledParts))` in `djAdvanceAtFadeStart`.
     func testStemLockedIncomingStartsOnItsStems() async throws {
