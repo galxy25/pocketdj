@@ -360,7 +360,7 @@ final class StemLockTests: XCTestCase {
         r.seq.toggleHeldStem("vocals")
         XCTAssertFalse(r.seq.mixEngaged, "nothing moves before first audio")
         await waitUntil("flagged") { r.seq.stemLockIndicator == .unavailable }
-        XCTAssertGreaterThan(Double(r.seq.sessionPositionMs ?? 0) / 1000, 5.5)
+        XCTAssertGreaterThan(Double(r.seq.sessionPositionMs()) / 1000, 5.5)
         XCTAssertEqual(r.seq.index, 0)
     }
 
