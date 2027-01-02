@@ -1407,6 +1407,28 @@ final class BurnStore {
         return out
     }
 
+    // MARK: Timed lyrics (the song map's sidecar, fetched like the beat grid)
+
+    private static func lyricsFileName(_ songId: String) -> String { "lyrics-\(songId).json" }
+
+    /// The timed-lyrics sidecar: the saved copy, else downloaded once and saved. nil if the song has
+    /// none, the folder is unwritable, or the download isn't a sidecar.
+    func burnLyrics(forSong songId: String) async -> Data? {
+        guard let folder = resolveBurnFolder(allowRePersist: true) else { return nil }
+        let dir = folder.url
+        defer { if folder.scoped { dir.stopAccessingSecurityScopedResource() } }
+        let dest = dir.appendingPathComponent(Self.lyricsFileName(songId))
+        if isCurrent(dest, songId: songId), let data = try? Data(contentsOf: dest) { return data }
+        guard let url = rips.lyricsSidecarURL(forSong: songId),
+              let data = try? await derivedBytes(url, songId: songId),
+              (try? JSONDecoder().decode(RipsStore.TimedLyricsSidecar.self, from: data)) != nil else { return nil }
+        try? data.write(to: dest, options: .atomic)
+        return data
+    }
+
+    /// How sure the server's analysis is of the song's tempo (gates its bar lines).
+    func tempoConfidence(forSong songId: String) -> Double? { rips.manifest[songId]?.tempoConfidence }
+
     // MARK: Beat grid (per-beat analysis sidecar) — burned + dynamically fetched like stems
 
     private static func beatgridFileName(_ songId: String) -> String { "analysis-\(songId).json" }
@@ -2309,7 +2331,7 @@ final class BurnStore {
                 if left <= 0 { freed += counted[item.audioFileName] ?? 0 }
             }
             // Aux files go from EVERY root (`removeAuxFiles`).
-            let auxNames = Self.stemNames.map { Self.stemFileName(id, $0) } + [Self.beatgridFileName(id)]
+            let auxNames = Self.stemNames.map { Self.stemFileName(id, $0) } + [Self.beatgridFileName(id), Self.lyricsFileName(id)]
             for (_, rootCounted) in sizes {
                 for n in auxNames { freed += rootCounted[n] ?? 0 }
             }
@@ -2383,8 +2405,8 @@ final class BurnStore {
             }
             return nil
         }
-        if name.hasPrefix("analysis-") && name.hasSuffix(".json") {
-            let id = String(name.dropFirst("analysis-".count).dropLast(".json".count))
+        for prefix in ["analysis-", "lyrics-"] where name.hasPrefix(prefix) && name.hasSuffix(".json") {
+            let id = String(name.dropFirst(prefix.count).dropLast(".json".count))
             return id.isEmpty ? nil : id
         }
         return nil
@@ -2410,6 +2432,7 @@ final class BurnStore {
                 try? FileManager.default.removeItem(at: dir.appendingPathComponent(Self.stemFileName(songId, name)))
             }
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(Self.beatgridFileName(songId)))
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(Self.lyricsFileName(songId)))
         }
     }
 

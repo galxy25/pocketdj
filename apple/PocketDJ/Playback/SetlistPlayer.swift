@@ -5143,10 +5143,13 @@ final class SetlistPlayer {
         if let url = rips.nowPlaying?.url, url.isFileURL, queue[index].matches(rips.nowPlaying?.songId ?? "") {
             let seg = djCurrentSegment(cur)
             if let key = djLoudnessKey(cur.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs) {
-                sched.enqueue(.init(key: key, open: { [weak self] in (url, self?.holdBurnFolder(cur.id, url)) },
-                                    sliceStartSeconds: Double(seg.startMs ?? 0) / 1000,
-                                    durationSeconds: (seg.lengthMs ?? cur.lengthMs).map { Double($0) / 1000 },
-                                    complete: !(dsp?.isStreamingMain ?? false), priority: .current))
+                let job = AudioAnalysisScheduler.Job(
+                    key: key, open: { [weak self] in (url, self?.holdBurnFolder(cur.id, url)) },
+                    sliceStartSeconds: Double(seg.startMs ?? 0) / 1000,
+                    durationSeconds: (seg.lengthMs ?? cur.lengthMs).map { Double($0) / 1000 },
+                    complete: !(dsp?.isStreamingMain ?? false), priority: .current)
+                sched.enqueue(job)
+                sched.enqueueMap(job, songId: playedResolveId(cur), burns: burns, loudness: loudnessCache ?? .shared)
             }
         }
         let hi = min(queue.count, index + 1 + Self.djPlanWindow)
@@ -5158,13 +5161,16 @@ final class SetlistPlayer {
             src.release?()
             guard let key else { continue }
             let pri: AudioAnalysisScheduler.Priority = i == index + 1 ? (it.djUserNext ? .userNext : .next) : .window
-            sched.enqueue(.init(key: key, open: { [weak self] in
-                                    guard let s = self?.djLocalSource(it) else { return nil }
-                                    return (s.url, s.release)
-                                },
-                                sliceStartSeconds: Double(src.startMs ?? 0) / 1000,
-                                durationSeconds: (src.lengthMs ?? it.lengthMs).map { Double($0) / 1000 },
-                                complete: true, priority: pri))
+            let job = AudioAnalysisScheduler.Job(
+                key: key, open: { [weak self] in
+                    guard let s = self?.djLocalSource(it) else { return nil }
+                    return (s.url, s.release)
+                },
+                sliceStartSeconds: Double(src.startMs ?? 0) / 1000,
+                durationSeconds: (src.lengthMs ?? it.lengthMs).map { Double($0) / 1000 },
+                complete: true, priority: pri)
+            sched.enqueue(job)
+            sched.enqueueMap(job, songId: laneAudioId(it, isCurrent: false), burns: burns, loudness: loudnessCache ?? .shared)
         }
     }
 

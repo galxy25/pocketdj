@@ -232,6 +232,7 @@ final class BurnStoreStorageTests: XCTestCase {
         XCTAssertEqual(BurnStore.auxFileSongId("stem-abc-vocals.mp3"), "abc")
         XCTAssertEqual(BurnStore.auxFileSongId("stem-a-b-drums.mp3"), "a-b")
         XCTAssertEqual(BurnStore.auxFileSongId("analysis-abc.json"), "abc")
+        XCTAssertEqual(BurnStore.auxFileSongId("lyrics-abc.json"), "abc")
         XCTAssertNil(BurnStore.auxFileSongId("stem-loop.mp3"), "no valid part suffix")
         XCTAssertNil(BurnStore.auxFileSongId("stem--vocals.mp3"), "empty id")
         XCTAssertNil(BurnStore.auxFileSongId("analysis-.json"), "empty id")

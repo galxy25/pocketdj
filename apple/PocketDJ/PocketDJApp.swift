@@ -1555,6 +1555,7 @@ struct PocketDJApp: App {
             for id in Set([songId, SongVariant.baseId(songId)]) {
                 LoudnessCache.shared.forget(songId: id)
                 AudioAnalysisCache.shared.forget(songId: id)
+                SongMapCache.shared.forget(songId: id)
             }
         }
         setlistPlayer.safetyBufferFetch = { [weak burns] rows in
