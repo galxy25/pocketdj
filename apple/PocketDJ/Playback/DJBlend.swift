@@ -17,6 +17,8 @@ struct DJBlend: Equatable, Sendable {
     var preRollSeconds = 0.0
     /// A ⏭'s blend: the listener is waiting, so nothing may hold it to the song's end.
     var isSkip = false
+    /// Where the arriving song starts when this blend enters it for its second chorus (§5.3).
+    var entrySeconds: Double?
 
     var endSongSeconds: Double { startSongSeconds + schedule.lengthBeats * songBeatSeconds }
 
@@ -111,6 +113,9 @@ enum DJBlendTiming {
         var outBarsTrusted = false
         var incBarsTrusted = false
         var incStart = 0.0                  // where the arriving one starts (its seconds)
+        /// Set to enter the arriving song for this chorus: `incGrid` / `incPower` are then the
+        /// ones measured there, and the entry is worked out from the vocal swap.
+        var chorus: Double?
         var outKey: String?
         var incKey: String?
         var bendKeys = true
@@ -198,6 +203,11 @@ enum DJBlendTiming {
         guard let out = r.outGrid, let into = r.incGrid else { return .no("no beat grid") }
         // A live blend is judged on what the songs really are, never on assumed shares.
         guard r.outPower != nil, r.incPower != nil else { return .no("not measured") }
+        // The verse before the chorus must be muted: the vocals stem, on a trusted bar line.
+        if r.chorus != nil {
+            guard r.incBarsTrusted, into.onBar, r.incStems.contains(.vocals), (r.incLock[.vocals] ?? 1) > 0
+            else { return .no("no clean jump") }
+        }
         let outBPM = out.bpm, incBPM = into.bpm, origin = out.originSeconds
         let outBars = r.outBarsTrusted && out.onBar
         let tempo = BlendPlanner.tempoFit(fromBPM: outBPM, toBPM: incBPM)
@@ -231,17 +241,26 @@ enum DJBlendTiming {
             // many, so its stretch is taken in its own seconds.
             guard start >= out.holdsFrom - 0.05,
                   !r.outMustHold || start + beats * songBeat <= out.holdsTo + 0.05,
-                  r.incStart + beats * songBeat * rates.inc / rates.out <= into.holdsTo + 0.05 else { drifted = true; continue }
+                  r.chorus != nil || r.incStart + beats * songBeat * rates.inc / rates.out <= into.holdsTo + 0.05
+            else { drifted = true; continue }
             inputs.lengthBars = bars
             inputs.outVocalEndBeat = r.vocalEnd.map { (start + beats * songBeat - $0) / songBeat }
             guard BlendPlanner.choose(inputs) == .stemSwap,
                   let schedule = BlendPlanner.schedule(.stemSwap, inputs) else { continue }
+            var entry: Double?
+            if let chorus = r.chorus {
+                let perBeat = songBeat * rates.inc / rates.out
+                guard let at = RidePlanner.entry(chorusSeconds: chorus, swapBeat: schedule.vocalSwapBeat,
+                                                 secondsPerBeat: perBeat, grid: into),
+                      at >= into.holdsFrom - 0.05, at + beats * perBeat <= into.holdsTo + 0.05 else { continue }
+                entry = at
+            }
             let runUp = (start - r.position) - startMarginSeconds
             if runUp > r.glideSeconds + startMarginSeconds { return .wait }
             return .go(DJBlend(schedule: schedule, inputs: inputs, startSongSeconds: start,
                                songBeatSeconds: songBeat, gridOriginSeconds: origin,
                                outRate: rates.out, inRate: rates.inc, inPitch: key.bendSemitones,
-                               preRollSeconds: max(0, min(r.glideSeconds, runUp))))
+                               preRollSeconds: max(0, min(r.glideSeconds, runUp)), entrySeconds: entry))
         }
         return .no(tooShort ? "too little left" : drifted ? "beats drift" : "level or stems")
     }

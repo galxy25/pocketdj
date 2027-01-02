@@ -36,6 +36,8 @@ struct DJModeSettings: Equatable, Sendable {
     var stemBlends = true
     /// A song may be left after the singing ends, at most 45 s before its audible end (§5.2).
     var leaveEarly = true
+    /// Now and then a song starts at its second chorus (§5.3).
+    var jumpIn = true
 
     static let allOn = DJModeSettings()
 

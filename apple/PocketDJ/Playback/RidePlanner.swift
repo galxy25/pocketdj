@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where DJ Mode may leave a song early (np-dj-vibe §5.2). Pure. Seconds on the song's own clock.
+/// Where DJ Mode may leave a song early (np-dj-vibe §5.2) or enter it late (§5.3). Pure.
 enum RidePlanner {
     /// "its okay to end a song like up to 45 seconds early": never before this far from the audible end.
     static let maxEarlySeconds = 45.0
@@ -9,6 +9,57 @@ enum RidePlanner {
     /// No bar lines to trust: this long after the last word.
     static let afterVocalSeconds = 8.0
     static let barsAfterPhrase = 4
+
+    // MARK: Entering at the second chorus (§5.3)
+
+    /// The second chorus starts inside this part of the song, with this much song after it.
+    static let chorusFrom = 0.25, chorusTo = 0.60
+    static let songAfterChorusMs = 60_000
+    static let sectionsApartMs = 15_000
+    /// The voice after the start against the voice before it (about +3 dB).
+    static let voiceRise: Float = 1.41
+
+    /// The second chorus, when a song may be entered for it; any miss is nil (start at the top).
+    /// `starts`: repeated sung sections of 4 s or more, in order, already snapped to bar lines.
+    /// `barLines`: of a trusted grid only. `envelope`: the vocals stem per 100 ms. `louder`: the
+    /// full mix rises there too.
+    static func chorusEntry(starts: [Int], barLines: [Int]?, beatMs: Double, envelope: [Float]?,
+                            lengthMs: Int, louder: Bool) -> Int? {
+        guard louder, starts.count >= 2, starts[1] - starts[0] >= sectionsApartMs, lengthMs > 0, beatMs > 0,
+              let barLines, let envelope else { return nil }
+        let at = starts[1]
+        guard barLines.contains(where: { Double(abs($0 - at)) <= beatMs }),
+              voiceRises(envelope, at: at, beatMs: beatMs),
+              Double(at) >= chorusFrom * Double(lengthMs), Double(at) <= chorusTo * Double(lengthMs),
+              lengthMs - at >= songAfterChorusMs else { return nil }
+        return at
+    }
+
+    /// The voice comes up within a beat of `ms`.
+    static func voiceRises(_ envelope: [Float], at ms: Int, beatMs: Double) -> Bool {
+        let half = 5        // half a second of envelope either side
+        let first = Int(((Double(ms) - beatMs) / 100).rounded(.down))
+        let last = Int(((Double(ms) + beatMs) / 100).rounded(.up))
+        guard first <= last else { return false }
+        return (first...last).contains { i in
+            guard i - half >= 0, i + half <= envelope.count else { return false }
+            let before = envelope[(i - half)..<i].reduce(0, +) / Float(half)
+            let after = envelope[i..<(i + half)].reduce(0, +) / Float(half)
+            return after > max(SongMapBuilder.voiceFloor, before * voiceRise)
+        }
+    }
+
+    /// Where the arriving song starts so its chorus lands on the vocal swap: on a bar line of its
+    /// own. `secondsPerBeat`: its song seconds in one beat of the blend. nil: no bar line puts the
+    /// chorus within one of its beats of the swap.
+    static func entry(chorusSeconds: Double, swapBeat: Double, secondsPerBeat: Double, grid: BeatFit) -> Double? {
+        guard grid.onBar, grid.beatSeconds > 0, secondsPerBeat > 0 else { return nil }
+        let lead = swapBeat * secondsPerBeat, bar = grid.beatSeconds * BlendPlanner.beatsPerBar
+        let at = grid.originSeconds + ((chorusSeconds - lead - grid.originSeconds) / bar).rounded() * bar
+        // (an entry at the very top is no jump)
+        guard at >= bar, abs(chorusSeconds - at - lead) <= grid.beatSeconds + 0.001 else { return nil }
+        return at
+    }
 
     /// The end of the transition out, or nil for today's exit: no trusted vocal end, or the singing
     /// runs to (nearly) the end.
@@ -29,4 +80,13 @@ enum RidePlanner {
         exit = max(exit, audibleEndSeconds - maxEarlySeconds, audibleEndSeconds / 2)
         return audibleEndSeconds - exit >= minEarlySeconds ? exit : nil
     }
+}
+
+/// "At most one transition in four, never twice in a row" (§9 decision 3).
+struct DJJumpPacer: Equatable, Sendable {
+    static let transitionsBetween = 3
+    private(set) var since = DJJumpPacer.transitionsBetween
+
+    var mayJump: Bool { since >= Self.transitionsBetween }
+    mutating func note(jumped: Bool) { since = jumped ? 0 : since + 1 }
 }

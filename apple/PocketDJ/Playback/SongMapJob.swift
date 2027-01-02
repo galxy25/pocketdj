@@ -51,6 +51,9 @@ enum SongMapJob {
             fits["in"] = BeatFit.fit(beatsMs: g.beatsMs, downbeatsMs: g.downbeatsMs, near: entry + 12)
             fits["out"] = BeatFit.fit(beatsMs: g.beatsMs, downbeatsMs: g.downbeatsMs, near: exit - 16)
             if let early { fits["early"] = BeatFit.fit(beatsMs: g.beatsMs, downbeatsMs: g.downbeatsMs, near: early - 16) }
+            if let jump = map.chorusEntryMs {
+                fits["jump"] = BeatFit.fit(beatsMs: g.beatsMs, downbeatsMs: g.downbeatsMs, near: Double(jump) / 1000 - 8)
+            }
             map.beatFits = fits
         }
         if let stems = s.stems {
@@ -59,11 +62,15 @@ enum SongMapJob {
             let entry = start..<(start + 30), ending = max(0, end - 30)..<max(end, 1)
             map.stemPower["in"] = StemPowerMeter.measure(stems: stems, window: entry)
             map.stemPower["out"] = StemPowerMeter.measure(stems: stems, window: ending)
+            // A late entry plays the stretch up to the chorus and a little past it.
+            let jump = map.chorusEntryMs.map { max(0, Double($0) / 1000 - 24)..<(Double($0) / 1000 + 8) }
+            if let jump { map.stemPower["jump"] = StemPowerMeter.measure(stems: stems, window: jump) }
             // The level is where the blend plays: the song's last stretch, outro and all.
             let last = s.span?.endSeconds ?? seconds
             if let mix {
                 map.stemPower["in"]?.levelDb = StemPowerMeter.windowLevelDb(mix, window: entry)
                 map.stemPower["out"]?.levelDb = StemPowerMeter.windowLevelDb(mix, window: max(0, last - 30)..<max(last, 1))
+                if let jump { map.stemPower["jump"]?.levelDb = StemPowerMeter.windowLevelDb(mix, window: jump) }
                 if let early {
                     var power = map.stemPower["out"]
                     power?.levelDb = StemPowerMeter.windowLevelDb(mix, window: max(0, early - 30)..<max(early, 1))

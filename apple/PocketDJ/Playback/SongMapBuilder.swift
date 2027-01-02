@@ -30,6 +30,12 @@ enum SongMapBuilder {
         map.chorusStartsMs = starts
         // A chorus is trusted when the full mix gets louder as the second one starts.
         if starts.count >= 2, let loudness { map.trust.chorus = rises(loudness, at: starts[1]) }
+        if let bars = map.barLinesMs {
+            let beatMs = grid?.beatGridBpm.flatMap { $0 > 0 ? 60_000 / $0 : nil } ?? Double(bars[1] - bars[0]) / 4
+            map.chorusEntryMs = RidePlanner.chorusEntry(starts: starts, barLines: bars, beatMs: beatMs,
+                                                        envelope: vocalEnvelope, lengthMs: lengthMs,
+                                                        louder: map.trust.chorus)
+        }
         return map
     }
 

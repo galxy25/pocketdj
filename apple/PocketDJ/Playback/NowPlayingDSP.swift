@@ -2820,6 +2820,9 @@ final class NowPlayingDSP {
         var levelDb: Double
         /// Song seconds the incoming starts at: past a long silent opening (0 = its top).
         var startSeconds: Double = 0
+        /// The second-chorus entry: used only when the stem blend really conducts (anything else
+        /// would sound the verse vocal), else `startSeconds`.
+        var jumpSeconds: Double? = nil
         /// Start on these stem parts (the Stem Lock's enabled ones) from the first sample. nil —
         /// or a set that isn't wholly on disk — starts on the full mix. The host states it at the
         /// fade start (`setDJIncomingStems`), so a lock changed during the pre-roll counts.
@@ -3044,6 +3047,8 @@ final class NowPlayingDSP {
     /// The host is moving to the next song: this one must not start again before it goes.
     func djNoteOwedPaid() { if isEngaged { djOwedPaid = true } }
     @ObservationIgnored private var djOwedPaid = false
+    /// The last fade start entered the new song at its second chorus.
+    @ObservationIgnored private(set) var djDidJump = false
     /// What is left of a carried glide `elapsed` seconds into the crossfade: a straight line from
     /// where it started to neutral over `over`.
     nonisolated static func djCarry(_ from: (rate: Double, pitch: Double), elapsed: Double,
@@ -3498,6 +3503,11 @@ final class NowPlayingDSP {
 
     // MARK: The tail's stems
 
+    /// At a fade start, before the incoming engages: where a late entry means to start.
+    var djPlannedEntry: Double? {
+        djRun.flatMap { $0.spec.blend != nil && !$0.glideDropped ? $0.spec.incoming.jumpSeconds : nil }
+    }
+
     /// The incoming's stem parts, stated by the host at the fade start (nil = the full mix).
     func setDJIncomingStems(_ parts: Set<String>?) { djRun?.spec.incoming.stems = parts }
 
@@ -3912,6 +3922,9 @@ final class NowPlayingDSP {
             djMainFade = 0
         }
         let conducts = swap != nil && _stemMode
+        let jump = conducts ? inc.jumpSeconds : nil
+        let base = jump ?? inc.startSeconds
+        djDidJump = jump != nil
         djOwnsStems = conducts && djRun?.spec.incoming.stems == nil
         if run.spec.blend != nil, !conducts, let seconds = run.spec.fallbackFadeSeconds {
             run.spec.plan.fadeSeconds = seconds
@@ -3933,11 +3946,11 @@ final class NowPlayingDSP {
                                             rate: tailEffectiveRate(t), atHostTime: startHost)
             ?? (tailPos + lead * tailEffectiveRate(t))
         var offset = AutoTransition.phaseAlignOffset(outgoing: run.spec.outgoingBeat, outgoingPosition: tailAt,
-                                                     incoming: inc.beat, incomingPosition: inc.startSeconds)
+                                                     incoming: inc.beat, incomingPosition: base)
         // From the song's top a BACKWARD offset can't be taken — the same phase one beat later can.
         // (A blend starts on a bar line and steps back whenever there is song to step back into.)
-        if offset < 0, !conducts || inc.startSeconds + offset < 0, let beat = AutoTransition.beatPhase(inc.beat, at: inc.startSeconds)?.beatSeconds { offset += beat }
-        let at = min(inc.startSeconds + (conducts ? offset : max(0, offset)), max(0, duration - 0.5))
+        if offset < 0, !conducts || base + offset < 0, let beat = AutoTransition.beatPhase(inc.beat, at: base)?.beatSeconds { offset += beat }
+        let at = min(base + (conducts ? offset : max(0, offset)), max(0, duration - 0.5))
         if conducts, let swap {
             run.blend = DJBlendConductor(blend: swap, startSongSeconds: swap.onBeat(tailAt),
                                          headroomDb: BlendLoudness.maxLevelPlusMakeupDb - max(t.levelDb, inc.levelDb))
@@ -3947,7 +3960,8 @@ final class NowPlayingDSP {
         }
         startAudio(fromSongSeconds: at)
         DJMode.log("fade start song=\(run.outgoingSongId) → \(inc.songId) incoming@\(String(format: "%.3f", at))s "
-                   + "(phase offset \(String(format: "%+.3f", offset))s, outgoing@\(String(format: "%.3f", tailAt))s)")
+                   + "(phase offset \(String(format: "%+.3f", offset))s, outgoing@\(String(format: "%.3f", tailAt))s)"
+                   + (jump.map { " entry=chorus@\(Int($0.rounded()))s" } ?? ""))
         publishDJDisplay()
         onDJIncomingEngaged?(inc.songId, inc.url, inc.startMs)
     }
