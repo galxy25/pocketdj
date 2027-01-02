@@ -2800,7 +2800,13 @@ final class NowPlayingDSP {
         var voices: [AVAudioPlayerNode] { carriesStems ? stems.map { $0.node } : [player] }
         /// The voice whose clock is the outgoing's playhead.
         var lead: AVAudioPlayerNode { stems.first?.node ?? player }
-        var nodes: [AVAudioNode] { (voices as [AVAudioNode]) + [mixer, timePitch, comp, filter, reverb, flanger] }
+        /// STEM TAIL only: the handover's gain, AFTER the time-stretch (`scratchMix`'s twin on the
+        /// main chain). A gain upstream of a time-stretch lands when that unit next pulls its
+        /// input, on its own grid: the two decks' ramps then don't line up (both full at once).
+        let fader = AVAudioMixerNode()
+        var nodes: [AVAudioNode] {
+            (voices as [AVAudioNode]) + [mixer, timePitch] + (carriesStems ? [fader] : []) + [comp, filter, reverb, flanger]
+        }
         /// The reverb / flanger is wet: its wash outlives the dry signal.
         var rings: Bool { !reverb.bypass || !flanger.bypass }
 
@@ -2829,6 +2835,7 @@ final class NowPlayingDSP {
     @ObservationIgnored private var djRunSeq = 0
     @ObservationIgnored private var djConductor: Task<Void, Never>?
     @ObservationIgnored private var djHandoverTask: Task<Void, Never>?
+    @ObservationIgnored private var mainFaderTask: Task<Void, Never>?
     /// The hand-BACK of a cut transition in flight (the tail → main 60 ms cross).
     @ObservationIgnored private var djReturn: (id: Int, task: Task<Void, Never>)? { didSet { automationMayHaveChanged() } }
     /// The glide overlays easing back to identity after a hand-back.
@@ -3098,7 +3105,12 @@ final class NowPlayingDSP {
             engine.connect(t.player, to: t.mixer, format: tf.processingFormat)
         }
         engine.connect(t.mixer, to: t.timePitch, format: canonical)
-        engine.connect(t.timePitch, to: t.comp, format: canonical)
+        if t.carriesStems {
+            engine.connect(t.timePitch, to: t.fader, format: canonical)
+            engine.connect(t.fader, to: t.comp, format: canonical)
+        } else {
+            engine.connect(t.timePitch, to: t.comp, format: canonical)
+        }
         engine.connect(t.comp, to: t.filter, format: canonical)
         engine.connect(t.filter, to: t.reverb, format: canonical)
         engine.connect(t.reverb, to: t.flanger, format: canonical)
@@ -3166,12 +3178,16 @@ final class NowPlayingDSP {
         clockSR = t.sampleRate
         segStartSongSeconds = t.startSongSeconds
         playAnchor = (onAir, t.startSongSeconds)
+        // A stem tail is crossed AFTER the stretchers, once its audio has come through its own
+        // (it plays unheard until then).
+        let crossAt = t.carriesStems ? onAir + AVAudioTime.hostTime(forSeconds: stretchSettleSeconds) : onAir
         djHandoverTask = StemSync.crossfade(
-            atHostTime: onAir,
+            atHostTime: crossAt,
             alive: { [weak self] in self?.djRun?.id == runId && self?.djRun?.handoverDone == false },
             apply: { [weak self] g in
                 guard let self, let t = self.tail else { return }
-                self.setVoiceGains(main: 1 - g, stems: 1 - g)
+                if t.carriesStems { self.scratchMix.outputVolume = 1 - g }
+                else { self.setVoiceGains(main: 1 - g, stems: 1 - g) }
                 t.handoverGain = g
                 self.applyTail(t)
             },
@@ -3300,9 +3316,30 @@ final class NowPlayingDSP {
         setVoiceGains(main: 1, stems: 1)
         t.handoverGain = 1
         applyTail(t)
+        // The main stretcher still holds audio of the stopped voices: keep it closed until that
+        // has run out.
+        if t.carriesStems { closeMainFader(for: stretchSettleSeconds + 0.1) }
         run.handoverDone = true
         djRun = run
         if startFade, isPlaying, !run.spec.plan.hasPreRoll { djStartFade() }
+    }
+
+    /// A time-stretch's delay (plus a margin): how long its input takes to be heard.
+    private var stretchSettleSeconds: Double { min(0.2, max(0, timePitch.auAudioUnit.latency)) + 0.05 }
+
+    private func closeMainFader(for seconds: Double) {
+        mainFaderTask?.cancel()
+        scratchMix.outputVolume = 0
+        mainFaderTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            self?.openMainFader()
+        }
+    }
+
+    private func openMainFader() {
+        mainFaderTask?.cancel(); mainFaderTask = nil
+        scratchMix.outputVolume = 1
     }
 
     /// The tail ran out (before the fade could start — a short runway): fade now.
@@ -3592,6 +3629,7 @@ final class NowPlayingDSP {
             djFinish(how: "cut")
             return
         }
+        openMainFader()                      // the main chain may be wanted at once
         let pos = currentTime
         let wasFade = djPhase == .fade
         djHandoverTask?.cancel(); djHandoverTask = nil
@@ -3794,6 +3832,7 @@ final class NowPlayingDSP {
     /// scope is released as soon as its player stops.
     private func retireTail(fadeOut: Double, ring: Double) {
         guard let t = tail else { return }
+        openMainFader()
         tail = nil
         if clockNode === t.lead { clockNode = nil }
         guard built, engine.isRunning, fadeOut > 0 || ring > 0 else { disposeTail(t); return }
@@ -3845,7 +3884,12 @@ final class NowPlayingDSP {
         let c = djPhase == .preRoll ? liveControls() : t.base
         t.timePitch.rate = Float(tailEffectiveRate(t))
         t.timePitch.pitch = Float(Self.clampPitchCents((c.pitch + t.pitchAdd) * 100))
-        t.mixer.outputVolume = Float(min(c.volume, 1)) * t.handoverGain * t.fadeGain
+        if t.carriesStems {
+            t.mixer.outputVolume = Float(min(c.volume, 1)) * t.fadeGain
+            t.fader.outputVolume = t.handoverGain
+        } else {
+            t.mixer.outputVolume = Float(min(c.volume, 1)) * t.handoverGain * t.fadeGain
+        }
         t.filter.globalGain = Float(20 * log10(max(c.volume, 1)) + t.levelDb)
         for s in t.stems { s.node.volume = c.stemMuted.contains(s.name) ? 0 : Float(c.stemVol[s.name] ?? 1.0) }
         for e in MixEngine.Effect.allCases {

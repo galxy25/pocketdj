@@ -447,11 +447,14 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   does (`tailCarriesSong`) the stem machinery (monitor, handover, stem-stream pump) stands still.
   The tail carries a leveling ramp that was in flight on at the same rate.
 - **Locks hold through the mix** (`DJModeSettings.locksThroughMix` → `DJTransition.locksThroughMix`;
-  np-dj-vibe stage 1). The outgoing on stems leaves ON them: 10 nodes attach (4 stem players + the
-  6 effect/mix nodes; the full-file `tailPlayer` is not attached). The tail chain has its own time
+  np-dj-vibe stage 1). The outgoing on stems leaves ON them: 11 nodes attach (4 stem players + the
+  7 effect/mix nodes; the full-file `tailPlayer` is not attached). The tail chain has its own time
   pitch, so its players are started on ONE SAMPLE FRAME of the tail's own render timeline
   (`tailClock`; a group host time would flam them), the song position for that instant read off the
-  main stems (`mainStart` + `stemPlayhead`). The clock is awaited for `tailClockWait` (three IO
+  main stems (`mainStart` + `stemPlayhead`). The stem handover's 60 ms linear cross is ramped
+  AFTER both time stretchers (main: `scratchMix.outputVolume`; tail: a `fader` mixer between its
+  `timePitch` and `comp`, one more node), starting once the tail's audio is through its stretcher;
+  the main fader stays closed until the main stretcher's held audio has run out. The clock is awaited for `tailClockWait` (three IO
   buffers, at least 0.1 s); with none the transition declines (`no tail clock`), except on ▶,
   which logs it and starts on a host time. `play(at:)` is never called on a stopped engine: the
   begin declines (`engine stopped`). A start or ▶ that loses the engine during its wait stays

@@ -194,17 +194,50 @@ final class DJStemLockBlendTests: XCTestCase {
         await StemAudioProbe.capture(cap, atLeast: 0.5)
         let all = cap.stop()
         printProfile("leak", all, marks: marks)
-        let y = Array(all.dropFirst(8_192))       // (the mute itself lands in the first buffers)
+        // This test mutes AFTER the stems were scheduled, and the stretcher has pulled their first
+        // audio by then: measure past it. (The carried mute at a start: `testACarriedMute…`.)
+        let onset = try XCTUnwrap(all.firstIndex { abs($0) > 1e-4 }, "nothing sounded")
+        XCTAssertLessThan(onset + 4_410, 26_460, "measured from well before the begin")
+        let y = Array(all.dropFirst(onset + 4_410))
         XCTAssertGreaterThan(y.count, 88_200, "captured the whole transition")
         XCTAssertLessThan(levels(y, hz: Self.vocalHz).max() ?? 1, 0.002, "no voice from either song")
         XCTAssertGreaterThan(levels(y, hz: Self.outHz["bass"]!).max() ?? 0, 0.04, "the outgoing was heard")
         XCTAssertGreaterThan(levels(y, hz: Self.inHz["bass"]!).max() ?? 0, 0.04, "the incoming was heard")
     }
 
+    /// A Stem Lock start with vocals off (`applyLocksOnTrackStart`'s order, in the turn of the
+    /// engage): no voice from the very first sample.
+    /// BREAK: delete the `applyStemGains()` calls in `applyCarriedStemControls` and `startScheduled`.
+    func testACarriedMuteIsSilentFromTheFirstSample() async throws {
+        try skipUnlessAudioDevice()
+        let id = "pdj_djblend_carry"
+        var parts: [String: URL] = [:]
+        for n in MixEngine.stemNames { parts[n] = try wav(8, tones: [Self.outHz[n]!]) }
+        let full = try wav(8, tones: MixEngine.stemNames.map { Self.outHz[$0]! })
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: .ephemeral))
+        let ledger = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djblend-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: ledger) }
+        let d = NowPlayingDSP(burns: BurnStore(rips: rips, fileURL: ledger))
+        d.profileStemResolve = { $0 == id ? parts : nil }
+        addTeardownBlock { @MainActor in d.disengage() }
+        d.engage(url: full, startMs: nil, lengthMs: nil, atSeconds: 0, songId: id, play: true, stemKey: id)
+        XCTAssertTrue(d.isReady, "the DSP engaged")
+        let cap = d.captureMixForTesting()
+        cap.start()
+        d.applyCarriedStemControls(muted: ["vocals"], volumes: [:])
+        XCTAssertTrue(d.applyStemMode(true))
+        await StemAudioProbe.capture(cap, atLeast: 1)
+        let y = cap.stop()
+        printProfile("carry", y, marks: [])
+        XCTAssertGreaterThan(levels(y, hz: Self.outHz["bass"]!).max() ?? 0, 0.04, "the song was heard")
+        XCTAssertLessThan(levels(y, hz: Self.vocalHz).max() ?? 1, 0.002, "no blip of voice")
+    }
+
     /// THE MOVE main → stem tail is inaudible: every stem's tone holds its level within 0.5 dB
     /// across the 60 ms cross, and there is no gap.
     /// BREAK: `scheduleTailStems(t, fromSongSeconds: songPos + 0.002, …)` (a 2 ms offset combs the
-    /// cross); or drop the `setVoiceGains(main: 1 - g, …)` line (+6 dB).
+    /// cross); or ramp the node volumes (`setVoiceGains` / `t.mixer`) instead of the two faders
+    /// behind the stretchers (a bump, then a dip).
     func testTheMoveOntoTheStemTailIsInaudible() async throws {
         let r = try await onStems()
         let cap = r.d.captureMixForTesting()
@@ -250,7 +283,7 @@ final class DJStemLockBlendTests: XCTestCase {
         let base = r.d.attachedNodeCountForTesting
         hostLocksVocalsOff(r.d)
         XCTAssertNil(r.d.beginDJTransition(spec(r.b)))
-        XCTAssertEqual(r.d.attachedNodeCountForTesting, base + 10, "4 stems + mixer, stretch, 4 effects")
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base + 11, "4 stems + mixer, stretch, fader, 4 effects")
         await waitUntil("done") { r.d.djPhase == .idle && r.d.retiringTailCountForTesting == 0 }
         XCTAssertEqual(r.d.attachedNodeCountForTesting, base)
     }
