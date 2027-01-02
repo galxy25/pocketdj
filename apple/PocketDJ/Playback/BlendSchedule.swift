@@ -60,11 +60,27 @@ struct BlendSchedule: Equatable, Sendable {
     var inc: [StemPart: BlendLane]
     /// The old vocal is gone; the new one may sing.
     var vocalSwapBeat: Double
-    /// `.bassSwapEQ` only: each deck's low shelf in dB (the lanes' "gain" is decibels there).
-    var outShelfDb: BlendLane?
-    var incShelfDb: BlendLane?
-
     var lengthSeconds: Double { lengthBeats * beatSeconds }
+
+    // `.bassSwapEQ`: a deck's lows are its shelf times its fader. The two decks' lows always sum
+    // to one song's power: `cos` and `sin` of an angle that turns over the beat at `vocalSwapBeat`.
+
+    func lowAngle(atBeat b: Double) -> Double { min(max(b - vocalSwapBeat, 0), 1) * .pi / 2 }
+
+    /// The shelf that leaves a deck at `fade` with `low` of its own bass: above 0 dB it makes up
+    /// for the fader, so the lows never exceed the song's own level.
+    static func shelfDb(low: Double, fade: Double) -> Double {
+        // (a `cos` of a quarter turn is not quite 0: over an equally tiny fader it would read as unity)
+        guard low > 1e-6, fade > 0 else { return BlendPlanner.shelfCutDb }
+        return min(max(20 * log10(low / fade), BlendPlanner.shelfCutDb), BlendPlanner.shelfMostDb)
+    }
+
+    /// Both decks' shelves (dB) at beat `b` of an untouched swap.
+    func shelfDb(atBeat b: Double) -> (out: Double, inc: Double) {
+        let g = gains(atBeat: b), angle = lowAngle(atBeat: b)
+        return (Self.shelfDb(low: cos(angle), fade: g.out[.other] ?? 0),
+                Self.shelfDb(low: sin(angle), fade: g.inc[.other] ?? 0))
+    }
 
     /// Before the locks (`BlendGains.locked`).
     func gains(atBeat b: Double) -> BlendGains {
@@ -117,6 +133,8 @@ enum BlendPlanner {
     /// has not got the bass is held down.
     static let shelfHz = 200.0
     static let shelfCutDb = -30.0
+    /// A deck half-faded needs +3 dB; no schedule asks for more.
+    static let shelfMostDb = 6.0
 
     // MARK: Fits
 
@@ -206,12 +224,8 @@ enum BlendPlanner {
         let crossOut = all(BlendLane([(0, 1), (length, 0)])), crossIn = all(BlendLane([(0, 0), (length, 1)]))
         if kind == .bassSwapEQ {
             // The whole songs cross at equal power; the bass changes hands over one beat, on the
-            // bar line in the middle.
-            let mid = (Double(bars) / 2).rounded(.down) * beatsPerBar
-            var s = make(crossOut, crossIn, swap: mid)
-            s.outShelfDb = BlendLane([(mid, 0), (mid + 1, shelfCutDb)])
-            s.incShelfDb = BlendLane([(mid, shelfCutDb), (mid + 1, 0)])
-            return s
+            // bar line in the middle (`BlendSchedule.shelfDb`).
+            return make(crossOut, crossIn, swap: (Double(bars) / 2).rounded(.down) * beatsPerBar)
         }
         guard kind == .stemSwap else { return make(crossOut, crossIn, swap: length) }
 

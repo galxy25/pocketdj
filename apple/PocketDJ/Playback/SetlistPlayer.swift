@@ -4888,6 +4888,7 @@ final class SetlistPlayer {
                                                   min($0, max(1, dsp.djSecondsLeft - blend.preRollSeconds - 0.5))
                                               } ?? t.fade)
         }
+        var unmeasured = false      // stems are there, their levels not yet
         // A ⏭ is blended only while the song sounds; a refusal of the end's blend isn't its own.
         if allowBlend, cfg.stemBlends,
            skipFade == nil ? djBlendRefused != cur.uid : dsp.isPlaying && !dsp.isBuffering {
@@ -4899,6 +4900,7 @@ final class SetlistPlayer {
                 src.release?()
                 return nil
             case .no(let why):
+                unmeasured = why == "not measured"
                 if !blendOnly, why != "no stems" {
                     DJMode.log("no \(skipFade == nil ? "" : "skip ")blend song=\(cur.id) \(why)")
                 }
@@ -4906,7 +4908,8 @@ final class SetlistPlayer {
         }
         // Rung 2, at a song's end only (a ⏭ keeps the stem swap or today's crossfade).
         if allowBlend, skipFade == nil, cfg.bassSwap, djSwapRefused != cur.uid {
-            switch djBassSwap(cur, next, src: src, facts: (fa, fb), levelDb: level, head: head) {
+            switch djBassSwap(cur, next, src: src, facts: (fa, fb), levelDb: level, head: head,
+                              holdForStems: unmeasured) {
             case .go(let blend, let grids, let startSeconds):
                 return blended(blend, grids, startSeconds)
             case .wait:
@@ -5029,11 +5032,13 @@ final class SetlistPlayer {
     private func djBassSwap(_ cur: Item, _ next: Item,
                             src: (url: URL, release: (() -> Void)?, startMs: Int?, lengthMs: Int?),
                             facts: (DJMode.SongFacts?, DJMode.SongFacts?),
-                            levelDb: Double, head: Double) -> DJStemBlend {
+                            levelDb: Double, head: Double, holdForStems: Bool) -> DJStemBlend {
         guard let dsp else { return .no("no deck") }
         guard djModeSettings().tempoMatch else { return .no("tempo match off") }
         guard abs(dsp.rate - 1) < 0.005, abs(dsp.pitch) < 0.01 else { return .no("tempo or pitch moved") }
-        let (r, _, _, startSeconds) = djBlendRequest(cur, next, src: src, facts: facts, levelDb: levelDb, head: head)
+        let (pair, _, _, startSeconds) = djBlendRequest(cur, next, src: src, facts: facts, levelDb: levelDb, head: head)
+        var r = pair
+        r.holdForStems = holdForStems
         switch djSwapMemo.answer(r, using: DJBlendTiming.bassSwap) {
         case .no(let why): return .no(why)
         case .wait: return .wait
@@ -5077,10 +5082,13 @@ final class SetlistPlayer {
             r.incPower = m.stemPower["in"]
             r.incGrid = m.beatFits?["in"]
             r.incBarsTrusted = m.trust.bars
-            if m.trust.vocalEnd { r.incFirstVocal = m.vocalSpans.first.map { Double($0.startMs) / 1000 } }
             if let grid = r.incGrid {
                 let line = grid.line(atOrAfter: head)
                 if line - head < 8 { startSeconds = line }
+            }
+            if m.trust.vocalEnd {
+                r.incFirstVocal = m.vocalSpans.first { Double($0.endMs) / 1000 > startSeconds }
+                    .map { Double($0.startMs) / 1000 }
             }
         }
         r.incStart = startSeconds

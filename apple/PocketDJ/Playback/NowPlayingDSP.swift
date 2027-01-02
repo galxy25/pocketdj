@@ -3884,6 +3884,9 @@ final class NowPlayingDSP {
         return (db(levelTrim.bands.first), db(tail?.filter.bands.last))
     }
 
+    /// TEST SEAM: the main chain's shelf band is out of the path.
+    var djMainShelfBypassedForTesting: Bool { levelTrim.bands.first?.bypass ?? true }
+
     private func applyBlend(_ b: DJBlendConductor) {
         djPartGain = Dictionary(uniqueKeysWithValues: StemPart.allCases.map { ($0.stemName, Float(b.gains.inc[$0] ?? 0)) })
         djMakeupDb = b.makeupDb
@@ -4022,8 +4025,9 @@ final class NowPlayingDSP {
         let stems = swap.flatMap { $0.schedule.kind == .stemSwap ? $0 : nil }
         if let swap, stems == nil {
             // An EQ bass swap: the deck's fader rises as in a crossfade, with its bass held down.
-            setMainShelf(swap.schedule.incShelfDb?.gain(atBeat: 0))
-            Self.setShelf(t.filter.bands[1], db: swap.schedule.outShelfDb?.gain(atBeat: 0))
+            let shelf = swap.schedule.shelfDb(atBeat: 0)
+            setMainShelf(shelf.inc)
+            Self.setShelf(t.filter.bands[1], db: shelf.out)
         }
         if let swap = stems {
             let first = swap.schedule.gains(atBeat: 0)

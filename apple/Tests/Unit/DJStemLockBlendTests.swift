@@ -1013,6 +1013,18 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertEqual(r.dsp.djBlendForTesting?.blend.schedule.kind, .bassSwapEQ)
     }
 
+    /// Stems on disk, their levels not measured: the swap waits for its latest start (8 s less the
+    /// lead and slack), not the glide's length before it.
+    /// BREAK: pass `holdForStems: false` in `djMakeTransition`.
+    func testUnmeasuredStemsHoldTheSwapBack() async throws {
+        let r = try await swapRig(["a", "b"], stems: true)
+        r.seq.djTimings = { DJMode.Timings(lead: 3, fade: 0.8, glide: 6) }
+        await waitUntil("the swap begins", timeout: 15) { r.dsp.djPhase == .preRoll }
+        XCTAssertGreaterThan(r.dsp.currentTime, 4.5)
+        await waitUntil("swapping", timeout: 15) { r.seq.index == 1 && r.dsp.djBlending }
+        XCTAssertEqual(r.dsp.djBlendForTesting?.blend.schedule.kind, .bassSwapEQ)
+    }
+
     /// BREAK: drop `cfg.bassSwap,` from the swap's condition in `djMakeTransition`.
     func testTheBassSwapSwitchedOffCrossfades() async throws {
         let r = try await swapRig(["a", "b"]) { $0.bassSwap = false }

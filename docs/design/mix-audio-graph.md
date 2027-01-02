@@ -564,9 +564,13 @@ blends" off) and both songs have a beat grid and tempos that can meet: `DJBlendT
   main chain and a SECOND band of the tail's filter EQ (band 0 stays the listener's filter). Both
   bands are bypassed at 0 dB outside a swap; the listener's `eqUnit` is never written.
 - **Gains**: the two decks cross at equal power as in a crossfade (`TailDeck.fadeGain`,
-  `djMainFade`), no makeup. The shelves trade over ONE beat on the middle bar line: the arriving
-  one from -30 to 0 as the leaving one goes from 0 to -30.
-- **Length**: 8 bars when the word times say one song is not singing through them, else 4.
+  `djMainFade`), no makeup. A deck's lows are shelf x fader, and the two decks' lows always sum to
+  one song's power: before the middle the leaving shelf rises 0 to +3 dB as its fader falls; over
+  ONE beat on the middle bar line the lows trade (cos / sin, each shelf divided by its fader,
+  floor -30); after it the arriving shelf falls +3 to 0. Rescues hold the same rule.
+- **Length**: 8 bars when the word times say one song is not singing through them, else 4. Word
+  times that put the new voice over the old one, or clashing keys: the crossfade. Stems on disk
+  but unmeasured: the swap is taken only at its latest start.
 - **Falls**: a player stops, ▶ after a pause, a listener touch or ⏭ before the middle: both the
   gains and the shelves finish in one beat. Tempo or pitch moved before the begin: the crossfade.
 
