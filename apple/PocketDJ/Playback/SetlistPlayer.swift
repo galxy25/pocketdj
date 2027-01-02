@@ -1217,7 +1217,8 @@ final class SetlistPlayer {
     /// Tell the open play what DJ Mode knows of it (the exit habit learns only the listener's own).
     private func performanceNoteDJ() {
         guard performance != nil, perf.isOpen, let r = djRide,
-              let it = queue.first(where: { $0.uid == r.uid }), perf.openBaseSongId == it.id else { return }
+              let it = (queue.indices.contains(index) && queue[index].uid == r.uid ? queue[index] : nil)
+                  ?? queue.first(where: { $0.uid == r.uid }), perf.openBaseSongId == it.id else { return }
         perf.noteDJ(audibleEndMs: r.audibleEnd.map { Int($0 * 1000) }, exitPlanned: r.plannedEver)
     }
 

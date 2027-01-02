@@ -223,7 +223,7 @@ final class RoomReadTests: XCTestCase {
         let smart = SmartShuffleController()
         smart.clock = { now }
         player.smartShuffle = smart
-        smart.noteDislike(songId: "s")
+        smart.noteOutcome(songId: "s", fraction: 0.1, skipped: true)
         XCTAssertEqual(player.djReadRoom()?.skipsAtMs.count, 1)
 
         var on = DJModeSettings.allOn
