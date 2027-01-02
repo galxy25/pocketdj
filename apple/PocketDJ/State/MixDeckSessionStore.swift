@@ -201,6 +201,8 @@ final class MixDeckSessionStore {
         var repeatMode: String? = nil
         /// `MixEngine.autoStems`, the listener's held stem choices. OPTIONAL (absent ⇒ none made).
         var stems: StemLockState? = nil
+        /// `MixEngine.autoSlots`, the listener's held effects rack. OPTIONAL (absent ⇒ not touched).
+        var fxSlots: [FXSlotSnapshot]? = nil
     }
 
     struct Snapshot: Codable, Equatable {

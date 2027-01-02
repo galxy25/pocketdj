@@ -885,8 +885,8 @@ final class MixEngine {
         let fxSlotFrom: Int?
         let fxSlotTo: Int?
         let fxPeak: Double
-        let savedFrom: (on: Bool, strength: Double)   // outgoing deck's pre-glide state for its slot
-        let savedTo: (on: Bool, strength: Double)      // incoming deck's pre-glide state for its slot
+        var savedFrom: (on: Bool, strength: Double)   // outgoing deck's pre-glide state for its slot
+        var savedTo: (on: Bool, strength: Double)      // incoming deck's pre-glide state for its slot
         // Mix Glide (1.0 rate / 0 pitch ⇒ no harmonic glide on that deck)
         let mixOn: Bool
         let outRate: Double, outPitch: Double          // outgoing target (held across the crossfade)
@@ -2567,6 +2567,9 @@ final class MixEngine {
         applyBoost(deck)         // volume back to 100% → globalGain back to 0 dB
         restart(deck)            // rewind to the start (no-op if nothing is loaded)
         rec(.resetDeck, deck)    // ONE semantic event (not a burst of per-parameter resets)
+        // ↺ during an Auto DJ mix is a choice too: what it cleared stays cleared on the next song.
+        if autoStems.enabled { holdStems(from: deck) }
+        if autoSlots != nil { for i in state(deck).slots.indices { holdSlot(i, from: deck) } }
         persistMixDeckSession()  // every parameter changed at once — persist immediately
     }
 
@@ -4089,6 +4092,7 @@ final class MixEngine {
         applySlot(i, on: deck)
         startModTickIfNeeded()                   // an enabled modulated slot may now need the tick
         rec(.effectToggle, deck, param: s.effect.rawValue, flag: enabled, slot: i)
+        holdSlot(i, from: deck)
         persistMixDeckSession()                  // discrete tap — persist immediately
     }
 
@@ -4098,6 +4102,7 @@ final class MixEngine {
         applySlot(i, on: deck)
         let s = state(deck).slots[i]
         rec(.effectStrength, deck, param: s.effect.rawValue, value: s.strength, slot: i)
+        holdSlot(i, from: deck)
         persistMixDeckSession(debounced: true)   // slider surface — one write per burst
     }
 
@@ -4108,6 +4113,7 @@ final class MixEngine {
         mutate(deck) { $0.slots[i].setEffect(effect) }
         applySlot(i, on: deck)
         rec(.effectSlot, deck, param: effect.rawValue, slot: i)
+        holdSlot(i, from: deck)
         persistMixDeckSession()
     }
 
@@ -4126,6 +4132,7 @@ final class MixEngine {
         }
         rec(.effectMod, deck, param: "\(mod.source.rawValue):\(mod.rate.rawValue):\(mod.shape.rawValue)",
             value: mod.depth, slot: i)
+        holdSlot(i, from: deck)
         startModTickIfNeeded()                   // may have just become worth ticking
         persistMixDeckSession()                  // discrete config change — persist immediately
     }
@@ -4137,7 +4144,73 @@ final class MixEngine {
         mutate(deck) { $0.slots[i].setVariant(variant) }
         applySlot(i, on: deck)
         rec(.effectVariant, deck, param: variant.rawValue, slot: i)
+        holdSlot(i, from: deck)
         persistMixDeckSession()
+    }
+
+    // MARK: Held effects (Auto DJ)
+
+    /// The effects rack the listener set up in THIS auto mix (nil = not touched). Like `autoStems` it is
+    /// the base for every following song: a load keeps a deck's rack, but each deck has its own, so an
+    /// effect set on one song was missing from every other one. A new auto mix starts fresh.
+    private(set) var autoSlots: [FXSlot]?
+    /// True while the base is being put on a deck: the setters it uses are no listener choice.
+    @ObservationIgnored private var applyingAutoSlots = false
+
+    /// The deck's rack as the listener left it: a slot an FX glide is sweeping shows its saved state.
+    private func listenerSlots(_ deck: Deck) -> [FXSlot] {
+        var slots = state(deck).slots
+        if autoTransitionIsGlide, let c = glideCtx {
+            let (i, saved) = deck == c.from ? (c.fxSlotFrom, c.savedFrom) : (c.fxSlotTo, c.savedTo)
+            if let i, slots.indices.contains(i) { slots[i].enabled = saved.on; slots[i].setStrength(saved.strength) }
+        }
+        return slots
+    }
+
+    /// A listener changed slot `i` on `deck` during an auto mix: hold it, and put it on the other
+    /// deck's waiting song (which deck counts, and when, is `holdStems`' rule).
+    private func holdSlot(_ i: Int, from deck: Deck) {
+        guard autoMixing, !applyingAutoSlots, !isApplyingRemote, !isRestoringMixSession else { return }
+        if !Self.heldStemsCoverBothDecks {
+            if autoFadeStartedAt != nil, deck == autoFadeFrom { return }
+            if autoPaused, isRunning { return }
+        }
+        guard let now = state(deck).slots[safe: i] else { return }
+        var base = autoSlots ?? listenerSlots(deck)
+        guard base.indices.contains(i) else { return }
+        base[i] = now
+        autoSlots = base
+        saveUnderGlide(i, now, on: deck)
+        let o = other(deck)
+        if !state(o).isPlaying || Self.heldStemsCoverBothDecks {
+            putSlot(i, now, on: o)
+            saveUnderGlide(i, now, on: o)
+        }
+    }
+
+    /// A slot an FX glide is sweeping goes back to its saved state when the glide ends: make that the
+    /// listener's new choice, not what it was before they touched it.
+    private func saveUnderGlide(_ i: Int, _ slot: FXSlot, on deck: Deck) {
+        guard autoTransitionIsGlide, let c = glideCtx else { return }
+        if deck == c.from, c.fxSlotFrom == i { glideCtx?.savedFrom = (slot.enabled, slot.strength) }
+        if deck == c.to, c.fxSlotTo == i { glideCtx?.savedTo = (slot.enabled, slot.strength) }
+    }
+
+    /// Put the held rack on a deck the auto mix just loaded.
+    private func applyHeldSlots(_ deck: Deck) {
+        guard let base = autoSlots else { return }
+        for (i, slot) in base.enumerated() { putSlot(i, slot, on: deck) }
+    }
+
+    private func putSlot(_ i: Int, _ slot: FXSlot, on deck: Deck) {
+        guard let s = state(deck).slots[safe: i], s != slot else { return }
+        applyingAutoSlots = true
+        defer { applyingAutoSlots = false }
+        setSlotEffect(slot.effect, slot: i, on: deck)
+        setSlotVariant(slot.variant, slot: i, on: deck)
+        if s.strength != slot.strength { setSlotStrength(i, slot.strength, on: deck) }
+        setSlotMod(slot.mod, slot: i, on: deck)
+        setSlot(i, enabled: slot.enabled, on: deck)
     }
 
     // MARK: - Auto-Mix (auto-DJ)
@@ -4204,6 +4277,7 @@ final class MixEngine {
 
         autoEnabled = true
         autoStems = StemLockState()   // a new mix starts with every part on
+        autoSlots = nil               // …and a clean effects rack
         autoSourceLabel = label
         autoLeadSeconds = max(1, lead)
         autoFadeSeconds = max(0.2, fade)
@@ -5109,6 +5183,7 @@ final class MixEngine {
         // `durationMs` is only a guess (wrong for a digital file with no catalog length).
         autoDeckDurationMs[deck] = streamAttachedWindowMs[deck] ?? item.durationMs
         applyHeldStems(deck)          // the listener's stem choices are the base for every song
+        applyHeldSlots(deck)          // …and so are their effects
         return true
     }
 
@@ -6515,6 +6590,24 @@ final class MixEngine {
         NPLog.trace("mix RESTORE materialized A=\(loaded(.a)?.songId ?? "-") B=\(loaded(.b)?.songId ?? "-") auto=\(autoMixing ? 1 : 0)")
     }
 
+    private static func slot(from s: MixDeckSessionStore.FXSlotSnapshot) -> FXSlot {
+        var slot = FXSlot(Effect(rawValue: s.effect) ?? .compressor, variant: EffectVariant(rawValue: s.variant),
+                          enabled: s.on, strength: s.strength)
+        slot.mod = s.resolvedMod
+        return slot
+    }
+
+    private static func snapshot(of s: FXSlot) -> MixDeckSessionStore.FXSlotSnapshot {
+        MixDeckSessionStore.FXSlotSnapshot(effect: s.effect.rawValue,
+            variant: s.variant.rawValue,
+            on: s.enabled, strength: s.strength,
+            modSource: s.mod.source == .off ? nil : s.mod.source.rawValue,
+            modRate: s.mod.source == .off ? nil : s.mod.rate.rawValue,
+            modShape: s.mod.source == .off ? nil : s.mod.shape.rawValue,
+            modDepth: s.mod.source == .off ? nil : s.mod.depth,
+            modPhase: s.mod.source == .off ? nil : s.mod.phase)
+    }
+
     /// Re-load one deck through the NORMAL load path (BurnStore cut/analog resolution, studio
     /// seam, grid hydration), then re-apply its plain-value controls and cue the playhead.
     /// If the file is gone the load is a silent no-op and the deck stays empty (per-deck drop).
@@ -6530,13 +6623,7 @@ final class MixEngine {
         // hands back the lossless `fxSlots` when present and migrates a pre-rack session (flat
         // fields + filterMode → the default layout) when it isn't, so an upgrading user's deck comes
         // back exactly as they left it.
-        let restored = ds.resolvedSlots.map { s -> FXSlot in
-            let effect = Effect(rawValue: s.effect) ?? .compressor
-            var slot = FXSlot(effect, variant: EffectVariant(rawValue: s.variant),
-                              enabled: s.on, strength: s.strength)
-            slot.mod = s.resolvedMod
-            return slot
-        }
+        let restored = ds.resolvedSlots.map(Self.slot(from:))
         mutate(deck) { $0.slots = restored }
         applyAllSlots(deck)
         setEqGain(.low, ds.eqLow ?? 0, on: deck)
@@ -6601,6 +6688,7 @@ final class MixEngine {
         autoRepeat = auto.repeatMode.flatMap(AutoRepeatMode.init(rawValue:)) ?? .off
         autoEnabled = true
         autoStems = auto.stems ?? StemLockState()
+        autoSlots = auto.fxSlots?.map(Self.slot(from:))
         autoSourceLabel = auto.sourceLabel
         autoLeadSeconds = max(1, auto.leadSeconds)
         autoFadeSeconds = max(0.2, auto.fadeSeconds)
@@ -6664,6 +6752,8 @@ final class MixEngine {
         if debounced { sessionStore.saveDebounced(snap) } else { sessionStore.save(snap) }
     }
 
+    func mixDeckSnapshotForTesting() -> MixDeckSessionStore.Snapshot? { mixDeckSnapshot() }
+
     /// The live state → snapshot builder. nil when there is nothing to restore.
     private func mixDeckSnapshot() -> MixDeckSessionStore.Snapshot? {
         let a = deckSnapshot(.a)
@@ -6681,7 +6771,8 @@ final class MixEngine {
                 leadSeconds: autoLeadSeconds, fadeSeconds: pendingFadeRestore ?? autoFadeSeconds,
                 fxGlide: fxGlideEnabled, mixGlide: mixGlideEnabled,
                 repeatMode: autoRepeat == .off ? nil : autoRepeat.rawValue,
-                stems: autoStems.enabled ? autoStems : nil)
+                stems: autoStems.enabled ? autoStems : nil,
+                fxSlots: autoSlots?.map(Self.snapshot(of:)))
         }
         guard a != nil || b != nil || auto != nil else { return nil }
         return MixDeckSessionStore.Snapshot(
@@ -6717,14 +6808,7 @@ final class MixEngine {
             // The rack's LOSSLESS form — duplicates, varieties, and per-slot state that the flat
             // fields above can't express.
             fxSlots: s.slots.map {
-                MixDeckSessionStore.FXSlotSnapshot(effect: $0.effect.rawValue,
-                                                   variant: $0.variant.rawValue,
-                                                   on: $0.enabled, strength: $0.strength,
-                                                   modSource: $0.mod.source == .off ? nil : $0.mod.source.rawValue,
-                                                   modRate: $0.mod.source == .off ? nil : $0.mod.rate.rawValue,
-                                                   modShape: $0.mod.source == .off ? nil : $0.mod.shape.rawValue,
-                                                   modDepth: $0.mod.source == .off ? nil : $0.mod.depth,
-                                                   modPhase: $0.mod.source == .off ? nil : $0.mod.phase)
+                Self.snapshot(of: $0)
             })
     }
 

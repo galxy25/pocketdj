@@ -944,6 +944,51 @@ final class MixStemsHandoverTests: XCTestCase {
         r.engine.finishAutoCrossfadeForTesting()
     }
 
+    /// The effects a listener sets up are the base of the mix: type, strength and on/off are on the song
+    /// already waiting and on every one loaded after it, and ↺ clears them for the next songs too.
+    func testEffectsHoldForEverySongOfTheAutoMix() async throws {
+        let r = try autoRig(["x1", "x2", "x3", "x4"], plain: ["x1", "x2", "x3", "x4"]); let e = r.engine
+        let i = try XCTUnwrap(e.slots(.a).firstIndex { $0.effect == .filter })
+        XCTAssertNil(e.autoSlots)
+        e.setSlotVariant(.highPass, slot: i, on: .a)
+        e.setSlotStrength(i, 0.3, on: .a)
+        e.setSlot(i, enabled: true, on: .a)
+        let want = e.slots(.a)[i]
+        XCTAssertEqual(e.slots(.b)[i], want, "the waiting song")
+        advance(r)
+        XCTAssertEqual(e.loaded(.a)?.songId, "x3")
+        XCTAssertEqual(e.slots(.a)[i], want, "the song loaded after it")
+        XCTAssertEqual(e.slots(.b)[i], want, "the song now playing")
+
+        e.setSlot(i, enabled: false, on: .b)                     // turned off mid-mix: off from here on
+        XCTAssertFalse(e.slots(.a)[i].enabled)
+        advance(r)
+        XCTAssertFalse(e.slots(.a)[i].enabled || e.slots(.b)[i].enabled)
+        let snap = try XCTUnwrap(e.mixDeckSnapshotForTesting()?.auto)
+        XCTAssertEqual(snap.fxSlots?[i].variant, "highPass")
+        e.stopAutoMix()
+        e.startAutoMix(["x1", "x2"].map(autoItem), shuffled: false, lead: 2, fade: 1)
+        XCTAssertNil(e.autoSlots, "a new mix starts clean")
+        e.stopAutoMix()
+    }
+
+    /// An effect set while an automatic effect sweep runs over the same slot survives the sweep.
+    func testAnEffectSetDuringAGlideIsWhatTheGlideLeavesBehind() async throws {
+        let r = try autoRig(["g1", "g2", "g3"], plain: ["g1", "g2", "g3"]); let e = r.engine
+        e.setFXGlide(true)
+        e.skipToNext(fadeSeconds: 1)
+        XCTAssertTrue(e.autoTransitioning)
+        for i in e.slots(.b).indices {
+            e.setSlotStrength(i, 0.2, on: .b)
+            e.setSlot(i, enabled: false, on: .b); e.setSlot(i, enabled: true, on: .b)
+        }
+        e.finishAutoCrossfadeForTesting()
+        await wait(timeout: 15) { !e.autoTransitioning }
+        XCTAssertTrue(e.slots(.b).allSatisfy { $0.enabled && abs($0.strength - 0.2) < 1e-9 })
+        XCTAssertTrue(e.slots(.a).allSatisfy { $0.enabled && abs($0.strength - 0.2) < 1e-9 }, "and the next song")
+        e.stopAutoMix()
+    }
+
     /// Play Now on an Up Next row: that song is next on air, and the ones before it stay queued after it,
     /// including the one that was already waiting on the other deck.
     func testPlayNowFromTheQueueKeepsTheSongsBeforeIt() async throws {
