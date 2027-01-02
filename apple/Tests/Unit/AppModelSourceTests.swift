@@ -476,9 +476,11 @@ final class DiscoverDuplicateIdentityTests: XCTestCase {
         let adds = DiscoverAddsStore(fileURL: tempURL("recheck-build"))
         app.discoverAdds = adds
         adds.onAlbumBatchAdded = { songs, album in app.injectDiscoverAlbumBatch(songs: songs, album: album) }
+        var first = entry("amrec_61", am: "61", title: "Track 1")
+        first.albumId = "amrec_album_6"                     // as the real album add writes it
         adds.addAlbumBatch(albumId: "amrec_album_6", appleMusicId: "6", title: "T", artist: "A",
                            trackIds: ["amrec_61"], preparedCopies: false,
-                           songs: [entry("amrec_61", am: "61", title: "Track 1")])
+                           songs: [first])
         app.catalogRefreshBuiltForTesting = {
             let r = adds.applyAlbumRefresh(albumId: "amrec_album_6", title: "T", trackCount: 2, releaseDateMs: nil,
                                            tracks: [("61", "Real Title", "A", 1, 1, 200_000), ("62", "New One", "A", 1, 2, 200_000)],
