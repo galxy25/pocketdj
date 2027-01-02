@@ -5088,7 +5088,7 @@ final class SetlistPlayer {
             }
             if m.trust.vocalEnd {
                 r.incFirstVocal = m.vocalSpans.first { Double($0.endMs) / 1000 > startSeconds }
-                    .map { Double($0.startMs) / 1000 }
+                    .map { max(startSeconds, Double($0.startMs) / 1000) }   // (entered mid-phrase)
             }
         }
         r.incStart = startSeconds

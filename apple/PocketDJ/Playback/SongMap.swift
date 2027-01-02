@@ -3,9 +3,9 @@ import Foundation
 /// What DJ Mode knows about a song's shape (np-dj-vibe §5.1; Shadow DJ stage B builds on the same map).
 /// Times only, in ms from the song's own 0:00. Never any lyric text.
 struct SongMap: Codable, Equatable, Sendable {
-    static let currentVersion = 6
+    static let currentVersion = 7
     /// Older maps back to this one still serve blends and early exits (v5 has no chorus entry, so it
-    /// never jumps) while they are built again.
+    /// never jumps; v6 has no phrases for a song known by its words alone) while they are built again.
     static let oldestReadableVersion = 5
 
     struct Span: Codable, Equatable, Sendable {

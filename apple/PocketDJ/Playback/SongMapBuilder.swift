@@ -64,11 +64,28 @@ enum SongMapBuilder {
         return spans.filter { $0.endMs - $0.startMs >= 300 }
     }
 
+    /// Where the words are sung: gaps up to a second are one phrase, as in `voiceSpans`.
+    static func sungSpans(_ words: [Word]) -> [SongMap.Span] {
+        var spans: [SongMap.Span] = []
+        for w in words.sorted(by: { $0.startMs < $1.startMs }) {
+            if let last = spans.last, w.startMs - last.endMs <= 1_000 {
+                spans[spans.count - 1].endMs = max(last.endMs, w.endMs)
+            } else {
+                spans.append(.init(startMs: w.startMs, endMs: max(w.startMs, w.endMs)))
+            }
+        }
+        return spans
+    }
+
     private static func vocalEnd(_ map: inout SongMap, words: [Word], envelope: [Float]?) {
         let lastWord = words.map(\.endMs).max()
         guard let envelope else {
             // Words alone: only when there are enough of them.
-            if words.count >= enoughWords { map.vocalEndMs = lastWord; map.trust.vocalEnd = true }
+            if words.count >= enoughWords {
+                map.vocalEndMs = lastWord
+                map.vocalSpans = sungSpans(words)
+                map.trust.vocalEnd = true
+            }
             return
         }
         map.vocalSpans = voiceSpans(envelope)

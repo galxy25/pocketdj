@@ -42,6 +42,15 @@ final class SongMapBuilderTests: XCTestCase {
         XCTAssertTrue(enough.trust.vocalEnd)
     }
 
+    /// Without stems the words say where the voice is: a bass swap needs the first one.
+    /// BREAK: drop the `sungSpans` line in `vocalEnd`.
+    func testWordsAloneGiveThePhrases() {
+        let words = sung(filler("glim", 20), from: 5_000) + sung(filler("blip", 20), from: 30_000)
+        XCTAssertEqual(build(words: words).vocalSpans,
+                       [.init(startMs: 5_000, endMs: 17_000), .init(startMs: 30_000, endMs: 42_000)])
+        XCTAssertEqual(build(words: sung(filler("glim", 39), from: 0)).vocalSpans, [], "too few to trust")
+    }
+
     func testEnvelopeAndWordsMustAgreeOnTheVocalEnd() {
         let words = sung(filler("glim", 50), from: 0)            // last word ends at 30 s
         let apart = build(words: words, envelope: envelope(0, 36))
