@@ -4719,6 +4719,7 @@ final class MixEngine {
         let deck = other(autoLiveDeck)
         if state(deck).loaded?.songId == item.loadable.songId {
             autoDeckDurationMs[deck] = item.durationMs
+            applyHeldSlots(deck); applyHeldStems(deck)   // no load: what was set since is not on it
             return true
         }
         return loadAuto(item, onto: deck)
@@ -4741,6 +4742,7 @@ final class MixEngine {
             }
             if state(deck).loaded?.songId == item.loadable.songId {
                 autoDeckDurationMs[deck] = item.durationMs
+                applyHeldSlots(deck); applyHeldStems(deck)
                 return true
             }
             if loadAuto(item, onto: deck) { return true }

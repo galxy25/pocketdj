@@ -577,6 +577,22 @@ final class CarPlayModelTests: XCTestCase {
         XCTAssertFalse(services.setlistPlayer.djMode.enabled)
     }
 
+    /// A filter that stayed off, or that left nothing to play, says why on its own row.
+    func testAFilterProblemShowsOnItsOwnRow() {
+        func status(_ p: FilterProblem?, black: Int = 0, clean: Int = 0) -> ListeningFilterStatus {
+            .init(black: .init(on: black > 0, fromPlaylist: false), clean: .init(on: clean > 0, fromPlaylist: false),
+                  hasSession: true, problem: p, leftOutBlack: black, leftOutClean: clean)
+        }
+        func noted(_ s: ListeningFilterStatus) -> [CarPlayModel.Mode] {
+            CarPlayModel.Mode.allCases.filter { CarPlayModel.note(for: $0, in: s) != nil }
+        }
+        XCTAssertEqual(noted(status(nil, black: 2, clean: 2)), [])
+        XCTAssertEqual(noted(status(.listDidNotLoad)), [.black])
+        XCTAssertEqual(noted(status(.nothingLeft, clean: 3)), [.clean])
+        XCTAssertEqual(noted(status(.nothingLeft, black: 3)), [.black])
+        XCTAssertEqual(CarPlayModel.ModeRow(mode: .black, title: "B", on: false, note: "why").detail, "why")
+    }
+
     func testModeTogglesAreNoOpsWithNothingPlaying() async {
         let (model, services, _) = await makeModel()
         await model.toggleMode(.clean)

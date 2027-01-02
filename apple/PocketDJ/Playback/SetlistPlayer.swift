@@ -3775,7 +3775,8 @@ final class SetlistPlayer {
     /// On cellular / Low Data a skipped song stops downloading, as the plain stream would: skipping
     /// through twenty songs must not fetch twenty whole songs. On Wi-Fi it finishes.
     private func dropSkippedBuffer(network: NowPlayingPrefetcher.Network) {
-        let now = isRunning && index < queue.count ? laneAudioId(queue[index], isCurrent: true) : nil
+        // The id its download runs under: a row on Apple Music fetches the copy it would move onto.
+        let now = isRunning && index < queue.count ? prefetchTrack(queue[index], isCurrent: true).audioId : nil
         defer { lanePlayingId = now }
         guard let old = lanePlayingId, old != now, network == .expensive || network == .constrained else { return }
         if index + 1 < queue.count, laneAudioId(queue[index + 1], isCurrent: false) == old { return }

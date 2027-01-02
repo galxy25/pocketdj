@@ -331,7 +331,9 @@ final class CarPlayModel {
         let mode: Mode
         let title: String
         let on: Bool
-        var detail: String { on ? "On" : "Off" }
+        /// Why a filter stayed off, or that it left nothing to play.
+        var note: String? = nil
+        var detail: String { note ?? (on ? "On" : "Off") }
     }
 
     /// Whether a switch is in force for the running set. Nothing running ⇒ off.
@@ -347,7 +349,18 @@ final class CarPlayModel {
 
     /// The four rows, in order, each with On or Off.
     func modeRows() -> [ModeRow] {
-        Mode.allCases.map { mode in ModeRow(mode: mode, title: mode.title, on: modeOn(mode)) }
+        let status = services.setlistPlayer.listeningFilterStatus
+        return Mode.allCases.map { ModeRow(mode: $0, title: $0.title, on: modeOn($0), note: Self.note(for: $0, in: status)) }
+    }
+
+    /// The filter problem to show on this row, if it is about this row.
+    static func note(for mode: Mode, in s: ListeningFilterStatus) -> String? {
+        switch (s.problem, mode) {
+        case (.listDidNotLoad, .black): return s.problem?.text
+        case (.nothingLeft, .black): return s.black.on && s.leftOutBlack > 0 ? s.problem?.text : nil
+        case (.nothingLeft, .clean): return s.clean.on && s.leftOutClean > 0 ? s.problem?.text : nil
+        default: return nil
+        }
     }
 
     /// True when any of the four is on: the Now Playing Modes button shows its filled glyph.

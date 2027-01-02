@@ -1,7 +1,8 @@
 #if os(tvOS)
 import SwiftUI
 
-// =====================================================================// MARK: - Apple TV root shell
+// =====================================================================
+// MARK: - Apple TV root shell
 // =====================================================================
 /// The Apple TV app (Levi's spec, 2026-09-01). The TV is a LEAN-BACK player, so it gets a
 /// focus-native `TabView` shell instead of the split-view + resizable Now Playing machinery
@@ -103,7 +104,8 @@ struct TVRootView: View {
     }
 }
 
-// =====================================================================// MARK: - Now Playing — the default tab
+// =====================================================================
+// MARK: - Now Playing — the default tab
 // =====================================================================
 /// The DEFAULT TV tab (Levi, on-device 2026-09-02): the same home Now Playing deck every
 /// other platform gets — gold record, transport, Up Next, played history, and the panel's
@@ -155,7 +157,8 @@ struct TVNowPlayingView: View {
     }
 }
 
-// =====================================================================// MARK: - Mix (Auto DJ)
+// =====================================================================
+// MARK: - Mix (Auto DJ)
 // =====================================================================
 /// The partial-catalog banner (Levi, "ship everything" — the field-work call on tonight's
 /// two-crate TV stall): `CollectionMixDownloader.catalogShortfall` is non-nil exactly when the
@@ -376,7 +379,8 @@ struct TVMixView: View {
 
 
 
-// =====================================================================// MARK: - Unified Now Playing card (mix-owned playback)
+// =====================================================================
+// MARK: - Unified Now Playing card (mix-owned playback)
 // =====================================================================
 /// The Now Playing tab's ONE presentation when the MIX owns playback: big album art, artist +
 /// title, live position, whole-mix transport, the Up Next queue, and a toggle revealing the
@@ -881,7 +885,8 @@ private struct TVMixRowMenu: View {
     }
 }
 
-// =====================================================================// MARK: - Mix live surface (shared: Mix tab + Now Playing tab)
+// =====================================================================
+// MARK: - Mix live surface (shared: Mix tab + Now Playing tab)
 // =====================================================================
 /// The Auto-DJ repeat toggle — ENGINE state (`MixEngine.autoRepeat`, persisted with the
 /// durable auto session), cycling off → all → one on each press (standard transport
@@ -1277,7 +1282,8 @@ struct TVMixLiveSurface: View {
     }
 }
 
-// =====================================================================// MARK: - Browse (collections)
+// =====================================================================
+// MARK: - Browse (collections)
 // =====================================================================
 /// The TV Browse tab: playlists / pockets / set lists as focusable rows. Press opens the
 /// SAME detail screen every platform uses (via `pocketDJDestinations`); long-press offers
@@ -1490,7 +1496,8 @@ struct TVBrowseView: View {
     }
 }
 
-// =====================================================================// MARK: - For You
+// =====================================================================
+// MARK: - For You
 // =====================================================================
 /// The same For You tile grid History carries on the other platforms, wrapped in its own
 /// stack. Tiles push their shared detail screens (New releases / ranked song lists), whose
@@ -1509,7 +1516,8 @@ struct TVForYouView: View {
     }
 }
 
-// =====================================================================// MARK: - Jukebox (host surface)
+// =====================================================================
+// MARK: - Jukebox (host surface)
 // =====================================================================
 /// The TV Jukebox tab, reshaped to the owner's live-session spec (2026-09-02): a LIST of the
 /// account's live jukebox sessions (from the broker's host-authed GET /sessions), and picking
@@ -1645,7 +1653,8 @@ struct TVJukeboxView: View {
     }
 }
 
-// =====================================================================// MARK: - Settings (minimal)
+// =====================================================================
+// MARK: - Settings (minimal)
 // =====================================================================
 /// TV Settings = profile + iCloud sync + a READ-ONLY view of the synced connection
 /// credentials. The TV deliberately has no credential-typing flow: servers and search

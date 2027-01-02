@@ -989,6 +989,24 @@ final class MixStemsHandoverTests: XCTestCase {
         e.stopAutoMix()
     }
 
+    /// Repeat One replays a deck without loading it: an effect changed mid-crossfade is on it too.
+    func testARepeatedSongGetsTheEffectsSetSinceItWasLoaded() async throws {
+        let r = try autoRig(["o1", "o2"], plain: ["o1", "o2"]); let e = r.engine
+        e.setAutoRepeat(.one)
+        func fire() { e.backdateAutoDeckEndForTesting(secondsLeft: 1); e.autoFireForTesting() }
+        fire()
+        XCTAssertTrue(e.autoTransitioning)
+        e.setSlot(0, enabled: true, on: .b)
+        e.setSlotStrength(0, 0.3, on: .b)
+        let want = e.slots(.b)[0]
+        e.finishAutoCrossfadeForTesting()
+        XCTAssertEqual(e.autoLiveDeck, .b)
+        fire()
+        XCTAssertEqual(e.loaded(.a)?.songId, "o1")
+        XCTAssertEqual(e.slots(.a)[0], want)
+        e.stopAutoMix()
+    }
+
     /// Changing an effect's TYPE while a glide sweeps it changes only the type: the sweep's own level and
     /// on state are never held for the following songs, nor saved for a relaunch.
     func testChangingTheTypeDuringAGlideNeverHoldsTheSweep() async throws {

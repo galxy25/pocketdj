@@ -1040,6 +1040,7 @@ final class CarPlayController {
 
     /// Push the Modes list (the Now Playing Modes button → here), the same way Up Next is pushed.
     func showModes() {
+        guard !modesIsOnStack else { return }      // a double tap pushes one list
         let template = CPListTemplate(title: "Modes", sections: modesSections())
         modesTemplate = template
         interfaceController.pushTemplate(template, animated: true, completion: nil)

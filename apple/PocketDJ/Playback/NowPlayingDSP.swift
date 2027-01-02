@@ -2243,6 +2243,7 @@ final class NowPlayingDSP {
         // FX Lock ramp-in: the applied share of the strength (1 when settled).
         var s = Float(strength(effect)) * (effectRampScale[effect.rawValue] ?? 1)
         var v = variant(effect)
+        let ramp = effectRampScale[effect.rawValue] ?? 1
         // DJ texture sweep on the incoming (np-dj-mode §3): an effect the listener has OFF is
         // swept by the transition; one they turned on is theirs and left alone.
         if !on, let t = djTexture, t.effect == effect {
@@ -2250,7 +2251,7 @@ final class NowPlayingDSP {
             s = Float(t.strength)
             v = .default(for: effect)              // the sweep is the DJ's own sound
         }
-        Self.applyEffect(effect, v, on: on, strength: s, comp: comp, filter: filter, reverb: reverb, flanger: flanger)
+        Self.applyEffect(effect, v, on: on, strength: s, ramp: ramp, comp: comp, filter: filter, reverb: reverb, flanger: flanger)
         if let t = tail, djPhase == .preRoll { applyTail(t) }
     }
 
@@ -2258,10 +2259,14 @@ final class NowPlayingDSP {
     private static let loadedReverbPresets = NSMapTable<AVAudioUnitReverb, NSNumber>.weakToStrongObjects()
 
     /// Realize one effect's on/strength onto a chain's AUs (the main chain's and the DJ tail's).
-    /// The type's parameters come from `FXParams`, the Mix tab's own table.
+    /// The type's parameters come from `FXParams`, the Mix tab's own table. `ramp` is how far a carried
+    /// effect has faded in (`s` is already scaled by it): what would click or jump if it moved with every
+    /// step (a delay's time, a band-pass's centre) sits at its settled value from the start.
     private static func applyEffect(_ effect: MixEngine.Effect, _ v: EffectVariant, on: Bool, strength s: Float,
+                                    ramp: Float = 1,
                                     comp: AVAudioUnitEffect, filter: AVAudioUnitEQ,
                                     reverb: AVAudioUnitReverb, flanger: AVAudioUnitDelay) {
+        let settled = ramp > 0.001 ? Double(s / ramp) : Double(s)
         switch effect {
         case .reverb:
             // Loading a preset drops the tail, so only when the type really changed (an off reverb
@@ -2275,14 +2280,17 @@ final class NowPlayingDSP {
         case .filter:
             guard let band = filter.bands.first else { return }
             band.filterType = FXParams.filterType(v)
-            band.frequency = FXParams.filterFrequency(v, Double(s))
-            band.bandwidth = FXParams.filterBandwidth(v, Double(s))
+            // A band-pass at no strength is still a narrow band: it comes in from the widest one.
+            let wide = v == .bandPass && ramp < 1
+            band.frequency = FXParams.filterFrequency(v, wide ? settled : Double(s))
+            let width = FXParams.filterBandwidth(v, wide ? settled : Double(s))
+            band.bandwidth = wide ? 5 + (width - 5) * ramp : width
             band.bypass = !on
             // The EQ NODE stays active — its globalGain carries the >unity volume boost even when the
             // filter EFFECT is off (transparent passthrough at unity + filter-off).
             filter.bypass = false
         case .flanger:
-            flanger.delayTime = FXParams.modDelayTime(v, Double(s))
+            flanger.delayTime = FXParams.modDelayTime(v, settled)
             flanger.feedback = FXParams.modFeedback(v, Double(s))
             flanger.wetDryMix = FXParams.modWetDryMix(v, Double(s))
             flanger.lowPassCutoff = FXParams.modLowPassCutoff(v)
