@@ -238,15 +238,30 @@ final class SongMapBuilderTests: XCTestCase {
         let dir = try tempDir()
         let cache = SongMapCache(fileURL: dir.appendingPathComponent("maps.json"))
         let loudness = LoudnessCache(fileURL: dir.appendingPathComponent("loud.json"))
-        let key = LoudnessCache.Key(songId: "s1", byteSize: 1)
-        loudness.store(-14, for: key)
         let audio = try noise(0.2, seconds: 5)
+        let key = try XCTUnwrap(LoudnessCache.key(songId: "s1", url: audio))
+        loudness.store(-14, for: key)
         var opened = 0
         let job = AudioAnalysisScheduler.Job(key: key, open: { opened += 1; return (audio, nil) },
                                              sliceStartSeconds: 0, durationSeconds: 5, complete: true, priority: .current)
         for _ in 0..<2 { await SongMapJob.run(songId: "s1", job: job, burns: burns, loudness: loudness, cache: cache) }
         XCTAssertEqual(opened, 1)
         XCTAssertNotNil(cache.map(for: key))
+    }
+
+    /// Recorded again between the ask and the open: nothing is stored under the old file's key.
+    @MainActor
+    func testAFileOfAnotherSizeIsNotMapped() async throws {
+        let dir = try tempDir()
+        let cache = SongMapCache(fileURL: dir.appendingPathComponent("maps.json"))
+        let loudness = LoudnessCache(fileURL: dir.appendingPathComponent("loud.json"))
+        let key = LoudnessCache.Key(songId: "s1", byteSize: 1)
+        loudness.store(-14, for: key)
+        let audio = try noise(0.2, seconds: 5)
+        let job = AudioAnalysisScheduler.Job(key: key, open: { (audio, nil) }, sliceStartSeconds: 0,
+                                             durationSeconds: 5, complete: true, priority: .current)
+        await SongMapJob.run(songId: "s1", job: job, burns: try burnStore(), loudness: loudness, cache: cache)
+        XCTAssertNil(cache.map(for: key))
     }
 
     @MainActor
@@ -270,6 +285,12 @@ final class SongMapBuilderTests: XCTestCase {
     @MainActor
     func testAWaitingMapStopsWhenTheDeviceSaysNo() async throws {
         try await assertAWaitingMapStops { _, allowed in allowed = false }
+    }
+
+    /// A skipped song's job must not hold up the playing song's map for the whole wait.
+    @MainActor
+    func testAWaitingMapStopsWhenItsSongLeavesThePlan() async throws {
+        try await assertAWaitingMapStops { scheduler, _ in scheduler.cancelPendingMaps() }
     }
 
     /// A map job waiting on a loudness pass that never comes ends at once, opening nothing.

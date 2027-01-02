@@ -92,6 +92,8 @@ enum SongMapJob {
         // DJ Mode may have ended, or the device turned hot or to Low Power, while waiting.
         guard stillWanted(), let file = job.open() else { return }
         defer { file.release?() }
+        // Recorded again while this job waited: the key, and the map stored under it, are the old file's.
+        guard LoudnessCache.key(songId: job.key.songId, url: file.url)?.byteSize == job.key.byteSize else { return }
         let lyrics = await burns.burnLyrics(forSong: songId)
         let grid = await burns.burnBeatGrid(forSong: songId, forMap: true)
         let stems = burns.localStemURLs(forSong: songId)
@@ -122,7 +124,7 @@ extension AudioAnalysisScheduler {
         let queuedIn = generation
         enqueueMap(MapJob(key: job.key, songId: songId, priority: job.priority) { [weak self] in
             await SongMapJob.run(songId: songId, job: job, burns: burns, loudness: loudness, cache: cache) {
-                self.map { $0.generation == queuedIn && $0.mayRun() } ?? false
+                self.map { $0.generation == queuedIn && $0.mayRun() && $0.isMapWanted(job.key) } ?? false
             }
         })
     }

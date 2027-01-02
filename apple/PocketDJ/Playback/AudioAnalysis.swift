@@ -388,6 +388,9 @@ final class AudioAnalysisScheduler {
     var mapCache: SongMapCache?
     private var maps: [MapJob] = []
     private var mapRunning = false
+    /// The files a map is still wanted for: a job that is waiting gives up when its file leaves.
+    private var wantedMaps: Set<LoudnessCache.Key> = []
+    func isMapWanted(_ key: LoudnessCache.Key) -> Bool { wantedMaps.contains(key) }
     var pendingMapIdsForTesting: [String] { maps.map(\.songId) }
     var mapRunningForTesting: Bool { mapRunning }
 
@@ -462,13 +465,15 @@ final class AudioAnalysisScheduler {
     func enqueueMap(_ job: MapJob) {
         maps.removeAll { $0.key == job.key }
         maps.append(job)
+        wantedMaps.insert(job.key)
         pump()
     }
 
-    func cancelPendingMaps() { maps.removeAll() }
+    /// The plan window moved. Whatever is still in it is queued again in the same turn.
+    func cancelPendingMaps() { maps.removeAll(); wantedMaps.removeAll() }
 
     /// Drop queued (not running) work — DJ Mode off / the session ended.
-    func cancelPending() { pending.removeAll(); deferred.removeAll(); maps.removeAll(); generation &+= 1 }
+    func cancelPending() { pending.removeAll(); deferred.removeAll(); cancelPendingMaps(); generation &+= 1 }
 
     var pendingKeysForTesting: [String] { ordered().map(\.key.songId) }
 
