@@ -25,8 +25,9 @@ final class BlendScheduleTests: XCTestCase {
                     for end in [nil, 0, 3, 10, 40, 200] as [Double?] {
                         for (n, lock) in Self.locks.enumerated() {
                             let i = inputs(bars: bars, tempo: tempo, key: key, vocalEnd: end, lock: lock)
-                            guard BlendPlanner.choose(i) == .stemSwap else { continue }
-                            r.append((i, BlendPlanner.schedule(.stemSwap, i),
+                            guard BlendPlanner.stemSwapPossible(i),
+                                  let s = BlendPlanner.schedule(.stemSwap, i) else { continue }
+                            r.append((i, s,
                                       "bars=\(bars) \(tempo) \(key) end=\(end ?? -1) lock=\(n)"))
                         }
                     }
@@ -97,8 +98,9 @@ final class BlendScheduleTests: XCTestCase {
 
     /// §2.2's sixteen bars, and where the last sung word moves the swap.
     /// BREAK: `* 0.75` → `* 0.5`.
-    func testTheDefaultSixteenBars() {
-        let s = BlendPlanner.schedule(.stemSwap, inputs())
+    func testTheDefaultSixteenBars() throws {
+        func swap(_ i: BlendInputs) throws -> BlendSchedule { try XCTUnwrap(BlendPlanner.schedule(.stemSwap, i)) }
+        let s = try swap(inputs())
         XCTAssertEqual(s.lengthBeats, 64)
         XCTAssertEqual(s.vocalSwapBeat, 48)                                   // bar 12
         XCTAssertEqual(s.gains(atBeat: 1).inc[.bass]!, 1, accuracy: 1e-9)     // swapped in one beat
@@ -108,18 +110,43 @@ final class BlendScheduleTests: XCTestCase {
         XCTAssertEqual(s.gains(atBeat: 46).out[.vocals]!, 1, accuracy: 1e-9)
         XCTAssertEqual(s.gains(atBeat: 48).out[.vocals]!, 0, accuracy: 1e-9)
         XCTAssertEqual(s.gains(atBeat: 49).inc[.vocals]!, 1, accuracy: 1e-9)
-        // The last word ends 22 beats before the exit (beat 42): the next bar line, 44.
-        XCTAssertEqual(BlendPlanner.schedule(.stemSwap, inputs(vocalEnd: 22)).vocalSwapBeat, 44)
+        // The last word ends 22 beats before the exit (beat 42): the two-beat fade fits before 44.
+        XCTAssertEqual(try swap(inputs(vocalEnd: 22)).vocalSwapBeat, 44)
+        // Ending on beat 44 it doesn't: the fade starts after the word, so the swap is a bar later.
+        let late = try swap(inputs(vocalEnd: 20))
+        XCTAssertEqual(late.vocalSwapBeat, 48)
+        XCTAssertEqual(late.gains(atBeat: 44).out[.vocals]!, 1, accuracy: 1e-9, "the last word is whole")
         // It ends too late to finish: a bar before the end at the latest.
-        XCTAssertEqual(BlendPlanner.schedule(.stemSwap, inputs(vocalEnd: 0)).vocalSwapBeat, 60)
+        XCTAssertEqual(try swap(inputs(vocalEnd: 0)).vocalSwapBeat, 60)
+        XCTAssertEqual(try swap(inputs(vocalEnd: .nan)).vocalSwapBeat, 48, "ignored")
         XCTAssertFalse(s.barAligned, "one side has no bar lines")
+        var bars = inputs(); bars.incGrid = .bars
+        XCTAssertTrue(try swap(bars).barAligned)
+    }
+
+    /// BREAK: drop the `b.isFinite` guard in `BlendLane.gain` (traps), or the guard in `schedule`.
+    func testBadNumbersBuildNothingAndCrashNothing() throws {
+        let s = try XCTUnwrap(BlendPlanner.schedule(.stemSwap, inputs()))
+        for b in [Double.nan, .infinity, -.infinity] {
+            XCTAssertEqual(s.gains(atBeat: b).out[.drums]!, 1)
+            XCTAssertEqual(s.gains(atBeat: b).inc[.drums]!, 0)
+        }
+        for seconds in [0, -0.5, Double.nan, .infinity] {
+            var i = inputs(); i.beatSeconds = seconds
+            XCTAssertNil(BlendPlanner.schedule(.crossfade, i), "beatSeconds \(seconds)")
+            XCTAssertNil(BlendPlanner.schedule(.stemSwap, i))
+            XCTAssertEqual(BlendPlanner.choose(i), .crossfade)
+        }
+        XCTAssertNil(BlendPlanner.schedule(.crossfade, inputs(bars: 0)))
+        XCTAssertEqual(BlendLoudness.makeupDb(power: .nan, reference: 1, headroomDb: 6), 0)
+        XCTAssertEqual(BlendLoudness.makeupDb(power: .infinity, reference: 1, headroomDb: 6), 0)
     }
 
     /// §2.4, keys that fight: only the drums cross before the swap.
     /// BREAK: treat `.clash` like `.compatible`.
-    func testClashingKeysCrossOnlyTheDrums() {
+    func testClashingKeysCrossOnlyTheDrums() throws {
         for key in [BlendInputs.KeyFit.clash, .unknown] {
-            let s = BlendPlanner.schedule(.stemSwap, inputs(key: key))
+            let s = try XCTUnwrap(BlendPlanner.schedule(.stemSwap, inputs(key: key)))
             for b in stride(from: 0.0, through: s.vocalSwapBeat, by: 0.25) {
                 let g = s.gains(atBeat: b)
                 for p in [StemPart.bass, .other, .vocals] {
@@ -134,8 +161,8 @@ final class BlendScheduleTests: XCTestCase {
     }
 
     /// §2.4 tempo, and when a stem swap is allowed at all.
-    /// BREAK: `i.tempo == .locked || i.tempo == .near || i.tempo == .far` in `stemSwapEligible`.
-    func testTempoKeyAndStemsDecideTheKind() {
+    /// BREAK: `i.tempo == .locked || i.tempo == .near || i.tempo == .far` in `stemSwapPossible`.
+    func testTempoKeyAndStemsDecideTheKind() throws {
         typealias P = BlendPlanner
         XCTAssertEqual(P.tempoFit(fromBPM: 100, toBPM: 102), .locked)
         XCTAssertEqual(P.tempoFit(fromBPM: 100, toBPM: 106), .near)
@@ -167,7 +194,7 @@ final class BlendScheduleTests: XCTestCase {
         XCTAssertEqual(P.choose(muted), .stemSwap, "a muted part need not be on disk")
         XCTAssertEqual(P.choose(inputs(lock: [.drums: 0, .bass: 0, .other: 0])), .crossfade, "vocal only")
 
-        XCTAssertEqual(P.schedule(.stemSwap, inputs(tempo: .near)).lengthBeats, 32, "8 bars at most")
+        XCTAssertEqual(try XCTUnwrap(P.schedule(.stemSwap, inputs(tempo: .near))).lengthBeats, 32, "8 bars at most")
         XCTAssertEqual(P.bars(tempo: .locked, secondsAvailable: 100, beatSeconds: 0.5), 16)
         XCTAssertEqual(P.bars(tempo: .locked, secondsAvailable: 31, beatSeconds: 0.5), 8)
         XCTAssertNil(P.bars(tempo: .locked, secondsAvailable: 3.9, beatSeconds: 0.5))

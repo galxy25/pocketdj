@@ -38,9 +38,36 @@ enum BlendLoudness {
     static func makeupDb(power: Double, reference: Double, headroomDb: Double, measured: Bool = true) -> Double {
         let scale = measured ? 1.0 : 0.5
         let top = max(0, min(makeupRange.upperBound * scale, headroomDb))
-        guard reference > 0 else { return 0 }
+        guard reference > 0, power.isFinite, reference.isFinite else { return 0 }
         guard power > 0 else { return top }
         return min(top, max(makeupRange.lowerBound * scale, 10 * log10(reference / power)))
+    }
+
+    /// How far from the reference `s` still is after makeup, at worst, in dB over 400 ms: the
+    /// makeup slewed as it will be played, applied to the shares (assumed ones when unmeasured).
+    static func worstDeviationDb(_ s: BlendSchedule, _ i: BlendInputs) -> Double {
+        let out = i.outPower ?? unmeasured, inc = i.incPower ?? unmeasured
+        let outBase = base(out, lock: i.outLock), incBase = base(inc, lock: i.incLock)
+        let dt = 0.02, window = 20
+        let steps = max(window, Int((s.lengthSeconds / dt).rounded()))
+        var got: [Double] = [], want: [Double] = []
+        var makeup: Double?
+        for n in 0..<steps {
+            let beat = Double(n) * dt / s.beatSeconds
+            let p = power(s.gains(atBeat: beat), out: out, inc: inc, outLock: i.outLock, incLock: i.incLock)
+            let ref = reference(progress: beat / s.lengthBeats, outBase: outBase, incBase: incBase)
+            let target = makeupDb(power: p, reference: ref, headroomDb: i.headroomDb, measured: i.measured)
+            makeup = makeup.map { slewed(from: $0, to: target, dt: dt) } ?? target
+            got.append(p * pow(10, makeup! / 10))
+            want.append(ref)
+        }
+        var worst = 0.0, g = 0.0, w = 0.0
+        for n in 0..<steps {
+            g += got[n]; w += want[n]
+            if n >= window { g -= got[n - window]; w -= want[n - window] }
+            if n >= window - 1, w > 0 { worst = max(worst, abs(10 * log10(max(g, 1e-12) / w))) }
+        }
+        return worst
     }
 
     /// `current` moved towards `target` by at most the slew rate over `dt`.

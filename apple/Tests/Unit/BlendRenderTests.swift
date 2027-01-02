@@ -30,28 +30,48 @@ final class BlendRenderTests: XCTestCase {
         return r
     }
 
-    private static let outStems = stems(outShares, seed: 11)
-    private static let incStems = stems(incShares, seed: 97)
+    private struct Shares {
+        var out, inc: StemPower
+        var outStems, incStems: [StemPart: [Float]]
+        var measured = true
 
-    private func render(_ s: BlendSchedule, lock: [StemPart: Double]) -> [Float] {
+        init(_ out: StemPower, _ inc: StemPower, measured: Bool = true) {
+            self.out = out
+            self.inc = inc
+            self.measured = measured
+            outStems = BlendRenderTests.stems(out, seed: 11)
+            incStems = BlendRenderTests.stems(inc, seed: 97)
+        }
+
+        static let usual = Shares(outShares, incShares)
+    }
+
+    /// Both songs carry `vocals`; the rest split in the unmeasured proportions.
+    private static func heavy(_ vocals: Double) -> StemPower {
+        let rest = 1 - vocals
+        return StemPower(share: [.vocals: vocals, .drums: rest * 3 / 7, .bass: rest * 2 / 7, .other: rest * 2 / 7])
+    }
+
+    private func render(_ s: BlendSchedule, lock: [StemPart: Double], shares: Shares = .usual,
+                        headroom: Double = 6) -> [Float] {
         let hop = Int(Self.sr * 0.005), count = Int(s.lengthSeconds * Self.sr)
-        let outBase = BlendLoudness.base(Self.outShares, lock: lock)
-        let incBase = BlendLoudness.base(Self.incShares, lock: lock)
+        let outBase = BlendLoudness.base(shares.out, lock: lock)
+        let incBase = BlendLoudness.base(shares.inc, lock: lock)
         var y = [Float](repeating: 0, count: count)
         var makeup: Double?
         for start in stride(from: 0, to: count, by: hop) {
             let beat = Double(start) / Self.sr / s.beatSeconds
             let raw = s.gains(atBeat: beat)
             let target = BlendLoudness.makeupDb(
-                power: BlendLoudness.power(raw, out: Self.outShares, inc: Self.incShares, outLock: lock, incLock: lock),
+                power: BlendLoudness.power(raw, out: shares.out, inc: shares.inc, outLock: lock, incLock: lock),
                 reference: BlendLoudness.reference(progress: beat / s.lengthBeats, outBase: outBase, incBase: incBase),
-                headroomDb: 6)
+                headroomDb: headroom, measured: shares.measured)
             makeup = makeup.map { BlendLoudness.slewed(from: $0, to: target, dt: Double(hop) / Self.sr) } ?? target
             let k = Float(pow(10, makeup! / 20))
             let g = raw.locked(out: lock, inc: lock)
-            for (gains, stems) in [(g.out, Self.outStems), (g.inc, Self.incStems)] {
+            for (gains, stems) in [(g.out, shares.outStems), (g.inc, shares.incStems)] {
                 for p in StemPart.allCases {
-                    let a = Float(gains[p]!) * k
+                    let a = Float(gains[p] ?? 0) * k
                     if a == 0 { continue }
                     stems[p]!.withUnsafeBufferPointer { src in
                         for i in start..<min(start + hop, count) { y[i] += a * src[i] }
@@ -63,9 +83,9 @@ final class BlendRenderTests: XCTestCase {
     }
 
     /// (worst 400 ms deviation from the reference, deepest 100 ms block under it), in dB.
-    private func measure(_ y: [Float], _ s: BlendSchedule, lock: [StemPart: Double]) -> (Double, Double) {
-        let outBase = BlendLoudness.base(Self.outShares, lock: lock)
-        let incBase = BlendLoudness.base(Self.incShares, lock: lock)
+    private func measure(_ y: [Float], lock: [StemPart: Double], shares: Shares = .usual) -> (Double, Double) {
+        let outBase = BlendLoudness.base(shares.out, lock: lock)
+        let incBase = BlendLoudness.base(shares.inc, lock: lock)
         func blocks(_ seconds: Double) -> [Double] {
             let n = Int(Self.sr * seconds)
             return stride(from: 0, through: y.count - n, by: Int(Self.sr * 0.1)).map { at in
@@ -79,8 +99,8 @@ final class BlendRenderTests: XCTestCase {
         return (blocks(0.4).map(abs).max()!, -blocks(0.1).min()!)
     }
 
-    /// BREAK: `let k = Float(1)` in `render` (no makeup) — or, in `BlendPlanner.schedule`, drop
-    /// the `.other` arriving lane.
+    /// BREAK: `let k = Float(1)` in `render` (no makeup) — or, in `BlendLoudness.makeupDb`,
+    /// `log10(power / reference)` (makeup the wrong way round).
     func testEveryBlendHoldsItsLevel() {
         var worst = (0.0, 0.0)
         var cases: [(BlendKind, Int)] = []
@@ -95,8 +115,9 @@ final class BlendRenderTests: XCTestCase {
                                             outStems: parts, incStems: parts, outVocalEndBeat: end,
                                             outLock: lock, incLock: lock, lengthBars: bars,
                                             beatSeconds: Self.beatSeconds)
-                        let s = BlendPlanner.schedule(kind, i)
-                        let (off, dip) = measure(render(s, lock: lock), s, lock: lock)
+                        guard let s = BlendPlanner.schedule(kind, i) else { XCTFail("no schedule"); continue }
+                        XCTAssertEqual(Set(s.out.keys), parts); XCTAssertEqual(Set(s.inc.keys), parts)
+                        let (off, dip) = measure(render(s, lock: lock), lock: lock)
                         let name = "\(kind) bars=\(bars) \(key) end=\(end ?? -1) vocalsOff=\(!lock.isEmpty)"
                         XCTAssertLessThan(off, 1.0, "400 ms off the reference — \(name)")
                         XCTAssertLessThan(dip, 6.0, "a hole — \(name)")
@@ -106,5 +127,32 @@ final class BlendRenderTests: XCTestCase {
             }
         }
         print("BLENDRENDER worst400ms=\(String(format: "%.2f", worst.0))dB worstDip100ms=\(String(format: "%.2f", worst.1))dB")
+    }
+
+    /// What the planner lets through still holds its level, and where makeup can't cover the gap
+    /// between the two vocals it takes the crossfade.
+    /// BREAK: `maxDeviationDb = 100`.
+    func testAWideVocalGapTakesTheCrossfade() {
+        let parts = Set(StemPart.allCases)
+        let cases: [(String, Shares, Double, BlendKind)] = [
+            ("vocals .6", Shares(Self.heavy(0.6), Self.heavy(0.6)), 6, .stemSwap),
+            ("vocals .6, no headroom", Shares(Self.heavy(0.6), Self.heavy(0.6)), 0, .crossfade),
+            ("vocals .8", Shares(Self.heavy(0.8), Self.heavy(0.8)), 6, .crossfade),
+            ("unmeasured", Shares(BlendLoudness.unmeasured, BlendLoudness.unmeasured, measured: false), 6, .stemSwap),
+            ("usual, no headroom", .usual, 0, .stemSwap),
+        ]
+        for (name, shares, headroom, expected) in cases {
+            var i = BlendInputs(tempo: .locked, key: .compatible, outGrid: .bars, incGrid: .bars,
+                                outStems: parts, incStems: parts, lengthBars: 16, beatSeconds: Self.beatSeconds)
+            if shares.measured { i.outPower = shares.out; i.incPower = shares.inc }
+            i.headroomDb = headroom
+            let kind = BlendPlanner.choose(i)
+            XCTAssertEqual(kind, expected, name)
+            guard let s = BlendPlanner.schedule(kind, i) else { XCTFail("no schedule"); continue }
+            let (off, dip) = measure(render(s, lock: [:], shares: shares, headroom: headroom),
+                                     lock: [:], shares: shares)
+            XCTAssertLessThan(off, BlendPlanner.maxDeviationDb, "400 ms off the reference — \(name)")
+            XCTAssertLessThan(dip, 6.0, "a hole — \(name)")
+        }
     }
 }

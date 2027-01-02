@@ -20,6 +20,7 @@ struct BlendLane: Equatable, Sendable {
 
     func gain(atBeat b: Double) -> Double {
         guard let first = points.first, let last = points.last else { return 0 }
+        guard b.isFinite else { return first.gain }
         if b <= first.beat { return first.gain }
         if b >= last.beat { return last.gain }
         let i = points.firstIndex { $0.beat > b }!
@@ -52,7 +53,7 @@ struct BlendGains: Equatable, Sendable {
 struct BlendSchedule: Equatable, Sendable {
     var kind: BlendKind
     var lengthBeats: Double
-    var beatSeconds: Double                  // at the meet tempo
+    var beatSeconds: Double                  // see `BlendInputs.beatSeconds`
     var barAligned: Bool                     // false: beats are only a time unit
     var out: [StemPart: BlendLane]
     var inc: [StemPart: BlendLane]
@@ -78,12 +79,22 @@ struct BlendInputs: Equatable, Sendable {
     var incGrid: GridTrust = .none
     var outStems: Set<StemPart> = []         // complete on disk
     var incStems: Set<StemPart> = []
-    /// Beats before the exit (the blend's end) at which the last sung word ends.
+    /// Beats (the leaving song's) before the exit, the blend's end, at which the last sung word ends.
     var outVocalEndBeat: Double?
     var outLock: [StemPart: Double] = [:]    // 0 = muted; absent = full
     var incLock: [StemPart: Double] = [:]
     var lengthBars: Int = 16                 // 2, 4, 8, 16 or 32
-    var beatSeconds: Double = 0.5            // at the meet tempo
+    /// Wall seconds of one beat of the LEAVING song at the meet tempo: 60 / (its BPM × its rate).
+    /// The blend's beats are that song's beats, counted on its own audio. In a half/double-time
+    /// pair the arriving song has two (or half a) beat in each of them.
+    var beatSeconds: Double = 0.5
+    /// Measured stem shares (`StemPowerMeter`); nil = unmeasured.
+    var outPower: StemPower?
+    var incPower: StemPower?
+    /// 6 dB less the louder leveling gain of the two (§3.3): how far makeup may go up.
+    var headroomDb: Double = BlendLoudness.maxLevelPlusMakeupDb
+
+    var measured: Bool { outPower != nil && incPower != nil }
 }
 
 enum BlendPlanner {
@@ -94,6 +105,10 @@ enum BlendPlanner {
     /// No single part is stretched further than this inside a stem blend (§2.4).
     static let stretchCap = 0.04
     static let barChoices = [2, 4, 8, 16, 32]
+    /// A stem swap whose level would still be further than this from the reference after makeup is
+    /// not played: constant level comes first.
+    static let maxDeviationDb = 1.5
+    static let vocalFadeBeats = 2.0
 
     // MARK: Fits
 
@@ -145,14 +160,17 @@ enum BlendPlanner {
     // MARK: Choose
 
     static func eligible(_ i: BlendInputs) -> [BlendKind] {
-        stemSwapEligible(i) ? [.stemSwap, .crossfade] : [.crossfade]
+        guard stemSwapPossible(i), let s = schedule(.stemSwap, i),
+              BlendLoudness.worstDeviationDb(s, i) <= maxDeviationDb else { return [.crossfade] }
+        return [.stemSwap, .crossfade]
     }
 
     static func choose(_ i: BlendInputs) -> BlendKind { eligible(i)[0] }
 
-    private static func stemSwapEligible(_ i: BlendInputs) -> Bool {
+    /// Whether the songs allow a stem swap at all, before its level is judged.
+    static func stemSwapPossible(_ i: BlendInputs) -> Bool {
         guard i.tempo == .locked || i.tempo == .near, i.outGrid != .none, i.incGrid != .none,
-              i.beatSeconds > 0, barChoices.contains(i.lengthBars) else { return false }
+              i.beatSeconds > 0, i.beatSeconds.isFinite, barChoices.contains(i.lengthBars) else { return false }
         // Each song's parts the lock leaves audible are on disk.
         let outNeeds = StemPart.allCases.filter { (i.outLock[$0] ?? 1) > 0 }
         let incNeeds = StemPart.allCases.filter { (i.incLock[$0] ?? 1) > 0 }
@@ -164,7 +182,9 @@ enum BlendPlanner {
 
     // MARK: Schedules
 
-    static func schedule(_ kind: BlendKind, _ i: BlendInputs) -> BlendSchedule {
+    /// nil when there is no blend to build (no beat length, no bars).
+    static func schedule(_ kind: BlendKind, _ i: BlendInputs) -> BlendSchedule? {
+        guard i.beatSeconds > 0, i.beatSeconds.isFinite, i.lengthBars > 0 else { return nil }
         let bars = i.tempo == .near ? min(i.lengthBars, 8) : i.lengthBars
         let length = Double(bars) * beatsPerBar
         let barAligned = i.outGrid == .bars && i.incGrid == .bars
@@ -179,11 +199,12 @@ enum BlendPlanner {
             return make(all(BlendLane([(0, 1), (length, 0)])), all(BlendLane([(0, 0), (length, 1)])), swap: length)
         }
 
-        // The old vocal is gone by a bar line: three quarters through, or the first one after its
-        // last sung word — never before bar 1, never later than a bar from the end.
+        // The old vocal is gone by a bar line: three quarters through, or the first one that leaves
+        // its two-beat fade after its last sung word — never before bar 1, never later than a bar
+        // from the end.
         var swap = (Double(bars) * 0.75).rounded(.down) * beatsPerBar
-        if let end = i.outVocalEndBeat {
-            swap = ((length - end) / beatsPerBar).rounded(.up) * beatsPerBar
+        if let end = i.outVocalEndBeat, end.isFinite {
+            swap = ((length - end + vocalFadeBeats) / beatsPerBar).rounded(.up) * beatsPerBar
         }
         swap = min(max(swap, beatsPerBar), length - beatsPerBar)
 
@@ -191,7 +212,7 @@ enum BlendPlanner {
         func leaves(_ at: Double) -> BlendLane { BlendLane([(at, 1), (at + 1, 0)]) }
         func enters(_ at: Double) -> BlendLane { BlendLane([(at, 0), (at + 1, 1)]) }
 
-        var out: [StemPart: BlendLane] = [.drums: leaves(0), .vocals: BlendLane([(swap - 2, 1), (swap, 0)])]
+        var out: [StemPart: BlendLane] = [.drums: leaves(0), .vocals: BlendLane([(swap - vocalFadeBeats, 1), (swap, 0)])]
         var inc: [StemPart: BlendLane] = [.drums: enters(0), .vocals: enters(swap)]
         if i.key == .compatible || i.key == .bendable {
             out[.bass] = leaves(0)
