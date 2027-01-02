@@ -921,6 +921,7 @@ final class DJStemLockBlendTests: XCTestCase {
 
     private struct Rig {
         let rips: RipsStore; let burns: BurnStore; let seq: SetlistPlayer; let dsp: NowPlayingDSP
+        let player: PlayerEngine
     }
 
     private func rig(_ ids: [String], seconds: Double = 12) throws -> Rig {
@@ -938,7 +939,7 @@ final class DJStemLockBlendTests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: cacheURL) }
         seq.loudnessCache = LoudnessCache(fileURL: cacheURL)
         addTeardownBlock { @MainActor in seq.stop(); dsp.disengage() }
-        return Rig(rips: rips, burns: burns, seq: seq, dsp: dsp)
+        return Rig(rips: rips, burns: burns, seq: seq, dsp: dsp, player: player)
     }
 
     private func writeStems(_ r: Rig, _ ids: [String]) throws {
@@ -1085,6 +1086,106 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertTrue(r.seq.isSkipOwed)
         XCTAssertTrue(r.seq.routeListenerPlayPause(.setPlaying(true)), "the listener's own ▶ goes through")
         XCTAssertEqual(r.seq.index, 1)
+    }
+
+    // MARK: A call with a ⏭ owed (the engine's handler AND the DSP's, in either order)
+
+    /// A ⏭ mid-wait in a two-song set, counting the songs it leaves.
+    private func pressedRig() async throws -> (Rig, () -> [String]) {
+        let r = try await skipRig(["a", "b"])
+        let probe = PlayerEngine.callActiveProbe
+        addTeardownBlock { @MainActor in PlayerEngine.callActiveProbe = probe }
+        PlayerEngine.callActiveProbe = { false }
+        var away: [String] = []
+        r.seq.onAdvanceAway = { id, _, _ in away.append(id) }
+        r.seq.skipNext(fast: true)
+        XCTAssertTrue(r.dsp.djSkipBlendRunning)
+        return (r, { away })
+    }
+
+    private func ring(_ r: Rig, dspFirst: Bool) {
+        if dspFirst { r.dsp.simulateInterruptionForTesting(began: true) }
+        _ = r.player.handleInterruption(began: true, shouldResume: nil)
+        if !dspFirst { r.dsp.simulateInterruptionForTesting(began: true) }
+    }
+
+    private func hangUp(_ r: Rig, dspFirst: Bool, shouldResume: Bool = true) {
+        if dspFirst { r.dsp.simulateInterruptionForTesting(began: false, shouldResume: shouldResume) }
+        _ = r.player.handleInterruption(began: false, shouldResume: shouldResume)
+        if !dspFirst { r.dsp.simulateInterruptionForTesting(began: false, shouldResume: shouldResume) }
+    }
+
+    private func assertMovedOnOnce(_ r: Rig, _ away: () -> [String]) async {
+        await waitUntil("the next song plays") { r.seq.index == 1 && r.seq.isAudiblyPlaying }
+        XCTAssertFalse(r.seq.isSkipOwed)
+        XCTAssertEqual(away(), ["a"])
+    }
+
+    private func assertStaysPaused(_ r: Rig) async throws {
+        try await Task.sleep(nanoseconds: 1_300_000_000)
+        XCTAssertEqual(r.seq.index, 0)
+        XCTAssertFalse(r.dsp.isPlaying)
+        XCTAssertTrue(r.seq.isSkipOwed)
+    }
+
+    /// BREAK: remove `self.djPayOwedSkip(mix: false)` from `onDJResumeOwed`.
+    func testAfterACallTheNextSongPlaysEngineFirst() async throws {
+        let (r, away) = try await pressedRig()
+        ring(r, dspFirst: false)
+        hangUp(r, dspFirst: false)
+        await assertMovedOnOnce(r, away)
+    }
+
+    /// The engine's `.ended` hasn't run yet, so its interruption still reads open.
+    /// BREAK: remove `!afterInterruption,` from `onDJResumeOwed`.
+    func testAfterACallTheNextSongPlaysDSPFirst() async throws {
+        let (r, away) = try await pressedRig()
+        ring(r, dspFirst: true)
+        hangUp(r, dspFirst: true)
+        await assertMovedOnOnce(r, away)
+    }
+
+    /// The call list can outlive `.ended`.
+    /// BREAK: remove `!afterInterruption,` from `onDJResumeOwed`.
+    func testACallStillListedAtItsEndStillPlaysTheNextSong() async throws {
+        let (r, away) = try await pressedRig()
+        PlayerEngine.callActiveProbe = { true }
+        ring(r, dspFirst: false)
+        hangUp(r, dspFirst: false)
+        await assertMovedOnOnce(r, away)
+    }
+
+    /// BREAK: remove `self.dsp?.djResumeAfterInterruption()` from `onDJResumeOwed`.
+    func testAnEngineStopBeforeTheCallStillPlaysTheNextSongAfterIt() async throws {
+        let (r, away) = try await pressedRig()
+        PlayerEngine.callActiveProbe = { true }
+        r.dsp.simulateEngineStopForTesting()
+        XCTAssertFalse(r.dsp.isPlaying)
+        ring(r, dspFirst: false)
+        PlayerEngine.callActiveProbe = { false }
+        hangUp(r, dspFirst: false)
+        await assertMovedOnOnce(r, away)
+    }
+
+    /// BREAK: remove `if self.djOwedListenerPaused { return true }` from `onDJResumeOwed`.
+    func testAPauseDuringTheCallStaysPaused() async throws {
+        let (r, away) = try await pressedRig()
+        ring(r, dspFirst: false)
+        _ = r.seq.routeListenerPlayPause(.setPlaying(false))     // the lock screen's ⏸
+        r.player.pause()
+        hangUp(r, dspFirst: false)
+        try await assertStaysPaused(r)
+        XCTAssertEqual(away(), ["a"])
+    }
+
+    /// BREAK: remove `shouldResume,` from the guard in the DSP's `handleInterruption`.
+    func testACallThatSaysNotToResumeStaysPausedAndPlayPays() async throws {
+        let (r, away) = try await pressedRig()
+        ring(r, dspFirst: false)
+        hangUp(r, dspFirst: false, shouldResume: false)
+        try await assertStaysPaused(r)
+        XCTAssertTrue(r.seq.routeListenerPlayPause(.setPlaying(true)))
+        await assertMovedOnOnce(r, away)
     }
 
     /// BREAK: remove the `onDJSkipCut?(…)` call in `djCut`.

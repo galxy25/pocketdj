@@ -4364,6 +4364,8 @@ final class SetlistPlayer {
     /// A ⏭ already reported away that hasn't moved the set yet (a call or a stopped engine took
     /// its mix, or it waits for a blend to finish): paid on its row only, by ▶ at the latest.
     @ObservationIgnored private var djSkipOwed: (uid: UUID, mix: Bool, fast: Bool)?
+    /// The listener paused with that ⏭ owed: only their own ▶ pays it now.
+    @ObservationIgnored private var djOwedListenerPaused = false
     /// DJ transitions completed into a new song this session (diagnostics + tests).
     @ObservationIgnored private(set) var djTransitionCount = 0
     /// Re-plans applied (diagnostics + tests).
@@ -4678,11 +4680,16 @@ final class SetlistPlayer {
             // (after the cut, and the listener's own seek or pad press, has finished)
             if playing { Task { @MainActor [weak self] in self?.djPayOwedSkipIfItMaySound() } }
         }
-        dsp?.onDJResumeOwed = { [weak self] in
+        dsp?.onDJResumeOwed = { [weak self] afterInterruption in
             guard let self, self.djOwedRowIsCurrent else { return false }
-            // A call coming in: nothing starts, the press waits. (The listener's own ▶ pays it
-            // in `routeListenerPlayPause`.)
-            if self.player.interruptionHoldsAudio { return true }
+            if self.djOwedListenerPaused { return true }
+            // A call coming in: nothing starts, the press waits for the interruption's end. At
+            // that end the system's word beats `interruptionHoldsAudio`, which may lag. (The
+            // listener's own ▶ pays it in `routeListenerPlayPause`.)
+            if !afterInterruption, self.player.interruptionHoldsAudio {
+                self.dsp?.djResumeAfterInterruption()
+                return true
+            }
             self.djPayOwedSkip(mix: false)
             return true
         }
@@ -5044,6 +5051,7 @@ final class SetlistPlayer {
             guard dsp.isPlaying, djSkipOwed == nil else { return false }
             noteAdvanceAway()
             djSkipOwed = (queue[index].uid, true, fast)
+            djOwedListenerPaused = false
             dsp.djRushBlend()
             return true
         case .fade where dsp.djBlending:
@@ -9017,6 +9025,7 @@ final class SetlistPlayer {
     /// Same routing as the panel's ▶ (`NowPlayingPanel.togglePlayPause`).
     func remoteSetPlaying(_ on: Bool) {
         guard isRunning else { return }
+        djOwedListenerPaused = !on      // (a ⏸ over silence returns early below)
         if isHeldForResume { if on { _ = routeListenerPlayPause(.setPlaying(true)); resumeFromHold() }; return }
         // A song still starting: a plain ⏸ races the start (it stayed "loading", and ▶ then waited
         // for it forever: Neo, 2026-12-29 21:44). Cancel the start and hold the row; ▶ starts it again.
@@ -9126,7 +9135,9 @@ final class SetlistPlayer {
         // A ⏭ still owed with its song sounding and nothing under way: no event will pay it.
         if playing, djSkipOwed != nil, dsp?.djBlending != true, dsp?.djStemsSettling != true,
            !djBackstopOffForTesting {
+            let row = index
             djPayOwedSkipIfItMaySound()
+            if index != row { return }      // the new song has no position to report yet
         }
         // The events apply at once; this only catches what has none (a burn landing, a setting).
         djTicks &+= 1
@@ -9350,6 +9361,8 @@ extension SetlistPlayer {
         lastTransitionCause = c
         if c == .user { lastUserTransitionSeq = transitionSeq }
         // Another song, or this one again: a ⏭ pressed before it is spent.
+        djOwedListenerPaused = false
+        dsp?.djForgetInterruption()
         djSkipPending = nil
         djSkipOwed = nil
     }
@@ -9366,6 +9379,7 @@ extension SetlistPlayer {
     /// The listener pressed ▶ (`playing: true`) or ⏸ — recorded for the Remote session.
     func noteListenerPlayIntent(_ playing: Bool) {
         guard remoteApplyDepth == 0 else { return }
+        djOwedListenerPaused = !playing
         noteListenerActedForRoute()
         userPlayIntentSeq &+= 1
         listenerActionSeq &+= 1

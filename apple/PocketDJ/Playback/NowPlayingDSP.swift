@@ -659,14 +659,14 @@ final class NowPlayingDSP {
             if djReturn != nil { settleDJReturn() }
             let wasPlaying = isPlaying               // (a cut may park the deck)
             if djPhase != .idle { djCut(reason: "interruption") }   // the system stopped the engine
-            if wasPlaying { interruptedWhilePlaying = true; pause() }
+            if wasPlaying { pause(); interruptedWhilePlaying = true }
         } else {
             guard interruptedWhilePlaying, shouldResume, isEngaged, !isPlaying else {
                 interruptedWhilePlaying = false
                 return
             }
             interruptedWhilePlaying = false
-            resume()
+            resume(afterInterruption: true)
         }
     }
 
@@ -985,6 +985,7 @@ final class NowPlayingDSP {
     // MARK: - Transport (the home-deck ⏯ / lock-screen commands route here while engaged)
 
     func pause() {
+        interruptedWhilePlaying = false          // a ⏸, even over silence: no interruption's end undoes it
         guard isPlaying else { return }
         cancelScratch()                          // parks at the scratch head (pausedAt)
         pausedAt = currentTime
@@ -1001,11 +1002,14 @@ final class NowPlayingDSP {
         isPlaying = false
     }
 
-    func resume() {
+    func resume() { resume(afterInterruption: false) }
+
+    /// `afterInterruption`: the system said the interruption is over and to resume.
+    private func resume(afterInterruption: Bool) {
         guard isEngaged, !isPlaying, !djOwedPaid else { return }   // the next song is on its way
         djClockLast = Self.hostNow()             // the paused time was not played (any DJ phase)
         cancelScratch()                          // a ▶ under a paused-deck scratch ends it at the head (else the song would start under it)
-        if onDJResumeOwed?() == true { return }   // a ⏭ is owed: the next song, not this one
+        if onDJResumeOwed?(afterInterruption) == true { return }   // a ⏭ is owed: the next song, not this one
         if djPhase != .idle, tail != nil { djResume(); return }
         startAudio(fromSongSeconds: currentTime >= duration ? 0 : currentTime)
         advanceStemHandover()                    // a pending handover may be ready now it plays
@@ -3033,7 +3037,10 @@ final class NowPlayingDSP {
     @ObservationIgnored var onDJSkipCut: ((_ playing: Bool) -> Void)?
     /// Asked by ▶ before anything starts. True: this song is not to start (the host moved on, or
     /// something holds the audio and a ⏭ is still owed).
-    @ObservationIgnored var onDJResumeOwed: (() -> Bool)?
+    @ObservationIgnored var onDJResumeOwed: ((_ afterInterruption: Bool) -> Bool)?
+    /// The host refused a ▶ because something holds the audio: the interruption's end asks again.
+    func djResumeAfterInterruption() { interruptedWhilePlaying = true }
+    func djForgetInterruption() { interruptedWhilePlaying = false }
     /// The host is moving to the next song: this one must not start again before it goes.
     func djNoteOwedPaid() { if isEngaged { djOwedPaid = true } }
     @ObservationIgnored private var djOwedPaid = false
