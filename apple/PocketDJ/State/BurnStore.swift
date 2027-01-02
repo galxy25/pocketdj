@@ -1407,6 +1407,63 @@ final class BurnStore {
         return out
     }
 
+    // MARK: Timed lyrics (the song map's sidecar, fetched like the beat grid)
+
+    private static func lyricsFileName(_ songId: String) -> String { "lyrics-\(songId).json" }
+
+    /// The timed-lyrics sidecar: the saved copy, else downloaded once and saved. nil if the song has
+    /// none or is withheld, the folder is unwritable, or the download isn't a sidecar. Only the song
+    /// map asks, so it never downloads on a metered network, and a failure waits before a retry.
+    func burnLyrics(forSong songId: String) async -> Data? {
+        guard !rips.withheldIds.contains(songId) else { return nil }   // another recording's words
+        guard let folder = resolveBurnFolder(allowRePersist: true) else { return nil }
+        let dir = folder.url
+        defer { if folder.scoped { dir.stopAccessingSecurityScopedResource() } }
+        let dest = dir.appendingPathComponent(Self.lyricsFileName(songId))
+        if isCurrent(dest, songId: songId), let data = try? Data(contentsOf: dest) { return data }
+        let retry = "lyrics:" + songId
+        guard let url = rips.lyricsSidecarURL(forSong: songId), sidecarDue(retry) else { return nil }
+        guard let data = try? await derivedBytes(url, songId: songId, unmeteredOnly: true),
+              (try? JSONDecoder().decode(RipsStore.TimedLyricsSidecar.self, from: data)) != nil else {
+            sidecarFailed(retry)
+            return nil
+        }
+        do { try data.write(to: dest, options: .atomic) } catch {
+            sidecarFailed(retry)   // unsaved, it would download again at every track
+            return nil
+        }
+        sidecarFailures[retry] = nil
+        return data
+    }
+
+    /// What the song map has on disk, and whether a sidecar is still worth asking for.
+    func mapSidecars(forSong songId: String) -> (lyrics: Bool, grid: Bool, fetchDue: Bool) {
+        var lyrics = false
+        let withheld = rips.withheldIds.contains(songId)
+        if !withheld, let folder = resolveBurnFolder(allowRePersist: false, requireWritable: false) {
+            lyrics = isCurrent(folder.url.appendingPathComponent(Self.lyricsFileName(songId)), songId: songId)
+            if folder.scoped { folder.url.stopAccessingSecurityScopedResource() }
+        }
+        let grid = beatgridBurned(forSong: songId)
+        let due = (!lyrics && !withheld && rips.lyricsSidecarURL(forSong: songId) != nil && sidecarDue("lyrics:" + songId))
+            || (!grid && rips.beatgridSidecarURL(forSong: songId) != nil && sidecarDue("grid:" + songId))
+        return (lyrics, grid, due)
+    }
+
+    /// Failed map downloads: 1 minute, doubling, up to 6 hours. Forgotten at relaunch.
+    @ObservationIgnored private var sidecarFailures: [String: (count: Int, until: Double)] = [:]
+    private func sidecarDue(_ key: String) -> Bool { clockMs() >= (sidecarFailures[key]?.until ?? 0) }
+    private func sidecarFailed(_ key: String) {
+        let n = (sidecarFailures[key]?.count ?? 0) + 1
+        sidecarFailures[key] = (n, clockMs() + min(60_000 * pow(2, Double(n - 1)), 21_600_000))
+    }
+
+    /// The library's length for the song (on a shared side: its own, not up to the next song).
+    func manifestLengthMs(forSong songId: String) -> Int? { rips.manifest[songId]?.durationMs }
+
+    /// How sure the server's analysis is of the song's tempo (gates its bar lines).
+    func tempoConfidence(forSong songId: String) -> Double? { rips.manifest[songId]?.tempoConfidence }
+
     // MARK: Beat grid (per-beat analysis sidecar) — burned + dynamically fetched like stems
 
     private static func beatgridFileName(_ songId: String) -> String { "analysis-\(songId).json" }
@@ -1444,18 +1501,24 @@ final class BurnStore {
     /// local parse without re-downloading. nil if the song has no sidecar server-side / the folder is
     /// unwritable / the download or parse failed. The JSON is validated BEFORE it's cached, so a
     /// truncated/garbage body is never written.
-    func burnBeatGrid(forSong songId: String) async -> RipsStore.BeatGridSidecar? {
+    /// `forMap`: nobody asked for it, so unmetered only, and a failure waits before a retry.
+    func burnBeatGrid(forSong songId: String, forMap: Bool = false) async -> RipsStore.BeatGridSidecar? {
         if let local = localBeatGrid(forSong: songId) { return local }
-        guard let url = rips.beatgridSidecarURL(forSong: songId),
+        let retry = "grid:" + songId
+        guard let url = rips.beatgridSidecarURL(forSong: songId), !forMap || sidecarDue(retry),
               let folder = resolveBurnFolder(allowRePersist: true) else { return nil }
         let dir = folder.url
         defer { if folder.scoped { dir.stopAccessingSecurityScopedResource() } }
         do {
-            let data = try await derivedBytes(url, songId: songId)
+            let data = try await derivedBytes(url, songId: songId, unmeteredOnly: forMap)
             let sidecar = try JSONDecoder().decode(RipsStore.BeatGridSidecar.self, from: data)   // validate first
             try data.write(to: dir.appendingPathComponent(Self.beatgridFileName(songId)), options: .atomic)
+            sidecarFailures[retry] = nil
             return sidecar
-        } catch { return nil }
+        } catch {
+            if forMap { sidecarFailed(retry) }
+            return nil
+        }
     }
 
     /// The per-song cut filename for a ready item, or nil if there genuinely is no cut on disk.
@@ -2309,7 +2372,7 @@ final class BurnStore {
                 if left <= 0 { freed += counted[item.audioFileName] ?? 0 }
             }
             // Aux files go from EVERY root (`removeAuxFiles`).
-            let auxNames = Self.stemNames.map { Self.stemFileName(id, $0) } + [Self.beatgridFileName(id)]
+            let auxNames = Self.stemNames.map { Self.stemFileName(id, $0) } + [Self.beatgridFileName(id), Self.lyricsFileName(id)]
             for (_, rootCounted) in sizes {
                 for n in auxNames { freed += rootCounted[n] ?? 0 }
             }
@@ -2383,8 +2446,8 @@ final class BurnStore {
             }
             return nil
         }
-        if name.hasPrefix("analysis-") && name.hasSuffix(".json") {
-            let id = String(name.dropFirst("analysis-".count).dropLast(".json".count))
+        for prefix in ["analysis-", "lyrics-"] where name.hasPrefix(prefix) && name.hasSuffix(".json") {
+            let id = String(name.dropFirst(prefix.count).dropLast(".json".count))
             return id.isEmpty ? nil : id
         }
         return nil
@@ -2410,6 +2473,7 @@ final class BurnStore {
                 try? FileManager.default.removeItem(at: dir.appendingPathComponent(Self.stemFileName(songId, name)))
             }
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(Self.beatgridFileName(songId)))
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(Self.lyricsFileName(songId)))
         }
     }
 

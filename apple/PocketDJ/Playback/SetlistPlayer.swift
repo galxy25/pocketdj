@@ -5141,15 +5141,21 @@ final class SetlistPlayer {
     private func djScheduleAnalysis() {
         guard djActive, isRunning, index < queue.count else { return }
         let sched = analysis
+        sched.cancelPendingMaps()   // a skipped song's map never goes ahead of the playing one's
         // The current song (its file on the DSP / the AVPlayer; complete unless still arriving).
         let cur = queue[index]
         if let url = rips.nowPlaying?.url, url.isFileURL, queue[index].matches(rips.nowPlaying?.songId ?? "") {
             let seg = djCurrentSegment(cur)
             if let key = djLoudnessKey(cur.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs) {
-                sched.enqueue(.init(key: key, open: { [weak self] in (url, self?.holdBurnFolder(cur.id, url)) },
-                                    sliceStartSeconds: Double(seg.startMs ?? 0) / 1000,
-                                    durationSeconds: (seg.lengthMs ?? cur.lengthMs).map { Double($0) / 1000 },
-                                    complete: !(dsp?.isStreamingMain ?? false), priority: .current))
+                let job = AudioAnalysisScheduler.Job(
+                    key: key, open: { [weak self] in (url, self?.holdBurnFolder(cur.id, url)) },
+                    sliceStartSeconds: Double(seg.startMs ?? 0) / 1000,
+                    durationSeconds: (seg.lengthMs ?? cur.lengthMs).map { Double($0) / 1000 },
+                    complete: !(dsp?.isStreamingMain ?? false), priority: .current)
+                sched.enqueue(job)
+                if let id = djFileSongId(cur, playing: url) {
+                    sched.enqueueMap(job, songId: id, burns: burns, loudness: loudnessCache ?? .shared)
+                }
             }
         }
         let hi = min(queue.count, index + 1 + Self.djPlanWindow)
@@ -5161,13 +5167,37 @@ final class SetlistPlayer {
             src.release?()
             guard let key else { continue }
             let pri: AudioAnalysisScheduler.Priority = i == index + 1 ? (it.djUserNext ? .userNext : .next) : .window
-            sched.enqueue(.init(key: key, open: { [weak self] in
-                                    guard let s = self?.djLocalSource(it) else { return nil }
-                                    return (s.url, s.release)
-                                },
-                                sliceStartSeconds: Double(src.startMs ?? 0) / 1000,
-                                durationSeconds: (src.lengthMs ?? it.lengthMs).map { Double($0) / 1000 },
-                                complete: true, priority: pri))
+            let job = AudioAnalysisScheduler.Job(
+                key: key, open: { [weak self] in
+                    guard let s = self?.djLocalSource(it) else { return nil }
+                    return (s.url, s.release)
+                },
+                sliceStartSeconds: Double(src.startMs ?? 0) / 1000,
+                durationSeconds: (src.lengthMs ?? it.lengthMs).map { Double($0) / 1000 },
+                complete: true, priority: pri)
+            sched.enqueue(job)
+            if i <= index + 2 {   // maps: the playing song and the next two
+                sched.enqueueMap(job, songId: djFileSongId(it) ?? it.resolveId, burns: burns, loudness: loudnessCache ?? .shared)
+            }
+        }
+    }
+
+    /// The id of the file a row plays (its stems and sidecars are named for it). `playing`: the
+    /// current song's file; nil if it is no edition's saved or buffered file (so: no map).
+    func djFileSongId(_ it: Item, playing url: URL? = nil) -> String? {
+        guard let url else {
+            guard let hit = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision)
+            else { return laneAudioId(it, isCurrent: false) }
+            hit.release?()
+            return hit.id
+        }
+        let file = url.standardizedFileURL
+        return EditionPolicy.storageIds(base: it.id, edition: .clean, allowFallback: true).first { id in   // all three
+            if let saved = burns.localURLForPlayback(forSong: id) {
+                saved.release?()
+                if saved.url.standardizedFileURL == file { return true }
+            }
+            return prefetchedCutFile?(id)?.standardizedFileURL == file
         }
     }
 
