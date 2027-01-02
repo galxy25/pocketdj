@@ -461,8 +461,8 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   behind the closed main fader and are crossed in once they are through their stretcher.
   The tail carries a leveling ramp that was in flight on at the same rate.
 - **Locks hold through the mix** (`DJModeSettings.locksThroughMix` → `DJTransition.locksThroughMix`;
-  np-dj-vibe stage 1). The outgoing on stems leaves ON them: 11 nodes attach (4 stem players + the
-  7 mix/effect nodes; the full-file `tailPlayer` is not attached), all four started on one sample
+  np-dj-vibe stage 1). The outgoing on stems leaves ON them: 12 nodes attach (4 stem players + the
+  8 mix/effect nodes; the full-file `tailPlayer` is not attached), all four started on one sample
   frame (a group host time would flam them). The clock is awaited for `tailClockWait` (three IO
   buffers, at least 0.1 s); with none a stem transition declines (`no tail clock`), except on ▶,
   which logs it and starts on a host time (as a full-file tail always does then). `play(at:)` is never called on a stopped engine: the

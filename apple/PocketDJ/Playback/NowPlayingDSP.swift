@@ -767,10 +767,12 @@ final class NowPlayingDSP {
         // Start ON STEMS (a locked blend): wired before anything sounds. Not all on disk → full mix.
         if let parts = startOnStems {
             stemPartsRequired = parts
-            if wireStems() {
+            // Stems from a shorter cut that end before the start would end at once and skip the song.
+            if wireStems(), maxStemSeconds() - min(max(0, atSeconds), duration) > 0.05 {
                 _stemMode = true
                 applyStemGains()
             } else {
+                unwireStems()
                 stemPartsRequired = nil
             }
         }
@@ -2927,6 +2929,9 @@ final class NowPlayingDSP {
         let outgoingSongId: String
         var phaseElapsed = 0.0
         var handoverDone = false
+        /// `phaseElapsed` when the handover landed: the pre-roll's glide starts there. While the
+        /// two copies of the outgoing overlap they must be identical, or they partly cancel.
+        var glideFrom: Double?
         var glideDropped = false
         var incomingEngaged = false
         /// The main chain's clock before the handover (restored if it's cut before landing).
@@ -3192,7 +3197,7 @@ final class NowPlayingDSP {
             ? stemPlayhead(at: start)
             : StemSync.voicePlayhead(player, sampleRate: sampleRate, segmentStart: mainSegStartSeconds,
                                      rate: effectiveRate, at: start)
-        guard let pos = at, pos < duration - 0.3 else { return decline("too close to the end") }
+        guard let pos = at, pos < duration - djEndMargin else { return decline("too close to the end") }
         let frame = min(segEndFrame, max(segStartFrame, segStartFrame + AVAudioFramePosition(pos * sampleRate)))
         guard segEndFrame - frame > 0 else { return decline("too close to the end") }
 
@@ -3247,7 +3252,7 @@ final class NowPlayingDSP {
             ? stemPlayhead(at: main)
             : StemSync.voicePlayhead(player, sampleRate: sampleRate, segmentStart: mainSegStartSeconds,
                                      rate: effectiveRate, at: main)
-        guard let p, p < duration - 0.3 else {
+        guard let p, p < duration - djEndMargin else {
             disposeTail(t)
             return decline("too close to the end")
         }
@@ -3307,6 +3312,7 @@ final class NowPlayingDSP {
                    + "pitch=\(String(format: "%+.2f", spec.outPitch))/\(String(format: "%+.2f", spec.inPitch)) "
                    + "fx=\(spec.texture.map { "\($0.effect.rawValue):\(String(format: "%.2f", $0.peak))" } ?? "none") "
                    + "level=\(String(format: "%+.1f", appliedLevelDb))→\(String(format: "%+.1f", spec.incoming.levelDb))dB"
+                   + " stretch=\(String(format: "%.0f", timePitch.auAudioUnit.latency * 1000))ms"
                    + (t.carriesStems ? " stems=\(t.stems.map { $0.name }.joined(separator: ","))" : ""))
         return nil
     }
@@ -3426,9 +3432,13 @@ final class NowPlayingDSP {
         // same delay.
         closeMainFader(for: stretchSettleSeconds)
         run.handoverDone = true
+        run.glideFrom = run.phaseElapsed
         djRun = run
         if startFade, isPlaying, !run.spec.plan.hasPreRoll { djStartFade() }
     }
+
+    /// The outgoing left a begin needs: the start lead, the stretcher settle and the cross.
+    private var djEndMargin: Double { max(0.3, (stretchSettleSeconds + 0.16) * effectiveRate) }
 
     /// A time-stretch's delay (plus a margin): how long its input takes to be heard.
     private var stretchSettleSeconds: Double { min(0.2, max(0, timePitch.auAudioUnit.latency)) + 0.05 }
@@ -3443,9 +3453,19 @@ final class NowPlayingDSP {
         }
     }
 
-    private func openMainFader() {
+    /// `over` > 0 ramps it open (the other half of a tail's ramp-out of the same audio).
+    private func openMainFader(over seconds: Double = 0) {
         mainFaderTask?.cancel(); mainFaderTask = nil
-        scratchMix.outputVolume = 1
+        let from = scratchMix.outputVolume
+        guard seconds > 0, from < 1 else { scratchMix.outputVolume = 1; return }
+        mainFaderTask = Task { @MainActor [weak self] in
+            let steps = max(1, Int((seconds / 0.01).rounded()))
+            for i in 1...steps {
+                try? await Task.sleep(nanoseconds: UInt64(seconds / Double(steps) * 1_000_000_000))
+                guard !Task.isCancelled else { return }
+                self?.scratchMix.outputVolume = from + (1 - from) * Float(i) / Float(steps)
+            }
+        }
     }
 
     /// The tail ran out (before the fade could start — a short runway): fade now.
@@ -3489,8 +3509,10 @@ final class NowPlayingDSP {
         case .preRoll:
             guard let t = tail else { return }
             let p = plan.hasPreRoll ? min(1, run.phaseElapsed / plan.preRollSeconds) : 1
-            if !run.glideDropped {
-                let r = AutoTransition.outgoingRamp(p, outRate: run.spec.outRate, outPitch: run.spec.outPitch, fxPeak: peak)
+            if !run.glideDropped, let from = run.glideFrom {
+                let glide = plan.hasPreRoll
+                    ? min(1, max(0, run.phaseElapsed - from) / max(0.05, plan.preRollSeconds - from)) : 1
+                let r = AutoTransition.outgoingRamp(glide, outRate: run.spec.outRate, outPitch: run.spec.outPitch, fxPeak: peak)
                 t.rateMul = r.rate
                 t.pitchAdd = r.pitch
                 t.texture = run.spec.texture.map { ($0.effect, r.fxStrength) }
@@ -3735,7 +3757,9 @@ final class NowPlayingDSP {
             djFinish(how: "cut")
             return
         }
-        openMainFader()                      // the main chain may be wanted at once
+        // After the handover the main chain may be wanted at once. Before it, the main voices are
+        // still the song: they come back up as the tail ramps out (below).
+        if run.handoverDone { openMainFader() }
         let pos = currentTime
         let wasFade = djPhase == .fade
         djHandoverTask?.cancel(); djHandoverTask = nil
@@ -3753,7 +3777,8 @@ final class NowPlayingDSP {
         }
         djRun = nil
         let ranOut = run.handoverDone && restart && isPlaying && pos >= duration - 0.05
-        retireTail(fadeOut: engine.isRunning ? Self.djTailCutFadeSeconds : 0, ring: 0)
+        let cut = engine.isRunning ? Self.djTailCutFadeSeconds : 0
+        retireTail(fadeOut: cut, ring: 0, mainOver: run.handoverDone ? 0 : cut)
         setVoiceGains(main: 1, stems: 1)
         resetDJOverlays()
         djPhase = .idle
@@ -3866,8 +3891,8 @@ final class NowPlayingDSP {
         guard let r = djReturn else { return }
         djReturn = nil
         r.task.cancel()
-        retireTail(fadeOut: engine.isRunning ? Self.djTailCutFadeSeconds : 0, ring: 0)
-        openMainFader()
+        let cut = engine.isRunning ? Self.djTailCutFadeSeconds : 0
+        retireTail(fadeOut: cut, ring: 0, mainOver: cut)
         setVoiceGains(main: 1, stems: 1)
         settleDJEase()
     }
@@ -3940,9 +3965,9 @@ final class NowPlayingDSP {
     /// stop clicks); `ring`: leave its (wet) nodes attached that much longer so the reverb /
     /// flanger wash rings out. Both 0 (or the engine stopped) ⇒ detached now. The outgoing's
     /// scope is released as soon as its player stops.
-    private func retireTail(fadeOut: Double, ring: Double) {
+    private func retireTail(fadeOut: Double, ring: Double, mainOver: Double = 0) {
         guard let t = tail else { return }
-        openMainFader()
+        openMainFader(over: mainOver)
         tail = nil
         if clockNode === t.lead { clockNode = nil }
         guard built, engine.isRunning, fadeOut > 0 || ring > 0 else { disposeTail(t); return }
@@ -3950,10 +3975,10 @@ final class NowPlayingDSP {
         Task { @MainActor [weak self] in
             if fadeOut > 0 {
                 let steps = max(1, Int((fadeOut / 0.01).rounded()))
-                let from = t.mixer.outputVolume
+                let from = t.fader.outputVolume       // after the stretcher: heard as it moves
                 for i in 1...steps {
                     try? await Task.sleep(nanoseconds: UInt64(fadeOut / Double(steps) * 1_000_000_000))
-                    t.mixer.outputVolume = from * Float(1 - Double(i) / Double(steps))
+                    t.fader.outputVolume = from * Float(1 - Double(i) / Double(steps))
                 }
             }
             for v in t.voices { v.stop() }         // their completions are stale (run gone / checked)

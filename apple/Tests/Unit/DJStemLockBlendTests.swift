@@ -234,6 +234,32 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertLessThan(levels(y, hz: Self.vocalHz).max() ?? 1, 0.002, "no blip of voice")
     }
 
+    /// Stems from a shorter cut that end before the start position: the full mix plays on instead
+    /// of the song ending at once.
+    /// BREAK: drop the `maxStemSeconds()` condition in `engage`.
+    func testShortStemsPastTheirEndStartOnTheFullMix() async throws {
+        try skipUnlessAudioDevice()
+        let id = "pdj_djblend_short"
+        var parts: [String: URL] = [:]
+        for n in MixEngine.stemNames { parts[n] = try wav(2, tones: [Self.outHz[n]!]) }
+        let full = try wav(8, tones: MixEngine.stemNames.map { Self.outHz[$0]! })
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: .ephemeral))
+        let ledger = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djblend-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: ledger) }
+        let d = NowPlayingDSP(burns: BurnStore(rips: rips, fileURL: ledger))
+        d.profileStemResolve = { $0 == id ? parts : nil }
+        addTeardownBlock { @MainActor in d.disengage() }
+        var ended = 0
+        d.onReachedEnd = { ended += 1 }
+        d.engage(url: full, startMs: nil, lengthMs: nil, atSeconds: 4, songId: id, play: false, stemKey: id,
+                 startOnStems: Self.instrumental)
+        XCTAssertFalse(d.stemsOnAir)
+        d.resume()
+        await waitUntil("the full mix plays on past the stems' end") { d.currentTime > 4.3 }
+        XCTAssertTrue(d.isPlaying)
+        XCTAssertEqual(ended, 0, "no early end")
+    }
+
     /// THE MOVE main → stem tail is inaudible: every stem's tone holds its level within 0.5 dB
     /// across the 60 ms cross, and there is no gap.
     /// BREAK: `scheduleTailStems(t, fromSongSeconds: songPos + 0.002, …)` (a 2 ms offset combs the
@@ -757,18 +783,22 @@ final class DJStemLockBlendTests: XCTestCase {
 
     /// One move, captured: main → tail (`.tail`), or a cut mix's tail → main (`.handBack`, by a
     /// stem pad the full-file tail can't answer).
-    private func measure(_ name: String, _ move: Move, stems: Bool, rate: Double = 1, assert: Bool) async throws {
+    private func measure(_ name: String, _ move: Move, stems: Bool, rate: Double = 1, glide: Bool = false,
+                         assert: Bool) async throws {
         let r = try await fineDeck(stems: stems)
         if rate != 1 { r.d.setRate(rate) }
         let cap = r.d.captureMixForTesting()
         cap.start()
         await StemAudioProbe.capture(cap, atLeast: 1)
         var mark = cap.count
-        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 6)))
+        var plan = spec(r.b, preRoll: glide ? 2 : 6)
+        if glide { plan.outRate = 1.05; plan.outPitch = 1 }
+        XCTAssertNil(r.d.beginDJTransition(plan))
         await waitUntil("tail on air") {
             r.d.tailPlayingForTesting && !r.d.stemNodesPlayingForTesting() && !r.d.mainVoiceRenderingForTesting()
         }
         var done = cap.count
+        if glide { XCTAssertEqual(r.d.tailRateForTesting ?? 0, 1, accuracy: 0.01, "no glide while the copies overlap") }
         if move == .handBack {
             await StemAudioProbe.capture(cap, atLeast: 0.8)
             mark = cap.count
@@ -778,8 +808,10 @@ final class DJStemLockBlendTests: XCTestCase {
             done = cap.count
         }
         await StemAudioProbe.capture(cap, atLeast: 0.9)
+        if glide { await waitUntil("the glide runs after the landing") { (r.d.tailRateForTesting ?? 0) > 1.04 } }
         let y = cap.stop()
-        let worst = printFine(name, y, from: mark - 8_820, to: done + 30_870, tones: Self.fineOutTones,
+        // (With a glide the tones move off their bins as it goes: read only just past the cross.)
+        let worst = printFine(name, y, from: mark - 8_820, to: done + (glide ? 6_615 : 30_870), tones: Self.fineOutTones,
                               marks: [(move == .tail ? "begin" : "cut", mark), ("landed", done)])
         XCTAssertEqual(worst.count, 4, "all four tones were read")
         guard assert else { return }
@@ -793,6 +825,12 @@ final class DJStemLockBlendTests: XCTestCase {
     func testFineHandBackOfACutMix() async throws { try await measure("handBack", .handBack, stems: false, assert: true) }
     func testFineHandBackOfACutMixAtTempo106() async throws {
         try await measure("handBack106", .handBack, stems: false, rate: 1.06, assert: false)
+    }
+    func testFineFullTailMoveWithAGlide() async throws {
+        try await measure("glideFull", .tail, stems: false, glide: true, assert: true)
+    }
+    func testFineStemTailMoveWithAGlide() async throws {
+        try await measure("glideStem", .tail, stems: true, glide: true, assert: true)
     }
     func testFineStemTailMovePrints() async throws { try await measure("stemMove", .tail, stems: true, assert: false) }
 
