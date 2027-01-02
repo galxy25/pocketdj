@@ -2418,10 +2418,11 @@ extension DJModeTests {
     /// BREAK: return `djTimings().fade` from `djExitMargin`.
     func testACrossfadeLongerThanTheLeadStillLeavesEarly() async throws {
         let r = try earlyRig(["x1", "x2"])
-        r.seq.djTimings = { DJMode.Timings(lead: 3, fade: 8, glide: 0.3) }
+        // (4.5 s to start in: a busy Mac must not run past the margin, where playing on is right)
+        r.seq.djTimings = { DJMode.Timings(lead: 10, fade: 12, glide: 0.3) }
         try await startDJ(r, ["x1", "x2"])
         await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
-        r.dsp.seek(toSongSeconds: 34.5)         // closer than the fade, not than the lead's half
+        r.dsp.seek(toSongSeconds: 28.5)         // closer than the fade, not than the lead's half
         XCTAssertEqual(r.seq.djExitSeconds, 38)
         XCTAssertEqual(r.dsp.djSoundEnd, 38)
         await waitUntil("left early") { r.seq.index == 1 }
