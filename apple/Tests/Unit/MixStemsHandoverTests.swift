@@ -944,6 +944,36 @@ final class MixStemsHandoverTests: XCTestCase {
         r.engine.finishAutoCrossfadeForTesting()
     }
 
+    /// Play Now on an Up Next row: that song is next on air, and the ones before it stay queued after it,
+    /// including the one that was already waiting on the other deck.
+    func testPlayNowFromTheQueueKeepsTheSongsBeforeIt() async throws {
+        let r = try autoRig(["q1", "q2", "q3", "q4", "q5"]); let e = r.engine
+        XCTAssertEqual(e.loaded(.b)?.songId, "q2")
+        XCTAssertFalse(e.autoQueuePlay(offset: 2, songId: "q5", dropEarlier: false, fadeSeconds: 1), "not the row shown")
+        XCTAssertEqual(e.autoUpcoming.map(\.songId), ["q2", "q3", "q4", "q5"])
+        XCTAssertTrue(e.autoQueuePlay(offset: 2, songId: "q4", dropEarlier: false, fadeSeconds: 1))
+        XCTAssertEqual(e.loaded(.b)?.songId, "q4")
+        XCTAssertFalse(e.autoQueuePlay(offset: 1, songId: "q2", dropEarlier: false, fadeSeconds: 1), "already changing songs")
+        e.finishAutoCrossfadeForTesting()
+        XCTAssertEqual(e.autoLiveDeck, .b)
+        XCTAssertEqual(e.autoUpcoming.map(\.songId), ["q2", "q3", "q5"])
+        XCTAssertEqual(e.loaded(.a)?.songId, "q2", "the next one is loaded again")
+        e.stopAutoMix()
+    }
+
+    /// Jump to Here skips the songs before the row; the listener's stems hold on the song jumped to.
+    func testJumpToHereSkipsTheSongsBeforeIt() async throws {
+        let r = try autoRig(["j1", "j2", "j3", "j4", "j5"]); let e = r.engine
+        e.setStemMode(true, on: .a)
+        e.toggleStemMute("vocals", on: .a)
+        XCTAssertTrue(e.autoQueuePlay(offset: 2, songId: "j4", dropEarlier: true, fadeSeconds: 1))
+        e.finishAutoCrossfadeForTesting()
+        XCTAssertEqual(e.loaded(e.autoLiveDeck)?.songId, "j4")
+        XCTAssertEqual(e.autoUpcoming.map(\.songId), ["j5"])
+        XCTAssertTrue(e.stemActive(.b) && e.isStemMuted("vocals", on: .b))
+        e.stopAutoMix()
+    }
+
     /// Vocals off once = an instrumental mix: the song already waiting gets it, and so does every
     /// song loaded after it.
     func testVocalsOffHoldsForEverySongOfTheAutoMix() async throws {

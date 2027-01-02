@@ -6317,6 +6317,47 @@ final class MixEngine {
         DiagLog.shared.telemetry("action", "mix queue move upcoming #\(offset) → \(toEnd ? "end" : "next")")
     }
 
+    /// A click on an Up Next row: crossfade to exactly that song now. Play Now keeps the songs that were
+    /// before it queued after it; Jump to Here (`dropEarlier`) skips them. Unlike a skip, no other ready
+    /// song takes its place: when this one is still loading, the live song plays on until it can air.
+    /// `songId` is the row as shown, so a queue that moved under an open menu never starts the wrong song.
+    /// Refused (nothing changes) mid-transition, and for a song that can't be loaded right now.
+    @discardableResult
+    func autoQueuePlay(offset: Int, songId: String, dropEarlier: Bool, fadeSeconds: Double) -> Bool {
+        let p = autoLivePos + 1, idx = p + offset
+        guard autoEnabled, autoMixing, isReady, offset >= 0, autoQueue.indices.contains(idx),
+              autoQueue[idx].loadable.songId == songId else { return false }
+        guard !autoTransitioning else { advLog("play \(songId) ignored — transition in flight"); return false }
+        let item = autoQueue[idx]
+        guard !blackBlindNow(origin: item.originCollectionId), blackAllowed(item) else { return false }
+        let standby = other(autoLiveDeck)
+        if state(standby).loaded?.songId == songId {
+            autoDeckDurationMs[standby] = item.durationMs
+        } else if !loadAuto(item, onto: standby) {
+            _ = ensureNextPreloaded()                // the standby gets its own song back
+            advLog("play \(songId) refused — can't load now")
+            return false
+        }
+        if dropEarlier { autoQueue.removeSubrange(p..<idx) } else { moveAutoItem(from: idx, to: p) }
+        autoNextToLoad = p + 1                       // the row the standby held before is free again
+        DiagLog.shared.telemetry("action", "mix queue \(dropEarlier ? "jump to" : "play now") #\(offset)")
+        caused(.system) {
+            if autoPaused {
+                unfreezeAutoClock()
+                resumeMasterPaused()
+                resumeAuto()
+            }
+            reportDeckEnded(autoLiveDeck, .skip)
+            autoExtending = false
+            autoAwaitLogged = nil
+            autoTransitionWrap = false
+            beginImmediateTransition(fade: fadeSeconds)
+        }
+        refreshAutoStatus()
+        persistMixDeckSession()
+        return true
+    }
+
     /// How many of `autoUpcoming`'s leading rows are COMMITTED (a deck holds them) and so
     /// cannot be moved/removed — the TV queue menus disable themselves on those.
     var autoUpcomingLockedCount: Int {

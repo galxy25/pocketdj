@@ -806,11 +806,10 @@ struct TVMixNowPlayingCard: View {
                     .foregroundStyle(Theme.fgDim)
                 // FOCUSABLE rows — tvOS scrolls by focus, so display-only rows capped the list at a
                 // screenful (owner: both queues must scroll). A click and a long press open the same menu.
-                let locked = engine.autoUpcomingLockedCount
                 ForEach(Array(rows.prefix(50).enumerated()), id: \.offset) { i, row in
                     let l = row.loadable
                     Menu {
-                        mixRowMenu(l, index: i, locked: locked)
+                        TVMixRowMenu(loadable: l, index: i, played: showPlayed)
                     } label: {
                         HStack(spacing: 12) {
                             Text("\(i + 1)")
@@ -831,7 +830,7 @@ struct TVMixNowPlayingCard: View {
                     .buttonStyle(.plain)
                     .menuIndicator(.hidden)
                     .menuOrder(.fixed)
-                    .contextMenu { mixRowMenu(l, index: i, locked: locked) }
+                    .contextMenu { TVMixRowMenu(loadable: l, index: i, played: showPlayed) }
                 }
                 if rows.count > 50 {
                     Text("+ \(rows.count - 50) more")
@@ -843,30 +842,42 @@ struct TVMixNowPlayingCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+}
 
-    /// A queue row's menu (owner's spec): play next / play last / remove (up-next only).
-    /// Committed rows (a deck holds them) omit the moves: moving them is the
-    /// in-mix-precedence violation autoQueueInsert documents.
-    @ViewBuilder private func mixRowMenu(_ l: MixLoadable, index i: Int, locked: Int) -> some View {
-        if showPlayed {
-            Button("Play next") {
-                engine.autoQueueInsert(
-                    MixEngine.AutoMixItem(loadable: l, durationMs: l.lengthMs ?? 180_000),
-                    placement: .next)
-            }
-            Button("Play last") {
-                engine.autoQueueInsert(
-                    MixEngine.AutoMixItem(loadable: l, durationMs: l.lengthMs ?? 180_000),
-                    placement: .end)
-            }
-        } else if i >= locked {
-            Button("Play next") { engine.autoQueueMoveUpcoming(offset: i, toEnd: false) }
-            Button("Play last") { engine.autoQueueMoveUpcoming(offset: i, toEnd: true) }
-            Button("Remove from queue", role: .destructive) {
-                engine.autoQueueRemoveUpcoming(offset: i)
-            }
+/// An Auto DJ queue row's menu, on a click and on a long press: Play Now, Play Next, Jump to Here, Delete.
+/// Committed rows (a deck holds them) omit the moves and Delete: moving them is the in-mix-precedence
+/// violation `autoQueueInsert` documents. A played row can only be queued again.
+private struct TVMixRowMenu: View {
+    @Environment(MixEngine.self) private var engine
+    let loadable: MixLoadable
+    let index: Int
+    var played = false
+
+    var body: some View {
+        let l = loadable
+        if played {
+            Button("Play Next") { insert(.next) }
+            Button("Play last") { insert(.end) }
+        } else {
+            let free = index >= engine.autoUpcomingLockedCount
+            Button("Play Now") { play(dropEarlier: false) }
+            if free { Button("Play Next") { engine.autoQueueMoveUpcoming(offset: index, toEnd: false) } }
+            if index > 0 { Button("Jump to Here") { play(dropEarlier: true) } }
+            if free { Button("Play last") { engine.autoQueueMoveUpcoming(offset: index, toEnd: true) } }
         }
         AddToPlaylistMenu(item: .song(l.songId))
+        if !played, index >= engine.autoUpcomingLockedCount {
+            Button("Delete", role: .destructive) { engine.autoQueueRemoveUpcoming(offset: index) }
+        }
+    }
+
+    private func play(dropEarlier: Bool) {
+        engine.autoQueuePlay(offset: index, songId: loadable.songId, dropEarlier: dropEarlier, fadeSeconds: 5)
+    }
+
+    private func insert(_ placement: JukeboxDecisionAction) {
+        engine.autoQueueInsert(MixEngine.AutoMixItem(loadable: loadable, durationMs: loadable.lengthMs ?? 180_000),
+                               placement: placement)
     }
 }
 
@@ -1218,9 +1229,7 @@ struct TVMixLiveSurface: View {
         .background(Theme.bgRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
-    /// The queue's not-yet-reached tail — displayed, not focusable (the queue is fed from
-    /// the search column; showing ~8 rows + a "+N more" line avoids trapping TV focus in a
-    /// list with no actions).
+    /// The queue's not-yet-reached tail. A click or a long press on a row opens its menu.
     @ViewBuilder private var upNext: some View {
         let upcoming = engine.autoUpcomingDetailed
         if !upcoming.isEmpty {
@@ -1228,11 +1237,13 @@ struct TVMixLiveSurface: View {
                 Text("Up next")
                     .font(.headline)
                     .foregroundStyle(Theme.fgDim)
-                // FOCUSABLE rows (no-op Buttons): tvOS scrolls BY FOCUS, so display-only rows
+                // FOCUSABLE rows: tvOS scrolls BY FOCUS, so display-only rows
                 // capped the queue at a screenful — the owner wants to browse the whole tail.
                 ForEach(Array(upcoming.prefix(50).enumerated()), id: \.offset) { i, row in
                     let l = row.loadable
-                    Button {} label: {
+                    Menu {
+                        TVMixRowMenu(loadable: l, index: i)
+                    } label: {
                         HStack(spacing: 12) {
                             Text("\(i + 1)")
                                 .font(.callout.monospacedDigit())
@@ -1248,7 +1259,11 @@ struct TVMixLiveSurface: View {
                             Spacer(minLength: 0)
                         }
                     }
+                    .menuStyle(.button)
                     .buttonStyle(.plain)
+                    .menuIndicator(.hidden)
+                    .menuOrder(.fixed)
+                    .contextMenu { TVMixRowMenu(loadable: l, index: i) }
                 }
                 if upcoming.count > 50 {
                     Text("+ \(upcoming.count - 50) more")
