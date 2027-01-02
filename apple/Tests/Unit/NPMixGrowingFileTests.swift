@@ -1553,34 +1553,107 @@ extension NPMixGrowingFileTests {
         XCTAssertFalse(r.dsp.reverbBypassed)
     }
 
-    /// APPLE MUSIC ROW: the lock is kept but DORMANT on the stream ("waiting" — dry, MusicKit is
-    /// out of process) and never moves the row by itself (Q1); the TOUCH hand-off brings the
-    /// carried effects up on the local copy the moment the DSP owns it.
-    func testFXLockWaitsOnAnAppleMusicRowThenAppliesOnTheTouchHandOff() async throws {
+    /// APPLE MUSIC ROW: the song plays on, dry, until its local copy can take over; then it moves by
+    /// itself, where the listener is, with the locked effects on. Locking is the touch.
+    func testFXLockMovesAnAppleMusicRowToItsLocalCopyByItself() async throws {
         let data = try noise
         let r = try seqRig(["a", "b"], mixDefault: false)
         await startPlain(r, ["a", "b"])
+        r.seq.prefetchSongFetchable = { _ in true }
         r.seq.setFXLockForTesting(reverbLock())
-        putOnAppleMusic(r, "a", at: 3)
+        let fake = putOnAppleMusic(r, "a", at: 3)
+        r.seq.applyLocksForTesting()
         XCTAssertEqual(r.seq.fxLockIndicator, .waiting, "Apple Music: dry for now, lock kept")
-        XCTAssertFalse(r.seq.mixEngaged)
-        XCTAssertFalse(r.dsp.isEngaged)
         XCTAssertTrue(r.dsp.isEnabled(.reverb), "the panel shows what will apply")
+        await pause(0.7)
+        XCTAssertEqual(r.coord.activeBackend, .appleMusic, "nothing to move to yet")
+        XCTAssertEqual(fake.releaseCount, 0)
         try feed(r.loader, "a", tempMP3("fxam"), data, 0.95)
-        r.seq.setMixMode(true)
-        XCTAssertTrue(r.seq.currentTrackMixable)
-        await pause(0.1)
-        XCTAssertEqual(r.coord.activeBackend, .appleMusic, "the lock never cuts an Apple Music row over on its own")
-        XCTAssertFalse(r.seq.mixEngaged)
-        r.seq.engageMix()                                    // the touch
+        await waitUntil("the song moved to its local copy") { r.seq.mixEngaged }
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         XCTAssertEqual(r.seq.amHandOffCount, 1)
-        XCTAssertTrue(r.seq.mixEngaged)
+        XCTAssertNil(r.coord.activeBackend)
+        XCTAssertEqual(r.dsp.currentTime, 3.3, accuracy: 0.6, "where the listener was")
         XCTAssertTrue(r.dsp.isEnabled(.reverb))
         XCTAssertEqual(r.seq.fxLockIndicator, .applied)
         await waitUntil("ramp landed") { !r.dsp.effectRampInFlight }
         XCTAssertEqual(r.dsp.reverbWetDryMix, 60, accuracy: 0.01)
         XCTAssertTrue(r.seq.fxLock.wantsFX, "the lock carries on")
+        XCTAssertFalse(r.seq.lockIsWaitingForTesting)
+    }
+
+    private func putStemsOnDevice(_ r: SeqRig, _ id: String) throws {
+        let data = try StemAudioProbe.bundled("stem-noise-12s", in: Self.self)
+        let dir = try XCTUnwrap(r.burns.appBurnsDirOverride)
+        for p in MixEngine.stemNames { try data.write(to: dir.appendingPathComponent("stem-\(id)-\(p).mp3")) }
+    }
+
+    /// VOCALS OFF over a song on Apple Music: it plays in full until its copy is here, then moves over
+    /// by itself and the vocals go.
+    func testVocalsOffMovesAnAppleMusicRowToItsStems() async throws {
+        let data = try noise
+        let r = try seqRig(["a", "b"], mixDefault: false)
+        try putStemsOnDevice(r, "a")
+        await startPlain(r, ["a", "b"])
+        r.seq.prefetchSongFetchable = { _ in true }
+        putOnAppleMusic(r, "a", at: 3)
+        r.seq.toggleHeldStem("vocals")
+        XCTAssertTrue(r.seq.isStemHeldOff("vocals"))
+        XCTAssertEqual(r.seq.stemLockIndicator, .loading)
+        XCTAssertEqual(r.coord.activeBackend, .appleMusic, "never silent while it waits")
+        try feed(r.loader, "a", tempMP3("stam"), data, 0.95)
+        await waitUntil("on its stems") { r.dsp.stemsOnAir }
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        XCTAssertTrue(r.dsp.isStemMuted("vocals"))
+        XCTAssertFalse(r.dsp.isStemMuted("drums"))
+        XCTAssertNil(r.coord.activeBackend)
+        XCTAssertEqual(r.seq.stemLockIndicator, .active)
+        XCTAssertEqual(r.seq.index, 0)
+    }
+
+    /// Apple Music only (nothing to fetch), or no stems: it says so at once, the song stays where it
+    /// is, and the choice is kept for the next one.
+    func testVocalsOffOverASongThatCantDoItLeavesItAlone() async throws {
+        let data = try noise
+        let r = try seqRig(["a", "b"], mixDefault: false)
+        await startPlain(r, ["a", "b"])
+        let fake = putOnAppleMusic(r, "a", at: 3)
+        r.seq.prefetchSongFetchable = { _ in false }
+        r.seq.toggleHeldStem("vocals")
+        XCTAssertEqual(r.seq.stemLockIndicator, .unavailable)
+        XCTAssertFalse(r.seq.lockIsWaitingForTesting)
+        // A copy could be fetched, but the song has no stems.
+        r.seq.prefetchSongFetchable = { _ in true }
+        r.seq.applyLocksForTesting()
+        XCTAssertEqual(r.seq.stemLockIndicator, .unavailable)
+        XCTAssertFalse(r.seq.lockIsWaitingForTesting)
+        try feed(r.loader, "a", tempMP3("stno"), data, 1, finished: true)
+        r.seq.noteBufferStreamProgress("a")
+        await pause(0.7)
+        XCTAssertEqual(r.coord.activeBackend, .appleMusic)
+        XCTAssertEqual(fake.releaseCount, 0)
+        XCTAssertTrue(r.seq.isStemHeldOff("vocals"))
+    }
+
+    /// The listener paused: the song still moves, and stays paused. Paused by a CALL: nothing moves.
+    func testALockedAppleMusicRowMovesPausedButNeverUnderACall() async throws {
+        let data = try noise
+        let r = try seqRig(["a", "b"], mixDefault: false)
+        await startPlain(r, ["a", "b"])
+        r.seq.prefetchSongFetchable = { _ in true }
+        r.seq.setFXLockForTesting(reverbLock())
+        let fake = putOnAppleMusic(r, "a", at: 3, playing: false)
+        r.coord.appleMusic.setPauseWasIntentionalForTests(false)
+        r.seq.applyLocksForTesting()
+        try feed(r.loader, "a", tempMP3("fxcall"), data, 0.95)
+        await pause(0.8)
+        XCTAssertFalse(r.seq.mixEngaged, "something else holds the audio")
+        XCTAssertEqual(fake.releaseCount, 0)
+        XCTAssertTrue(r.seq.lockIsWaitingForTesting)
+        r.coord.appleMusic.setPauseWasIntentionalForTests(true)
+        await waitUntil("moved") { r.seq.mixEngaged }
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        XCTAssertFalse(r.dsp.isPlaying, "paused stays paused")
     }
 
     /// MIX TAB live: one DSP surface — the engagement is torn down, the lock goes DORMANT (kept,

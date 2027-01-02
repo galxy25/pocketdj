@@ -110,7 +110,58 @@ final class NowPlayingQueueTests: XCTestCase {
         XCTAssertTrue(seq.queue.isEmpty)
     }
 
-    /// Context-menu re-slotting: "Move to top" bumps an upcoming row to right
+    /// "Play now": the tapped row plays and the rows it passed stay queued after it, in order.
+    /// The same song twice proves the row is picked by uid.
+    func testPlayUpcomingNowKeepsThePassedRowsQueued() {
+        let seq = makeSequencer()
+        seq.play([item("a"), item("b"), item("c"), item("b"), item("d")], sourceSetlistId: "set_1")
+        let uids = seq.queue.map(\.uid)
+        seq.playUpcomingNow(uid: uids[3])                        // the SECOND "b"
+        XCTAssertEqual(seq.index, 1)
+        XCTAssertEqual(seq.queue[seq.index].uid, uids[3])
+        XCTAssertEqual(seq.queue.map(\.uid), [uids[0], uids[3], uids[1], uids[2], uids[4]])
+        XCTAssertEqual(seq.upcoming.map(\.uid), [uids[1], uids[2], uids[4]])
+        seq.stop()
+    }
+
+    func testPlayUpcomingNowOnTheFirstAndLastRows() {
+        let seq = makeSequencer()
+        seq.play([item("a"), item("b"), item("c"), item("d")], sourceSetlistId: "set_1")
+        seq.playUpcomingNow(uid: seq.queue[1].uid)               // first upcoming row: a plain step
+        XCTAssertEqual(seq.queue.map(\.id), ["a", "b", "c", "d"])
+        XCTAssertEqual(seq.index, 1)
+        seq.playUpcomingNow(uid: seq.queue[3].uid)               // last row
+        XCTAssertEqual(seq.queue.map(\.id), ["a", "b", "d", "c"])
+        XCTAssertEqual(seq.index, 2)
+        XCTAssertEqual(seq.upcoming.map(\.id), ["c"])
+        seq.stop()
+    }
+
+    func testPlayUpcomingNowIgnoresUnknownAndPlayedRows() {
+        let seq = makeSequencer()
+        seq.play([item("a"), item("b"), item("c")], sourceSetlistId: "set_1")
+        seq.skipNext()
+        let order = seq.queue.map(\.uid)
+        seq.playUpcomingNow(uid: UUID())
+        seq.playUpcomingNow(uid: order[0])                       // played
+        seq.playUpcomingNow(uid: order[1])                       // current
+        XCTAssertEqual(seq.queue.map(\.uid), order)
+        XCTAssertEqual(seq.index, 1)
+        seq.stop()
+    }
+
+    /// "Jump to Here" still skips the rows ahead of it.
+    func testJumpToUpcomingSkipsThePassedRows() {
+        let seq = makeSequencer()
+        seq.play([item("a"), item("b"), item("c"), item("d")], sourceSetlistId: "set_1")
+        seq.jumpToUpcoming(uid: seq.queue[2].uid)
+        XCTAssertEqual(seq.queue.map(\.id), ["a", "b", "c", "d"])
+        XCTAssertEqual(seq.index, 2)
+        XCTAssertEqual(seq.upcoming.map(\.id), ["d"])
+        seq.stop()
+    }
+
+    /// Context-menu re-slotting: "Play Next" bumps an upcoming row to right
     /// after the current track; "Move to bottom" sends it to the end — by
     /// identity, current slot untouched, unknown uids ignored.
     func testMoveUpcomingNextAndToEnd() {

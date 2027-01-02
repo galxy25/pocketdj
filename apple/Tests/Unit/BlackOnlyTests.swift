@@ -563,6 +563,21 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(seq.index, 0)
     }
 
+    func testPlayNowOnARefusedRowLeavesTheOrderAlone() {
+        let seq = makeSequencer()
+        seq.blackOnlyKeep = { _ in true }
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000b2"), item("sng_0000000000f2")])
+        seq.setBlackOnlySession(true)
+        // The rule starts refusing the last row without a re-apply, so the row is still upcoming.
+        seq.blackOnlyKeep = { $0 != "sng_0000000000f2" }
+        let order = seq.queue.map(\.uid)
+        XCTAssertEqual(order.count, 3)
+        seq.playUpcomingNow(uid: order[2])
+        XCTAssertEqual(seq.queue.map(\.uid), order)
+        XCTAssertEqual(seq.index, 0)
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice)
+    }
+
     // MARK: Gate on direct plays, the OFF re-decide, not-loaded, restore
 
     func testSingleSongPlayRefusedWhenSessionOnUnlessBlack() {

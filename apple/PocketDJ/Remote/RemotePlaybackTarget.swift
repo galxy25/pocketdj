@@ -413,6 +413,16 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         transition(.user)
     }
 
+    /// A listener's "Play now" on an upcoming row: it moves up to be next, then plays.
+    func userPlayUpcomingNow(uid: UUID) {
+        guard let i = queue.firstIndex(where: { $0.uid == uid }), i > currentIndex else { return }
+        let moved = queue.remove(at: i)
+        queue.insert(moved, at: currentIndex + 1)
+        currentIndex += 1
+        setPosition(0)
+        transition(.user)
+    }
+
     /// A listener's reorder of an upcoming row: the row at `offset` moves to `newOffset` (offsets count from the row after the current one).
     func userMoveUpcoming(from offset: Int, to newOffset: Int) {
         let from = currentIndex + 1 + offset, to = currentIndex + 1 + newOffset

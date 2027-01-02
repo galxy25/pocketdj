@@ -196,11 +196,17 @@ struct NowPlayingExpandedView: View {
         .environment(\.defaultMinListRowHeight, 30)
     }
 
-    /// The upcoming queue: tap = jump (uid-exact); drag = reorder (macOS drags directly,
-    /// iOS needs the header's Reorder toggle for handles — same split as the docked
-    /// panel's `upNextSection`); swipe/context = remove; context also offers Move to
-    /// top/bottom and Song details, matching the docked panel's menu now that this flank
-    /// windows at the same `RowWindow.page` bound that made that menu depth safe there.
+    private var isReordering: Bool {
+        #if os(iOS)
+        return editMode == .active
+        #else
+        return false
+        #endif
+    }
+
+    /// The upcoming queue: tap or long-press = the row menu (`UpNextRowMenu`, same as the docked
+    /// panel); drag = reorder (macOS drags directly, iOS needs the header's Reorder toggle for
+    /// handles, same split as the docked panel's `upNextSection`); swipe = remove.
     /// Also a drop target: a "previously played" row dragged in from the other flank
     /// lands right where it's dropped (past the last row ⇒ the end of the queue).
     private var queueFlank: some View {
@@ -209,7 +215,7 @@ struct NowPlayingExpandedView: View {
             Section {
                 ForEach(Array(upcoming.prefix(queueShown).enumerated()),
                         id: \.element.uid) { offset, item in
-                    Button { sequencer.jumpToUpcoming(uid: item.uid) } label: {
+                    UpNextRowButton(item: item, openDetail: openSongDetail(for:), editing: isReordering) {
                         HStack(spacing: 6) {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(item.title).font(.caption).foregroundStyle(Theme.fg).lineLimit(1)
@@ -222,27 +228,7 @@ struct NowPlayingExpandedView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        RecommendedActions(sequencer: sequencer, item: item)
-                        Button { sequencer.moveUpcomingNext(uid: item.uid) } label: {
-                            Label("Move to top", systemImage: "arrow.up.to.line")
-                        }
-                        Button { sequencer.moveUpcomingToEnd(uid: item.uid) } label: {
-                            Label("Move to bottom", systemImage: "arrow.down.to.line")
-                        }
-                        Divider()
-                        Button { openSongDetail(for: item) } label: {
-                            Label("Song details", systemImage: "info.circle")
-                        }
-                        AddToPlaylistMenu(item: .song(item.id))
-                        Divider()
-                        Button(role: .destructive) {
-                            if item.smartRec { sequencer.rejectSmartRec(uid: item.uid) } else { sequencer.removeUpcoming(uids: [item.uid]) }
-                        } label: {
-                            Label("Remove", systemImage: "xmark")
-                        }
-                    }
+                    .contextMenu { UpNextRowMenu(item: item, openDetail: openSongDetail(for:)) }
                     .listRowBackground(Theme.bg)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("np-x-queue-\(offset)")
