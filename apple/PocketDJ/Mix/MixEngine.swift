@@ -4160,7 +4160,8 @@ final class MixEngine {
     /// The deck's rack as the listener left it: a slot an FX glide is sweeping shows its saved state.
     private func listenerSlots(_ deck: Deck) -> [FXSlot] {
         var slots = state(deck).slots
-        if autoTransitionIsGlide, let c = glideCtx {
+        // (In the post-roll the outgoing deck is already put back, and may hold the next song.)
+        if autoTransitionIsGlide, let c = glideCtx, deck == c.to || autoPostrollStartedAt == nil {
             let (i, saved) = deck == c.from ? (c.fxSlotFrom, c.savedFrom) : (c.fxSlotTo, c.savedTo)
             if let i, slots.indices.contains(i) { slots[i].enabled = saved.on; slots[i].setStrength(saved.strength) }
         }
@@ -6801,7 +6802,7 @@ final class MixEngine {
         // Mid-glide the deck shows the glide's own levels: save what it will be left at, or a relaunch
         // brings back a swept effect (or tempo) that never goes away.
         s.slots = listenerSlots(deck)
-        if autoTransitionIsGlide, let c = glideCtx, c.mixOn, deck == c.to { s.rate = 1; s.pitch = 0 }
+        if autoTransitionIsGlide, let c = glideCtx, c.mixOn { s.rate = 1; s.pitch = 0 }
         // `lengthMs` round-trips the playback WINDOW (`duration` = the scheduled slice): a
         // per-song cut reports its full length (and re-load ignores it), an analog shared-album
         // fallback reports its song slice — exactly what its re-load needs to re-window.

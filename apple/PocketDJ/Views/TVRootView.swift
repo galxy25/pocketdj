@@ -1002,7 +1002,7 @@ struct TVMixControlsRow: View {
                         ForEach(EffectVariant.all(for: slot.effect)) { v in
                             Button {
                                 engine.setSlotVariant(v, slot: i, on: deck)
-                                if !on { engine.setSlot(i, enabled: true, on: deck) }
+                                engine.setSlot(i, enabled: true, on: deck)   // (even when a glide has it on)
                             } label: {
                                 Label(v.longLabel, systemImage: v == slot.variant ? "checkmark" : slot.effect.icon)
                             }
@@ -1018,7 +1018,7 @@ struct TVMixControlsRow: View {
                         ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { v in
                             Button("Strength \(Int(v * 100))%") {
                                 engine.setSlotStrength(i, v, on: deck)
-                                if !on { engine.setSlot(i, enabled: true, on: deck) }
+                                engine.setSlot(i, enabled: true, on: deck)   // (even when a glide has it on)
                             }
                         }
                     }
