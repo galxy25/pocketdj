@@ -191,6 +191,8 @@ final class SettingsStore {
     /// default, best in portrait), or one-at-a-time with ‹ › switchers. macOS ignores it (always
     /// side-by-side). See `MixDeckLayout` + `MixView.deckArea`.
     var mixDeckLayout: MixDeckLayout
+    /// Settings ▸ Mixing ▸ Now Playing controls: the order of the mix panel's groups.
+    var npMixOrder: [NPMixGroup] = NPMixGroup.standard
     /// How the Playlists screen orders the user's collections + each Shared-tab source group.
     /// Persisted (per-device — Settings isn't CloudSync-registered); default `.name` (A–Z).
     var collectionSort: CollectionSortOrder
@@ -685,6 +687,7 @@ final class SettingsStore {
         self.beatPulseEnabled = data.beatPulseEnabled ?? false
         self.scratchEnabled = data.scratchEnabled ?? false
         self.mixDeckLayout = data.mixDeckLayout.flatMap(MixDeckLayout.init(rawValue:)) ?? .stacked
+        self.npMixOrder = NPMixGroup.order(from: data.npMixOrder)
         self.collectionSort = data.collectionSort.flatMap(CollectionSortOrder.init(rawValue:)) ?? .name
         self.newReleaseKindFilter = NewReleaseKindFilter.from(data.newReleaseKindFilter)
         self.lastSection = data.lastSection
@@ -908,6 +911,7 @@ final class SettingsStore {
             beatPulseEnabled: beatPulseEnabled,
             scratchEnabled: scratchEnabled,
             mixDeckLayout: mixDeckLayout.rawValue,
+            npMixOrder: npMixOrder == NPMixGroup.standard ? nil : npMixOrder.map(\.rawValue),
             collectionSort: collectionSort.rawValue,
             newReleaseKindFilter: newReleaseKindFilter.rawValue,
             lastSection: lastSection,
@@ -1021,6 +1025,7 @@ final class SettingsStore {
         beatPulseEnabled = d.beatPulseEnabled ?? false
         scratchEnabled = d.scratchEnabled ?? false
         mixDeckLayout = d.mixDeckLayout.flatMap(MixDeckLayout.init(rawValue:)) ?? .stacked
+        npMixOrder = NPMixGroup.order(from: d.npMixOrder)
         collectionSort = d.collectionSort.flatMap(CollectionSortOrder.init(rawValue:)) ?? .name
         newReleaseKindFilter = NewReleaseKindFilter.from(d.newReleaseKindFilter)
         lastSection = d.lastSection
@@ -1157,6 +1162,8 @@ struct SettingsData: Codable {
     /// Optional so older blobs still decode — the iOS Mix deck-layout "view mode". Stored as the
     /// enum's raw string; coalesced to `.stacked` at the read sites.
     var mixDeckLayout: String?
+    /// `NPMixGroup` raw values; nil = the standard order.
+    var npMixOrder: [String]? = nil
     /// Optional so older blobs still decode — the Playlists collection sort. Stored as the
     /// enum's raw string; coalesced to `.name` (A–Z) at the read sites (default on upgrade).
     var collectionSort: String?

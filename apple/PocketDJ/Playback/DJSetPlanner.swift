@@ -60,10 +60,16 @@ enum DJSetPlanner {
         /// it can blend now, once its rip lands, or never.
         var lengthMs: Int?
         var readiness: RipAhead.Readiness = .never
+        /// 0...1, the timbre energy percentile (`VibeArc.percentiles`); nil = not measured.
+        var energy: Double?
+        /// Sentiment tags.
+        var mood: Set<String> = []
 
         init(uid: UUID = UUID(), songId: String, bpm: Double? = nil, camelot: String? = nil,
              genre: String? = nil, year: Int? = nil, collections: Set<String> = [],
-             fixed: Bool = false, artists: Set<String> = []) {
+             fixed: Bool = false, artists: Set<String> = [], energy: Double? = nil,
+             mood: Set<String> = []) {
+            self.energy = energy; self.mood = mood
             self.uid = uid; self.songId = songId; self.bpm = bpm; self.camelot = camelot
             self.genre = genre; self.year = year; self.collections = collections; self.fixed = fixed
             self.artists = artists
@@ -82,12 +88,14 @@ enum DJSetPlanner {
     /// insert / the buffered next row.
     static func candidate(uid: UUID, songId: String, bpm: Double?, camelot: String?,
                           rawGenre: String?, year: Int?, collections: Set<String>,
-                          fixed: Bool, artists: Set<String> = []) -> Candidate {
+                          fixed: Bool, artists: Set<String> = [], energy: Double? = nil,
+                          mood: Set<String> = []) -> Candidate {
         let cat = Genre.category(rawGenre)
         return Candidate(uid: uid, songId: songId, bpm: bpm, camelot: camelot,
                          genre: cat == Genre.other ? nil : cat,
                          year: (year ?? 0) > 0 ? year : nil,
-                         collections: collections, fixed: fixed, artists: artists)
+                         collections: collections, fixed: fixed, artists: artists,
+                         energy: energy, mood: mood)
     }
 
     /// The normalized, all-optional features of one song.
@@ -100,9 +108,14 @@ enum DJSetPlanner {
         var genre: String?
         var year: Int?
         var collections: Set<String>
+        // Optional so an older `State.pocketAnchor` still decodes.
+        var energy: Double?
+        var mood: Set<String>?
 
         init(bpm: Double? = nil, camelot: String? = nil, genre: String? = nil, year: Int? = nil,
-             collections: Set<String> = []) {
+             collections: Set<String> = [], energy: Double? = nil, mood: Set<String> = []) {
+            self.energy = energy
+            self.mood = mood.isEmpty ? nil : Set(mood.map { $0.lowercased() })
             self.bpm = InThePocketScorer.foldBpm(bpm)
             self.camelot = camelot.flatMap(DJSetPlanner.normalizedCamelot)
             let g = genre?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -113,7 +126,7 @@ enum DJSetPlanner {
 
         init(_ c: Candidate) {
             self.init(bpm: c.bpm, camelot: c.camelot, genre: c.genre, year: c.year,
-                      collections: c.collections)
+                      collections: c.collections, energy: c.energy, mood: c.mood)
         }
 
         /// The 10-BPM band's lower bound (`floor(bpm/10)*10`), nil without a tempo.
@@ -165,6 +178,15 @@ enum DJSetPlanner {
         var pocketLength: Int
         /// The last row uid accounted — makes re-accounting the playing song a no-op.
         var lastAccountedUid: UUID?
+        // The energy arc. All optional: older snapshots have none of it.
+        var arcPhase: VibeArc.Phase?
+        /// Songs played in this phase.
+        var arcCount: Int?
+        var arcLength: Int?
+        /// Phases finished (indexes the seeded length).
+        var arcIndex: Int?
+        /// The mood tags of the last two songs, newest last.
+        var recentMoods: [Set<String>]?
 
         init(seed: UInt64) {
             self.seed = seed
@@ -196,6 +218,19 @@ enum DJSetPlanner {
     /// `PocketRunPlanner.artistSpacing`, so DJ Mode never undoes a pocket run's spacing.
     static let artistSpacing = 4
 
+    // With energy or mood in the pool, the parts share the weight differently.
+    static let vibeWeightBand = 0.22
+    static let vibeWeightBpm = 0.13
+    static let vibeWeightKey = 0.15
+    static let vibeWeightPocket = 0.18
+    static let weightEnergy = 0.17
+    static let weightMood = 0.05
+
+    /// Songs in an arc phase — deterministic per session seed + phase number.
+    static func arcLength(seed: UInt64, phase: VibeArc.Phase, index: Int) -> Int {
+        phase.lengths.lowerBound + Int(hash(seed, 0xA2C, index) % UInt64(phase.lengths.count))
+    }
+
     /// Band steps per wave (2 or 3) — deterministic per session seed + wave index.
     static func waveLength(seed: UInt64, index: Int) -> Int {
         2 + Int(hash(seed, 0x57A7E, index) % 2)
@@ -217,20 +252,32 @@ enum DJSetPlanner {
     /// 3. else (nothing can blend yet) the LONGEST song: it buys the time to rip the ones after it.
     static func plan(current: Candidate?, upcoming: [Candidate], state: State,
                      options: Options, ripRemainingMs: Int? = nil) -> (order: [UUID], state: State) {
+        // The arc needs one measured song in the pool; a song with no timbre has no energy term
+        // (tempo doesn't predict it) but still moves the arc on.
+        // No energy and no tags ⇒ no vibe: the scores are exactly the tempo / key / pocket ones.
+        let pool = (current.map { [$0] } ?? []) + upcoming
+        let arcOn = options.tempoWaves && pool.contains { $0.energy != nil }
+        let moodOn = options.pockets && pool.contains { !$0.mood.isEmpty }
+        func features(_ c: Candidate) -> Features {
+            var f = c.features
+            f.energy = arcOn ? f.energy : nil
+            return f
+        }
         var committed = state
         var prev: Features?
         if let current {
+            let f = features(current)
             if current.anchor {
-                committed.reanchor(current.features, uid: current.uid, options: options)
+                committed.reanchor(f, uid: current.uid, options: options, arcOn: arcOn)
             } else {
-                committed.account(current.features, uid: current.uid, options: options)
+                committed.account(f, uid: current.uid, options: options, arcOn: arcOn)
             }
-            prev = current.features
+            prev = f
         }
         guard !upcoming.isEmpty else { return ([], committed) }
 
         let n = upcoming.count
-        let feats = upcoming.map(\.features)
+        let feats = upcoming.map(features)
         let aged = upcoming.map(\.deferrals)
         var free = Set(upcoming.indices.filter { !upcoming[$0].fixed })
         var sim = committed
@@ -287,7 +334,8 @@ enum DJSetPlanner {
                     }
                 }
                 pick = forced ?? best(free: pool, feats: feats, aged: aged, n: n,
-                                      prev: prev, sim: &sim, options: options)
+                                      prev: prev, sim: &sim, options: options,
+                                      arcOn: arcOn, moodOn: moodOn)
                 free.remove(pick)
             }
             if ripRemainingMs != nil {
@@ -300,9 +348,9 @@ enum DJSetPlanner {
             if recentArtists.count > artistSpacing - 1 { recentArtists.removeFirst() }
             order.append(upcoming[pick].uid)
             if upcoming[pick].anchor {
-                sim.reanchor(feats[pick], uid: upcoming[pick].uid, options: options)
+                sim.reanchor(feats[pick], uid: upcoming[pick].uid, options: options, arcOn: arcOn)
             } else {
-                sim.account(feats[pick], uid: upcoming[pick].uid, options: options)
+                sim.account(feats[pick], uid: upcoming[pick].uid, options: options, arcOn: arcOn)
             }
             prev = carried(prev, feats[pick])
         }
@@ -334,8 +382,14 @@ enum DJSetPlanner {
     /// The best free candidate for the next slot (ties → earlier original index). May flip the
     /// simulated wave direction while resolving the target band.
     private static func best(free: Set<Int>, feats: [Features], aged: [Int], n: Int, prev: Features?,
-                             sim: inout State, options: Options) -> Int {
-        let target = options.tempoWaves ? sim.resolveTarget(freeBands: free.compactMap { feats[$0].band }) : nil
+                             sim: inout State, options: Options, arcOn: Bool, moodOn: Bool) -> Int {
+        let phase = arcOn ? sim.arcPhase ?? .build : nil
+        let target = options.tempoWaves
+            ? sim.resolveTarget(freeBands: free.compactMap { feats[$0].band }, phase: phase) : nil
+        let vibe = arcOn || moodOn
+            ? Vibe(energy: arcOn ? sim.energyTarget : nil, moods: moodOn ? sim.recentMoods ?? [] : [],
+                   changeMood: phase == .rest)
+            : nil
 
         // Pockets: inside a pocket score similarity to its anchor; at a pocket boundary prefer
         // a "near adjacent" anchor (similarity to the last pocket in [0.3, 0.8]) — if no free
@@ -358,7 +412,7 @@ enum DJSetPlanner {
         var bestScore = -Double.infinity
         for i in free.sorted() {
             let s = score(feats[i], index: i, n: n, prev: prev, target: target,
-                          pocket: pocketMode, options: options) + agingBonus * Double(max(0, aged[i]))
+                          pocket: pocketMode, options: options, vibe: vibe) + agingBonus * Double(max(0, aged[i]))
             if s > bestScore { bestScore = s; bestIndex = i }
         }
         return bestIndex
@@ -366,34 +420,58 @@ enum DJSetPlanner {
 
     enum PocketMode { case off, inPocket(Features), nearAdjacent(Features) }
 
+    /// What the next slot wants from the arc.
+    struct Vibe {
+        var energy: Double?
+        var moods: [Set<String>]
+        /// A rest is where the mood may change.
+        var changeMood = false
+    }
+
     /// The §4 next-song score: Σ wᵢ·partᵢ / Σ wᵢ over the KNOWN parts (neutral when none),
     /// plus the original-order bonus `0.02·(1 − i/n)`.
     static func score(_ f: Features, index: Int, n: Int, prev: Features?, target: Int?,
-                      pocket: PocketMode, options: Options) -> Double {
+                      pocket: PocketMode, options: Options, vibe: Vibe? = nil) -> Double {
         var sum = 0.0, weight = 0.0
+        let wBand = vibe == nil ? weightBand : vibeWeightBand
+        let wBpm = vibe == nil ? weightBpm : vibeWeightBpm
+        let wKey = vibe == nil ? weightKey : vibeWeightKey
+        let wPocket = vibe == nil ? weightPocket : vibeWeightPocket
         if options.tempoWaves {
             if let target, let b = f.band {
                 let d = abs(b - target)
-                sum += weightBand * (d == 0 ? 1 : d == bandWidth ? 0.4 : 0)
-                weight += weightBand
+                sum += wBand * (d == 0 ? 1 : d == bandWidth ? 0.4 : 0)
+                weight += wBand
             }
             if let a = prev?.bpm, let b = f.bpm {
-                sum += weightBpm * exp(-abs(a - b) / 10)
-                weight += weightBpm
+                sum += wBpm * exp(-abs(a - b) / 10)
+                weight += wBpm
             }
         }
         if options.key, let a = prev?.camelot, let b = f.camelot {
-            sum += weightKey * SimilarityFamilies.camelotRelatedness(a, b)
-            weight += weightKey
+            sum += wKey * SimilarityFamilies.camelotRelatedness(a, b)
+            weight += wKey
         }
         switch pocket {
         case .off: break
         case .inPocket(let anchor):
-            if let s = similarity(f, anchor) { sum += weightPocket * s; weight += weightPocket }
+            if let s = similarity(f, anchor) { sum += wPocket * s; weight += wPocket }
         case .nearAdjacent(let anchor):
             if let s = similarity(f, anchor) {
-                sum += weightPocket * (nearAdjacent.contains(s) ? 1 : 0)
-                weight += weightPocket
+                sum += wPocket * (nearAdjacent.contains(s) ? 1 : 0)
+                weight += wPocket
+            }
+        }
+        if let want = vibe?.energy, let e = f.energy {
+            sum += weightEnergy * exp(-abs(e - want) / 0.15)
+            weight += weightEnergy
+        }
+        if let vibe {
+            let fits = vibe.moods.compactMap { VibeArc.moodContinuity(f.mood ?? [], $0) }
+            if !fits.isEmpty {
+                let same = fits.reduce(0, +) / Double(fits.count)
+                sum += weightMood * (vibe.changeMood ? 1 - same : same)
+                weight += weightMood
             }
         }
         let base = weight > 0 ? sum / weight : neutralScore
@@ -438,9 +516,11 @@ enum DJSetPlanner {
 extension DJSetPlanner.State {
     /// Advances the state as if a song with `f` had just played. Songs without a tempo leave
     /// the wave alone; songs without pocket data leave the pocket alone. Idempotent per uid.
-    mutating func account(_ f: DJSetPlanner.Features, uid: UUID, options: DJSetPlanner.Options) {
+    mutating func account(_ f: DJSetPlanner.Features, uid: UUID, options: DJSetPlanner.Options,
+                          arcOn: Bool = false) {
         if let uid0 = lastAccountedUid, uid0 == uid { return }
         lastAccountedUid = uid
+        accountVibe(f, arcOn: arcOn)
 
         if let b = f.band {
             if let cur = band, cur != b {
@@ -480,9 +560,11 @@ extension DJSetPlanner.State {
     /// wave heading BACK toward it (the next songs ease from the pick back into the wave rather
     /// than racing on past it); and it anchors a fresh pocket (what follows sounds like it).
     /// Missing parts leave that part of the state alone, as `account` does. Idempotent per uid.
-    mutating func reanchor(_ f: DJSetPlanner.Features, uid: UUID, options: DJSetPlanner.Options) {
+    mutating func reanchor(_ f: DJSetPlanner.Features, uid: UUID, options: DJSetPlanner.Options,
+                          arcOn: Bool = false) {
         if let uid0 = lastAccountedUid, uid0 == uid { return }
         lastAccountedUid = uid
+        accountVibe(f, arcOn: arcOn)
         if let b = f.band {
             if let was = band, abs(b - was) >= 2 * DJSetPlanner.bandWidth {
                 startWave(b > was ? .down : .up)
@@ -500,6 +582,31 @@ extension DJSetPlanner.State {
         }
     }
 
+    /// The energy the next song should have.
+    var energyTarget: Double {
+        let phase = arcPhase ?? .build
+        return VibeArc.target(phase, count: arcCount ?? 0,
+                              length: arcLength ?? DJSetPlanner.arcLength(seed: seed, phase: phase, index: arcIndex ?? 0))
+    }
+
+    /// One song played: remember its mood, and with the arc on move along it — every song counts,
+    /// measured or not, so the arc never stalls.
+    private mutating func accountVibe(_ f: DJSetPlanner.Features, arcOn: Bool) {
+        if let m = f.mood { recentMoods = Array(((recentMoods ?? []) + [m]).suffix(2)) }
+        guard arcOn else { return }
+        var phase = arcPhase ?? .build
+        var index = arcIndex ?? 0
+        var length = arcLength ?? DJSetPlanner.arcLength(seed: seed, phase: phase, index: index)
+        var count = (arcCount ?? 0) + 1
+        if count >= length {
+            phase = phase.next
+            index += 1
+            length = DJSetPlanner.arcLength(seed: seed, phase: phase, index: index)
+            count = 0
+        }
+        (arcPhase, arcIndex, arcLength, arcCount) = (phase, index, length, count)
+    }
+
     private mutating func startWave(_ d: DJSetPlanner.Direction) {
         direction = d
         bandSteps = 0
@@ -510,7 +617,8 @@ extension DJSetPlanner.State {
     /// The band the next song should come from, given the bands of the free candidates (one
     /// entry per candidate with a tempo). Flips the wave when it has run its length, or EARLY
     /// at the pool edge (no candidate further in the wave direction). nil ⇒ no band target.
-    mutating func resolveTarget(freeBands: [Int]) -> Int? {
+    /// With an arc `phase`, the band steps only the way the phase goes.
+    mutating func resolveTarget(freeBands: [Int], phase: VibeArc.Phase? = nil) -> Int? {
         guard let cur = band, !freeBands.isEmpty else { return nil }
         var counts: [Int: Int] = [:]
         for b in freeBands { counts[b, default: 0] += 1 }
@@ -523,6 +631,15 @@ extension DJSetPlanner.State {
         func nearest(_ d: DJSetPlanner.Direction, need: Int) -> Int? {
             counts.filter { (b, c) in c >= need && (b - cur) * d.rawValue > 0 }
                 .keys.min { abs($0 - cur) < abs($1 - cur) }
+        }
+
+        if let phase {
+            let stay = counts[cur, default: 0] > 0 ? cur : nil
+            guard let d = phase.bandDirection else {
+                return stay ?? counts.keys.min { (abs($0 - cur), $0) < (abs($1 - cur), $1) }
+            }
+            if direction != d { startWave(d) }
+            return nearest(d, need: minPer) ?? stay ?? nearest(d, need: 1) ?? nearest(d.flipped, need: 1)
         }
 
         if bandSteps >= waveLength { startWave(direction.flipped) }

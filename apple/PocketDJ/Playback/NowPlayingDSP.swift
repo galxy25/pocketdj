@@ -14,7 +14,7 @@ import UIKit
 ///
 ///   `AVAudioPlayerNode → inputMixer → AVAudioUnitTimePitch → DynamicsProcessor(comp)
 ///        → AVAudioUnitEQ(filter + globalGain) → AVAudioUnitReverb → AVAudioUnitDelay(flanger)
-///        → mainMixerNode → masterLimiter(PeakLimiter) → output`
+///        → AVAudioUnitEQ(3-band Low/Mid/High, always active) → levelTrim → mainMixerNode → masterLimiter(PeakLimiter) → output`
 ///
 /// plus 4 stem `AVAudioPlayerNode`s summing into the SAME `inputMixer`, so the stems ride the same
 /// tempo / pitch / effect / gain chain as the single file (exactly like `MixEngine`).
@@ -50,8 +50,11 @@ final class NowPlayingDSP {
     @ObservationIgnored private var filter = AVAudioUnitEQ(numberOfBands: 1)
     @ObservationIgnored private var reverb = AVAudioUnitReverb()
     @ObservationIgnored private var flanger = AVAudioUnitDelay()
+    /// The 3-band Low / Mid / High EQ: the Mix deck's `eq3`, same bands, same place (after the
+    /// effects): `flanger → eqUnit → levelTrim`. Never bypassed; 0 dB everywhere is transparent.
+    @ObservationIgnored private var eqUnit = AVAudioUnitEQ(numberOfBands: 3)
     @ObservationIgnored private var masterLimiter = AVAudioUnitEffect(audioComponentDescription: NowPlayingDSP.limiterDesc)
-    /// DJ Mode volume LEVELING trim (np-dj-mode §5): `flanger → levelTrim → mainMixerNode`. Its
+    /// DJ Mode volume LEVELING trim (np-dj-mode §5): `eqUnit → levelTrim → mainMixerNode`. Its
     /// band is bypassed — only `globalGain` (the leveling dB) acts, so the listener's gain slider
     /// (inputMixer volume + the filter EQ's >100 % boost) sits on top of it. 0 dB = transparent.
     @ObservationIgnored private var levelTrim = AVAudioUnitEQ(numberOfBands: 1)
@@ -227,6 +230,8 @@ final class NowPlayingDSP {
     private var _rate = 1.0
     private var _pitch = 0.0
     private var _volume = 1.0
+    /// EQ band → gain in dB. Only bands off 0 are listed.
+    private var _eq: [MixEngine.EQBand: Double] = [:]
     private var _effectOn: [String: Bool] = [:]
     private var _effectStrength: [String: Double] = [:]
     /// Effect rawValue → the type the listener picked (LP / HP, Punch / Glue…). Absent = the family default.
@@ -270,9 +275,9 @@ final class NowPlayingDSP {
     /// or an internal drop (a failed stream / an underrun), so the state a Stem Lock carries is
     /// only ever changed by the listener.
     @ObservationIgnored var onUserStemChange: (() -> Void)?
-    /// FX LOCK: fired after a USER-facing effect control changed the effects state (`setEffect`,
-    /// `setEffectStrength`) — never by `applyCarriedEffects` / `resetControls`, so the effects an
-    /// FX Lock carries are only ever changed by the listener.
+    /// FX LOCK: fired after a USER-facing effect or EQ control changed the state (`setEffect`,
+    /// `setEffectStrength`, `setEffectVariant`, `setEqGain`) — never by `applyCarriedEffects` /
+    /// `resetControls`, so what an FX Lock carries is only ever changed by the listener.
     @ObservationIgnored var onUserEffectChange: (() -> Void)?
     /// Fired when a handover to the stems COMMITS (`cutToStems`) with the engaged song's id —
     /// the Stem Lock handover-timing line.
@@ -283,7 +288,7 @@ final class NowPlayingDSP {
     @ObservationIgnored var onReachedEnd: (() -> Void)?
 
     /// SHADOW DJ (stage A): fired by the PUBLIC listener setters only (`setRate`, `setPitch`,
-    /// `setVolume`, `setEffect`, `setEffectStrength`, `setStemMode`, `toggleStemMute`,
+    /// `setVolume`, `setEqGain`, `setEffect`, `setEffectStrength`, `setStemMode`, `toggleStemMute`,
     /// `setStemVolume`), and only when the value really changed. Never by the machine paths
     /// (`applyCarriedEffects`, `applyCarriedStemControls`, `applyStemMode`, `resetControls`, the DJ
     /// overlays). It fires AFTER the value is set, so the handler reads the new settings.
@@ -328,6 +333,8 @@ final class NowPlayingDSP {
     var rate: Double { _rate }
     var pitch: Double { _pitch }
     var volume: Double { _volume }
+    /// The listener's gain for one EQ band, in dB (0 = flat).
+    func eqGain(_ band: MixEngine.EQBand) -> Double { _eq[band] ?? 0 }
     func isEnabled(_ effect: MixEngine.Effect) -> Bool { _effectOn[effect.rawValue] ?? false }
     func strength(_ effect: MixEngine.Effect) -> Double { _effectStrength[effect.rawValue] ?? 0.5 }
     /// Which type of this effect plays (the Mix tab's varieties). The defaults (Punch, Hall,
@@ -442,6 +449,31 @@ final class NowPlayingDSP {
     }
     func stemNodeVolume(_ name: String) -> Float? { stemNodes[name]?.volume }
 
+    // EQ seams: the live band gains (`bandIndex` order), the tail's, and the wiring.
+    var eqBandGainsForTesting: [Float] { eqUnit.bands.map(\.gain) }
+    var tailEQGainsForTesting: [Float]? { tail?.eqUnit.bands.map(\.gain) }
+    var eqBandsForTesting: [AVAudioUnitEQFilterParameters] { eqUnit.bands }
+    /// The EQ really sits in the main chain, between the last effect and the leveling trim.
+    var eqIsWiredForTesting: Bool {
+        guard built, eqUnit.engine === engine else { return false }
+        return engine.inputConnectionPoint(for: eqUnit, inputBus: 0)?.node === flanger
+            && engine.outputConnectionPoints(for: eqUnit, outputBus: 0).first?.node === levelTrim
+    }
+    /// The signal leaving the EQ (channel 0): what the bands did to the song. Installed on first
+    /// use only; a graph rebuild drops it with the old node.
+    func captureEQOutputForTesting() -> MixDeckCapture {
+        if built, !eqCaptureTapped {
+            eqCaptureTapped = true
+            let cap = eqCapture
+            eqUnit.installTap(onBus: 0, bufferSize: 1024, format: eqUnit.outputFormat(forBus: 0)) { buffer, _ in
+                cap.append(buffer)
+            }
+        }
+        return eqCapture
+    }
+    @ObservationIgnored private let eqCapture = MixDeckCapture()
+    @ObservationIgnored private var eqCaptureTapped = false
+
     // Handover / alignment seams (tests listen to real samples — see `captureForTesting`).
     func mainNodePlayingForTesting() -> Bool { player.isPlaying }
     /// The main voice's PLAYER clock is past its start (it really renders — `isPlaying` alone is
@@ -519,10 +551,12 @@ final class NowPlayingDSP {
         let canonical = Self.canonicalFormat
         let scratchNode = scratchVoice.makeNode()
         scratchSource = scratchNode
-        for n in [player, inputMixer, timePitch, scratchMix, scratchNode, comp, filter, reverb, flanger, levelTrim, masterLimiter] as [AVAudioNode] {
+        for n in [player, inputMixer, timePitch, scratchMix, scratchNode, comp, filter, reverb, flanger, eqUnit, levelTrim, masterLimiter] as [AVAudioNode] {
             engine.attach(n)
         }
         reverb.loadFactoryPreset(.mediumHall)
+        MixEngine.configureEQ3(eqUnit)
+        writeEQ()                              // controls set (or carried) before the graph existed
         levelTrim.bands.first?.bypass = true
         levelTrim.globalGain = Float(appliedLevelDb)
         // `player → inputMixer` carries the file's real format (set per engage); the mixer converts it
@@ -536,7 +570,8 @@ final class NowPlayingDSP {
         engine.connect(comp, to: filter, format: canonical)
         engine.connect(filter, to: reverb, format: canonical)
         engine.connect(reverb, to: flanger, format: canonical)
-        engine.connect(flanger, to: levelTrim, format: canonical)
+        engine.connect(flanger, to: eqUnit, format: canonical)
+        engine.connect(eqUnit, to: levelTrim, format: canonical)
         engine.connect(levelTrim, to: engine.mainMixerNode, format: canonical)
         // Master PEAK LIMITER between the mixer and the device — the >unity gain boost (up to +6 dB on
         // the EQ globalGain) plus the compressor's makeup gain can sum past 0 dBFS; the limiter catches
@@ -654,6 +689,8 @@ final class NowPlayingDSP {
         filter = AVAudioUnitEQ(numberOfBands: 1)
         reverb = AVAudioUnitReverb()
         flanger = AVAudioUnitDelay()
+        eqUnit = AVAudioUnitEQ(numberOfBands: 3)   // configured + re-applied by the next build
+        eqCaptureTapped = false
         levelTrim = AVAudioUnitEQ(numberOfBands: 1)
         masterLimiter = AVAudioUnitEffect(audioComponentDescription: Self.limiterDesc)
         stemNodes = [:]
@@ -911,13 +948,14 @@ final class NowPlayingDSP {
         return pos
     }
 
-    /// Reset EVERY control to neutral (rate 1, pitch 0, gain 100%, effects off, effect strengths 0.5,
+    /// Reset EVERY control to neutral (rate 1, pitch 0, gain 100%, EQ flat, effects off, effect strengths 0.5,
     /// stems off + un-muted). Ephemeral in-memory clear — no persistence. Applies to the live graph
     /// when built so a re-engage starts truly neutral.
     func resetControls() {
         _rate = 1.0
         _pitch = 0.0
         _volume = 1.0
+        _eq = [:]
         _effectOn = [:]
         _effectStrength = [:]
         _effectVariant = [:]
@@ -928,6 +966,7 @@ final class NowPlayingDSP {
         cancelEffectRamp()
         guard built else { return }
         applyRate(); applyPitch(); applyVolume()
+        applyAllEQ()
         for e in MixEngine.Effect.allCases { applyEffect(e) }
     }
 
@@ -1253,6 +1292,18 @@ final class NowPlayingDSP {
         if _volume != before { reportListenerMove(ListenerMove(kind: .volume, param: nil, value: _volume, flag: nil)) }
     }
 
+    /// One EQ band, in dB, clamped to `MixEngine.eqRange`. Not a DJ glide touch: the DJ never
+    /// automates the EQ, so a transition carries on (like the gain).
+    func setEqGain(_ band: MixEngine.EQBand, _ db: Double) {
+        let before = eqGain(band)
+        let v = min(max(db, MixEngine.eqRange.lowerBound), MixEngine.eqRange.upperBound)
+        _eq[band] = v == 0 ? nil : v
+        eqRampFrom[band] = nil   // the listener's hand beats an FX Lock ramp-in
+        applyAllEQ()
+        onUserEffectChange?()
+        if v != before { reportListenerMove(ListenerMove(kind: .eq, param: "\(band)", value: v, flag: nil)) }
+    }
+
     func setEffect(_ effect: MixEngine.Effect, enabled: Bool) {
         djListenerTookControl("effect")
         let before = isEnabled(effect)
@@ -1304,10 +1355,17 @@ final class NowPlayingDSP {
         return out
     }
 
-    /// Stamp a carried effects state as the control state (every effect not listed goes back to
-    /// off at the default strength). Never notifies `onUserEffectChange`. Engaged: the newly-on
-    /// effects RAMP IN over `fxRampSeconds` (no pop); otherwise the next engage ramps them in.
-    func applyCarriedEffects(_ fx: [String: FXLockState.Setting]) {
+    /// The EQ as the FX Lock carries it: band name → dB, bands off 0 only (nil = flat).
+    var eqSettings: [String: Double]? {
+        guard !_eq.isEmpty else { return nil }
+        return Dictionary(uniqueKeysWithValues: _eq.map { ("\($0.key)", $0.value) })
+    }
+
+    /// Stamp a carried effects + EQ state as the control state (every effect not listed goes back
+    /// to off at the default strength, every band not listed to 0 dB). Never notifies
+    /// `onUserEffectChange`. Engaged: the newly-on effects and the changed bands RAMP IN over
+    /// `fxRampSeconds` (no pop); otherwise the next engage ramps them in.
+    func applyCarriedEffects(_ fx: [String: FXLockState.Setting], eq: [String: Double]? = nil) {
         let wasOn = Set(MixEngine.Effect.allCases.filter { isEnabled($0) }.map(\.rawValue))
         var on: [String: Bool] = [:]
         var strength: [String: Double] = [:]
@@ -1322,11 +1380,21 @@ final class NowPlayingDSP {
         _effectOn = on
         _effectStrength = strength
         _effectVariant = variants
+        let eqWas = _eq
+        var bands: [MixEngine.EQBand: Double] = [:]
+        for b in MixEngine.EQBand.allCases {
+            guard let db = eq?["\(b)"], db != 0 else { continue }
+            bands[b] = min(max(db, MixEngine.eqRange.lowerBound), MixEngine.eqRange.upperBound)
+        }
+        _eq = bands
         guard built else { return }
         if isEngaged {
-            rampInEffects(only: Set(on.keys).subtracting(wasOn))
+            var eqFrom: [MixEngine.EQBand: Double] = [:]
+            for b in MixEngine.EQBand.allCases where (eqWas[b] ?? 0) != (bands[b] ?? 0) { eqFrom[b] = eqWas[b] ?? 0 }
+            rampInEffects(only: Set(on.keys).subtracting(wasOn), eqFrom: eqFrom)
         } else {
             cancelEffectRamp()
+            applyAllEQ()
             for e in MixEngine.Effect.allCases { applyEffect(e) }
         }
     }
@@ -1338,23 +1406,33 @@ final class NowPlayingDSP {
     @ObservationIgnored private var effectRamp: Task<Void, Never>?
     /// Effect rawValue → the 0…1 share of its strength currently applied while it ramps in.
     @ObservationIgnored private var effectRampScale: [String: Float] = [:]
+    /// The EQ's half of the ramp: each ramping band's starting dB, and the 0…1 share of the way
+    /// to its set value. Empty = settled.
+    @ObservationIgnored private var eqRampFrom: [MixEngine.EQBand: Double] = [:]
+    @ObservationIgnored private var eqRampShare = 0.0
 
     /// The graph at an engage: an engage normally starts neutral (all off — no ramp, the old
-    /// path); a carried FX Lock state ramps its ON effects in from transparent.
+    /// path); a carried FX Lock state ramps its ON effects and its EQ in from transparent.
     private func applyEffectsAtEngage() {
-        rampInEffects(only: Set(MixEngine.Effect.allCases.filter { isEnabled($0) }.map(\.rawValue)))
+        rampInEffects(only: Set(MixEngine.Effect.allCases.filter { isEnabled($0) }.map(\.rawValue)),
+                      eqFrom: _eq.mapValues { _ in 0 })
     }
 
     /// Ramp `keys` (ON effects) from strength 0 — wet 0 / threshold 0 dB / cutoff ~18 kHz, i.e.
     /// transparent — to their set strength in `fxRampSteps` main-actor steps; every other effect
     /// is applied as-is. A user change to an effect drops it out of the ramp (`setEffect…`);
     /// `disengage` / `resetControls` cancel it.
-    private func rampInEffects(only keys: Set<String>) {
+    private func rampInEffects(only keys: Set<String>, eqFrom: [MixEngine.EQBand: Double] = [:]) {
         cancelEffectRamp()
         for k in keys { effectRampScale[k] = 0 }
+        eqRampFrom = eqFrom
+        eqRampShare = 0
+        applyAllEQ()
         for e in MixEngine.Effect.allCases { applyEffect(e) }
-        guard !keys.isEmpty, Self.fxRampSeconds > 0 else {
+        guard !keys.isEmpty || !eqFrom.isEmpty, Self.fxRampSeconds > 0 else {
             effectRampScale = [:]
+            eqRampFrom = [:]
+            applyAllEQ()
             for e in MixEngine.Effect.allCases { applyEffect(e) }
             return
         }
@@ -1369,9 +1447,14 @@ final class NowPlayingDSP {
                     self.effectRampScale[key] = k
                     if let e = MixEngine.Effect(rawValue: key) { self.applyEffect(e) }
                 }
+                if !self.eqRampFrom.isEmpty {
+                    self.eqRampShare = Double(k)
+                    self.applyAllEQ()
+                }
             }
             guard let self, !Task.isCancelled else { return }
             self.effectRampScale = [:]
+            self.eqRampFrom = [:]
             self.effectRamp = nil
         }
     }
@@ -1380,6 +1463,10 @@ final class NowPlayingDSP {
     private func cancelEffectRamp() {
         effectRamp?.cancel()
         effectRamp = nil
+        if !eqRampFrom.isEmpty {
+            eqRampFrom = [:]
+            applyAllEQ()
+        }
         guard !effectRampScale.isEmpty else { return }
         effectRampScale = [:]
         for e in MixEngine.Effect.allCases { applyEffect(e) }   // land every effect at its set value
@@ -2277,6 +2364,21 @@ final class NowPlayingDSP {
         if let t = tail, djPhase == .preRoll { applyTail(t) }
     }
 
+    /// The set gains onto the node (a ramping band part-way there).
+    private func writeEQ() {
+        for b in MixEngine.EQBand.allCases {
+            var db = eqGain(b)
+            if let from = eqRampFrom[b] { db = from + (db - from) * eqRampShare }
+            eqUnit.bands[b.bandIndex].gain = Float(db)
+        }
+    }
+
+    private func applyAllEQ() {
+        guard built else { return }
+        writeEQ()
+        if let t = tail, djPhase == .preRoll { applyTail(t) }
+    }
+
     private func applyStemGains() {
         guard built else { return }
         for (name, node) in stemNodes {
@@ -2742,6 +2844,7 @@ final class NowPlayingDSP {
 
     /// The listener's control state, captured for the tail.
     fileprivate struct ControlState {
+        var eq: [MixEngine.EQBand: Double] = [:]
         var rate = 1.0
         var pitch = 0.0
         var volume = 1.0
@@ -2753,7 +2856,7 @@ final class NowPlayingDSP {
     }
 
     private func liveControls() -> ControlState {
-        ControlState(rate: _rate, pitch: _pitch, volume: _volume, effectOn: _effectOn, effectStrength: _effectStrength,
+        ControlState(eq: _eq, rate: _rate, pitch: _pitch, volume: _volume, effectOn: _effectOn, effectStrength: _effectStrength,
                      effectVariant: _effectVariant, stemMuted: _stemMuted, stemVol: _stemVol)
     }
 
@@ -2766,6 +2869,8 @@ final class NowPlayingDSP {
         let filter = AVAudioUnitEQ(numberOfBands: 1)
         let reverb = AVAudioUnitReverb()
         let flanger = AVAudioUnitDelay()
+        /// The outgoing's EQ, so a blend never changes its tone.
+        let eqUnit = AVAudioUnitEQ(numberOfBands: 3)
         /// The tail's OWN open of the outgoing file (never the main chain's instance).
         let file: AVAudioFile
         let sampleRate: Double
@@ -2805,13 +2910,14 @@ final class NowPlayingDSP {
         /// input, on its own grid: the two decks' ramps then don't line up (both full at once).
         let fader = AVAudioMixerNode()
         var nodes: [AVAudioNode] {
-            (voices as [AVAudioNode]) + [mixer, timePitch, fader, comp, filter, reverb, flanger]
+            (voices as [AVAudioNode]) + [mixer, timePitch, fader, comp, filter, reverb, flanger, eqUnit]
         }
         /// The reverb / flanger is wet: its wash outlives the dry signal.
         var rings: Bool { !reverb.bypass || !flanger.bypass }
 
         init(file: AVAudioFile, sampleRate: Double, base: ControlState) {
             self.file = file; self.sampleRate = sampleRate; self.base = base
+            MixEngine.configureEQ3(eqUnit)
         }
     }
 
@@ -3110,7 +3216,8 @@ final class NowPlayingDSP {
         engine.connect(t.comp, to: t.filter, format: canonical)
         engine.connect(t.filter, to: t.reverb, format: canonical)
         engine.connect(t.reverb, to: t.flanger, format: canonical)
-        engine.connect(t.flanger, to: engine.mainMixerNode, fromBus: 0,
+        engine.connect(t.flanger, to: t.eqUnit, format: canonical)
+        engine.connect(t.eqUnit, to: engine.mainMixerNode, fromBus: 0,
                        toBus: engine.mainMixerNode.nextAvailableInputBus, format: canonical)
         // The tail starts on a SAMPLE time of its own timeline (one frame for all its stems); the
         // song position is then read off the main voices at that same instant.
@@ -3636,7 +3743,7 @@ final class NowPlayingDSP {
         run.spec.incoming.release?()
         // The host refused at the fade start after the controls were frozen: they're the song's.
         if wasFade, let b = tail?.base {
-            _rate = b.rate; _pitch = b.pitch; _volume = b.volume
+            _rate = b.rate; _pitch = b.pitch; _volume = b.volume; _eq = b.eq
             _effectOn = b.effectOn; _effectStrength = b.effectStrength; _effectVariant = b.effectVariant
         }
         if run.handoverDone, restart, isPlaying, beginDJReturn(run, wasFade: wasFade) {
@@ -3651,7 +3758,7 @@ final class NowPlayingDSP {
         resetDJOverlays()
         djPhase = .idle
         if built {
-            applyRate(); applyPitch(); applyVolume()
+            applyRate(); applyPitch(); applyVolume(); applyAllEQ()
             for e in MixEngine.Effect.allCases { applyEffect(e) }
         }
         if !run.handoverDone {
@@ -3695,7 +3802,7 @@ final class NowPlayingDSP {
         djRun = nil
         djPhase = .idle
         applyTail(t)
-        applyRate(); applyPitch(); applyVolume()
+        applyRate(); applyPitch(); applyVolume(); applyAllEQ()
         for e in MixEngine.Effect.allCases { applyEffect(e) }
         guard let start = StemSync.sampleStart(clocks: [inputMixer], lead: StemSync.startLead, rate: effectiveRate),
               let p = StemSync.voicePlayhead(t.lead, sampleRate: t.sampleRate, segmentStart: t.startSongSeconds,
@@ -3898,6 +4005,7 @@ final class NowPlayingDSP {
             if !on, let x = t.texture, x.effect == e { on = true; s = Float(x.strength); v = .default(for: e) }
             Self.applyEffect(e, v, on: on, strength: s, comp: t.comp, filter: t.filter, reverb: t.reverb, flanger: t.flanger)
         }
+        for b in MixEngine.EQBand.allCases { t.eqUnit.bands[b.bandIndex].gain = Float(c.eq[b] ?? 0) }
     }
 
     // MARK: - DJ Mode volume LEVELING (np-dj-mode §5)

@@ -284,7 +284,7 @@ final class DJStemLockBlendTests: XCTestCase {
         let base = r.d.attachedNodeCountForTesting
         hostLocksVocalsOff(r.d)
         XCTAssertNil(r.d.beginDJTransition(spec(r.b)))
-        XCTAssertEqual(r.d.attachedNodeCountForTesting, base + 11, "4 stems + mixer, stretch, fader, 4 effects")
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base + 12, "4 stems + mixer, stretch, fader, 4 effects, EQ")
         await waitUntil("done") { r.d.djPhase == .idle && r.d.retiringTailCountForTesting == 0 }
         XCTAssertEqual(r.d.attachedNodeCountForTesting, base)
     }
@@ -567,7 +567,7 @@ final class DJStemLockBlendTests: XCTestCase {
         let base = r.d.attachedNodeCountForTesting
         XCTAssertNil(r.d.beginDJTransition(off))
         XCTAssertTrue(r.d.tailStemNamesForTesting.isEmpty)
-        XCTAssertEqual(r.d.attachedNodeCountForTesting, base + 8)
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base + 9)
         r.d.toggleStemMute("vocals")
         XCTAssertEqual(r.d.djPhase, .idle, "a mute cuts the full-file tail back")
     }

@@ -344,7 +344,11 @@ final class AudioAnalysisCache {
 /// serious (it resumes on the next enqueue / completion once that clears).
 @MainActor
 final class AudioAnalysisScheduler {
-    static let shared = AudioAnalysisScheduler(cache: .shared)
+    static let shared: AudioAnalysisScheduler = {
+        let s = AudioAnalysisScheduler(cache: .shared)
+        s.mapCache = .shared
+        return s
+    }()
 
     enum Priority: Int, Comparable, Sendable {
         case current = 0, userNext, next, window
@@ -372,6 +376,20 @@ final class AudioAnalysisScheduler {
     }
 
     struct HeadID: Hashable { var songId: String; var segment: LoudnessAnalyzer.Segment? }
+
+    /// A song-map job: runs one at a time, only when no pass is waiting or running.
+    struct MapJob {
+        var key: LoudnessCache.Key
+        var songId: String
+        var priority: Priority
+        var run: @MainActor () async -> Void
+    }
+    /// nil = no maps are built.
+    var mapCache: SongMapCache?
+    private var maps: [MapJob] = []
+    private var mapRunning = false
+    var pendingMapIdsForTesting: [String] { maps.map(\.songId) }
+    var mapRunningForTesting: Bool { mapRunning }
 
     /// A growing file is looked at this many times (× `headRetrySeconds`) before giving up.
     static var maxHeadRetries = 24
@@ -441,8 +459,16 @@ final class AudioAnalysisScheduler {
         pump()
     }
 
+    func enqueueMap(_ job: MapJob) {
+        maps.removeAll { $0.key == job.key }
+        maps.append(job)
+        pump()
+    }
+
+    func cancelPendingMaps() { maps.removeAll() }
+
     /// Drop queued (not running) work — DJ Mode off / the session ended.
-    func cancelPending() { pending.removeAll(); deferred.removeAll(); generation &+= 1 }
+    func cancelPending() { pending.removeAll(); deferred.removeAll(); maps.removeAll(); generation &+= 1 }
 
     var pendingKeysForTesting: [String] { ordered().map(\.key.songId) }
 
@@ -458,6 +484,19 @@ final class AudioAnalysisScheduler {
             if !job.complete { runningHeads.insert(job.headID) }
             startedOrderForTesting.append(job.key.songId)
             run(job)
+        }
+        pumpMaps()
+    }
+
+    private func pumpMaps() {
+        guard !mapRunning, running.isEmpty, pending.isEmpty,
+              let i = maps.indices.min(by: { (maps[$0].priority, $0) < (maps[$1].priority, $1) }) else { return }
+        let job = maps.remove(at: i)
+        mapRunning = true
+        Task(priority: .background) { @MainActor [weak self] in
+            await job.run()
+            self?.mapRunning = false
+            self?.pump()
         }
     }
 

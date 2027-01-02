@@ -338,6 +338,61 @@ final class NowPlayingUITests: XCTestCase {
         #endif
     }
 
+    /// Full-screen Now Playing with the mix controls open: everything down to the stems can be
+    /// scrolled into view (they used to hang off the bottom of an iPhone).
+    func testExpandedDeckScrollsToTheLastMixControl() throws {
+        #if os(macOS)
+        throw XCTSkip("touch scrolling")
+        #else
+        let app = XCUIApplication()
+        app.launchEnvironment["PDJ_USE_FIXTURE"] = "1"
+        // The showcase songs (and their saved audio) live in this index, not the default fixture.
+        app.launchEnvironment["PDJ_FIXTURE_RESOURCE"] = "screenshot-index"
+        app.launchEnvironment["PDJ_START_SECTION"] = "History"
+        app.launchEnvironment["PDJ_SEED_BURNS"] = "showcase"
+        app.launchEnvironment["PDJ_SEED_PLAYBACK_SESSION"] = "showcase"
+        app.launchEnvironment["PDJ_SEED_COLLECTIONS"] = "showcase"
+        app.launchEnvironment["PDJ_NP_EXPANDED"] = "1"
+        // The demo song has no stems, so at the standard text size everything fits a large iPhone.
+        // Bigger text makes the controls taller than the screen, as real stems do.
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        app.launch()
+        XCTAssertTrue(app.any("np-expanded-panel").waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Golden Hour"].firstMatch.waitForExistence(timeout: 30))
+        // A restored session has no mix controls until it plays.
+        let playPause = app.buttons.matching(identifier: "np-playpause")
+        for _ in 0..<5 {
+            guard let button = playPause.allElementsBoundByIndex.first(where: { $0.isHittable }),
+                  !button.label.localizedCaseInsensitiveContains("pause") else { break }
+            button.tap()
+            sleep(3)
+        }
+        // The mix panel's container id replaces its children's, so find them by label.
+        let tempo = app.staticTexts["Tempo"].firstMatch
+        let header = app.buttons.matching(NSPredicate(
+            format: "identifier == 'np-mix-panel' AND label BEGINSWITH 'Mix' AND NOT (label BEGINSWITH 'Mix Mode')"))
+        // Opening is remembered between launches, so only tap while the controls are hidden.
+        for _ in 0..<3 where !tempo.waitForExistence(timeout: 5) {
+            header.allElementsBoundByIndex.first(where: { $0.isHittable })?.tap()
+        }
+        XCTAssertTrue(tempo.waitForExistence(timeout: 10), "the mix controls opened")
+        attach("np-x-controls-top")
+        let lastKnob = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "High")).firstMatch
+        XCTAssertTrue(lastKnob.waitForExistence(timeout: 5))
+        let window = app.windows.firstMatch.frame
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertGreaterThan(lastKnob.frame.maxY, window.maxY, "it starts below the screen, so this run really scrolls")
+        }
+        for _ in 0..<6 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.75))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.3)))
+        }
+        attach("np-x-controls-bottom")
+        XCTAssertLessThanOrEqual(lastKnob.frame.maxY, window.maxY - 20, "the last EQ knob is on screen")
+        XCTAssertTrue(lastKnob.isHittable)
+        #endif
+    }
+
     /// "Play now" and "Rewind to here" are two DIFFERENT actions on a previously-played row, and
     /// this drives the distinction on a real deck. The seeded session is [Neon, Pulse, Drift] with
     /// the cursor on Pulse, so Neon is the one played row.

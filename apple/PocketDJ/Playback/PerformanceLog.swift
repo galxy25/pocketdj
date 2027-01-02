@@ -33,12 +33,14 @@ struct PerformanceSettings: Codable, Hashable, Sendable {
     var mutedStems: [String] = []
     /// Only stems whose volume is not 1.
     var stemVolumes: [String: Double] = [:]
+    /// EQ band (`low` / `mid` / `high`) → dB; only bands off 0.
+    var eq: [String: Double] = [:]
 
     static let neutral = PerformanceSettings()
 
     init(rate: Double = 1.0, pitch: Double = 0.0, volume: Double = 1.0,
          effects: [String: PerformanceEffectSetting] = [:], stemMode: Bool = false,
-         mutedStems: [String] = [], stemVolumes: [String: Double] = [:]) {
+         mutedStems: [String] = [], stemVolumes: [String: Double] = [:], eq: [String: Double] = [:]) {
         self.rate = rate
         self.pitch = pitch
         self.volume = volume
@@ -46,6 +48,7 @@ struct PerformanceSettings: Codable, Hashable, Sendable {
         self.stemMode = stemMode
         self.mutedStems = mutedStems.sorted()
         self.stemVolumes = stemVolumes
+        self.eq = eq
     }
 
     /// Forward-tolerant: a missing key takes its neutral default.
@@ -58,8 +61,9 @@ struct PerformanceSettings: Codable, Hashable, Sendable {
         stemMode = try c.decodeIfPresent(Bool.self, forKey: .stemMode) ?? false
         mutedStems = (try c.decodeIfPresent([String].self, forKey: .mutedStems) ?? []).sorted()
         stemVolumes = try c.decodeIfPresent([String: Double].self, forKey: .stemVolumes) ?? [:]
+        eq = try c.decodeIfPresent([String: Double].self, forKey: .eq) ?? [:]
     }
-    private enum Keys: String, CodingKey { case rate, pitch, volume, effects, stemMode, mutedStems, stemVolumes }
+    private enum Keys: String, CodingKey { case rate, pitch, volume, effects, stemMode, mutedStems, stemVolumes, eq }
 }
 
 /// One stretch of SONG time (milliseconds from the song's 0:00) during which the settings did not

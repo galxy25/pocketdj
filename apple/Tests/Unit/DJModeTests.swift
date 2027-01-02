@@ -1,5 +1,6 @@
 import AVFoundation
 import Observation
+import os
 import XCTest
 @testable import PocketDJ
 
@@ -150,7 +151,7 @@ final class DJModeTests: XCTestCase {
         XCTAssertNil(d.beginDJTransition(spec(b, preRoll: 1.5)))
         XCTAssertEqual(d.djPhase, .preRoll)
         XCTAssertTrue(d.tailDeckActiveForTesting)
-        XCTAssertEqual(d.attachedNodeCountForTesting, nodes + 8, "the tail deck's 8 nodes join the engine")
+        XCTAssertEqual(d.attachedNodeCountForTesting, nodes + 9, "the tail deck's 9 nodes join the engine")
         await waitUntil("handover landed: the main voice stopped, the tail carries the song") {
             !d.mainNodePlayingForTesting() && d.tailPlayingForTesting && d.tailPlayheadForTesting() != nil
         }
@@ -632,6 +633,56 @@ final class DJModeTests: XCTestCase {
         XCTAssertTrue(r.seq.djMode.enabled)
         r.seq.djReplan(reason: "test")
         XCTAssertEqual(r.seq.queue.map(\.id), ids)
+    }
+
+    /// The planner's candidates carry the energy and mood seams.
+    func testDJCandidatesCarryEnergyAndMood() throws {
+        let ids = (0..<8).map { "t\($0)" }
+        // Energy: only t5 suits the build.
+        let a = try rig(ids)
+        a.seq.originProvider = { _ in (.playlist, "p") }
+        a.seq.djEnergy = { $0 == "t5" ? 0.55 : 0.02 }
+        a.seq.play(ids.map(item))
+        a.seq.setDJMode(true)
+        a.seq.djReplan(reason: "test")
+        XCTAssertLessThanOrEqual(try XCTUnwrap(a.seq.queue.map(\.id).firstIndex(of: "t5")), 2)
+        // Mood: t5 shares the playing song's tag (as does the held next row).
+        let b = try rig(ids)
+        b.seq.originProvider = { _ in (.playlist, "p") }
+        b.seq.djSongFacts = { DJMode.SongFacts(mood: ["t0", "t1", "t5"].contains($0) ? ["calm"] : ["party"]) }
+        b.seq.play(ids.map(item))
+        b.seq.setDJMode(true)
+        b.seq.djReplan(reason: "test")
+        XCTAssertLessThanOrEqual(try XCTUnwrap(b.seq.queue.map(\.id).firstIndex(of: "t5")), 2)
+    }
+
+    /// The timbre table is neither asked nor loaded until DJ Mode plans.
+    func testTimbreIsNotLoadedWithDJModeOff() async throws {
+        let r = try rig(["a", "b", "c"])
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-dj-perf-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let loaded = expectation(description: "loaded")
+        loaded.assertForOverFulfill = false
+        var asks = 0
+        let loads = OSAllocatedUnfairLock(initialState: 0)
+        let table = DJTimbreTable {
+            loads.withLock { $0 += 1 }
+            loaded.fulfill()
+            return ["a": ["loud": 0.1, "punch": 0.1], "b": ["loud": 0.9, "punch": 0.9]]
+        }
+        r.seq.djEnergy = { asks += 1; return table[$0] }
+        r.seq.performance = PerformanceStore(directory: dir)   // its row facts must not ask either
+        r.seq.play(["a", "b", "c"].map(item))
+        await waitUntil("a playing") { r.rips.nowPlaying?.songId == "a" }
+        r.seq.djReplan(reason: "test")
+        XCTAssertEqual(asks, 0)
+        try await Task.sleep(for: .milliseconds(300))   // room for an eager load to show itself
+        XCTAssertEqual(loads.withLock { $0 }, 0, "nothing loaded before DJ Mode")
+        r.seq.setDJMode(true)
+        r.seq.djReplan(reason: "test")
+        XCTAssertGreaterThan(asks, 0)
+        await fulfillment(of: [loaded], timeout: 5)
+        await waitUntil("ranked") { table["b"] == 1 }
     }
 
     /// DJ ⇒ Mix Mode; Mix Mode off ⇒ DJ off; no session ⇒ no-op; stop ends it; a new play keeps it.
@@ -1503,6 +1554,35 @@ extension DJModeTests {
         r.seq.skipNext()
         await waitUntil("the pick started") { r.rips.nowPlaying?.songId == "pick" }
         XCTAssertFalse(r.seq.queue[1].djUserNext, "its hold is spent when it starts")
+    }
+
+    /// Song maps: only the playing song and the next two, each under the id of the FILE it plays
+    /// (a prefer-clean row with only the un-suffixed burn maps that one, not `b_clean`).
+    func testMapsAreAskedForThePlayedFilesOfThreeRows() async throws {
+        let r = try rig(["a", "b", "c", "d"], seconds: 40)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-dj-map-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let sched = AudioAnalysisScheduler(cache: AudioAnalysisCache(fileURL: dir.appendingPathComponent("a.json")))
+        sched.mayRun = { false }
+        sched.mapCache = SongMapCache(fileURL: dir.appendingPathComponent("m.json"))
+        r.seq.analysisScheduler = sched
+        var clean = item("b")
+        clean.variant = .clean
+        sched.enqueueMap(.init(key: .init(songId: "skipped", byteSize: 1), songId: "skipped", priority: .current) {})
+        try await startDJ(r, ["a", "b", "c", "d"], items: [item("a"), clean, item("c"), item("d")])
+        XCTAssertEqual(r.seq.queue.map(\.id), ["a", "b", "c", "d"])
+        XCTAssertEqual(Set(sched.pendingMapIdsForTesting), ["a", "b", "c"])
+    }
+
+    /// The current song's map is named for the file PLAYING, whatever edition the row asks for now.
+    func testTheCurrentMapIsNamedForThePlayingFile() throws {
+        let r = try rig(["a", "a_clean"])
+        var clean = item("a")
+        clean.variant = .clean
+        func file(_ id: String) throws -> URL { try XCTUnwrap(r.burns.localURLForPlayback(forSong: id)).url }
+        XCTAssertEqual(r.seq.djFileSongId(clean, playing: try file("a")), "a")
+        XCTAssertEqual(r.seq.djFileSongId(clean, playing: try file("a_clean")), "a_clean")
+        XCTAssertNil(r.seq.djFileSongId(clean, playing: URL(fileURLWithPath: "/tmp/other.mp3")))
     }
 
     /// An analysis result re-plans ONLY when a planner fact changed — and never ages rows.

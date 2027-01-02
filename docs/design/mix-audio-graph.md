@@ -212,7 +212,7 @@ Buffering…, and a Skip landed on the next buffering song (2026-10-12).
 
 The Now Playing mix mini-panel's engine (`apple/PocketDJ/Playback/NowPlayingDSP.swift`) is a
 single-deck fork of this deck chain — `player` + 4 stem nodes → `inputMixer` → TimePitch →
-`scratchMix` (SCRATCH FX, see below) → comp → EQ → reverb → flanger → `levelTrim` (DJ Mode leveling, 0 dB otherwise) → limiter — plus,
+`scratchMix` (SCRATCH FX, see below) → comp → filter → reverb → flanger → `eqUnit` (3-band EQ) → `levelTrim` (DJ Mode leveling, 0 dB otherwise) → limiter — plus,
 only while a DJ Mode transition runs, a short-lived TAIL deck (see "Now Playing DJ Mode" below).
 Its stems toggle follows the same zero-dead-air handover (`advanceStemHandover` / `cutToStems` /
 `cutToFullMix`, built on `StemSync`):
@@ -361,6 +361,21 @@ for the session (`SetlistPlayer.fxLock`, `apple/PocketDJ/Playback/FXLock.swift`;
   (and after a media-services reset's hand-back); Apple Music / plain streams / a live Mix tab leave
   it dry (indicator `.waiting` / `.dormant`) and the lock carries on.
 
+### The 3-band EQ (Now Playing)
+
+`NowPlayingDSP.eqUnit` is the Mix deck's `eq3`: the same `MixEngine.configureEQ3` bands (low shelf
+320 Hz, mid peak 1 kHz, high shelf 3.2 kHz, `MixEngine.eqRange` ±12 dB) in the same place, after the
+effects and before the level stage (`flanger → eqUnit → levelTrim`). It is never bypassed; 0 dB on
+every band is transparent. Only `gain` moves (`setEqGain` / `eqGain`).
+
+- Built with the rest of the graph and recreated with it after a media-services reset; `build`
+  writes the current gains, so a value set or carried while there was no graph is not lost.
+- Flat again on every track change, unless the FX Lock carries it (`FXLockState.eq`). A carried EQ
+  ramps in with the carried effects (`fxRampSeconds`) and alone is enough to engage the DSP.
+- The DJ tail deck has its own (`flanger → eqUnit → mainMixerNode`) with the outgoing's gains:
+  live in the pre-roll, frozen from the fade start.
+- Moving it during a transition does not end the DJ glide (the DJ never automates it).
+
 ## Now Playing Mix Mode (`docs/design/np-mix-mode.md`)
 
 Phases 1–3 are BUILT (no graph change — phase 3 changed SCHEDULING only); phases 4–5 below are
@@ -395,13 +410,7 @@ still planned. Keep this section in step with the phases as they land.
   mid-song hold > 20 s / a dead stream ⇒ the row back on its plain stream at the same position.
 - **Phase 4 changes no graph.** An Apple Music → local hand-off starts the DSP at MusicKit's
   position. It is a source switch outside the graph (MusicKit is out of process).
-- **Phase 5 (optional) is the only topology change:** a 3-band `eq3` (`AVAudioUnitEQ`, the Mix
-  channel-strip shape: Low shelf 320 Hz / Mid peak 1 kHz / High shelf 3.2 kHz) between `flanger` and
-  `mainMixerNode`, attached at build time like every other node (the graph stays write-once):
-
-  ```
-  player + 4 stems → inputMixer → timePitch → comp → filter → reverb → flanger → eq3 (NEW) → mainMixerNode → limiter → output
-  ```
+- **Phase 5 (the 3-band EQ) is built** — see "The 3-band EQ (Now Playing)" above.
 
   The SVG beside this file draws the Mix deck graph only, so it needs no change for any of these phases.
 
@@ -413,11 +422,11 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
 ```
  MAIN (built once, as before)
  player + 4 stems → inputMixer(vol × djMainFade) → timePitch(rate × djRateMul, pitch + djPitchAdd)
-     → comp → filter EQ(+boost) → reverb → flanger → levelTrim(EQ, band bypassed: globalGain = leveling dB) ─┐
+     → comp → filter EQ(+boost) → reverb → flanger → eqUnit(3-band) → levelTrim(globalGain = leveling dB) ───┐
                                                                                                            ├→ mainMixerNode → PeakLimiter → output
  TAIL (attached at a transition's start, DETACHED when its crossfade lands — a wet one rings out first)    │
- tailPlayer(OWN AVAudioFile) → tailMixer(vol × handover × fade) → timePitch → comp → filter EQ(+boost + outgoing level dB)   │
-     → reverb → flanger ───────────────────────────────────────────────── (next free mainMixer input bus) ──┘
+ tailPlayer(OWN AVAudioFile) → tailMixer(vol × handover × fade) → timePitch → fader → comp → filter EQ(+boost + outgoing level dB)   │
+     → reverb → flanger → eqUnit(3-band, outgoing's gains) ─────────────── (next free mainMixer input bus) ──┘
 
  TAIL, outgoing ON STEMS ("Locks hold through a mix", on by default): `tailPlayer` is replaced by
  4 (or the wired partial set's) tail stem players, each its OWN AVAudioFile, volume = mute / gain
@@ -434,8 +443,8 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   (`inputMixer` volume + the filter EQ's >100 % boost) sits on top. 0 dB outside DJ Mode / with
   Volume leveling off. Attached at build time like every other main node (graph still write-once).
 - **The tail deck** is the only node set ever attached/detached at runtime, and only on the main
-  mixer's inputs: `beginDJTransition` attaches its 8 nodes (player, mixer, time pitch, `fader`,
-  4 effects), connects the flanger to `mainMixerNode.nextAvailableInputBus`, opens its OWN
+  mixer's inputs: `beginDJTransition` attaches its 9 nodes (player, mixer, time pitch, `fader`,
+  4 effects, EQ), connects the EQ to `mainMixerNode.nextAvailableInputBus`, opens its OWN
   `AVAudioFile` on the outgoing file (two player nodes never pull from one ExtAudioFile) and starts
   it on a SAMPLE time of the tail's own render timeline (`tailClock`, 120 ms out), at the song
   position the main voice will be at that instant (`mainStart` + `voicePlayhead` /

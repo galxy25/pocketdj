@@ -1048,7 +1048,8 @@ final class SetlistPlayer {
         var vols: [String: Double] = [:]
         for n in MixEngine.stemNames where dsp.stemVolume(n) != 1.0 { vols[n] = dsp.stemVolume(n) }
         return PerformanceSettings(rate: dsp.rate, pitch: dsp.pitch, volume: dsp.volume, effects: effects,
-                                   stemMode: dsp.stemsOnAir, mutedStems: Array(dsp.mutedStems), stemVolumes: vols)
+                                   stemMode: dsp.stemsOnAir, mutedStems: Array(dsp.mutedStems), stemVolumes: vols,
+                                   eq: dsp.eqSettings ?? [:])
     }
 
     /// The song's playhead in ms: the DSP clock when engaged, else the owning backend's (the same
@@ -3641,6 +3642,7 @@ final class SetlistPlayer {
         if on {
             st.enabled = true
             st.effects = dsp?.effectSettings ?? [:]
+            st.eq = dsp?.eqSettings
         }
         fxLock = st
         // Off with the DSP idle: its control state may hold a stamped carry nobody hears yet —
@@ -3673,19 +3675,21 @@ final class SetlistPlayer {
         guard fxLock.enabled, !mixEngaged, let dsp else { return }
         applyingFXLock = true
         defer { applyingFXLock = false }
-        dsp.applyCarriedEffects(fxLock.effects)
+        dsp.applyCarriedEffects(fxLock.effects, eq: fxLock.eq)
     }
 
-    /// The listener changed an effect: that is what carries forward now.
+    /// The listener changed an effect or the EQ: that is what carries forward now.
     private func effectControlsChangedByUser() {
         guard fxLock.enabled, !applyingFXLock, let dsp else { return }
         let fx = dsp.effectSettings
-        guard fx != fxLock.effects else { return }
+        let eq = dsp.eqSettings
+        guard fx != fxLock.effects || eq != fxLock.eq else { return }
         let wanted = fxLock.wantsFX
         fxLock.effects = fx
+        fxLock.eq = eq
         FXLock.log("carry updated mid-track song=\(currentSongId ?? "-") \(fxLock.logSummary)")
         persistFXLockSoon()
-        // Only an effect switching the lock between "carries something" and "nothing" changes
+        // Only a change between "carries something" and "nothing" changes
         // the lane (a strength drag fires this per tick).
         if fxLock.wantsFX != wanted { scheduleStemLockReplan() }
     }
@@ -3695,9 +3699,9 @@ final class SetlistPlayer {
     /// between, the carry wins (ramped).
     private func fxLockDidEngage() {
         guard fxLock.enabled, let dsp else { return }
-        if dsp.effectSettings != fxLock.effects {
+        if dsp.effectSettings != fxLock.effects || dsp.eqSettings != fxLock.eq {
             applyingFXLock = true
-            dsp.applyCarriedEffects(fxLock.effects)
+            dsp.applyCarriedEffects(fxLock.effects, eq: fxLock.eq)
             applyingFXLock = false
         }
         if fxLock.wantsFX, isRunning, index < queue.count {
@@ -4286,6 +4290,8 @@ final class SetlistPlayer {
     /// SEAM: catalog facts for a song id (BPM, Camelot, album genre, year). nil / missing parts
     /// degrade gracefully (the burned item's BPM / key fill in; the planner renormalizes).
     @ObservationIgnored var djSongFacts: ((String) -> DJMode.SongFacts?)?
+    /// SEAM: song id → energy percentile from its timbre. Asked only when DJ Mode plans.
+    @ObservationIgnored var djEnergy: ((String) -> Double?)?
     /// SEAM: song id → collection ids (the flattened membership — computed OFF the main actor by
     /// the app). Unwired (tests, previews) ⇒ no collection similarity: pockets lean on genre +
     /// year, exactly the planner's "parts that are known" renormalization.
@@ -4886,7 +4892,7 @@ final class SetlistPlayer {
         dsp?.resetControls()
         if fxLock.enabled, let dsp {
             applyingFXLock = true
-            dsp.applyCarriedEffects(fxLock.effects)
+            dsp.applyCarriedEffects(fxLock.effects, eq: fxLock.eq)
             applyingFXLock = false
         }
         // The Stem Lock too, in the same turn: the incoming starts on its stems at the locked
@@ -5166,15 +5172,21 @@ final class SetlistPlayer {
     private func djScheduleAnalysis() {
         guard djActive, isRunning, index < queue.count else { return }
         let sched = analysis
+        sched.cancelPendingMaps()   // a skipped song's map never goes ahead of the playing one's
         // The current song (its file on the DSP / the AVPlayer; complete unless still arriving).
         let cur = queue[index]
         if let url = rips.nowPlaying?.url, url.isFileURL, queue[index].matches(rips.nowPlaying?.songId ?? "") {
             let seg = djCurrentSegment(cur)
             if let key = djLoudnessKey(cur.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs) {
-                sched.enqueue(.init(key: key, open: { [weak self] in (url, self?.holdBurnFolder(cur.id, url)) },
-                                    sliceStartSeconds: Double(seg.startMs ?? 0) / 1000,
-                                    durationSeconds: (seg.lengthMs ?? cur.lengthMs).map { Double($0) / 1000 },
-                                    complete: !(dsp?.isStreamingMain ?? false), priority: .current))
+                let job = AudioAnalysisScheduler.Job(
+                    key: key, open: { [weak self] in (url, self?.holdBurnFolder(cur.id, url)) },
+                    sliceStartSeconds: Double(seg.startMs ?? 0) / 1000,
+                    durationSeconds: (seg.lengthMs ?? cur.lengthMs).map { Double($0) / 1000 },
+                    complete: !(dsp?.isStreamingMain ?? false), priority: .current)
+                sched.enqueue(job)
+                if let id = djFileSongId(cur, playing: url) {
+                    sched.enqueueMap(job, songId: id, burns: burns, loudness: loudnessCache ?? .shared)
+                }
             }
         }
         let hi = min(queue.count, index + 1 + Self.djPlanWindow)
@@ -5186,13 +5198,37 @@ final class SetlistPlayer {
             src.release?()
             guard let key else { continue }
             let pri: AudioAnalysisScheduler.Priority = i == index + 1 ? (it.djUserNext ? .userNext : .next) : .window
-            sched.enqueue(.init(key: key, open: { [weak self] in
-                                    guard let s = self?.djLocalSource(it) else { return nil }
-                                    return (s.url, s.release)
-                                },
-                                sliceStartSeconds: Double(src.startMs ?? 0) / 1000,
-                                durationSeconds: (src.lengthMs ?? it.lengthMs).map { Double($0) / 1000 },
-                                complete: true, priority: pri))
+            let job = AudioAnalysisScheduler.Job(
+                key: key, open: { [weak self] in
+                    guard let s = self?.djLocalSource(it) else { return nil }
+                    return (s.url, s.release)
+                },
+                sliceStartSeconds: Double(src.startMs ?? 0) / 1000,
+                durationSeconds: (src.lengthMs ?? it.lengthMs).map { Double($0) / 1000 },
+                complete: true, priority: pri)
+            sched.enqueue(job)
+            if i <= index + 2 {   // maps: the playing song and the next two
+                sched.enqueueMap(job, songId: djFileSongId(it) ?? it.resolveId, burns: burns, loudness: loudnessCache ?? .shared)
+            }
+        }
+    }
+
+    /// The id of the file a row plays (its stems and sidecars are named for it). `playing`: the
+    /// current song's file; nil if it is no edition's saved or buffered file (so: no map).
+    func djFileSongId(_ it: Item, playing url: URL? = nil) -> String? {
+        guard let url else {
+            guard let hit = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision)
+            else { return laneAudioId(it, isCurrent: false) }
+            hit.release?()
+            return hit.id
+        }
+        let file = url.standardizedFileURL
+        return EditionPolicy.storageIds(base: it.id, edition: .clean, allowFallback: true).first { id in   // all three
+            if let saved = burns.localURLForPlayback(forSong: id) {
+                saved.release?()
+                if saved.url.standardizedFileURL == file { return true }
+            }
+            return prefetchedCutFile?(id)?.standardizedFileURL == file
         }
     }
 
@@ -5305,7 +5341,8 @@ final class SetlistPlayer {
         var c = DJSetPlanner.candidate(uid: it.uid, songId: it.id, bpm: f?.bpm, camelot: f?.camelot,
                                        rawGenre: f?.genre, year: f?.year,
                                        collections: djMembership.isEmpty ? [] : (djMembership[SongVariant.baseId(it.id)] ?? []),
-                                       fixed: fixed, artists: f?.artists ?? [])
+                                       fixed: fixed, artists: f?.artists ?? [],
+                                       energy: djEnergy?(it.id), mood: f?.mood ?? [])
         c.deferrals = it.djDeferrals
         c.anchor = anchor
         if ripAheadActive {

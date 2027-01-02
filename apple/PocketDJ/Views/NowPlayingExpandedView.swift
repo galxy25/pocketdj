@@ -45,7 +45,7 @@ struct NowPlayingExpandedView: View {
             if NowPlayingResize.isWideShape(geo.size) {
                 wideLayout(size: geo.size, deck: deck)
             } else {
-                tallLayout(deck: deck)
+                tallLayout(size: geo.size, deck: deck)
             }
         }
         // An explicit opaque substrate, not a plain `.background(Color)`. This surface is an
@@ -99,7 +99,7 @@ struct NowPlayingExpandedView: View {
         return HStack(spacing: 0) {
             playedFlank
                 .frame(width: flank)
-            deckCluster(recordSize: deck)
+            deckCluster(recordSize: deck, available: size.height, underCorners: false)
                 .frame(width: deckColumn)
                 .frame(maxHeight: .infinity)
             queueFlank
@@ -110,21 +110,25 @@ struct NowPlayingExpandedView: View {
 
     /// Tall: two EQUALLY-flexible bands sandwich the deck — the VStack hands the
     /// leftover height out evenly, which is what keeps the platter vertically
-    /// centered without measuring the cluster.
-    private func tallLayout(deck: CGFloat) -> some View {
+    /// centered. The deck is laid out FIRST: it takes its natural height, and once the open mix
+    /// controls need more than the panel has, it takes all of it and scrolls.
+    private func tallLayout(size: CGSize, deck: CGFloat) -> some View {
         VStack(spacing: 0) {
             playedFlank
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            deckCluster(recordSize: deck)
+            deckCluster(recordSize: deck, available: size.height, underCorners: true)
                 .frame(maxWidth: .infinity)
+                .layoutPriority(1)
             queueFlank
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private func deckCluster(recordSize: CGFloat) -> some View {
-        NowPlayingDeckCluster(recordSize: recordSize, reportAs: .expanded, openDetail: openSongDetail(for:))
-            .padding(.vertical, 8)
+    private func deckCluster(recordSize: CGFloat, available: CGFloat, underCorners: Bool) -> some View {
+        NowPlayingDeckScroll(available: available, underCorners: underCorners) {
+            NowPlayingDeckCluster(recordSize: recordSize, reportAs: .expanded, openDetail: openSongDetail(for:))
+                .padding(.vertical, 8)
+        }
     }
 
     private func openSongDetail(for item: SetlistPlayer.Item) {
@@ -307,6 +311,43 @@ struct NowPlayingExpandedView: View {
         .help("Back to the docked panel")
         .accessibilityLabel("Collapse Now Playing")
         .accessibilityIdentifier("np-x-collapse")
+    }
+}
+
+// MARK: - Deck scroller
+
+/// Hosts the expanded surface's deck. It is exactly as tall as the deck while that fits (so the
+/// platter stays centered), and a scroll view once it doesn't: with the mix controls open on an
+/// iPhone the last effects, the stems and everything under them used to hang off the screen.
+struct NowPlayingDeckScroll<Content: View>: View {
+    /// The panel's height.
+    let available: CGFloat
+    /// The ＋ / collapse buttons float over this column (the tall layout).
+    var underCorners = true
+    @ViewBuilder let content: Content
+
+    /// The deck's own height, measured inside the scroll view (so never squeezed by it).
+    @State private var natural: CGFloat?
+
+    /// Clears the ＋ / collapse buttons floating over the panel's top corners.
+    private static var cornerInset: CGFloat { 44 }
+
+    /// Extra room above the deck when it would otherwise start under the corner buttons. Worked
+    /// out from the deck's own height only, so it can't feed back into the measurement.
+    private var topInset: CGFloat {
+        guard underCorners, let natural else { return 0 }
+        return (available - natural) / 2 < Self.cornerInset ? Self.cornerInset : 0
+    }
+
+    var body: some View {
+        ScrollView(.vertical) {
+            content
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { natural = $0 }
+        }
+        .contentMargins(.top, topInset, for: .scrollContent)
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: natural.map { $0 + topInset })
     }
 }
 
