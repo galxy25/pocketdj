@@ -167,8 +167,10 @@ enum DJBlendTiming {
             guard start >= r.exit / 2, start - r.position >= lead else { continue }
             tooShort = false
             // Counted beats are only as good as the measured ones at the blend's far end.
+            // `beats` are the leaving song's: an octave pair's arriving song counts twice or half as
+            // many, so its stretch is taken in its own seconds.
             guard start >= out.holdsFrom - 0.05,
-                  r.incStart + beats * into.beatSeconds <= into.holdsTo + 0.05 else { drifted = true; continue }
+                  r.incStart + beats * songBeat * rates.inc / rates.out <= into.holdsTo + 0.05 else { drifted = true; continue }
             inputs.lengthBars = bars
             inputs.outVocalEndBeat = r.vocalEnd.map { (start + beats * songBeat - $0) / songBeat }
             guard BlendPlanner.choose(inputs) == .stemSwap,

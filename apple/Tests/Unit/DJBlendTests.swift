@@ -52,6 +52,19 @@ final class DJBlendTests: XCTestCase {
         XCTAssertEqual(DJBlendTiming.answer(r), .no("beats drift"))
     }
 
+    /// 75 into 150 BPM: 16 of the leaving song's bars play 51 s of the arriving one, not 26.
+    /// BREAK: count the arriving song's stretch as `beats * into.beatSeconds`.
+    func testAnOctavePairIsCheckedOverTheArrivingSongsOwnSeconds() throws {
+        var r = request(position: 185)
+        r.glideSeconds = 60
+        r.outGrid = Self.grid(0.8); r.incGrid = Self.grid(0.4)
+        guard case .go(let whole) = DJBlendTiming.answer(r) else { return XCTFail("no blend") }
+        XCTAssertEqual(whole.schedule.lengthBeats, 64)
+        r.incGrid?.holdsTo = 30
+        guard case .go(let held) = DJBlendTiming.answer(r) else { return XCTFail("no blend") }
+        XCTAssertEqual(held.schedule.lengthBeats, 32)
+    }
+
     func testLessRunwayTakesAShorterBlendAndNoneSaysSo() throws {
         XCTAssertEqual(try blend(position: 220).schedule.lengthBeats, 32)
         XCTAssertEqual(DJBlendTiming.answer(request(position: 239)), .no("too little left"))
