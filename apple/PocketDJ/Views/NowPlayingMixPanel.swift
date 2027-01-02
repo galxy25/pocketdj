@@ -282,6 +282,10 @@ struct NowPlayingMixPanel: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text("EQ").font(.caption2.weight(.semibold)).foregroundStyle(Theme.fgDim)
+                if sequencer.fxLock.enabled {
+                    Image(systemName: "lock.fill").font(.caption2).foregroundStyle(Theme.accent)
+                        .accessibilityLabel("Kept by FX Lock")
+                }
                 Spacer(minLength: 4)
                 if MixEngine.EQBand.allCases.contains(where: { dsp.eqGain($0) != 0 }) {
                     Button("Flat") {
@@ -290,7 +294,9 @@ struct NowPlayingMixPanel: View {
                     }
                     .font(.caption2.weight(.semibold)).foregroundStyle(Theme.accent)
                     .buttonStyle(.plain)
-                    .padding(.vertical, -3)
+                    .padding(.horizontal, 12).padding(.vertical, 10)
+                    .contentShape(Rectangle())
+                    .padding(.horizontal, -12).padding(.vertical, -10)   // a bigger target, same line height
                     .accessibilityLabel("Set the EQ flat")
                     .accessibilityIdentifier("np-mix-eq-flat")
                 }
@@ -302,7 +308,8 @@ struct NowPlayingMixPanel: View {
                             display: abs(v) < 0.5 ? "0" : String(format: "%+.0f", v),
                             value: v, range: MixEngine.eqRange,
                             a11y: "np-mix-eq-\(band.label.lowercased())",
-                            onChange: { engage(); dsp.setEqGain(band, $0) })
+                            // What reads "0" IS 0: a leftover 0.2 dB would keep the FX Lock working for nothing.
+                            onChange: { engage(); dsp.setEqGain(band, abs($0) < 0.5 ? 0 : $0) })
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -423,7 +430,7 @@ extension NowPlayingMixPanel {
         .padding(.vertical, -3)
         .accessibilityLabel("FX Lock")
         .accessibilityValue(locked ? (fx.statusText(mixable: available).map { "On, \($0)" } ?? "On") : "Off")
-        .accessibilityHint("Keeps these effects for the next tracks")
+        .accessibilityHint("Keeps these effects and the EQ for the next tracks")
         .accessibilityIdentifier("np-mix-fx-lock")
     }
 

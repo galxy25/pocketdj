@@ -365,9 +365,12 @@ final class NowPlayingUITests: XCTestCase {
         let lastKnob = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "High")).firstMatch
         XCTAssertTrue(lastKnob.waitForExistence(timeout: 5))
         let window = app.windows.firstMatch.frame
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertGreaterThan(lastKnob.frame.maxY, window.maxY, "it starts below the screen, so this run really scrolls")
+        }
         for _ in 0..<6 {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.75))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.3)))
         }
         attach("np-x-controls-bottom")
         XCTAssertLessThanOrEqual(lastKnob.frame.maxY, window.maxY - 20, "the last EQ knob is on screen")

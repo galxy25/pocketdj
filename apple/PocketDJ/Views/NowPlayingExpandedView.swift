@@ -99,7 +99,7 @@ struct NowPlayingExpandedView: View {
         return HStack(spacing: 0) {
             playedFlank
                 .frame(width: flank)
-            deckCluster(recordSize: deck, available: size.height)
+            deckCluster(recordSize: deck, available: size.height, underCorners: false)
                 .frame(width: deckColumn)
                 .frame(maxHeight: .infinity)
             queueFlank
@@ -116,7 +116,7 @@ struct NowPlayingExpandedView: View {
         VStack(spacing: 0) {
             playedFlank
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            deckCluster(recordSize: deck, available: size.height)
+            deckCluster(recordSize: deck, available: size.height, underCorners: true)
                 .frame(maxWidth: .infinity)
                 .layoutPriority(1)
             queueFlank
@@ -124,8 +124,8 @@ struct NowPlayingExpandedView: View {
         }
     }
 
-    private func deckCluster(recordSize: CGFloat, available: CGFloat) -> some View {
-        NowPlayingDeckScroll(available: available) {
+    private func deckCluster(recordSize: CGFloat, available: CGFloat, underCorners: Bool) -> some View {
+        NowPlayingDeckScroll(available: available, underCorners: underCorners) {
             NowPlayingDeckCluster(recordSize: recordSize, reportAs: .expanded, openDetail: openSongDetail(for:))
                 .padding(.vertical, 8)
         }
@@ -322,6 +322,8 @@ struct NowPlayingExpandedView: View {
 struct NowPlayingDeckScroll<Content: View>: View {
     /// The panel's height.
     let available: CGFloat
+    /// The ＋ / collapse buttons float over this column (the tall layout).
+    var underCorners = true
     @ViewBuilder let content: Content
 
     /// The deck's own height, measured inside the scroll view (so never squeezed by it).
@@ -330,7 +332,12 @@ struct NowPlayingDeckScroll<Content: View>: View {
     /// Clears the ＋ / collapse buttons floating over the panel's top corners.
     private static var cornerInset: CGFloat { 44 }
 
-    private var overflows: Bool { (natural ?? 0) > available }
+    /// Extra room above the deck when it would otherwise start under the corner buttons. Worked
+    /// out from the deck's own height only, so it can't feed back into the measurement.
+    private var topInset: CGFloat {
+        guard underCorners, let natural else { return 0 }
+        return (available - natural) / 2 < Self.cornerInset ? Self.cornerInset : 0
+    }
 
     var body: some View {
         ScrollView(.vertical) {
@@ -338,9 +345,9 @@ struct NowPlayingDeckScroll<Content: View>: View {
                 .frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { natural = $0 }
         }
-        .contentMargins(.top, overflows ? Self.cornerInset : 0, for: .scrollContent)
+        .contentMargins(.top, topInset, for: .scrollContent)
         .scrollBounceBehavior(.basedOnSize)
-        .frame(maxHeight: natural)
+        .frame(maxHeight: natural.map { $0 + topInset })
     }
 }
 

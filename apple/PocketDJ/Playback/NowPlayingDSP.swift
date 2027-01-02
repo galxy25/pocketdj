@@ -3414,7 +3414,7 @@ final class NowPlayingDSP {
         run.spec.incoming.release?()
         // The host refused at the fade start after the controls were frozen: they're the song's.
         if wasFade, let b = tail?.base {
-            _rate = b.rate; _pitch = b.pitch; _volume = b.volume
+            _rate = b.rate; _pitch = b.pitch; _volume = b.volume; _eq = b.eq
             _effectOn = b.effectOn; _effectStrength = b.effectStrength; _effectVariant = b.effectVariant
         }
         if run.handoverDone, restart, isPlaying, beginDJReturn(run, wasFade: wasFade) {
@@ -3429,7 +3429,7 @@ final class NowPlayingDSP {
         resetDJOverlays()
         djPhase = .idle
         if built {
-            applyRate(); applyPitch(); applyVolume()
+            applyRate(); applyPitch(); applyVolume(); applyAllEQ()
             for e in MixEngine.Effect.allCases { applyEffect(e) }
         }
         if !run.handoverDone {
