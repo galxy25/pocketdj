@@ -249,7 +249,7 @@ final class NowPlayingPrefetcher {
         out.steps = steps
         // Stems asked for on the playing song itself wait for nothing.
         let free: Set<Step> = i.currentStemsWanted || i.currentStemsPartial ? Set(i.current.map(stems) ?? []) : []
-        let playing = i.current.map(song).filter(planned.contains)
+        let playing = i.current.map(song).flatMap { planned.contains($0) ? $0 : nil }
         for t in [i.current].compactMap({ $0 }) + i.upcoming {
             for part in djStemOrder {
                 let s = Step.stem(songId: t.songId, part: part)
