@@ -986,6 +986,7 @@ struct InlinePlayerPanel: View {
 private struct InlinePlayerExpanded: View {
     @Environment(PlayerEngine.self) private var player
     @Environment(AppModel.self) private var app
+    @Environment(SetlistPlayer.self) private var sequencer: SetlistPlayer?
     @State private var scrubbing: Double?
     let now: RipsStore.NowPlaying
 
@@ -1059,6 +1060,8 @@ private struct InlinePlayerExpanded: View {
         // Fall back to the catalog index length so the END timestamp shows even when the audio
         // file's real duration isn't known (still loading, or the file couldn't be read).
         let duration = max(player.duration, catalogDurationSec, 0.01)
+        // DJ Mode leaving early: where it came in and where it leaves.
+        let ticks = sequencer?.djScrubberTicks(songId: self.now.songId) ?? []
         return TimelineView(.periodic(from: .now, by: 0.25)) { _ in
             let now = scrubbing ?? player.clock.currentTime
             // Full-width slider so it lines up edge-to-edge with the waveform above it;
@@ -1069,6 +1072,15 @@ private struct InlinePlayerExpanded: View {
                     if !editing, let target = scrubbing { player.seek(to: target); scrubbing = nil }
                 }
                 .accessibilityIdentifier("player-seek")
+                .overlay {
+                    GeometryReader { geo in
+                        ForEach(ticks, id: \.self) { t in
+                            Capsule().fill(Theme.accent2).frame(width: 2, height: 12)
+                                .position(x: geo.size.width * min(max(t / duration, 0), 1), y: geo.size.height / 2)
+                        }
+                    }
+                    .allowsHitTesting(false)
+                }
                 HStack {
                     Text(Self.clock(now))
                         .font(.caption2.monospacedDigit()).foregroundStyle(Theme.fgDim)

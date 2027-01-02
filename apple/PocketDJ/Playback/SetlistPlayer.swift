@@ -5291,6 +5291,14 @@ final class SetlistPlayer {
         if seconds < ride.entrySeconds - 1 || ride.planned.map({ seconds >= $0 }) == true { djRideOut() }
     }
 
+    /// The scrubber's marks while a song will be left early: where it came in (when that wasn't its
+    /// top) and where it leaves.
+    func djScrubberTicks(songId: String) -> [Double] {
+        guard let exit = djExitSeconds, mixEngaged, index < queue.count, queue[index].matches(songId),
+              let ride = djRide, ride.uid == queue[index].uid else { return [] }
+        return ride.entrySeconds > 1 ? [ride.entrySeconds, exit] : [exit]
+    }
+
     /// The length this play is judged against: to the early exit when there is one.
     private func djPlayedLengthMs() -> Int? {
         if mixEngaged, index < queue.count, let r = djRide, r.uid == queue[index].uid, let exit = r.exit {
