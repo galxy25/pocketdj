@@ -502,8 +502,6 @@ struct TVSetlistNowPlayingCard: View {
         }
     }
 
-    /// Up Next by default; the Played toggle swaps in the consumed head, newest first.
-    /// An Up Next row opens the row menu; a played row is a focusable no-op (tvOS scrolls by focus).
     /// Black artists only and Clean versions only for this queue (np-filters §6.5): the same state and the same
     /// entry points as the iPhone chips. DJ Mode and Mix Mode are deliberately NOT here: both engines are refused
     /// on tvOS (`SetlistPlayer.mixModeSupported` is false there, and `setDJMode` refuses to turn DJ on without it),
@@ -550,8 +548,8 @@ struct TVSetlistNowPlayingCard: View {
         }
     }
 
-    /// Up Next by default; the Played toggle swaps in the consumed head, newest first —
-    /// the same focusable no-op rows as the mix card (tvOS scrolls by focus).
+    /// Up Next by default; the Played toggle swaps in the consumed head, newest first.
+    /// An Up Next row opens the row menu; a played row is a focusable no-op (tvOS scrolls by focus).
     @ViewBuilder private var queueSection: some View {
         let rows: [SetlistPlayer.Item] = showPlayed
             ? sequencer.queue[..<min(sequencer.index, sequencer.queue.count)].reversed()
