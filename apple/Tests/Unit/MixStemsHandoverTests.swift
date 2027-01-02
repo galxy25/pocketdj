@@ -919,4 +919,139 @@ final class MixStemsHandoverTests: XCTestCase {
             }
         }
     }
+
+    // MARK: - Held stems (Auto DJ): the listener's choices are the base for every song
+
+    private func autoItem(_ id: String) -> MixEngine.AutoMixItem {
+        .init(loadable: MixLoadable(songId: id, title: id, artist: "A", bpm: 120, camelot: "8A", key: nil,
+                                    albumId: nil, lengthMs: 12_000), durationMs: 12_000)
+    }
+
+    /// An auto mix over `ids`, all on the device with stems except those in `plain`.
+    private func autoRig(_ ids: [String], plain: Set<String> = []) throws -> Rig {
+        let r = try rig(burned: ids, lengths: Dictionary(uniqueKeysWithValues: ids.map { ($0, 12.0) }), streaming: false)
+        for id in ids where !plain.contains(id) { try burnStems(r, id) }
+        r.engine.stemFetcher = { _ in false }
+        r.engine.ensureEngine()
+        try XCTSkipUnless(r.engine.isReady, "no audio device on this test host")
+        r.engine.startAutoMix(ids.map(autoItem), shuffled: false, lead: 2, fade: 1)
+        return r
+    }
+
+    /// Move the auto mix on to the next song, through its real crossfade + preload path.
+    private func advance(_ r: Rig) {
+        r.engine.skipToNext(fadeSeconds: 1)
+        r.engine.finishAutoCrossfadeForTesting()
+    }
+
+    /// Vocals off once = an instrumental mix: the song already waiting gets it, and so does every
+    /// song loaded after it.
+    func testVocalsOffHoldsForEverySongOfTheAutoMix() async throws {
+        let r = try autoRig(["h1", "h2", "h3", "h4"]); let e = r.engine
+        XCTAssertEqual(e.loaded(.b)?.songId, "h2")
+        e.setStemMode(true, on: .a)
+        e.toggleStemMute("vocals", on: .a)
+        e.setStemVolume("drums", 0.5, on: .a)
+        XCTAssertEqual(e.autoStems, StemLockState(enabled: true, stemsOn: true, muted: ["vocals"], volumes: ["drums": 0.5]))
+        XCTAssertTrue(e.stemActive(.b), "the waiting song is already on its stems: no vocals at its first beat")
+        XCTAssertTrue(e.isStemMuted("vocals", on: .b))
+
+        advance(r)
+        XCTAssertEqual(e.autoLiveDeck, .b)
+        XCTAssertEqual(e.loaded(.a)?.songId, "h3")
+        XCTAssertTrue(e.stemActive(.b) && e.isStemMuted("vocals", on: .b), "the song now playing")
+        XCTAssertTrue(e.stemActive(.a) && e.isStemMuted("vocals", on: .a), "the song loaded after it")
+        XCTAssertEqual(e.stemVolume("drums", on: .a), 0.5, accuracy: 1e-9)
+        XCTAssertFalse(e.isStemMuted("bass", on: .a))
+
+        // Changed again mid-mix: the new choice is the base from here on.
+        e.toggleStemMute("vocals", on: .b)
+        XCTAssertFalse(e.isStemMuted("vocals", on: .a))
+        e.setStemMode(false, on: .b)
+        XCTAssertFalse(e.stemModeOn(.a), "stems off holds too")
+        advance(r)
+        XCTAssertEqual(e.loaded(.b)?.songId, "h4")
+        XCTAssertFalse(e.stemModeOn(.b))
+        XCTAssertFalse(e.stemsWanted(.b))
+    }
+
+    /// A song with no stems plays its full mix and says so; the choice carries on past it.
+    func testASongWithoutStemsKeepsTheHeldChoice() async throws {
+        let r = try autoRig(["n1", "n2", "n3"], plain: ["n2"]); let e = r.engine
+        e.setStemMode(true, on: .a)
+        e.toggleStemMute("vocals", on: .a)
+        await wait { !e.stemModeOn(.b) }                    // n2: none to fetch, the request drops
+        XCTAssertFalse(e.stemModeOn(.b))
+        XCTAssertTrue(e.heldStemsUnavailable(.b))
+        advance(r)
+        XCTAssertTrue(e.stemsWanted(.b), "the button still shows what is held")
+        e.toggleStemMute("drums", on: .b)                   // changed over the song without stems
+        XCTAssertEqual(e.autoStems.muted, ["drums", "vocals"])
+        XCTAssertTrue(e.autoStems.stemsOn, "a song that has none never turns stems off")
+        XCTAssertTrue(e.stemActive(.a) && e.isStemMuted("drums", on: .a) && e.isStemMuted("vocals", on: .a), "n3")
+        XCTAssertFalse(e.heldStemsUnavailable(.a))
+    }
+
+    /// The Mix board: dropping a part from the OUTGOING song during a blend is a mixing move. The
+    /// TV's one set of buttons covers both songs instead.
+    func testAChangeOnTheOutgoingSongDuringABlend() async throws {
+        let was = MixEngine.heldStemsCoverBothDecks
+        addTeardownBlock { @MainActor in MixEngine.heldStemsCoverBothDecks = was }
+        let r = try autoRig(["t1", "t2", "t3"]); let e = r.engine
+        e.setStemMode(true, on: .a)
+        e.skipToNext(fadeSeconds: 1)
+        XCTAssertTrue(e.autoTransitioning)
+        MixEngine.heldStemsCoverBothDecks = false
+        e.toggleStemMute("drums", on: .a)
+        XCTAssertEqual(e.autoStems.muted, [])
+        XCTAssertFalse(e.isStemMuted("drums", on: .b))
+        MixEngine.heldStemsCoverBothDecks = true
+        e.toggleStemMute("vocals", on: .a)
+        XCTAssertTrue(e.autoStems.muted.contains("vocals"))
+        XCTAssertTrue(e.isStemMuted("vocals", on: .b), "the song coming in too")
+    }
+
+    /// A new auto mix starts with every part on; hand mixing (no auto mix) never holds anything.
+    func testANewMixStartsFreshAndHandMixingHoldsNothing() async throws {
+        let r = try autoRig(["f1", "f2"]); let e = r.engine
+        e.setStemMode(true, on: .a)
+        e.toggleStemMute("vocals", on: .a)
+        e.startAutoMix(["f2", "f1"].map(autoItem), shuffled: false, lead: 2, fade: 1)
+        XCTAssertEqual(e.autoStems, StemLockState())
+        for d in MixEngine.Deck.allCases {
+            XCTAssertFalse(e.stemModeOn(d)); XCTAssertFalse(e.isStemMuted("vocals", on: d))
+        }
+        e.stopAutoMix()
+        e.setStemMode(true, on: .a)
+        e.toggleStemMute("vocals", on: .a)
+        XCTAssertEqual(e.autoStems, StemLockState())
+        XCTAssertFalse(e.isStemMuted("vocals", on: .b))
+    }
+
+    /// The held choice survives a relaunch, and a session saved before it existed still loads.
+    func testTheHeldChoiceIsSavedWithTheMix() async throws {
+        let r = try autoRig(["p1", "p2", "p3"]); let e = r.engine
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("held-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let store = MixDeckSessionStore(fileURL: url)
+        e.sessionStore = store
+        e.setStemMode(true, on: .a)
+        e.toggleStemMute("vocals", on: .a)
+        await wait { MixDeckSessionStore(fileURL: url).load()?.auto?.stems?.muted == ["vocals"] }
+        let snap = try XCTUnwrap(MixDeckSessionStore(fileURL: url).load())
+        XCTAssertEqual(snap.auto?.stems, StemLockState(enabled: true, stemsOn: true, muted: ["vocals"]))
+        e.sessionStore = nil
+
+        let e2 = MixEngine(burns: r.burns)
+        addTeardownBlock { @MainActor in e2.teardown() }
+        e2.sessionStore = MixDeckSessionStore(fileURL: url)
+        e2.restorePersistedMixIfIdle()
+        e2.materializePendingRestoreIfNeeded()
+        XCTAssertEqual(e2.autoStems, snap.auto?.stems)
+
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(snap)) as? [String: Any])
+        var auto = try XCTUnwrap(json["auto"] as? [String: Any]); auto["stems"] = nil; json["auto"] = auto
+        let old = try JSONDecoder().decode(MixDeckSessionStore.Snapshot.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(old.auto?.stems)
+    }
 }

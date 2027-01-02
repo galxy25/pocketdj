@@ -919,8 +919,19 @@ final class AppModel {
     func refreshDiscoverRows(updated: [IndexSong], added: [IndexSong], albums: [IndexAlbum]) async {
         // Another rebuild landing while ours is in flight (an edit, a catalog refresh) makes ours
         // stale: put the rows back (a refresh replaces the raw catalog) and build again.
+        // A song or album the listener removed meanwhile must not come back with the retry.
+        func stillAdded<T: Identifiable>(_ rows: [T], _ ids: (DiscoverAddsStore) -> [String]) -> [T] where T.ID == String {
+            guard let store = discoverAdds else { return rows }
+            let known = Set(ids(store))
+            return rows.filter { known.contains($0.id) }
+        }
+        func applyRows() -> Bool {
+            applyDiscoverRefresh(updated: stillAdded(updated) { $0.entries.map(\.songId) },
+                                 added: stillAdded(added) { $0.entries.map(\.songId) },
+                                 albums: stillAdded(albums) { $0.albums.map(\.albumId) })
+        }
         for _ in 0..<3 {
-            guard applyDiscoverRefresh(updated: updated, added: added, albums: albums) else { return }
+            guard applyRows() else { return }
             let revision = catalogRevision
             let (rAlbums, rSongs, aSrc, sSrc) = (rawAlbums, rawSongs, albumSourceById, songSourceById)
             let (aEdits, sEdits) = (edits?.doc.albums ?? [:], edits?.doc.songs ?? [:])
@@ -934,11 +945,13 @@ final class AppModel {
             #endif
             if catalogRevision == revision { assign(effective: built); return }
         }
-        _ = applyDiscoverRefresh(updated: updated, added: added, albums: albums)
+        _ = applyRows()
         applyEdits()
     }
 
     #if DEBUG
+    /// Tests: runs after the full catalog build and before it is assigned.
+    @ObservationIgnored var catalogRefreshBuiltForTesting: (() async -> Void)?
     /// Tests: runs after the off-main build and before it is assigned.
     @ObservationIgnored var discoverRefreshBuiltForTesting: (() -> Void)?
     #endif
@@ -1327,11 +1340,24 @@ final class AppModel {
                 return (AppModel.buildDerived(indexes: all, albumEdits: albumEdits, songEdits: songEdits),
                         discoverPairs, importedPairs, discoverAlbumPairs, amLibPairs)
             }.value
+            #if DEBUG
+            await catalogRefreshBuiltForTesting?()
+            #endif
+            // Discover rows rechecked while this build ran are not in it: it read the adds before they
+            // changed, and assigning it would put the old titles back until the next launch.
+            let oldEntries = Dictionary(provisional.map { ($0.songId, $0) }, uniquingKeysWith: { _, b in b })
+            let oldAlbums = Dictionary(provisionalAlbums.map { ($0.albumId, $0) }, uniquingKeysWith: { _, b in b })
+            let changedEntries = (discoverAdds?.entries ?? []).filter { oldEntries[$0.songId] != $0 }
+            let changedAlbums = (discoverAdds?.albums ?? []).filter { oldAlbums[$0.albumId] != $0 }
             assign(built.0)
             applySupersede(discover: built.1, imported: built.2,
                            discoverAlbums: built.3, amLibrary: built.4)
             reconcileEditsAfterBuild(albumEdits: albumEdits, songEdits: songEdits)
             markCatalogLoaded()
+            if !changedEntries.isEmpty || !changedAlbums.isEmpty {
+                let rows = changedEntries.map(DiscoverAddsStore.indexSong)
+                await refreshDiscoverRows(updated: rows, added: rows, albums: changedAlbums.map(DiscoverAddsStore.indexAlbum))
+            }
         } catch {
             // Refresh failed (e.g. true first launch + offline). Keep whatever is already on
             // screen; only blank to an error when we have nothing seeded/loaded.

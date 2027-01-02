@@ -4203,6 +4203,7 @@ final class MixEngine {
         autoEndedExhausted = false
 
         autoEnabled = true
+        autoStems = StemLockState()   // a new mix starts with every part on
         autoSourceLabel = label
         autoLeadSeconds = max(1, lead)
         autoFadeSeconds = max(0.2, fade)
@@ -5102,6 +5103,7 @@ final class MixEngine {
         // A stream that attached DURING the load knows the real window — the catalog's
         // `durationMs` is only a guess (wrong for a digital file with no catalog length).
         autoDeckDurationMs[deck] = streamAttachedWindowMs[deck] ?? item.durationMs
+        applyHeldStems(deck)          // the listener's stem choices are the base for every song
         return true
     }
 
@@ -5365,7 +5367,71 @@ final class MixEngine {
     /// once they have runway. Off waits, the same way, for the full mix's runway (a streaming
     /// deck's download may lag a stem-mode playhead). A song with no stems anywhere simply keeps
     /// its full mix (the intent drops). Idempotent; a later call supersedes an earlier pending one.
-    func setStemMode(_ on: Bool, on deck: Deck) { applyStemIntent(on, on: deck, deferSourceUntilPlay: false) }
+    func setStemMode(_ on: Bool, on deck: Deck) {
+        holdStems(from: deck, mode: on)
+        applyStemIntent(on, on: deck, deferSourceUntilPlay: false)
+    }
+
+    // MARK: Held stems (Auto DJ)
+
+    /// The stem choices the listener made in THIS auto mix (`enabled` = they made one). They are the
+    /// base every following song comes up with: vocals off stays off until the listener turns it
+    /// back on (Levi, 2027-01-01). A new auto mix starts fresh.
+    private(set) var autoStems = StemLockState()
+    /// True while the base is being put on a deck: the setters it uses are no listener choice.
+    @ObservationIgnored private var applyingAutoStems = false
+    /// The TV has ONE set of stem buttons for "what the room hears", so there a choice made during a
+    /// blend covers both songs. The Mix board has a set per deck: dropping a part from the OUTGOING
+    /// song there is a mixing move, not a choice for the songs after it.
+    #if os(tvOS)
+    static var heldStemsCoverBothDecks = true
+    #else
+    static var heldStemsCoverBothDecks = false
+    #endif
+
+    /// What the Stems button should say: the held choice while an auto mix holds one (a song with no
+    /// stems keeps the choice), else the deck's own state.
+    func stemsWanted(_ deck: Deck) -> Bool {
+        autoMixing && autoStems.enabled ? autoStems.stemsOn : stemModeOn(deck)
+    }
+    /// The held choice wants stems and this song has none: it plays its full mix.
+    func heldStemsUnavailable(_ deck: Deck) -> Bool {
+        autoMixing && autoStems.wantsStems && state(deck).loaded != nil && !stemModeOn(deck)
+    }
+
+    /// A listener changed the stems on `deck` during an auto mix: hold it, and put it on the other
+    /// deck's waiting song. `mode` = the Stems button; nil = a part's mute or level.
+    private func holdStems(from deck: Deck, mode: Bool? = nil) {
+        guard autoMixing, !applyingAutoStems, !isApplyingRemote, !isRestoringMixSession,
+              state(deck).loaded != nil else { return }
+        if autoTransitioning, deck == autoLiveDeck, !Self.heldStemsCoverBothDecks { return }
+        let s = state(deck)
+        let next = StemLockState(enabled: true, stemsOn: mode ?? (autoStems.stemsOn || stemModeOn(deck)),
+                                 muted: s.stemMuted.sorted(), volumes: s.stemVol.filter { $0.value < 0.999 })
+        guard next != autoStems else { return }
+        if next.stemsOn != autoStems.stemsOn || next.muted != autoStems.muted {
+            DiagLog.shared.telemetry("mixstems", "held \(next.logSummary)")
+        }
+        autoStems = next
+        let o = other(deck)
+        if !state(o).isPlaying || Self.heldStemsCoverBothDecks { applyHeldStems(o) }
+    }
+
+    /// Put the held stem choices on `deck` (a song the auto mix just loaded, or the waiting one).
+    /// The full mix stays on air until the stems are ready (`applyStemIntent`).
+    private func applyHeldStems(_ deck: Deck) {
+        guard autoStems.enabled, state(deck).loaded != nil else { return }
+        applyingAutoStems = true
+        defer { applyingAutoStems = false }
+        for name in Self.stemNames {
+            if isStemMuted(name, on: deck) != autoStems.muted.contains(name) { toggleStemMute(name, on: deck) }
+            let v = autoStems.volumes[name] ?? 1
+            if abs(stemVolume(name, on: deck) - v) > 1e-9 { setStemVolume(name, v, on: deck) }
+        }
+        if autoStems.stemsOn != stemModeOn(deck) {
+            applyStemIntent(autoStems.stemsOn, on: deck, deferSourceUntilPlay: false)
+        }
+    }
 
     /// `setStemMode`'s body. `deferSourceUntilPlay` (session restore): stems that aren't on disk
     /// are only streamed / fetched once the deck first plays (`setPlaying`).
@@ -5410,6 +5476,7 @@ final class MixEngine {
         mutate(deck) { if $0.stemMuted.contains(name) { $0.stemMuted.remove(name) } else { $0.stemMuted.insert(name) } }
         applyStemGains(deck)
         rec(.stemMute, deck, param: name, flag: isStemMuted(name, on: deck))
+        holdStems(from: deck)
         persistMixDeckSession()                  // discrete tap — persist immediately
     }
 
@@ -5417,6 +5484,7 @@ final class MixEngine {
         mutate(deck) { $0.stemVol[name] = min(max(v, 0), 1) }
         applyStemGains(deck)
         rec(.stemVolume, deck, param: name, value: stemVolume(name, on: deck))
+        holdStems(from: deck)
         persistMixDeckSession(debounced: true)   // slider surface — one write per burst
     }
 
@@ -6478,6 +6546,7 @@ final class MixEngine {
         }
         autoRepeat = auto.repeatMode.flatMap(AutoRepeatMode.init(rawValue:)) ?? .off
         autoEnabled = true
+        autoStems = auto.stems ?? StemLockState()
         autoSourceLabel = auto.sourceLabel
         autoLeadSeconds = max(1, auto.leadSeconds)
         autoFadeSeconds = max(0.2, auto.fadeSeconds)
@@ -6554,7 +6623,8 @@ final class MixEngine {
                 liveDeck: autoLiveDeck.rawValue, sourceLabel: autoSourceLabel,
                 leadSeconds: autoLeadSeconds, fadeSeconds: pendingFadeRestore ?? autoFadeSeconds,
                 fxGlide: fxGlideEnabled, mixGlide: mixGlideEnabled,
-                repeatMode: autoRepeat == .off ? nil : autoRepeat.rawValue)
+                repeatMode: autoRepeat == .off ? nil : autoRepeat.rawValue,
+                stems: autoStems.enabled ? autoStems : nil)
         }
         guard a != nil || b != nil || auto != nil else { return nil }
         return MixDeckSessionStore.Snapshot(

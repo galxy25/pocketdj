@@ -199,6 +199,8 @@ final class MixDeckSessionStore {
         var mixGlide: Bool
         /// `MixEngine.AutoRepeatMode.rawValue` — OPTIONAL (absent/legacy ⇒ off).
         var repeatMode: String? = nil
+        /// `MixEngine.autoStems`, the listener's held stem choices. OPTIONAL (absent ⇒ none made).
+        var stems: StemLockState? = nil
     }
 
     struct Snapshot: Codable, Equatable {

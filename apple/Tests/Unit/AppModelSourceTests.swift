@@ -447,6 +447,51 @@ final class DiscoverDuplicateIdentityTests: XCTestCase {
         XCTAssertNotNil(app.songsById["amrec_2"])
     }
 
+    /// A song the listener removed while the recheck was building must not come back with the retry.
+    func testASongRemovedDuringTheRecheckStaysRemoved() async {
+        let app = AppModel()
+        let adds = DiscoverAddsStore(fileURL: tempURL("recheck-remove"))
+        app.discoverAdds = adds
+        adds.onAlbumBatchAdded = { songs, album in app.injectDiscoverAlbumBatch(songs: songs, album: album) }
+        adds.addAlbumBatch(albumId: "amrec_album_5", appleMusicId: "5", title: "T", artist: "A",
+                           trackIds: ["amrec_51", "amrec_52"], preparedCopies: false,
+                           songs: [entry("amrec_51", am: "51", title: "Keep"), entry("amrec_52", am: "52", title: "Drop")])
+        var landed = false
+        app.discoverRefreshBuiltForTesting = {
+            guard !landed else { return }
+            landed = true
+            app.removeFromLibrary(songId: "amrec_52")
+        }
+        let rows = [indexSong("amrec_51", am: "51", name: "Kept"), indexSong("amrec_52", am: "52", name: "Dropped")]
+        await app.refreshDiscoverRows(updated: rows, added: rows, albums: [])
+        XCTAssertTrue(landed)
+        XCTAssertNil(app.songsById["amrec_52"])
+        XCTAssertEqual(app.songsById["amrec_51"]?.name, "Kept")
+    }
+
+    /// The full catalog build read the adds before a recheck changed them: assigning it must not put
+    /// the old titles back.
+    func testARecheckLandingDuringTheCatalogBuildIsKept() async {
+        let app = AppModel(loader: TestData.StubLoader())
+        let adds = DiscoverAddsStore(fileURL: tempURL("recheck-build"))
+        app.discoverAdds = adds
+        adds.onAlbumBatchAdded = { songs, album in app.injectDiscoverAlbumBatch(songs: songs, album: album) }
+        adds.addAlbumBatch(albumId: "amrec_album_6", appleMusicId: "6", title: "T", artist: "A",
+                           trackIds: ["amrec_61"], preparedCopies: false,
+                           songs: [entry("amrec_61", am: "61", title: "Track 1")])
+        app.catalogRefreshBuiltForTesting = {
+            let r = adds.applyAlbumRefresh(albumId: "amrec_album_6", title: "T", trackCount: 2, releaseDateMs: nil,
+                                           tracks: [("61", "Real Title", "A", 1, 1, 200_000), ("62", "New One", "A", 1, 2, 200_000)],
+                                           nowMs: 1)
+            XCTAssertEqual(r.updated.count, 1); XCTAssertEqual(r.added.count, 1)
+            await app.refreshDiscoverRows(updated: r.updated.map(DiscoverAddsStore.indexSong),
+                                          added: r.added.map(DiscoverAddsStore.indexSong), albums: [])
+        }
+        await app.loadIfNeeded()
+        XCTAssertEqual(app.songsById["amrec_61"]?.name, "Real Title")
+        XCTAssertEqual(app.songsById["amrec_62"]?.name, "New One")
+    }
+
     /// The provisional ALBUM row has the same failure mode — two album rows for one release,
     /// which is how the same album shows up twice in Browse.
     func testAlbumAddDoesNotMintASecondAlbumIdentity() {

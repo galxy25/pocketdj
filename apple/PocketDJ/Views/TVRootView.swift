@@ -933,7 +933,8 @@ struct TVMixControlsRow: View {
             }
             HStack(spacing: 18) {
                 // Stem MODE + mutes for the LEAD deck only.
-                let stemsOn = engine.stemModeOn(deck)
+                // The choices HOLD for the songs after this one (`MixEngine.autoStems`).
+                let stemsOn = engine.stemsWanted(deck)
                 Button {
                     engine.setStemMode(!stemsOn, on: deck)
                 } label: {
@@ -964,6 +965,13 @@ struct TVMixControlsRow: View {
                             }
                         }
                     }
+                }
+                if engine.heldStemsUnavailable(deck) {
+                    Text("No stems for this song")
+                        .lineLimit(1)
+                        .foregroundStyle(Theme.fgDim)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .accessibilityIdentifier("tv-mix-stems-unavailable")
                 }
             }
         }
