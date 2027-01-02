@@ -450,6 +450,12 @@ final class MixStreamLoader {
         }
     }
 
+    /// Cancel a song stream only the Now Playing buffer lane asked for.
+    func cancelBuffer(_ songId: String) {
+        guard streams[songId]?.origin == .buffer else { return }
+        cancel(songIds: [songId])
+    }
+
     // MARK: Transfer plumbing
 
     private var sources: [String: URL] = [:]

@@ -333,6 +333,23 @@ final class StemLockTests: XCTestCase {
         XCTAssertTrue(r.dsp.isPlaying)
     }
 
+    /// Pressed while a song resumed at 6 s is still starting: it goes on from there, not from the top.
+    func testVocalsOffDuringAResumedStartKeepsThePosition() async throws {
+        let r = try rig(burned: ["h1", "h2"], remote: ["h1"], stemsOnDisk: ["h1": MixEngine.stemNames])
+        r.seq.cueNextStart(songId: "h1", atMs: 6_000)
+        r.seq.play(["h1", "h2"].map(item))
+        await waitUntil("h1 handed over") { r.rips.nowPlaying?.songId == "h1" }
+        XCTAssertTrue(r.seq.isStartPending, "precondition: still starting")
+        r.seq.toggleHeldStem("vocals")
+        XCTAssertFalse(r.seq.mixEngaged)
+        XCTAssertEqual(r.seq.stemLockIndicator, .loading)
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        await waitUntil("h1 without vocals") { r.dsp.loadedSongId == "h1" && r.dsp.stemsOnAir }
+        XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
+        XCTAssertTrue(r.dsp.isStemMuted("vocals"))
+        XCTAssertEqual(r.seq.index, 0)
+    }
+
     /// A next track WITHOUT stems plays the full mix under the "unavailable" indicator — and the
     /// lock carries on to the track after it, which comes up on stems again.
     func testTrackWithoutStemsPlaysFullMixAndTheLockPersists() async throws {

@@ -3466,6 +3466,15 @@ final class SetlistPlayer {
         }
     }
 
+    /// The playing row fell back to its plain stream: wait for its complete copy, or say it can't.
+    private func resumeLockWait(_ it: Item) {
+        guard localLaneWanted else { return }
+        let stems = stemLock.wantsStems && lockCanWait(it, stems: true)
+        if stemLock.wantsStems, !stems { stemLockUnavailableSongId = it.id }
+        if stems || (fxLock.wantsFX && lockCanWait(it, stems: false)) { beginLockWait(it) }
+        scheduleStemLockReplan()
+    }
+
     private func endLockWait() {
         lockWaitUid = nil
         lockWaitTask?.cancel(); lockWaitTask = nil
@@ -3483,13 +3492,16 @@ final class SetlistPlayer {
             endLockWait(); return
         }
         guard !isHeldForResume, !isSingleActive, !pausedByCascade, mixSessionActive?() != true,
-              resolvingGeneration == nil, !isStartPending, Date() >= lockWaitNextTry else { return }
+              resolvingGeneration == nil, !isStartPending, handOffRunway == nil,
+              Date() >= lockWaitNextTry else { return }
         let it = queue[index]
         let onAppleMusic = coordinator.activeBackend == .appleMusic
         // Someone else holds the audio (a call, Siri): never move the song under it.
         if onAppleMusic {
             guard coordinator.appleMusic.isPlaying || coordinator.appleMusic.pauseIsIntentional else { return }
         } else if player.interruptionOpen { return }
+        // Offline for a moment: nothing can be fetched now, but the song plays on. Keep waiting.
+        if prefetcher?.network() == .offline, !currentTrackMixable, !prefetchTrack(it, isCurrent: true).songLocal { return }
         guard lockCanWait(it, stems: false) else {
             endLockWait()
             if stemLock.wantsStems { stemLockUnavailableSongId = it.id }
@@ -3556,8 +3568,16 @@ final class SetlistPlayer {
             applyingStemLock = false
         } else if !isHeldForResume, !isSingleActive {
             // A song already sounding from its file moves at its own position, in its own play state.
-            if !mixEngaged, !isStartPending, resolvingGeneration == nil, currentTrackMixable { engageMix() }
-            applyStemLockOnTrackStart(resumeAtMs: nil, liveClock: true)
+            if !mixEngaged, isStartPending || resolvingGeneration != nil, index < queue.count,
+               lockCanWait(queue[index], stems: true) {
+                // Still starting: the player's clock isn't at the song's position yet (a resumed song
+                // would restart from the top). First audio moves it.
+                stemLockUnavailableSongId = nil
+                beginLockWait(queue[index])
+            } else {
+                if !mixEngaged, !isStartPending, resolvingGeneration == nil, currentTrackMixable { engageMix() }
+                applyStemLockOnTrackStart(resumeAtMs: nil, liveClock: true)
+            }
         }
         persistSession()
         scheduleStemLockReplan()
@@ -3735,6 +3755,21 @@ final class SetlistPlayer {
         scheduleStemLockReplan()
     }
 
+    /// The audio id of the row last seen playing (`dropSkippedBuffer`).
+    @ObservationIgnored private var lanePlayingId: String?
+    /// SEAM: stop a song download only the buffer lane asked for (never a Download or a Mix deck's).
+    @ObservationIgnored var cancelBufferStream: ((String) -> Void)?
+
+    /// On cellular / Low Data a skipped song stops downloading, as the plain stream would: skipping
+    /// through twenty songs must not fetch twenty whole songs. On Wi-Fi it finishes.
+    private func dropSkippedBuffer(network: NowPlayingPrefetcher.Network) {
+        let now = isRunning && index < queue.count ? laneAudioId(queue[index], isCurrent: true) : nil
+        defer { lanePlayingId = now }
+        guard let old = lanePlayingId, old != now, network == .expensive || network == .constrained else { return }
+        if index + 1 < queue.count, laneAudioId(queue[index + 1], isCurrent: false) == old { return }
+        cancelBufferStream?(old)
+    }
+
     /// Compatibility name (the lane's Stem Lock origin).
     func replanStemLock() { replanPrefetch() }
 
@@ -3744,6 +3779,7 @@ final class SetlistPlayer {
     /// is all that runs then (no speculative fetch).
     func replanPrefetch() {
         guard let pf = prefetcher else { return }
+        dropSkippedBuffer(network: pf.network())
         prefetchRevision &+= 1
         let buffering = mixModeBuffering
         guard stemLock.wantsStems || fxLock.wantsFX || buffering, isRunning, !isHeldForResume, index < queue.count else {
@@ -3817,7 +3853,9 @@ final class SetlistPlayer {
     private func prefetchTrack(_ it: Item, isCurrent: Bool) -> NowPlayingPrefetcher.Track {
         // Device mode plays ONLY burned files — the lane never downloads a whole song into it.
         // Rule A: a vocals-muted lock fetches the BASE cut for a row whose edition isn't ripped.
-        let audioId = laneAudioId(it, isCurrent: isCurrent)
+        // A row on Apple Music fetches the copy it would move onto.
+        let toLocalCopy = isCurrent && laneBuffering && coordinator.activeBackend == .appleMusic
+        let audioId = toLocalCopy ? amHandOffTargetId(it) : laneAudioId(it, isCurrent: isCurrent)
         var fetchable = playbackMode() != .device && (prefetchSongFetchable?(audioId) ?? false)
         // The PLAYING row is fetched only when it can hand off (a presigned rip stream): an
         // Apple Music row finishes on Apple Music in phase 2 and a live capture has no file.
@@ -3830,7 +3868,13 @@ final class SetlistPlayer {
         // the rows behind it). Only the playing row waits on it (`NowPlayingPrefetcher.live`).
         let explicitPending = !isCurrent && burns.hasPendingExplicitDownload(songId: audioId)
         if explicitPending { fetchable = false }
-        let local = hasDeviceFile(it) || prefetchedCutFile?(audioId) != nil
+        // A row on Apple Music moves only onto the SAME edition (`appleMusicLocalCopy`): another
+        // edition on the device doesn't make it local, or its own copy would never be fetched.
+        let onDevice = toLocalCopy
+            ? EditionPolicy.resolveStored(base: it.id, decision: it.editionDecision,
+                                          isStored: { self.burns.localURL(forSong: $0) != nil })?.id == audioId
+            : hasDeviceFile(it)
+        let local = onDevice || prefetchedCutFile?(audioId) != nil
         return .init(songId: it.stemKey, audioId: audioId, title: it.title, artist: it.artist,
                      // …but its STEMS are still planned: the download makes the song local, so it
                      // plans as local (no song step) instead of being skipped whole (the Stem
@@ -4174,6 +4218,9 @@ final class SetlistPlayer {
                       atMs: songRelMs, deferPlayUntilSeeked: true)
         if wasPaused { player.pause() } else { beginHandOffRunway(songId: it.id) }
         ownNowPlayingStamp = (fb.stream.url, it.id)
+        // The local copy is bad: waiting would only try it again.
+        endLockWait()
+        if stemLock.wantsStems { stemLockUnavailableSongId = it.id }
         prefetchRevision &+= 1
         return true
     }
@@ -5763,6 +5810,7 @@ final class SetlistPlayer {
                           atMs: atMs, deferPlayUntilSeeked: true)
             ownNowPlayingStamp = (left.url, it.id)
             if wasPlaying { beginHandOffRunway(songId: it.id) } else { player.pause() }
+            resumeLockWait(it)
         } else {
             if !wasPlaying { growingStartPausedUid = uid }
             startPlayCurrent(fresh: false, resumeAtMs: atMs > 0 ? atMs : nil)

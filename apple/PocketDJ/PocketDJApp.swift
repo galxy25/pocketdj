@@ -769,6 +769,7 @@ struct PocketDJApp: App {
             return mixStreamer.open(id, title: title, artist: artist, origin: .buffer)
         }
         setlistPlayer.bufferStream = { [weak mixStreamer] id in mixStreamer?.stream(for: id) }
+        setlistPlayer.cancelBufferStream = { [weak mixStreamer] id in mixStreamer?.cancelBuffer(id) }
         mixStreamer.addProgressListener { [weak setlistPlayer] id in setlistPlayer?.noteBufferStreamProgress(id) }
         // Mix / DJ Mode stay the way they were left, across plays and launches (this device only).
         // Fixture launches keep it in memory, so one UI test never sets up the next.

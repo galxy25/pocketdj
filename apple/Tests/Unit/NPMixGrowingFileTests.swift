@@ -1635,6 +1635,84 @@ extension NPMixGrowingFileTests {
         XCTAssertTrue(r.seq.isStemHeldOff("vocals"))
     }
 
+    /// A short network drop doesn't end the wait: the song plays on and still moves when its copy lands.
+    func testALockKeepsWaitingThroughAShortNetworkDrop() async throws {
+        let data = try noise
+        let r = try seqRig(["a", "b"], mixDefault: false)
+        var network = NowPlayingPrefetcher.Network.unmetered
+        let pf = NowPlayingPrefetcher()
+        pf.network = { network }
+        r.seq.prefetcher = pf
+        await startPlain(r, ["a", "b"])
+        r.seq.prefetchSongFetchable = { _ in network != .offline }
+        r.seq.setFXLockForTesting(reverbLock())
+        putOnAppleMusic(r, "a", at: 3)
+        r.seq.applyLocksForTesting()
+        XCTAssertTrue(r.seq.lockIsWaitingForTesting)
+        network = .offline
+        await pause(1.2)
+        XCTAssertTrue(r.seq.lockIsWaitingForTesting, "offline for a moment: still waiting")
+        network = .unmetered
+        try feed(r.loader, "a", tempMP3("fxdrop"), data, 0.95)
+        await waitUntil("moved") { r.seq.mixEngaged }
+    }
+
+    /// The growing copy stalls and the song goes back to its stream: the locks wait again for the
+    /// complete copy, and a song with no stems says so instead of "loading" for the rest of it.
+    func testLocksWaitAgainAfterAGrowingCopyFallsBack() async throws {
+        let data = try noise
+        SetlistPlayer.growingHoldFallbackSeconds = 0.2
+        let r = try seqRig(["a", "b"], mixDefault: false)
+        r.seq.prefetchSongFetchable = { _ in true }
+        await startPlain(r, ["a", "b"])
+        r.player.clock.currentTime = 2
+        r.seq.setFXLockForTesting(reverbLock())
+        try feed(r.loader, "a", tempMP3("fxfb"), data, 0.95)
+        r.seq.engageMix()
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        XCTAssertTrue(r.seq.mixEngaged)
+        await waitUntil("rendering") { r.dsp.currentTime > 2.2 && !r.dsp.awaitingFirstAudio }
+        var st = StemLockState()
+        st.enabled = true; st.stemsOn = true; st.muted = ["vocals"]
+        r.seq.setStemLockForTesting(st)
+        r.dsp.seek(toSongSeconds: 11)
+        await waitUntil("fell back") { !r.seq.mixEngaged }
+        XCTAssertEqual(r.seq.growingFallbackCount, 1)
+        XCTAssertTrue(r.seq.lockIsWaitingForTesting, "the effects still want the complete copy")
+        XCTAssertEqual(r.seq.stemLockIndicator, .unavailable, "no stems: not loading forever")
+    }
+
+    /// On cellular a skipped song stops downloading; on Wi-Fi it finishes, and a download somebody
+    /// else asked for is never touched.
+    func testASkippedSongStopsDownloadingOnCellularOnly() async throws {
+        let data = try noise
+        for (network, expected) in [(NowPlayingPrefetcher.Network.expensive, ["a"]), (.unmetered, [])] {
+            let r = try seqRig(["a", "b", "c"])
+            let pf = NowPlayingPrefetcher()
+            pf.network = { network }
+            r.seq.prefetcher = pf
+            var cancelled: [String] = []
+            r.seq.cancelBufferStream = { [weak loader = r.loader] id in cancelled.append(id); loader?.cancelBuffer(id) }
+            try feed(r.loader, "a", tempMP3("ska"), data, 0.5)
+            try feed(r.loader, "b", tempMP3("skb"), data, 0.5)
+            r.seq.play(["a", "b", "c"].map(item))
+            await waitUntil("a on the growing file") { r.seq.mixEngaged && !r.seq.isStartPending }
+            await pause(0.1)
+            XCTAssertEqual(cancelled, [])
+            r.seq.skipNext()
+            await waitUntil("b") { r.rips.nowPlaying?.songId == "b" }
+            await pause(0.1)
+            XCTAssertEqual(cancelled, expected)
+            XCTAssertEqual(r.loader.stream(for: "a") == nil, !expected.isEmpty)
+            XCTAssertNotNil(r.loader.stream(for: "b"), "the playing song keeps its download")
+            r.seq.stop()
+        }
+        let r = try seqRig(["d"])
+        r.loader.injectStreamForTesting(songId: "d", file: tempMP3("skd"), bytes: 10, expected: 100)
+        r.loader.cancelBuffer("d")
+        XCTAssertNotNil(r.loader.stream(for: "d"), "a Mix deck's stream")
+    }
+
     /// The listener paused: the song still moves, and stays paused. Paused by a CALL: nothing moves.
     func testALockedAppleMusicRowMovesPausedButNeverUnderACall() async throws {
         let data = try noise
