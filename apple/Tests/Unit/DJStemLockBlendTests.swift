@@ -1213,6 +1213,26 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
     }
 
+    /// The system stops the engine mid-blend (a route change). BREAK: `let chorus: Double? = nil`
+    /// in `handleEngineConfigurationChange`.
+    func testAnEngineStopMidBlendGoesOnFromTheChorus() async throws {
+        let r = try await midJump()
+        r.dsp.simulateEngineStopForTesting()
+        XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
+        XCTAssertTrue(r.dsp.isPlaying)
+    }
+
+    /// The same while paused. BREAK: remove `pausedAt = chorus` from `handleEngineConfigurationChange`.
+    func testAnEngineStopWhilePausedMidBlendResumesAtTheChorus() async throws {
+        let r = try await midJump()
+        r.dsp.pause()
+        r.dsp.simulateEngineStopForTesting()
+        XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
+        r.dsp.resume()
+        XCTAssertTrue(r.dsp.isPlaying)
+        XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
+    }
+
     /// Left on the verse's side of the entry at about 6.5 of 12, scrubbed to the top and skipped at
     /// once: more than half had gone by. BREAK: remove the `onPositionSample?` line in `djNoteSeek`.
     func testScrubbingBackAndSkippingAtOnceIsNotASkip() async throws {

@@ -41,7 +41,7 @@ final class DJBlendTests: XCTestCase {
                 let x = min(1, max(0, (Double(n) * 0.005 - StemSync.startLead) / StemSync.handoverFade))
                 let arriving = power(from.inc) * pow(cos(x * .pi / 2), 2) + steady * pow(sin(x * .pi / 2), 2)
                 let level = (power(c.gains.out) + arriving) * pow(10, c.makeupDb / 10)
-                XCTAssertEqual(10 * log10(level / steady), 0, accuracy: 1.5, "beat \(beat), \(n * 5) ms")
+                XCTAssertEqual(10 * log10(level / steady), 0, accuracy: 0.5, "beat \(beat), \(n * 5) ms")
             }
             XCTAssertTrue(c.finished)
             XCTAssertEqual(power(c.gains.out), 0, accuracy: 1e-9)
