@@ -1156,6 +1156,75 @@ extension DJModeTests {
         XCTAssertFalse(d.isPlaying, "stopped AT the end — the host advances (never parked silent)")
     }
 
+    /// The main voice's end can arrive while the outgoing is still moving to the tail: it is not
+    /// the song's end — no report, no stopped deck left in the pre-roll.
+    /// BREAK: drop the `handoverDone == false` hold in `handleReachedEnd`.
+    func testTheMainEndInsideTheHandoverDoesNotEndTheSong() async throws {
+        let (d, _, b) = try playingDSP(aSeconds: 8, at: 6.6)
+        await waitUntil("A rendering near its end") { d.isPlaying && d.mainNodePlayingForTesting() && d.currentTime > 6.62 }
+        var ended = 0
+        d.onReachedEnd = { ended += 1 }
+        d.onDJFadeStart = { _ in false }
+        XCTAssertNil(d.beginDJTransition(spec(b, preRoll: 6, outRate: 1, inRate: 1, texture: false)))
+        d.mainEndArrivesForTesting()                       // before the handover, by construction
+        XCTAssertEqual(ended, 0, "held")
+        XCTAssertTrue(d.isPlaying)
+        XCTAssertEqual(d.djPhase, .preRoll)
+        await waitUntil("the tail's end resolves it", timeout: 4) { ended >= 1 && !d.tailDeckActiveForTesting }
+        XCTAssertEqual(ended, 1, "exactly one end")
+        XCTAssertEqual(d.djPhase, .idle)
+        XCTAssertFalse(d.isPlaying)
+    }
+
+    /// The tail's end arriving before the handover lands is remembered: the fade starts at the
+    /// landing, not at the end of a pre-roll longer than the tail.
+    /// BREAK: `tailReachedEnd` without `run.tailEnded = true`.
+    func testATailEndBeforeTheHandoverStartsTheFadeAtTheLanding() async throws {
+        let (d, _, b) = try playingDSP()
+        await rendering(d)
+        var advanced: [String] = []
+        d.onDJFadeStart = { advanced.append($0); return true }
+        d.dropTailCompletionForTesting = true
+        XCTAssertNil(d.beginDJTransition(spec(b, preRoll: 6, outRate: 1, inRate: 1, texture: false)))
+        d.tailEndArrivesForTesting()                       // before the handover, by construction
+        XCTAssertEqual(d.djPhase, .preRoll)
+        await waitUntil("faded at the landing", timeout: 2) { advanced == ["B"] }
+    }
+
+    /// A tail that never reports its end (lost completion, or it never sounded) still resolves
+    /// once it is past its own length — well inside a longer pre-roll.
+    /// BREAK: drop the `tailPlayed` check in `djTick`.
+    func testATailThatNeverReportsItsEndStillResolves() async throws {
+        let (d, _, b) = try playingDSP(aSeconds: 8, at: 6.6)
+        await waitUntil("A rendering near its end") { d.isPlaying && d.mainNodePlayingForTesting() && d.currentTime > 6.62 }
+        var ended = 0
+        d.onReachedEnd = { ended += 1 }
+        d.onDJFadeStart = { _ in false }
+        d.dropTailCompletionForTesting = true
+        XCTAssertNil(d.beginDJTransition(spec(b, preRoll: 6, outRate: 1, inRate: 1, texture: false)))
+        await waitUntil("resolved before the pre-roll is over", timeout: 4) { ended >= 1 && !d.tailDeckActiveForTesting }
+        XCTAssertEqual(ended, 1, "exactly one end")
+        XCTAssertEqual(d.djPhase, .idle)
+        XCTAssertFalse(d.isPlaying)
+    }
+
+    /// A cut after the main voice's end was held still leaves the song ending once: the held end
+    /// is not lost with the transition.
+    /// BREAK: drop the `mainEnded` landing at the top of `djCut`.
+    func testACutAfterAHeldMainEndStillEndsTheSong() async throws {
+        let (d, _, b) = try playingDSP(aSeconds: 8, at: 6.6)
+        await waitUntil("A rendering near its end") { d.isPlaying && d.mainNodePlayingForTesting() && d.currentTime > 6.62 }
+        var ended = 0
+        d.onReachedEnd = { ended += 1 }
+        XCTAssertNil(d.beginDJTransition(spec(b, preRoll: 6, outRate: 1, inRate: 1, texture: false)))
+        d.mainEndArrivesForTesting()
+        d.cutDJForTesting()
+        XCTAssertEqual(d.djPhase, .idle)
+        await waitUntil("the song ends", timeout: 4) { ended >= 1 }
+        XCTAssertEqual(ended, 1, "exactly one end")
+        XCTAssertFalse(d.isPlaying)
+    }
+
     /// A stem action in the pre-roll hands the outgoing back (no gap) — after the advance the
     /// stems are the INCOMING's: a mute there doesn't cut the fade.
     func testStemMuteAfterTheAdvanceDoesNotCutTheFade() async throws {

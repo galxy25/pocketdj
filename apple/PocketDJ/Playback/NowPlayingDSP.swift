@@ -2620,6 +2620,13 @@ final class NowPlayingDSP {
 
     private func handleReachedEnd(_ gen: Int) {
         guard gen == generation, isPlaying else { return }   // ignore a stale (reseeked/stopped) completion
+        // A transition is moving this song onto the tail ("data consumed" arrives while the last
+        // of it is still to be heard): the tail carries it from here, and ITS end counts. Reporting
+        // now would stop the deck in the pre-roll, and the set would advance without the mix.
+        if djRun != nil, djRun?.handoverDone == false {
+            djRun?.mainEnded = true
+            return
+        }
         isPlaying = false
         pausedAt = duration
         onReachedEnd?()
@@ -2929,6 +2936,13 @@ final class NowPlayingDSP {
         let outgoingSongId: String
         var phaseElapsed = 0.0
         var handoverDone = false
+        /// The main voice's end arrived while the outgoing was still moving to the tail.
+        var mainEnded = false
+        /// The tail's end arrived (the fade starts as soon as the handover has landed).
+        var tailEnded = false
+        /// Source seconds the tail had to play at the begin, and how many the clock has covered.
+        var tailSeconds = 0.0
+        var tailPlayed = 0.0
         /// `phaseElapsed` when the handover landed: the pre-roll's glide starts there. While the
         /// two copies of the outgoing overlap they must be identical, or they partly cancel.
         var glideFrom: Double?
@@ -3268,6 +3282,7 @@ final class NowPlayingDSP {
         tail = t
         djRun = DJRun(id: runId, spec: spec, outgoingSongId: loadedSongId ?? "",
                       savedClock: (clockNode, clockSR, segStartSongSeconds))
+        djRun?.tailSeconds = max(0, duration - songPos)
         djPhase = .preRoll
         applyTail(t)
         let onAir = tailStart.hostTime
@@ -3276,7 +3291,7 @@ final class NowPlayingDSP {
         } else {
             t.player.scheduleSegment(tf, startingFrame: tailFrame, frameCount: AVAudioFrameCount(segEndFrame - tailFrame),
                                      at: nil) { [weak self] in
-                Task { @MainActor in self?.tailReachedEnd(runId) }
+                Task { @MainActor in self?.tailCompleted(runId) }
             }
         }
         guard playTailStems(t, at: tailStart) else {
@@ -3293,13 +3308,15 @@ final class NowPlayingDSP {
         // unheard until then).
         let crossAt = onAir + AVAudioTime.hostTime(forSeconds: stretchSettleSeconds)
         djHandoverTask = StemSync.crossfade(
-            atHostTime: crossAt,
+            atHostTime: crossAt, steps: Self.djCrossSteps,
             alive: { [weak self] in self?.djRun?.id == runId && self?.djRun?.handoverDone == false },
             apply: { [weak self] g in
                 guard let self, let t = self.tail else { return }
-                self.scratchMix.outputVolume = 1 - g
+                // The two writes can straddle a render cycle (one step apart, at most): the
+                // rising side first, so a preempted write is a bump of one step, never a dip.
                 t.handoverGain = g
-                self.applyTail(t)
+                t.fader.outputVolume = g
+                self.scratchMix.outputVolume = 1 - g
             },
             done: { [weak self] in self?.djHandoverLanded(runId) })
         startDJConductor(runId)
@@ -3375,7 +3392,7 @@ final class NowPlayingDSP {
                     Task { @MainActor in
                         // (A re-schedule flushes this segment: its completion is stale.)
                         if let now = self?.tail?.scheduleGen, now != gen { return }
-                        self?.tailReachedEnd(runId)
+                        self?.tailCompleted(runId)
                     }
                 }
             }
@@ -3434,7 +3451,7 @@ final class NowPlayingDSP {
         run.handoverDone = true
         run.glideFrom = run.phaseElapsed
         djRun = run
-        if startFade, isPlaying, !run.spec.plan.hasPreRoll { djStartFade() }
+        if startFade, isPlaying, run.tailEnded || !run.spec.plan.hasPreRoll { djStartFade() }
     }
 
     /// The outgoing left a begin needs: the start lead, the stretcher settle and the cross.
@@ -3468,11 +3485,32 @@ final class NowPlayingDSP {
         }
     }
 
-    /// The tail ran out (before the fade could start — a short runway): fade now.
-    private func tailReachedEnd(_ runId: Int) {
-        guard djRun?.id == runId, djPhase == .preRoll else { return }
-        if djRun?.handoverDone == true { djStartFade() }
+    /// Steps of the DJ's two 60 ms crosses (main ↔ tail). The two faders are separate nodes, so a
+    /// render cycle can see one a step ahead of the other: ±20·log10(1 ± 1/steps), 0.38 dB here.
+    private static let djCrossSteps = 24
+    /// How far past its expected end a tail that never reported it is given.
+    private static let djTailOverdueSeconds = 0.5
+
+    /// A tail schedule's completion ("data consumed": it can run well ahead of the sound).
+    private func tailCompleted(_ runId: Int) {
+        guard !dropTailCompletionForTesting else { return }
+        tailReachedEnd(runId)
     }
+
+    /// The tail ran out (before the fade could start — a short runway): fade now, or as soon as
+    /// the handover lands.
+    private func tailReachedEnd(_ runId: Int) {
+        guard var run = djRun, run.id == runId, djPhase == .preRoll else { return }
+        run.tailEnded = true
+        djRun = run
+        if run.handoverDone { djStartFade() }
+    }
+
+    /// TEST: drop the tail's own completion; deliver the main voice's / the tail's end now; cut.
+    @ObservationIgnored var dropTailCompletionForTesting = false
+    func mainEndArrivesForTesting() { handleReachedEnd(generation) }
+    func tailEndArrivesForTesting() { if let id = djRun?.id { tailReachedEnd(id) } }
+    func cutDJForTesting() { djCut(reason: "test", restart: true) }
 
     // MARK: Conductor
 
@@ -3508,6 +3546,16 @@ final class NowPlayingDSP {
             return
         case .preRoll:
             guard let t = tail else { return }
+            // A tail whose end never arrives (or that never sounded) must not park the set in the
+            // pre-roll: past its own length, resolve it.
+            run.tailPlayed += dt * tailEffectiveRate(t)
+            djRun = run
+            if run.tailPlayed >= run.tailSeconds + Self.djTailOverdueSeconds {
+                DJMode.log("transition: the tail is past its end with no word from it — resolving")
+                if !run.handoverDone { djHandoverLanded(run.id, startFade: false) }
+                djStartFade()
+                return
+            }
             let p = plan.hasPreRoll ? min(1, run.phaseElapsed / plan.preRollSeconds) : 1
             if !run.glideDropped, let from = run.glideFrom {
                 let glide = plan.hasPreRoll
@@ -3518,7 +3566,7 @@ final class NowPlayingDSP {
                 t.texture = run.spec.texture.map { ($0.effect, r.fxStrength) }
             }
             applyTail(t)
-            if p >= 1, run.handoverDone { djStartFade() }
+            if p >= 1 || run.tailEnded, run.handoverDone { djStartFade() }
         case .fade:
             let p = Float(min(1, run.phaseElapsed / max(0.05, plan.fadeSeconds)))
             let g = AutoTransition.equalPowerGains(progress: p)
@@ -3751,6 +3799,9 @@ final class NowPlayingDSP {
     /// tail's playhead for the caller (seek) or the next ▶ to schedule. After the advance: the
     /// tail ramps out and the incoming carries on at full gain.
     private func djCut(reason: String, restart: Bool = false) {
+        // The main voice's end was already spent inside the handover: it can't carry the song to
+        // a reported end any more, so the cut is made from the tail.
+        if let r = djRun, r.mainEnded, !r.handoverDone { djHandoverLanded(r.id, startFade: false) }
         guard let run = djRun else { return }
         DJMode.log("cut \(reason) phase=\(djPhase.rawValue) song=\(loadedSongId ?? "-")")
         if run.incomingEngaged {
@@ -3859,13 +3910,13 @@ final class NowPlayingDSP {
         playAnchor = (start.hostTime, p)
         let rid = run.id
         let task = StemSync.crossfade(
-            atHostTime: start.hostTime + AVAudioTime.hostTime(forSeconds: stretchSettleSeconds),
+            atHostTime: start.hostTime + AVAudioTime.hostTime(forSeconds: stretchSettleSeconds), steps: Self.djCrossSteps,
             alive: { [weak self] in self?.djReturn?.id == rid },
             apply: { [weak self] g in
                 guard let self, let t = self.tail else { return }
-                self.scratchMix.outputVolume = g
+                self.scratchMix.outputVolume = g      // rising side first, as in the handover
                 t.handoverGain = 1 - g
-                self.applyTail(t)
+                t.fader.outputVolume = 1 - g
             },
             done: { [weak self] in self?.finishDJReturn(rid) })
         djReturn = (rid, task)

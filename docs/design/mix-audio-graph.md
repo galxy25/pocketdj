@@ -460,6 +460,13 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   A hand-back (a cut before the advance) is the same cross the other way: the main voices start
   behind the closed main fader and are crossed in once they are through their stretcher.
   The tail carries a leveling ramp that was in flight on at the same rate.
+  Both crosses step the two faders 24 times over the 60 ms, from one value in one main-actor turn,
+  the rising fader first. The nodes are separate, so one render cycle can see them a step apart:
+  at most ±0.38 dB for that buffer.
+  A schedule's completion ("data consumed") can arrive well before the last of it is heard. So a
+  main voice's end inside the handover is held (the tail carries the song; a cut then lands the
+  handover first), a tail's end arriving before the landing starts the fade at the landing, and a
+  tail past its own length with no end reported is resolved by the conductor.
 - **Locks hold through the mix** (`DJModeSettings.locksThroughMix` → `DJTransition.locksThroughMix`;
   np-dj-vibe stage 1). The outgoing on stems leaves ON them: 12 nodes attach (4 stem players + the
   8 mix/effect nodes; the full-file `tailPlayer` is not attached), all four started on one sample
