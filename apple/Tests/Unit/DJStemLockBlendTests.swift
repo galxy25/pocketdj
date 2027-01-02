@@ -974,7 +974,8 @@ final class DJStemLockBlendTests: XCTestCase {
     // MARK: Entering at the second chorus (§5.3)
 
     /// A set whose songs may all be entered at 6 s (the blend's swap then puts the entry at 4 s).
-    private func jumpRig(_ ids: [String], prepare: (Rig) -> Void = { _ in }) async throws -> Rig {
+    private func jumpRig(_ ids: [String], prepare: (Rig) -> Void = { _ in },
+                         change: (inout SongMap) -> Void = { _ in }) async throws -> Rig {
         let r = try rig(ids)
         try writeStems(r, ids)
         r.seq.djModeSettings = { .allOn }
@@ -988,7 +989,9 @@ final class DJStemLockBlendTests: XCTestCase {
         map.stemPower = ["in": shares, "out": shares, "jump": shares]
         map.trust.bars = true
         map.chorusEntryMs = 6_000
-        r.seq.djSongMap = { _ in map }
+        change(&map)
+        let built = map
+        r.seq.djSongMap = { _ in built }
         prepare(r)
         try await startDJ(r, ids)
         return r
@@ -1057,6 +1060,112 @@ final class DJStemLockBlendTests: XCTestCase {
             c.next(&next)
             XCTAssertFalse(r.seq.djMayJump(into: next, after: cur), c.name)
         }
+    }
+
+    /// History, the skip tracker and the play count, wired as the app wires them.
+    private final class Ledger {
+        var counted: [String] = []
+        var started: [String] = []
+    }
+
+    private func wirePlays(_ r: Rig) -> (PlayHistoryStore, SkipTracker, Ledger) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djjump-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let history = PlayHistoryStore(fileURL: url)
+        let tracker = SkipTracker()
+        let log = Ledger()
+        tracker.history = history
+        tracker.noteListened = { history.noteListened(eventId: $0, fraction: $1) }
+        history.onRecord = { log.started.append($0.songId); tracker.noteTrackStarted($0) }
+        history.onResume = { tracker.noteTrackResumed($0) }
+        r.rips.onPlay = {
+            let id = SongVariant.baseId($0)
+            guard PlayCountLedger.shared.shouldCount(songId: id) else { return }
+            log.counted.append(id)
+            _ = history.record(songId: id, context: .browser)
+        }
+        r.seq.onAdvanceAway = { tracker.noteAdvanceAway(songId: $0, positionMs: $1, durationMs: $2) }
+        r.seq.onPositionSample = { tracker.samplePosition(songId: $0, positionMs: $1, durationMs: $2) }
+        r.seq.onTrackRestart = { tracker.noteTrackRestarted(songId: $0) }
+        return (history, tracker, log)
+    }
+
+    /// Entered at 4 s of 12 and left at about 6.5: 2.5 of the 8 s planned (a skip), though more than
+    /// half of the file has gone by. BREAK: remove `djRide?.jumped = dsp.djDidJump` (the fraction);
+    /// `stampGrowingNowPlaying(…)` in `djIncomingEngaged` (the play).
+    func testAJumpedSongIsOnePlayJudgedOnWhatWasPlanned() async throws {
+        var wired: (PlayHistoryStore, SkipTracker, Ledger)?
+        let r = try await jumpRig(["a", "b", "c"]) { wired = self.wirePlays($0) }
+        let (history, tracker, log) = try XCTUnwrap(wired)
+        await waitUntil("advanced into b", timeout: 15) { r.seq.index == 1 }
+        XCTAssertTrue(r.dsp.djDidJump)
+        await waitUntil("a little of b has played", timeout: 10) { r.dsp.currentTime >= 6.4 }
+        r.seq.skipNext()
+        await waitUntil("on to c") { r.seq.index == 2 }
+        XCTAssertEqual(log.counted.filter { $0 == "b" }.count, 1)
+        XCTAssertEqual(log.started.filter { $0 == "b" }.count, 1)
+        let plays = history.events.filter { $0.songId == "b" }
+        XCTAssertEqual(plays.count, 1)
+        XCTAssertLessThan(try XCTUnwrap(plays.first?.listenedFraction), 0.5)
+        XCTAssertEqual(plays.first?.wasSkipped, true)
+        withExtendedLifetime((history, tracker)) {}
+    }
+
+    /// The seek back and forward again leaves no tick between them to notice it.
+    /// BREAK: remove `if seconds < ride.entrySeconds - 1 { ride.jumped = false }` from `djNoteSeek`.
+    func testScrubbingBackBeforeTheEntryMeasuresTheWholeSongInOnePlay() async throws {
+        var wired: (PlayHistoryStore, SkipTracker, Ledger)?
+        var samples: [(position: Int, length: Int?)] = []
+        let r = try await jumpRig(["a", "b"]) { r in
+            let w = self.wirePlays(r)
+            wired = w
+            r.seq.onPositionSample = { id, position, length in
+                if id == "b" { samples.append((position, length)) }
+                w.1.samplePosition(songId: id, positionMs: position, durationMs: length)
+            }
+        }
+        let (history, tracker, log) = try XCTUnwrap(wired)
+        await waitUntil("advanced into b", timeout: 15) { r.seq.index == 1 }
+        XCTAssertTrue(r.dsp.djDidJump)
+        await waitUntil("past the handover") { !r.dsp.djTransitioning }
+        r.dsp.seek(toSongSeconds: 0.5)
+        r.dsp.seek(toSongSeconds: 6.5)
+        samples = []
+        await waitUntil("sampled again") { !samples.isEmpty }
+        XCTAssertGreaterThanOrEqual(samples.first?.position ?? 0, 6_400, "the song's own clock")
+        XCTAssertGreaterThan(samples.first?.length ?? 0, 11_000, "the whole song")
+        XCTAssertEqual(r.seq.djScrubberTicks(songId: "b"), [])
+        tracker.checkpoint()
+        XCTAssertEqual(log.counted.filter { $0 == "b" }.count, 1)
+        let plays = history.events.filter { $0.songId == "b" }
+        XCTAssertEqual(plays.count, 1)
+        XCTAssertGreaterThan(plays.first?.listenedFraction ?? 0, 0.5)
+    }
+
+    /// BREAK: read `["in"]` for `beatFits?["jump"]` (first) or `stemPower["jump"]` (second) in
+    /// `djStemBlend`. The third pins that a map with no chorus entry never jumps.
+    func testAMapWithoutTheChorusMeasurementsNeverJumps() async throws {
+        let cases: [(String, (inout SongMap) -> Void)] = [
+            ("no beat fit at the chorus", { $0.beatFits?["jump"] = nil }),
+            ("no stem power at the chorus", { $0.stemPower["jump"] = nil }),
+            ("no chorus entry", { $0.chorusEntryMs = nil }),
+        ]
+        for (name, change) in cases {
+            let r = try await jumpRig(["a", "b"], change: change)
+            await waitUntil("\(name): advanced into b", timeout: 15) { r.seq.index == 1 }
+            XCTAssertFalse(r.dsp.djDidJump, name)
+            XCTAssertLessThan(r.dsp.currentTime, 2, name)
+            r.seq.stop()
+            r.dsp.disengage()
+        }
+    }
+
+    /// Pins today's behaviour: only a blend's arriving song is ever entered late.
+    func testTheFirstSongOfASetStartsAtTheTop() async throws {
+        let r = try await jumpRig(["a", "b"])
+        XCTAssertLessThan(r.dsp.currentTime, 3)
+        XCTAssertFalse(r.dsp.djDidJump)
+        XCTAssertEqual(r.seq.djScrubberTicks(songId: "a"), [])
     }
 
     // MARK: ⏭ as a stem blend

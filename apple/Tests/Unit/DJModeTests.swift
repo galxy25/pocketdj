@@ -1443,6 +1443,25 @@ extension DJModeTests {
         XCTAssertTrue(r.dsp.djArmed, "armed: v3's end can mix into s9")
     }
 
+    /// A record about to start is never mixed into, so it cannot be entered late (pins today's
+    /// behaviour). BREAK: remove the `.albumStarts` line from `djEndReason`.
+    func testARecordStartsAtItsTopEvenWithJumpsAllowed() async throws {
+        let r = try albumRig(side: ["v1", "v2"], songSeconds: 30, singles: ["s9"])
+        r.seq.djHeardBefore = { _ in true }
+        var map = SongMap(lengthMs: 30_000)
+        map.chorusEntryMs = 10_000
+        r.seq.djSongMap = { _ in map }
+        r.seq.play(["s9", "v1", "v2"].map(item))
+        await waitUntil("s9 playing") { r.rips.nowPlaying?.songId == "s9" }
+        r.seq.setDJMode(true)
+        await StemAudioProbe.wait(timeout: 8) { r.dsp.isReady }
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        await waitUntil("on the record", timeout: 20) { r.seq.index == 1 && r.rips.nowPlaying?.songId == "v1" }
+        XCTAssertEqual(r.seq.djTransitionCount, 0, "a plain advance")
+        XCTAssertFalse(r.dsp.djDidJump)
+        XCTAssertEqual(r.rips.nowPlaying?.startMs, 0)
+    }
+
     /// The selector treats an album run as a FIXED block: it never re-orders the record's own
     /// rows or slips another song between them, even when every other row moves.
     func testSelectorKeepsAnAlbumRunInRecordOrder() async throws {

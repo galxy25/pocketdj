@@ -86,6 +86,26 @@ final class SongMapBuilderTests: XCTestCase {
         XCTAssertEqual(map.chorusEntryMs, 50_000)
     }
 
+    /// BREAK: remove `fits["jump"] = …`, `map.stemPower["jump"] = …` or
+    /// `map.stemPower["jump"]?.levelDb = …` from `SongMapJob.make`.
+    func testTheJobMeasuresTheBeatsAndThePowerAtTheChorus() throws {
+        let words = song().map { ["text": $0.text, "startMs": $0.startMs, "endMs": $0.endMs] as [String: Any] }
+        var source = SongMapJob.Source(audio: try step(0.1, 0.4, at: 50, seconds: 150))
+        source.lyrics = try JSONSerialization.data(withJSONObject: ["words": words])
+        source.grid = .init(beatGridBpm: 120, steady: true, beatsMs: Array(stride(from: 0, to: 150_000, by: 500)),
+                            downbeatsMs: Array(stride(from: 0, to: 150_000, by: 2_000)))
+        source.tempoConfidence = 0.5
+        let voice = try step(0.005, 0.2, at: 50, seconds: 150)
+        let band = try noise(0.1, seconds: 150)
+        source.stems = ["vocals": voice, "drums": band, "bass": band, "other": band]
+        let map = try XCTUnwrap(SongMapJob.make(source))
+        XCTAssertEqual(map.chorusEntryMs, 50_000)
+        XCTAssertNotNil(map.beatFits?["jump"])
+        let jump = try XCTUnwrap(map.stemPower["jump"]), top = try XCTUnwrap(map.stemPower["in"])
+        XCTAssertGreaterThan(jump.share[.vocals] ?? 0, (top.share[.vocals] ?? 0) + 0.1, "measured where it is sung")
+        XCTAssertNotNil(jump.levelDb)
+    }
+
     func testTheEncodedMapHoldsNoWordOfText() throws {
         let map = build(words: song(), envelope: envelope(2, 55))
         XCTAssertEqual(map.chorusStartsMs.count, 2)
@@ -380,6 +400,25 @@ final class SongMapBuilderTests: XCTestCase {
         var rng = SystemRandomSeeded(state: UInt64(level * 1_000))
         let data = try XCTUnwrap(buf.floatChannelData)
         for i in 0..<Int(frames) { data[0][i] = Float.random(in: -level...level, using: &rng) }
+        try file.write(from: buf)
+        return url
+    }
+
+    /// Noise at `quiet`, then at `loud` from `at` seconds.
+    private func step(_ quiet: Float, _ loud: Float, at: Double, seconds: Double) throws -> URL {
+        let url = try tempDir().appendingPathComponent("step.wav")
+        let fs = 44_100.0
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: fs, channels: 1))
+        let file = try AVAudioFile(forWriting: url, settings: format.settings)
+        let frames = AVAudioFrameCount(fs * seconds)
+        let buf = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames))
+        buf.frameLength = frames
+        var rng = SystemRandomSeeded(state: 11)
+        let data = try XCTUnwrap(buf.floatChannelData)
+        for i in 0..<Int(frames) {
+            let level = Double(i) < at * fs ? quiet : loud
+            data[0][i] = Float.random(in: -level...level, using: &rng)
+        }
         try file.write(from: buf)
         return url
     }
