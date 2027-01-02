@@ -80,6 +80,10 @@ final class CarPlayController {
     private var upNextBuilt: CarPlayUpNextSnapshot?
     /// Bumped on each arm of the observation; an older loop exits instead of re-arming.
     private var upNextArmGeneration = 0
+    /// The pushed Modes list (the Now Playing Modes button), kept so a switch changed elsewhere refreshes its rows.
+    private var modesTemplate: CPListTemplate?
+    /// Bumped each time the mode observation is armed; an older observation's callback does nothing.
+    private var modesArmGeneration = 0
     /// The Playlists tab + its (expensive, catalog-walked) row section, kept so the one-row
     /// "Continue" section above them can be added/removed without rebuilding the rows.
     private var playlistsTemplate: CPListTemplate?
@@ -647,6 +651,7 @@ final class CarPlayController {
         np.isUpNextButtonEnabled = true
         np.add(nowPlayingObserver)
         refreshNowPlayingButtons()
+        armModesObservation()
     }
 
     /// Build the ♥ button for the shared Now Playing template, filled/outline by the current
@@ -712,33 +717,38 @@ final class CarPlayController {
         }
     }
 
-    /// Rebuild the Now Playing template's buttons — called on a track change, a favorite change, AND
-    /// a repeat/shuffle change (all fan out through the shared observer → `CarPlayController.current`),
-    /// because the glyphs depend on that state and the button objects are immutable. Shuffle + repeat
-    /// appear only while a set is running (meaningless for a single-track play); CarPlay allows up to
-    /// five Now Playing buttons, so the ♥ + the two mode buttons fit comfortably.
-    /// CarPlay's documented ceiling for `updateNowPlayingButtons`.
-    static let maxNowPlayingButtons = 5
+    /// The Modes button (CarPlay has no free slot for four separate switches, so they sit one tap down). Pushes the
+    /// "Modes" list. Shown only while a set runs; the glyph is the filled variant when any of the four is on.
+    /// Off: `slider.horizontal.3`. On: `line.3.horizontal.decrease.circle.fill`. No `slider.horizontal.3` filled or
+    /// circled variant exists in the SF Symbols set, so the on glyph is a different symbol; not yet seen on a head unit.
+    private func modesButton() -> CPNowPlayingImageButton {
+        let on = model?.anyModeOn() ?? false
+        let image = UIImage(systemName: on ? "line.3.horizontal.decrease.circle.fill" : "slider.horizontal.3") ?? UIImage()
+        return CPNowPlayingImageButton(image: image) { [weak self] _ in
+            self?.showModes()
+        }
+    }
 
+    /// Rebuild the Now Playing template's buttons — called on a track change, a favorite change, AND
+    /// a repeat/shuffle/mode change (all fan out through the shared observer → `CarPlayController.current`),
+    /// because the glyphs depend on that state and the button objects are immutable. CarPlay allows five
+    /// (`CarPlayModel.nowPlayingButtonLimit`); which five, and in what order, is `CarPlayModel.nowPlayingControls`.
     func refreshNowPlayingButtons() {
-        var buttons: [CPNowPlayingButton] = []
-        if model?.isSetRunning() == true {
-            buttons.append(shuffleButton())
-            buttons.append(repeatButton())
+        // The order (and which controls exist) is decided by the pure `CarPlayModel.nowPlayingControls`: shuffle,
+        // repeat, ♥, Modes while a set runs; a recommendation queue swaps repeat for the 👍 👎 pair, all-or-nothing.
+        let controls = CarPlayModel.nowPlayingControls(setRunning: model?.isSetRunning() == true,
+                                                       recQueue: model?.isRecQueue() == true)
+        var buttons: [CPNowPlayingButton] = controls.map { control -> CPNowPlayingButton in
+            switch control {
+            case .shuffle: return shuffleButton()
+            case .repeatMode: return repeatButton()
+            case .heart: return heartButton()
+            case .modes: return modesButton()
+            case .thumbsUp: return feedbackButton(.accepted)
+            case .thumbsDown: return feedbackButton(.rejected)
+            }
         }
-        buttons.append(heartButton())
-        // CarPlay caps Now Playing at FIVE buttons, and shuffle + repeat + ♥ + 👍 + 👎 is exactly
-        // five while a set runs — so the pair is appended LAST and only while the running queue is
-        // a recommendation (otherwise the two controls would be inert).
-        //
-        // The pair is ALL-OR-NOTHING against the cap. A blind `prefix(5)` could keep 👍 and drop
-        // 👎, which is worse than showing neither: the two only mean anything as a matched pair,
-        // and a lone thumbs-up on a car screen reads as "this is a favorite button".
-        if model?.isRecQueue() == true, buttons.count + 2 <= Self.maxNowPlayingButtons {
-            buttons.append(feedbackButton(.accepted))
-            buttons.append(feedbackButton(.rejected))
-        }
-        buttons = Array(buttons.prefix(Self.maxNowPlayingButtons))
+        buttons = Array(buttons.prefix(CarPlayModel.nowPlayingButtonLimit))
         CPNowPlayingTemplate.shared.updateNowPlayingButtons(buttons)
         // Same fan-out point covers the resume row: a set resumed/skipped from the phone stops
         // being "held", so the Continue row must stop offering it.
@@ -1024,6 +1034,77 @@ final class CarPlayController {
         // Avoid stacking duplicate Now Playing templates.
         if interfaceController.topTemplate is CPNowPlayingTemplate { return }
         interfaceController.pushTemplate(CPNowPlayingTemplate.shared, animated: true, completion: nil)
+    }
+
+    // MARK: - Modes (DJ Mode, Mix Mode, Black artists only, Clean versions only)
+
+    /// Push the Modes list (the Now Playing Modes button → here), the same way Up Next is pushed.
+    func showModes() {
+        let template = CPListTemplate(title: "Modes", sections: modesSections())
+        modesTemplate = template
+        interfaceController.pushTemplate(template, animated: true, completion: nil)
+    }
+
+    /// One section, four rows. Each row's detail text is On or Off; a tap flips that switch.
+    private func modesSections() -> [CPListSection] {
+        guard let model else { return [CPListSection(items: [])] }
+        let items = model.modeRows().map { row -> CPListItem in
+            let li = CPListItem(text: row.title, detailText: row.detail)
+            let mode = row.mode
+            li.handler = { [weak self] _, completion in
+                // The tap is answered at once; the switch changes (Black may wait up to 3 s for its list) and the
+                // rows and the Now Playing glyph are then rebuilt from the player's state.
+                completion()
+                self?.toggleModeFromList(mode)
+            }
+            return li
+        }
+        return [CPListSection(items: items)]
+    }
+
+    private func toggleModeFromList(_ mode: CarPlayModel.Mode) {
+        guard let model else { return }
+        Task { @MainActor [weak self] in
+            await model.toggleMode(mode)
+            self?.refreshModes()
+            self?.refreshNowPlayingButtons()
+        }
+    }
+
+    /// Rebuild the Modes rows in place. Nothing happens unless the Modes list is still on CarPlay's stack.
+    private func refreshModes() {
+        guard let t = modesTemplate, modesIsOnStack else { return }
+        t.updateSections(modesSections())
+    }
+
+    private var modesIsOnStack: Bool {
+        guard let t = modesTemplate else { return false }
+        return interfaceController.templates.contains(where: { $0 === t })
+    }
+
+    /// Watches the four switches (and whether a set runs). A change made anywhere (a tap here, the phone, Siri, the
+    /// lock screen) rebuilds the Modes rows if they are on screen, and the Now Playing glyph either way. Re-arms
+    /// itself after each change; a newer arm makes older callbacks stop.
+    private func armModesObservation() {
+        guard let model else { return }
+        modesArmGeneration += 1
+        let arm = modesArmGeneration
+        let p = model.services.setlistPlayer
+        withObservationTracking {
+            _ = p.isRunning
+            _ = p.djMode.enabled
+            _ = p.mixMode.enabled
+            _ = p.blackOnlyChoice
+            _ = p.cleanOnlyChoice
+            _ = p.listeningFilterStatus
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.modesArmGeneration == arm else { return }
+                self.refreshModes()
+                self.refreshNowPlayingButtons()
+                self.armModesObservation()
+            }
+        }
     }
 
     // MARK: - Up Next (queue view + edit)

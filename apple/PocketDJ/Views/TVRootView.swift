@@ -430,6 +430,7 @@ struct TVSetlistNowPlayingCard: View {
                         .accessibilityIdentifier("tv-np-set-shuffle")
                     }
                     .font(.callout)
+                    listeningFilters
                 }
                 queueSection
             }
@@ -505,6 +506,52 @@ struct TVSetlistNowPlayingCard: View {
                       systemImage: showPlayed ? "list.bullet" : "clock.arrow.circlepath")
             }
             .accessibilityIdentifier("tv-np-set-played")
+        }
+    }
+
+    /// Black artists only and Clean versions only for this queue (np-filters §6.5): the same state and the same
+    /// entry points as the iPhone chips. DJ Mode and Mix Mode are deliberately NOT here: both engines are refused
+    /// on tvOS (`SetlistPlayer.mixModeSupported` is false there, and `setDJMode` refuses to turn DJ on without it),
+    /// so a button would do nothing.
+    @ViewBuilder private var listeningFilters: some View {
+        let status = sequencer.listeningFilterStatus
+        VStack(alignment: .center, spacing: 12) {
+            HStack(spacing: 20) {
+                Button { Task { await sequencer.requestBlackOnly(!status.black.on) } } label: {
+                    Label(status.black.on ? "Black artists only · on" : "Black artists only",
+                          systemImage: status.black.on ? "person.fill" : "person")
+                        .lineLimit(1)
+                        .foregroundStyle(status.black.on ? Theme.accent : Theme.fgDim)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("tv-np-set-black")
+                Button { sequencer.setCleanOnlySession(!status.clean.on) } label: {
+                    Label(status.clean.on ? "Clean versions only · on" : "Clean versions only",
+                          systemImage: status.clean.on ? "c.square.fill" : "c.square")
+                        .lineLimit(1)
+                        .foregroundStyle(status.clean.on ? Theme.accent : Theme.fgDim)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("tv-np-set-clean")
+            }
+            .font(.callout)
+            .disabled(!status.hasSession)
+            .opacity(status.hasSession ? 1 : 0.5)
+            if let problem = status.problem {
+                HStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(Theme.accent2)
+                    Text(problem.text)
+                        .font(.callout)
+                        .foregroundStyle(Theme.fg)
+                    if problem == .nothingLeft {
+                        Button("Undo") { sequencer.undoFilterProblem() }
+                            .font(.callout.weight(.semibold))
+                            .accessibilityIdentifier("tv-np-set-filter-undo")
+                    }
+                }
+                .accessibilityIdentifier("tv-np-set-filter-problem")
+            }
         }
     }
 

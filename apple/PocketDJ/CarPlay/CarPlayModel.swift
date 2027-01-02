@@ -288,6 +288,86 @@ final class CarPlayModel {
     func repeatMode() -> RepeatMode { services.setlistPlayer.effectiveRepeatMode }
     func cycleRepeat() { services.setlistPlayer.cycleRepeatMode() }
 
+    // MARK: - CarPlay Now Playing buttons + the Modes list
+
+    /// CarPlay's ceiling for `updateNowPlayingButtons`.
+    static let nowPlayingButtonLimit = 5
+
+    /// The Now Playing buttons CarPlay shows, in order. Pure so the button order is unit tested.
+    /// A set running: shuffle, repeat, ♥, Modes. A recommendation queue needs two more slots for 👍 👎, so
+    /// repeat gives way: shuffle, ♥, Modes, 👍, 👎. The thumbs pair is all-or-nothing under the cap.
+    /// No set running: ♥ alone (plus the thumbs pair when a recommendation is playing).
+    static func nowPlayingControls(setRunning: Bool, recQueue: Bool) -> [NowPlayingControl] {
+        var out: [NowPlayingControl] = []
+        if setRunning {
+            out.append(.shuffle)
+            if !recQueue { out.append(.repeatMode) }
+        }
+        out.append(.heart)
+        if setRunning { out.append(.modes) }
+        if recQueue, out.count + 2 <= nowPlayingButtonLimit { out += [.thumbsUp, .thumbsDown] }
+        return out
+    }
+
+    enum NowPlayingControl: Equatable { case shuffle, repeatMode, heart, modes, thumbsUp, thumbsDown }
+
+    /// The four switches on the CarPlay "Modes" list. DJ and Mix are the SetlistPlayer engines; the two filters are
+    /// the same chips the iPhone shows (np-filters).
+    enum Mode: CaseIterable, Equatable {
+        case dj, mix, black, clean
+
+        var title: String {
+            switch self {
+            case .dj: return "DJ Mode"
+            case .mix: return "Mix Mode"
+            case .black: return "Black artists only"
+            case .clean: return "Clean versions only"
+            }
+        }
+    }
+
+    /// One row of the Modes list. The detail text says whether the switch is on, so state is never colour alone.
+    struct ModeRow: Equatable {
+        let mode: Mode
+        let title: String
+        let on: Bool
+        var detail: String { on ? "On" : "Off" }
+    }
+
+    /// Whether a switch is in force for the running set. Nothing running ⇒ off.
+    func modeOn(_ mode: Mode) -> Bool {
+        let p = services.setlistPlayer
+        switch mode {
+        case .dj: return p.djMode.enabled
+        case .mix: return p.mixMode.enabled
+        case .black: return p.listeningFilterStatus.black.on
+        case .clean: return p.listeningFilterStatus.clean.on
+        }
+    }
+
+    /// The four rows, in order, each with On or Off.
+    func modeRows() -> [ModeRow] {
+        Mode.allCases.map { mode in ModeRow(mode: mode, title: mode.title, on: modeOn(mode)) }
+    }
+
+    /// True when any of the four is on: the Now Playing Modes button shows its filled glyph.
+    func anyModeOn() -> Bool { Mode.allCases.contains { modeOn($0) } }
+
+    /// Sets one switch on the running set, through the same entry points the iPhone chips and panel call.
+    /// Black waits for its list (up to 3 s) inside `requestBlackOnly`; a miss leaves it off.
+    func setMode(_ mode: Mode, on: Bool) async {
+        let p = services.setlistPlayer
+        switch mode {
+        case .dj: p.setDJMode(on)
+        case .mix: p.setMixMode(on)
+        case .black: await p.requestBlackOnly(on)
+        case .clean: p.setCleanOnlySession(on)
+        }
+    }
+
+    /// A row tap: flips the switch as it is now.
+    func toggleMode(_ mode: Mode) async { await setMode(mode, on: !modeOn(mode)) }
+
     func removeFromQueue(uid: UUID) { services.setlistPlayer.removeUpcoming(uids: [uid]) }
     func playNext(uid: UUID) { services.setlistPlayer.moveUpcomingNext(uid: uid) }
     func moveToEnd(uid: UUID) { services.setlistPlayer.moveUpcomingToEnd(uid: uid) }

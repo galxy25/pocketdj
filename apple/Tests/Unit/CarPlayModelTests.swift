@@ -464,6 +464,109 @@ final class CarPlayModelTests: XCTestCase {
         mix.stopAutoMix()
         mix.pause(.a)
     }
+
+    // MARK: Now Playing buttons (pure order) and the Modes list
+
+    func testNowPlayingButtonOrderWhileASetRuns() {
+        XCTAssertEqual(CarPlayModel.nowPlayingControls(setRunning: true, recQueue: false),
+                       [.shuffle, .repeatMode, .heart, .modes])
+    }
+
+    func testNowPlayingButtonOrderDropsRepeatForThumbsOnARecommendation() {
+        XCTAssertEqual(CarPlayModel.nowPlayingControls(setRunning: true, recQueue: true),
+                       [.shuffle, .heart, .modes, .thumbsUp, .thumbsDown])
+    }
+
+    func testNoModesButtonWhenNoSetRuns() {
+        XCTAssertEqual(CarPlayModel.nowPlayingControls(setRunning: false, recQueue: false), [.heart])
+        XCTAssertEqual(CarPlayModel.nowPlayingControls(setRunning: false, recQueue: true),
+                       [.heart, .thumbsUp, .thumbsDown])
+    }
+
+    func testNowPlayingButtonsStayUnderTheLimitAndThumbsAreAllOrNothing() {
+        for setRunning in [true, false] {
+            for rec in [true, false] {
+                let controls = CarPlayModel.nowPlayingControls(setRunning: setRunning, recQueue: rec)
+                XCTAssertLessThanOrEqual(controls.count, CarPlayModel.nowPlayingButtonLimit)
+                let thumbs = controls.filter { $0 == .thumbsUp || $0 == .thumbsDown }
+                XCTAssertEqual(thumbs.count, rec ? 2 : 0, "setRunning=\(setRunning) rec=\(rec)")
+            }
+        }
+    }
+
+    private func startSet(_ model: CarPlayModel, _ collections: CollectionsStore) async {
+        let pl = collections.createPlaylist("Set")
+        collections.addSong("sng_2", toPlaylist: pl.id)
+        await model.playPlaylist(id: pl.id)
+    }
+
+    func testModeRowsReadOffWithNothingPlaying() async {
+        let (model, _, _) = await makeModel()
+        XCTAssertEqual(model.modeRows().map(\.title),
+                       ["DJ Mode", "Mix Mode", "Black artists only", "Clean versions only"])
+        XCTAssertEqual(model.modeRows().map(\.detail), ["Off", "Off", "Off", "Off"])
+        XCTAssertFalse(model.anyModeOn())
+    }
+
+    func testModeRowsReadOnForTheSwitchThatIsOn() async {
+        let (model, _, collections) = await makeModel()
+        await startSet(model, collections)
+        await model.setMode(.clean, on: true)
+        XCTAssertEqual(model.modeRows().map(\.detail), ["Off", "Off", "Off", "On"])
+        XCTAssertEqual(model.modeRows().map(\.on), [false, false, false, true])
+        XCTAssertTrue(model.anyModeOn())
+    }
+
+    func testCleanRowTogglesCleanOnlyOnTheSetlistPlayer() async {
+        let (model, services, collections) = await makeModel()
+        await startSet(model, collections)
+        await model.toggleMode(.clean)
+        XCTAssertEqual(services.setlistPlayer.cleanOnlyChoice, .on)
+        XCTAssertTrue(model.modeOn(.clean))
+        await model.toggleMode(.clean)
+        XCTAssertEqual(services.setlistPlayer.cleanOnlyChoice, .off)
+        XCTAssertFalse(model.modeOn(.clean))
+    }
+
+    func testBlackRowTogglesBlackOnlyOnTheSetlistPlayer() async {
+        let (model, services, collections) = await makeModel()
+        await startSet(model, collections)
+        await model.toggleMode(.black)
+        XCTAssertTrue(services.setlistPlayer.blackOnlySession)
+        XCTAssertTrue(model.modeOn(.black))
+        await model.toggleMode(.black)
+        XCTAssertFalse(services.setlistPlayer.blackOnlySession)
+        XCTAssertFalse(model.modeOn(.black))
+    }
+
+    func testMixRowTogglesMixModeOnTheSetlistPlayer() async {
+        let (model, services, collections) = await makeModel()
+        await startSet(model, collections)
+        await model.toggleMode(.mix)
+        XCTAssertTrue(services.setlistPlayer.mixMode.enabled)
+        XCTAssertTrue(model.modeOn(.mix))
+        await model.toggleMode(.mix)
+        XCTAssertFalse(services.setlistPlayer.mixMode.enabled)
+    }
+
+    func testDJRowTogglesDJModeOnTheSetlistPlayer() async {
+        let (model, services, collections) = await makeModel()
+        await startSet(model, collections)
+        await model.toggleMode(.dj)
+        XCTAssertTrue(services.setlistPlayer.djMode.enabled)
+        XCTAssertTrue(model.modeOn(.dj))
+        await model.toggleMode(.dj)
+        XCTAssertFalse(services.setlistPlayer.djMode.enabled)
+    }
+
+    func testModeTogglesAreNoOpsWithNothingPlaying() async {
+        let (model, services, _) = await makeModel()
+        await model.toggleMode(.clean)
+        await model.toggleMode(.black)
+        XCTAssertNil(services.setlistPlayer.cleanOnlyChoice)
+        XCTAssertNil(services.setlistPlayer.blackOnlyChoice)
+        XCTAssertFalse(model.anyModeOn())
+    }
 }
 
 /// Pocket Wheel Phase 4 — the CarPlay "▶ Pocket for now" row and "Pockets right now".

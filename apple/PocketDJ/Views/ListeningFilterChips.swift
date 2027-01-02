@@ -92,7 +92,7 @@ struct ListeningFilterChips: View {
             Image(systemName: "exclamationmark.triangle")
                 .foregroundStyle(Theme.accent2)
                 .accessibilityHidden(true)
-            Text(problemText(problem))
+            Text(problem.text)
                 .font(.caption)
                 .foregroundStyle(Theme.fg)
                 .multilineTextAlignment(.leading)
@@ -103,14 +103,5 @@ struct ListeningFilterChips: View {
             }
         }
         .accessibilityIdentifier("np-filter-problem")
-    }
-
-    private func problemText(_ problem: FilterProblem) -> String {
-        switch problem {
-        case .nothingLeft:
-            return "Nothing else in this queue matches. Music stops after this song."
-        case .listDidNotLoad:
-            return "Couldn't load the Black artists list, so the filter stayed off. Try again when you're online."
-        }
     }
 }

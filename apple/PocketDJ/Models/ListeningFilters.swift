@@ -116,6 +116,18 @@ enum FilterProblem: Equatable {
     case listDidNotLoad
 }
 
+extension FilterProblem {
+    /// The one line every surface shows for this problem (iPhone chips, tvOS row). Same copy everywhere.
+    var text: String {
+        switch self {
+        case .nothingLeft:
+            return "Nothing else in this queue matches. Music stops after this song."
+        case .listDidNotLoad:
+            return "Couldn't load the Black artists list, so the filter stayed off. Try again when you're online."
+        }
+    }
+}
+
 /// Everything the Now Playing surfaces need to draw the two listening-filter chips (np-filters §8.5). Built by
 /// `SetlistPlayer.listeningFilterStatus`; surfaces read this and never read the underlying flags.
 struct ListeningFilterStatus: Equatable {
