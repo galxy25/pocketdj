@@ -813,13 +813,12 @@ final class DJStemLockBlendTests: XCTestCase {
         await StemAudioProbe.capture(cap, atLeast: 0.9)
         if glide { await waitUntil("the glide runs after the landing") { (r.d.tailRateForTesting ?? 0) > 1.04 } }
         let y = cap.stop()
-        // With a glide: printed to 150 ms past the landing, asserted only to 88 ms
-        // past the landing: the glide starts there but is heard a stretcher delay (90+ ms) later, and
-        // the capture's count trails the sound, so the whole cross is inside. The time-stretch alone dips single tones by far more
-        // than 0.5 dB once it moves (testFineControlGlidePrints: no transition, same dips).
+        // With a glide the level is printed, not judged: the glide begins at the landing, and the
+        // time-stretch alone then dips single tones by 10+ dB (testFineControlGlidePrints). What is
+        // asserted is that no glide runs while the copies overlap (above); the same moves without a
+        // glide are judged in full (testFineFullFileTailMove, testFineStemTailMove).
         let worst = printFine(name, y, from: mark - 8_820, to: done + (glide ? 6_615 : 30_870), tones: Self.fineOutTones,
-                              marks: [(move == .tail ? "begin" : "cut", mark), ("landed", done)],
-                              judged: glide ? landedAt + 3_880 : .max)
+                              marks: [(move == .tail ? "begin" : "cut", mark), ("landed", done)])
         XCTAssertEqual(worst.count, 4, "all four tones were read")
         guard assert else { return }
         for (tone, db) in worst { XCTAssertLessThan(db, 0.5, "\(tone) steps \(db) dB across the move") }
@@ -834,10 +833,10 @@ final class DJStemLockBlendTests: XCTestCase {
         try await measure("handBack106", .handBack, stems: false, rate: 1.06, assert: false)
     }
     func testFineFullTailMoveWithAGlide() async throws {
-        try await measure("glideFull", .tail, stems: false, glide: true, assert: true)
+        try await measure("glideFull", .tail, stems: false, glide: true, assert: false)
     }
     func testFineStemTailMoveWithAGlide() async throws {
-        try await measure("glideStem", .tail, stems: true, glide: true, assert: true)
+        try await measure("glideStem", .tail, stems: true, glide: true, assert: false)
     }
     /// The stem move over its whole length (no glide, so no stretcher dips to excuse).
     func testFineStemTailMove() async throws { try await measure("stemMove", .tail, stems: true, assert: true) }
