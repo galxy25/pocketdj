@@ -67,7 +67,7 @@ final class DJStemLockBlendTests: XCTestCase {
 
     /// A on its stems (each part its own tone; the full file is their sum) with B — full file and
     /// stems — ready to mix into. `incomingStems` false: B has no stems anywhere.
-    private func onStems(incomingStems: Bool = true, at: Double = 2) async throws -> Deck {
+    private func onStems(incomingStems: Bool = true, at: Double = 2, parts: Set<String>? = nil) async throws -> Deck {
         let outID = "pdj_djblend_out", inID = "pdj_djblend_in"
         var sets: [String: [String: URL]] = [:]
         var outParts: [String: URL] = [:], inParts: [String: URL] = [:]
@@ -75,7 +75,7 @@ final class DJStemLockBlendTests: XCTestCase {
             outParts[n] = try wav(14, tones: [Self.outHz[n]!])
             inParts[n] = try wav(10, tones: [Self.inHz[n]!])
         }
-        sets[outID] = outParts
+        sets[outID] = parts.map { p in outParts.filter { p.contains($0.key) } } ?? outParts
         if incomingStems { sets[inID] = inParts }
         let a = try wav(14, tones: MixEngine.stemNames.map { Self.outHz[$0]! })
         let b = try wav(10, tones: MixEngine.stemNames.map { Self.inHz[$0]! })
@@ -88,6 +88,7 @@ final class DJStemLockBlendTests: XCTestCase {
         d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: outID, play: true, stemKey: outID)
         await StemAudioProbe.wait(timeout: 8) { d.isReady }
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
+        d.stemPartsRequired = parts
         XCTAssertTrue(d.applyStemMode(true))
         await waitUntil("A on its stems") { d.stemsOnAir && d.stemHandover == nil && d.stemNodesPlayingForTesting() }
         return Deck(d: d, b: b)
@@ -214,31 +215,144 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertEqual(r.d.attachedNodeCountForTesting, base)
     }
 
-    /// BREAK: in `resumeTailStems`, delete the `playTailStems` call (the tail never restarts); or
-    /// in `djResume` drop the `startAudio` branch (pause-in-fade resumes node by node).
+    /// ▶ after a pause that rendered: both decks are rescheduled on one frame and every part is
+    /// heard again at its level.
+    /// BREAK: in `resumeTailStems`, skip the `playTailStems` call (the tail stays silent); or in
+    /// `djResume` drop the `startAudio` branch (the fade's resume doesn't reschedule the stems).
     func testPauseAndResumeKeepTheStemsTogether() async throws {
         let r = try await onStems()
         hostLocksVocalsOff(r.d)
-        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 2, fade: 3)))
+        let cap = r.d.captureMixForTesting()
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 4, fade: 3)))
         await waitUntil("tail on air") { !r.d.stemNodesPlayingForTesting() && r.d.tailPlayheadForTesting() != nil }
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 0.5)
         r.d.pause()
         XCTAssertFalse(r.d.tailPlayingForTesting)
         let at = r.d.currentTime
+        await StemAudioProbe.capture(cap, atLeast: 0.4)             // the pause is rendered
+        let paused = cap.count
+        let gen = try XCTUnwrap(r.d.tailScheduleGenerationForTesting)
         r.d.resume()
-        await waitUntil("the tail plays on") { r.d.tailPlayingForTesting && r.d.currentTime > at + 0.1 }
-        XCTAssertLessThan(r.d.currentTime, at + 1, "from where it paused")
+        await StemAudioProbe.capture(cap, atLeast: 0.8)
+        let y = cap.stop()
+        XCTAssertEqual(r.d.djPhase, .preRoll, "measured before the fade")
+        XCTAssertGreaterThan(r.d.tailScheduleGenerationForTesting ?? 0, gen, "rescheduled")
+        XCTAssertGreaterThan(r.d.currentTime, at + 0.1)
+        XCTAssertLessThan(r.d.currentTime, at + 1.5, "from where it paused")
+        for n in MixEngine.stemNames {
+            let before = levels(Array(y.prefix(17_640)), hz: Self.outHz[n]!)
+            let after = levels(Array(y.suffix(17_640)), hz: Self.outHz[n]!)
+            let a = before.reduce(0, +) / Double(max(1, before.count))
+            let b = after.reduce(0, +) / Double(max(1, after.count))
+            XCTAssertGreaterThan(a, 0.04, "\(n) before")
+            XCTAssertLessThan(abs(20 * log10(max(b, 1e-9) / max(a, 1e-9))), 0.5, "\(n) after")
+        }
+        XCTAssertLessThan(levels(Array(y[(paused - 8_192)..<paused]), hz: Self.outHz["bass"]!).max() ?? 1, 0.002,
+                          "silent while paused")
         func oneFrame(_ f: [AVAudioFramePosition?]) -> Bool {
             !f.isEmpty && f.allSatisfy { $0 != nil } && Set(f.compactMap { $0 }).count == 1
         }
-        await waitUntil("tail on one frame") { oneFrame(r.d.tailStemStartFramesForTesting) }
-        await waitUntil("fade") { r.d.djPhase == .fade && r.d.stemNodesPlayingForTesting() }
+        XCTAssertTrue(oneFrame(r.d.tailStemStartFramesForTesting))
+        await waitUntil("fade", timeout: 10) { r.d.djPhase == .fade && r.d.stemNodesPlayingForTesting() }
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 0.3)
         r.d.pause()
+        await StemAudioProbe.capture(cap, atLeast: 0.4)
+        let mainGen = r.d.scheduleGenerationForTesting
         r.d.resume()
-        await waitUntil("both decks again, each on one frame") {
-            oneFrame(r.d.stemStartFramesForTesting()) && oneFrame(r.d.tailStemStartFramesForTesting)
+        await StemAudioProbe.capture(cap, atLeast: 0.4)
+        let z = cap.stop()
+        XCTAssertGreaterThan(r.d.scheduleGenerationForTesting, mainGen, "the incoming's stems were rescheduled")
+        XCTAssertGreaterThan(levels(Array(z.suffix(8_192)), hz: Self.outHz["bass"]!).max() ?? 0, 0.01, "outgoing heard")
+        XCTAssertGreaterThan(levels(Array(z.suffix(8_192)), hz: Self.inHz["bass"]!).max() ?? 0, 0.01, "incoming heard")
+        await waitUntil("both decks, each on one frame") {
+            oneFrame(r.d.stemStartFramesForTesting()) && (r.d.djPhase == .idle || oneFrame(r.d.tailStemStartFramesForTesting))
         }
         await waitUntil("done", timeout: 10) { r.d.djPhase == .idle }
         XCTAssertTrue(r.d.stemsOnAir && r.d.isPlaying)
+    }
+
+    // MARK: - No clock, a stopped engine
+
+    /// BREAK: in `beginDJTransition`, replace the "no tail clock" guard with
+    /// `?? StemSync.hostStart(lead: Self.djHandoverLead)` (it mixes on host times).
+    func testNoTailClockDeclines() async throws {
+        let r = try await onStems()
+        let base = r.d.attachedNodeCountForTesting
+        r.d.noTailClockForTesting = true
+        XCTAssertEqual(r.d.beginDJTransition(spec(r.b)), "no tail clock")
+        XCTAssertEqual(r.d.djPhase, .idle)
+        XCTAssertFalse(r.d.tailDeckActiveForTesting)
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base)
+        XCTAssertTrue(r.d.isPlaying && r.d.stemNodesPlayingForTesting(), "the song plays on")
+    }
+
+    func testTailClockWaitCoversThreeBuffers() {
+        XCTAssertEqual(NowPlayingDSP.tailClockWait(ioBuffer: 0.005), 0.1)
+        XCTAssertEqual(NowPlayingDSP.tailClockWait(ioBuffer: 0.093), 0.279, accuracy: 1e-9)
+    }
+
+    /// BREAK: delete both engine guards (`beginDJTransition` and `playTailStems`) — `play(at:)`
+    /// on a stopped engine traps.
+    func testEngineStoppingDuringTheClockWaitDeclines() async throws {
+        let r = try await onStems()
+        let base = r.d.attachedNodeCountForTesting
+        r.d.engineStopsInTailClockForTesting = true
+        XCTAssertEqual(r.d.beginDJTransition(spec(r.b)), "engine stopped")
+        XCTAssertFalse(r.d.tailDeckActiveForTesting)
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base)
+    }
+
+    /// BREAK: delete `guard engine.isRunning` in `playTailStems` (traps).
+    func testPlayStaysPausedWhenTheEngineStopsUnderIt() async throws {
+        let r = try await onStems()
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 4)))
+        await waitUntil("tail on air") { !r.d.stemNodesPlayingForTesting() && r.d.tailPlayheadForTesting() != nil }
+        r.d.pause()
+        let at = r.d.currentTime
+        r.d.engineStopsInTailClockForTesting = true
+        r.d.resume()
+        XCTAssertFalse(r.d.isPlaying)
+        XCTAssertFalse(r.d.tailPlayingForTesting)
+        r.d.engineStopsInTailClockForTesting = false
+        r.d.resume()
+        await waitUntil("plays on") { r.d.isPlaying && r.d.currentTime > at + 0.1 }
+    }
+
+    // MARK: - Parts and stretch
+
+    /// A pad for a part the tail doesn't hold cuts the mix back (nothing on the tail could answer).
+    /// BREAK: `tail?.carriesStems != true` in `toggleStemMute`.
+    func testUnmutingAPartTheTailLacksCutsTheMix() async throws {
+        let r = try await onStems(parts: Self.instrumental)
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 4)))
+        XCTAssertEqual(Set(r.d.tailStemNamesForTesting), Self.instrumental)
+        r.d.toggleStemMute("drums")
+        XCTAssertEqual(r.d.djPhase, .preRoll, "the tail holds the drums")
+        r.d.toggleStemMute("vocals")
+        XCTAssertEqual(r.d.djPhase, .idle)
+    }
+
+    /// A listener off 1× / 0 st: the tail's stretch is set before its start time is chosen, and
+    /// the mix runs through without a gap.
+    /// BREAK: delete the `t.timePitch.pitch = …` line in `beginDJTransition`.
+    func testAStretchedTransitionSetsTheTailBeforeItsClock() async throws {
+        let r = try await onStems()
+        r.d.setRate(1.06)
+        r.d.setPitch(2)
+        hostLocksVocalsOff(r.d)
+        let cap = r.d.captureMixForTesting()
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 0.6)
+        var s = spec(r.b)
+        s.outRate = 1.04
+        s.outPitch = 1
+        XCTAssertNil(r.d.beginDJTransition(s))
+        XCTAssertEqual(r.d.tailStretchAtClockForTesting?.rate ?? 0, 1.06, accuracy: 0.001)
+        XCTAssertEqual(r.d.tailStretchAtClockForTesting?.cents ?? 0, 200, accuracy: 0.5)
+        await waitUntil("mixed into B") { r.d.djPhase == .idle && r.d.loadedSongId == "B" }
+        XCTAssertLessThan(StemAudioProbe.longestSilence(Array(cap.stop().dropFirst(8_192))), 88, "no gap")
     }
 
     /// BREAK: in `disposeTail`, delete the `engine.detach(n)` loop.
@@ -378,12 +492,22 @@ final class DJStemLockBlendTests: XCTestCase {
         }
     }
 
+    /// Skips ONLY a host with no output device — so a DJ Mode that fails to engage FAILS.
+    private func skipUnlessAudioDevice() throws {
+        let probe = AVAudioEngine()
+        _ = probe.mainMixerNode
+        try? probe.start()
+        defer { probe.stop() }
+        try XCTSkipUnless(probe.isRunning, "no audio device on this test host")
+    }
+
     private func startDJ(_ r: Rig, _ ids: [String]) async throws {
+        try skipUnlessAudioDevice()
         r.seq.play(ids.map { SetlistPlayer.Item(id: $0, title: $0, artist: "A") })
         await waitUntil("\(ids[0]) playing") { r.rips.nowPlaying?.songId == ids[0] }
         r.seq.setDJMode(true)
         await StemAudioProbe.wait(timeout: 8) { r.dsp.isReady }
-        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        XCTAssertTrue(r.dsp.isReady, "DJ Mode engaged the DSP")
         await waitUntil("engaged + armed") { r.seq.mixEngaged && r.dsp.djArmed }
         if !r.dsp.isPlaying { r.dsp.resume() }
     }
