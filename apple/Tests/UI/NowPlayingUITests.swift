@@ -346,19 +346,31 @@ final class NowPlayingUITests: XCTestCase {
         #else
         let app = XCUIApplication()
         app.launchEnvironment["PDJ_USE_FIXTURE"] = "1"
+        // The showcase songs (and their saved audio) live in this index, not the default fixture.
+        app.launchEnvironment["PDJ_FIXTURE_RESOURCE"] = "screenshot-index"
+        app.launchEnvironment["PDJ_START_SECTION"] = "History"
         app.launchEnvironment["PDJ_SEED_BURNS"] = "showcase"
         app.launchEnvironment["PDJ_SEED_PLAYBACK_SESSION"] = "showcase"
         app.launchEnvironment["PDJ_SEED_COLLECTIONS"] = "showcase"
         app.launchEnvironment["PDJ_NP_EXPANDED"] = "1"
         app.launch()
         XCTAssertTrue(app.any("np-expanded-panel").waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Golden Hour"].firstMatch.waitForExistence(timeout: 30))
+        // A restored session has no mix controls until it plays.
+        let playPause = app.buttons.matching(identifier: "np-playpause")
+        for _ in 0..<5 {
+            guard let button = playPause.allElementsBoundByIndex.first(where: { $0.isHittable }),
+                  !button.label.localizedCaseInsensitiveContains("pause") else { break }
+            button.tap()
+            sleep(3)
+        }
         // The mix panel's container id replaces its children's, so find them by label.
         let tempo = app.staticTexts["Tempo"].firstMatch
-        if !tempo.waitForExistence(timeout: 3) {
-            let toggle = app.buttons.matching(NSPredicate(
-                format: "identifier == 'np-mix-panel' AND label BEGINSWITH 'Mix' AND NOT (label BEGINSWITH 'Mix Mode')"))
-                .allElementsBoundByIndex.last
-            try XCTUnwrap(toggle, "Mix header").tap()
+        let header = app.buttons.matching(NSPredicate(
+            format: "identifier == 'np-mix-panel' AND label BEGINSWITH 'Mix' AND NOT (label BEGINSWITH 'Mix Mode')"))
+        // Opening is remembered between launches, so only tap while the controls are hidden.
+        for _ in 0..<3 where !tempo.waitForExistence(timeout: 5) {
+            header.allElementsBoundByIndex.first(where: { $0.isHittable })?.tap()
         }
         XCTAssertTrue(tempo.waitForExistence(timeout: 10), "the mix controls opened")
         attach("np-x-controls-top")
