@@ -4087,7 +4087,9 @@ final class MixEngine {
     func slot(_ i: Int, on deck: Deck) -> FXSlot? { state(deck).slots[safe: i] }
 
     func setSlot(_ i: Int, enabled: Bool, on deck: Deck) {
-        guard let s = state(deck).slots[safe: i], s.enabled != enabled else { return }
+        // (A slot only a glide has on still takes the listener's "on".)
+        guard let s = state(deck).slots[safe: i],
+              s.enabled != enabled || listenerSlots(deck)[i].enabled != enabled else { return }
         mutate(deck) { $0.slots[i].enabled = enabled }
         applySlot(i, on: deck)
         startModTickIfNeeded()                   // an enabled modulated slot may now need the tick

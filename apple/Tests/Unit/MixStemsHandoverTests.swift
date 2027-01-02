@@ -1029,6 +1029,8 @@ final class MixStemsHandoverTests: XCTestCase {
         XCTAssertEqual(held.strength, 0.6, accuracy: 1e-9)
 
         let saved = try XCTUnwrap(e.mixDeckSnapshotForTesting()?.deckB)
+        let savedOut = try XCTUnwrap(e.mixDeckSnapshotForTesting()?.deckA)
+        XCTAssertEqual(savedOut.rate, 1, accuracy: 1e-9)
         XCTAssertEqual(saved.fxSlots?[i].on, false)
         XCTAssertEqual(saved.fxSlots?[i].strength ?? 0, 0.6, accuracy: 1e-9)
         XCTAssertEqual(saved.rate, 1, accuracy: 1e-9)
@@ -1041,6 +1043,20 @@ final class MixStemsHandoverTests: XCTestCase {
             XCTAssertFalse(e.slots(d)[i].enabled)
             XCTAssertEqual(e.slots(d)[i].strength, 0.6, accuracy: 1e-9)
         }
+        e.stopAutoMix()
+    }
+
+    /// Turning on an effect a glide happens to have on already is still the listener's choice.
+    func testTurningOnASweptEffectKeepsItOn() async throws {
+        let r = try autoRig(["w1", "w2", "w3"], plain: ["w1", "w2", "w3"]); let e = r.engine
+        e.setFXGlide(true)
+        e.skipToNext(fadeSeconds: 1)
+        let i = try XCTUnwrap(e.slots(.b).firstIndex { $0.enabled }, "the glide is sweeping a slot")
+        e.setSlot(i, enabled: true, on: .b)
+        e.finishAutoCrossfadeForTesting()
+        await wait(timeout: 15) { !e.autoTransitioning }
+        XCTAssertTrue(e.slots(.b)[i].enabled)
+        XCTAssertTrue(e.slots(.a)[i].enabled, "and on the next song")
         e.stopAutoMix()
     }
 
