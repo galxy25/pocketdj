@@ -1498,6 +1498,20 @@ struct PocketDJApp: App {
             return favorites.isFavorite(SongVariant.baseId(raw))
         }
         _favorites = State(initialValue: favorites)
+        // DJ Mode leaves only a song that isn't liked and was heard before this play (np-dj-vibe §1.3).
+        setlistPlayer.djIsLiked = { [weak favorites] id in favorites?.isFavorite(SongVariant.baseId(id)) ?? true }
+        setlistPlayer.djHeardBefore = { [weak playHistory, weak playCounts] id, started in
+            let base = SongVariant.baseId(id)
+            // (the counters may already hold this play)
+            if (playCounts?.combinedPlayCount(base) ?? 0) >= 2 { return true }
+            let before = (started.timeIntervalSince1970 - 30) * 1000
+            return playHistory?.events.contains { $0.songId == base && $0.playedAt < before } ?? false
+        }
+        setlistPlayer.onDJCut = { [weak playHistory, weak skipTracker] id in
+            guard let event = skipTracker?.currentEventId, let current = skipTracker?.currentSongId,
+                  SongVariant.baseId(current) == SongVariant.baseId(id) else { return }
+            playHistory?.markDJCut(eventId: event)
+        }
         _favoritesSync = State(initialValue: favoritesSync)
 
         // Bridge the Now Playing state to the widget extension (App Group snapshot + cover) and

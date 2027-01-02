@@ -145,7 +145,7 @@ enum DiagAllowlist {
     ].map { "settings.\($0)" } + ["sourceCount", "enabledSourceCount", "ripAuthConfigured", "searchAuthConfigured"].map { "derived.\($0)" })
 
     static let history: Set<String> = [
-        "events.songId", "events.playedAt", "events.source", "events.wasSkipped",
+        "events.songId", "events.playedAt", "events.source", "events.wasSkipped", "events.djCut",
         "events.listenedFraction", "events.carPlay", "events.title", "events.artist",
         "events.fromAnotherDevice", "count", "log",
     ]

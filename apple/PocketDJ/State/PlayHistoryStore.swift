@@ -122,6 +122,9 @@ final class PlayHistoryStore {
         /// `source` stays `.pocket` for these plays on purpose: a new `PlaySource` case would make
         /// older builds DROP the event (`LenientEvent`) and then push a log without it.
         var pocketRun: PocketRunTag? = nil
+        /// DJ Mode left this play after the singing ended (np-dj-vibe §5.4). A play, not a skip.
+        /// ADDITIVE-OPTIONAL.
+        var djCut: Bool? = nil
 
         /// What happened to this playback, DERIVED (never stored) so a future outcome token can
         /// never make an event fail to decode: the skip flag wins, then the played fraction.
@@ -135,7 +138,7 @@ final class PlayHistoryStore {
         enum CodingKeys: String, CodingKey {
             case id, songId, playedAt, source, contextId, contextName, title, artist
             case originInstallId, wasSkipped, listenedFraction, tzOffsetMin, listeningContext, carPlay
-            case originCollectionId, motion, pocketRun
+            case originCollectionId, motion, pocketRun, djCut
         }
     }
 
@@ -314,6 +317,14 @@ final class PlayHistoryStore {
         guard let i = events.lastIndex(where: { $0.id == eventId }),
               events[i].wasSkipped != true else { return }
         events[i].wasSkipped = true
+        revision &+= 1
+        save()
+    }
+
+    /// DJ Mode is leaving this playback early. Same contract as `markSkipped`.
+    func markDJCut(eventId: UUID) {
+        guard let i = events.lastIndex(where: { $0.id == eventId }), events[i].djCut != true else { return }
+        events[i].djCut = true
         revision &+= 1
         save()
     }
@@ -580,6 +591,10 @@ final class PlayHistoryStore {
                 byId[e.id]?.wasSkipped = true
                 absorbedPeerFields = true
             }
+            if e.djCut == true, mine.djCut != true {
+                byId[e.id]?.djCut = true
+                absorbedPeerFields = true
+            }
             // The outcome fields converge the same way: fraction is MAX-merged, the rest are
             // first-writer-wins (ours if set, else theirs). Each rule is monotone, so two devices
             // applying each other's docs reach the same row instead of trading values forever.
@@ -635,6 +650,7 @@ final class PlayHistoryStore {
     /// merge rules above exactly — anything a merge would ADD to `theirs` is "lacking".
     private static func holdsFieldsMissing(from theirs: PlayEvent, mine: PlayEvent) -> Bool {
         if mine.wasSkipped == true, theirs.wasSkipped != true { return true }
+        if mine.djCut == true, theirs.djCut != true { return true }
         if let f = mine.listenedFraction, f > (theirs.listenedFraction ?? -1) { return true }
         if mine.listeningContext != nil, theirs.listeningContext == nil { return true }
         if mine.tzOffsetMin != nil, theirs.tzOffsetMin == nil { return true }
@@ -670,6 +686,7 @@ extension PlayHistoryStore.PlayEvent {
         originCollectionId = (try? c.decodeIfPresent(String.self, forKey: .originCollectionId)) ?? nil
         motion = (try? c.decodeIfPresent(String.self, forKey: .motion)) ?? nil
         pocketRun = (try? c.decodeIfPresent(PocketRunTag.self, forKey: .pocketRun)) ?? nil
+        djCut = (try? c.decodeIfPresent(Bool.self, forKey: .djCut)) ?? nil
     }
 }
 

@@ -132,7 +132,7 @@ extension DiagSources {
                 return history.events.suffix(n).reversed().map { e in
                     .object([
                         "songId": .string(e.songId), "playedAt": .double(e.playedAt), "source": .string(e.source.rawValue),
-                        "wasSkipped": .from(e.wasSkipped), "listenedFraction": .from(e.listenedFraction),
+                        "wasSkipped": .from(e.wasSkipped), "djCut": .from(e.djCut), "listenedFraction": .from(e.listenedFraction),
                         "carPlay": .from(e.carPlay), "title": .from(e.title), "artist": .from(e.artist),
                         "fromAnotherDevice": .bool(history.isFromAnotherDevice(e)),
                     ])

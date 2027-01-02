@@ -295,8 +295,13 @@ final class NowPlayingDSP {
     @ObservationIgnored var onListenerMove: ((ListenerMove) -> Void)?
     /// Reports a listener move only while the DSP is engaged and sounding. A setter that runs while
     /// nothing is engaged changes the stored value, but nothing was heard, so it is not a move.
+    /// DJ Mode's early exit: the listener touched the mixer (raising the volume counts, lowering
+    /// it doesn't), or is scrubbing to `seconds`.
+    @ObservationIgnored var onDJTouched: (() -> Void)?
+    @ObservationIgnored var onDJSeek: ((Double) -> Void)?
     private func reportListenerMove(_ m: ListenerMove) {
         guard isEngaged else { return }
+        if m.kind != .volume { onDJTouched?() }
         onListenerMove?(m)
     }
     /// SHADOW DJ (stage A): fires when a seek is about to move the playhead (song ms: from, to). Recording
@@ -894,6 +899,7 @@ final class NowPlayingDSP {
     func seek(toSongSeconds t: Double) {
         guard isEngaged else { return }
         onWillSeek?(Int(currentTime * 1000), Int(max(0, t) * 1000))
+        onDJSeek?(max(0, t))
         cancelScratch()                                  // a seek ends a scratch (the caller names the position)
         if djReturn != nil { settleDJReturn() }
         if djPhase != .idle { djCut(reason: "seek") }   // a seek cuts the tail (np-dj-mode §3)
@@ -1294,6 +1300,7 @@ final class NowPlayingDSP {
         _volume = min(max(v, MixEngine.volumeRange.lowerBound), MixEngine.volumeRange.upperBound)
         applyVolume()
         if _volume != before { reportListenerMove(ListenerMove(kind: .volume, param: nil, value: _volume, flag: nil)) }
+        if isEngaged, _volume > before { onDJTouched?() }
     }
 
     /// One EQ band, in dB, clamped to `MixEngine.eqRange`. Not a DJ glide touch: the DJ never
