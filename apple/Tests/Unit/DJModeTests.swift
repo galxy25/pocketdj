@@ -2146,3 +2146,156 @@ extension DJModeTests {
         XCTAssertTrue(store.plays.isEmpty, "a restored mode is not a listener move, so nothing is stored")
     }
 }
+
+// MARK: - Leaving after the singing (np-dj-vibe §5.2)
+
+extension DJModeTests {
+    /// Sixty-second songs whose singing ends at 30 s and that have been heard before: the exit is
+    /// eight seconds after the words, at 38 s.
+    private func earlyRig(_ ids: [String], heard: Bool = true, headAt: Double = 0) throws -> Rig {
+        let r = try rig(ids, seconds: 60)
+        var cfg = DJModeSettings.allOn
+        cfg.stemBlends = false        // (the notice an earlier exit needs is then 8 s)
+        r.seq.djModeSettings = { cfg }
+        r.seq.djHeardBefore = { _, _ in heard }
+        var map = SongMap(lengthMs: 60_000)
+        map.vocalEndMs = 30_000
+        map.trust.vocalEnd = true
+        r.seq.djSongMap = { _ in map }
+        for id in ids { try storeSpan(r, id, headAt, 60, of: 60) }
+        return r
+    }
+
+    func testLeavesAfterTheSingingAndFinishesBeforeTheExit() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        var samples: [(String, Int, Int?)] = []
+        var cut: [String] = []
+        r.seq.onPositionSample = { samples.append(($0, $1, $2)) }
+        r.seq.onDJCut = { cut.append($0) }
+        try await startDJ(r, ["x1", "x2"])
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+        XCTAssertEqual(r.dsp.djSoundEnd, 38)
+        let left = r.seq.ripRemainingMs()
+        XCTAssertLessThanOrEqual(left, 38_000, "rip ahead works to the exit")
+        XCTAssertGreaterThan(left, 28_000)
+        r.dsp.seek(toSongSeconds: 34.5)
+        await waitUntil("the transition began") { r.dsp.djTransitioning }
+        await waitUntil("advanced") { r.seq.index == 1 }
+        let tail = try XCTUnwrap(r.dsp.tailPlayheadForTesting())
+        XCTAssertLessThan(tail + 0.6 * 1.1, 38.3, "the fade is over by the exit")
+        XCTAssertEqual(cut, ["x1"])
+        let last = try XCTUnwrap(samples.last { $0.0 == "x1" })
+        XCTAssertEqual(last.1, 38_000, "heard to the planned end: a full listen")
+        XCTAssertEqual(last.2, 38_000)
+    }
+
+    func testASkipIsJudgedAgainstThePlannedLength() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        var lengths: [Int?] = []
+        r.seq.onAdvanceAway = { _, _, length in lengths.append(length) }
+        try await startDJ(r, ["x1", "x2"])
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+        r.seq.skipNext()
+        XCTAssertEqual(lengths.first ?? nil, 38_000)
+    }
+
+    func testSongsThatPlayToTheEnd() async throws {
+        struct Case {
+            var name: String
+            var heard = true
+            var prepare: (Rig) -> Void = { _ in }
+            var first: (inout SetlistPlayer.Item) -> Void = { _ in }
+            var next = "x2"
+        }
+        let cases = [
+            Case(name: "first listen", heard: false),
+            Case(name: "liked", prepare: { $0.seq.djIsLiked = { $0 == "x1" } }),
+            Case(name: "next-up pick", first: { $0.djUserNext = true }),
+            Case(name: "repeat", first: { $0.repeatCount = 2 }),
+            Case(name: "next row not local", next: "elsewhere"),
+        ]
+        for c in cases {
+            let r = try earlyRig(["x1", "x2"], heard: c.heard)
+            c.prepare(r)
+            var first = item("x1")
+            c.first(&first)
+            try await startDJ(r, ["x1"], items: [first, item(c.next)])
+            r.seq.applyDJSoundEnd()
+            XCTAssertNil(r.seq.djExitSeconds, c.name)
+            XCTAssertNil(r.dsp.djSoundEnd, c.name)
+            r.seq.stop()
+            r.dsp.disengage()
+        }
+    }
+
+    func testTurningTheSettingOffRidesToTheEnd() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        var cfg = r.seq.djModeSettings()
+        cfg.leaveEarly = false
+        r.seq.djModeSettings = { cfg }
+        try await startDJ(r, ["x1", "x2"])
+        r.seq.applyDJSoundEnd()
+        XCTAssertNil(r.seq.djExitSeconds)
+    }
+
+    func testTouchingAControlCancelsTheEarlyExit() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        try await startDJ(r, ["x1", "x2"])
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+        r.dsp.setVolume(0.8)
+        XCTAssertEqual(r.seq.djExitSeconds, 38, "turning it down is not a vote to stay")
+        r.dsp.setVolume(0.9)
+        XCTAssertNil(r.seq.djExitSeconds)
+        XCTAssertNil(r.dsp.djSoundEnd)
+        r.seq.applyDJSoundEnd()
+        XCTAssertNil(r.seq.djExitSeconds, "for the rest of the song")
+    }
+
+    func testScrubbingPastTheExitCancelsIt() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        try await startDJ(r, ["x1", "x2"])
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+        r.dsp.seek(toSongSeconds: 20)
+        XCTAssertEqual(r.seq.djExitSeconds, 38, "a scrub short of it keeps it")
+        r.dsp.seek(toSongSeconds: 45)
+        XCTAssertNil(r.seq.djExitSeconds)
+        XCTAssertNil(r.dsp.djSoundEnd)
+    }
+
+    func testScrubbingBackBeforeTheEntryCancelsIt() async throws {
+        let r = try earlyRig(["x1", "x2", "x3"], headAt: 8)
+        try await startDJ(r, ["x3", "x2"])
+        r.seq.play([item("x1"), item("x2")])     // a fresh start: comes in past the silent opening
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 && r.dsp.loadedSongId == "x1" }
+        XCTAssertGreaterThan(r.dsp.currentTime, 7)
+        r.dsp.seek(toSongSeconds: 1)
+        XCTAssertNil(r.seq.djExitSeconds)
+    }
+
+    func testAMapThatArrivesLateOnlyMovesTheExitWhileThereIsTime() async throws {
+        for (position, expected) in [(20.0, 38.0 as Double?), (33.0, nil)] {
+            let r = try earlyRig(["x1", "x2"])
+            let mapped = r.seq.djSongMap
+            r.seq.djSongMap = { _ in nil }
+            try await startDJ(r, ["x1", "x2"])
+            XCTAssertNil(r.seq.djExitSeconds)
+            r.dsp.seek(toSongSeconds: position)
+            r.seq.djSongMap = mapped
+            r.seq.applyDJSoundEnd()
+            XCTAssertEqual(r.seq.djExitSeconds, expected, "map at \(position)s")
+            r.seq.stop()
+            r.dsp.disengage()
+        }
+    }
+
+    func testHistoryKeepsThatASongWasLeftEarly() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djcut-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let history = PlayHistoryStore(fileURL: url)
+        let event = try XCTUnwrap(history.record(songId: "x1", context: .browser))
+        history.markDJCut(eventId: event.id)
+        XCTAssertNil(history.events.first?.wasSkipped)
+        XCTAssertEqual(try JSONDecoder().decode(PlayHistoryStore.PlayEvent.self,
+                                                from: JSONEncoder().encode(history.events[0])).djCut, true)
+    }
+}

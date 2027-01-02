@@ -5227,7 +5227,7 @@ final class SetlistPlayer {
     /// so a like, a touch or a lost next row takes the exit back.
     private func djEarlyExit(_ it: Item, measured: Bool, audibleEnd: Double,
                              url: URL, startMs: Int?, lengthMs: Int?) -> Double? {
-        guard let dsp else { return nil }
+        guard let dsp, dsp.loadedSongId.map(it.matches) == true else { return nil }
         var ride = djRideFor(it)
         // (a mix under way is built on the exit it has)
         guard dsp.djPhase == .idle else { return ride.exit }
