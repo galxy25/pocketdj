@@ -111,7 +111,7 @@ New weights in `DJSetPlanner.score` (still renormalised over the parts that are 
 | BPM closeness | 0.20 | 0.13 |
 | Key | 0.20 | 0.15 |
 | Pocket (genre, year, collections) | 0.25 | 0.18 |
-| Energy fit to the target | none | 0.17 |
+| Energy fit to the target | none | 0.30 |
 | Mood continuity | none | 0.05 |
 | Room (likes pull, skips push) | none | 0.10 |
 

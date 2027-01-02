@@ -223,7 +223,7 @@ enum DJSetPlanner {
     static let vibeWeightBpm = 0.13
     static let vibeWeightKey = 0.15
     static let vibeWeightPocket = 0.18
-    static let weightEnergy = 0.17
+    static let weightEnergy = 0.30
     static let weightMood = 0.05
 
     /// Songs in an arc phase — deterministic per session seed + phase number.
