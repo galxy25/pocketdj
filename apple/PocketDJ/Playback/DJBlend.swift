@@ -142,7 +142,11 @@ enum DJBlendTiming {
     /// A ⏭'s blend begins at least this far ahead: the handover has to land first.
     static let skipMarginSeconds = 0.4
 
-    /// ⏭ as a stem swap from the next bar line (the next beat without bars), np-dj-vibe §7. There
+    /// Nothing may take longer than this to start after a press.
+    static let skipMostWaitSeconds = 1.5
+
+    /// ⏭ as a stem swap from the next bar line, else the half-bar, else the beat (np-dj-vibe §7),
+    /// whichever comes within `skipMostWaitSeconds`; the arriving song's downbeat goes there. There
     /// is no time to glide, so the leaving song keeps its tempo and the arriving one comes all the
     /// way to it. Its length is the choice nearest the Skip fade, 2 bars when `fast`.
     /// nil: today's skip crossfade.
@@ -155,11 +159,15 @@ enum DJBlendTiming {
         let songBeat = out.beatSeconds
         var key = BlendPlanner.keyFit(from: r.outKey, to: r.incKey)
         if !r.bendKeys, key.fit == .bendable { key = (.clash, 0) }
-        var line = out
-        line.onBar = r.outBarsTrusted && out.onBar
-        let start = line.line(atOrAfter: r.position + skipMarginSeconds)
+        let bars = r.outBarsTrusted && out.onBar
+        func lineAfter(beats: Double) -> Double {
+            let unit = beats * songBeat, earliest = r.position + skipMarginSeconds
+            return out.originSeconds + ((earliest - out.originSeconds) / unit).rounded(.up) * unit
+        }
+        let start = (bars ? [BlendPlanner.beatsPerBar, 2] : []).map(lineAfter)
+            .first { $0 - r.position <= skipMostWaitSeconds } ?? lineAfter(beats: 1)
         var inputs = BlendInputs(tempo: tempo, key: key.fit,
-                                 outGrid: line.onBar ? .bars : .beats,
+                                 outGrid: bars ? .bars : .beats,
                                  incGrid: r.incBarsTrusted && into.onBar ? .bars : .beats,
                                  outStems: r.outStems, incStems: r.incStems,
                                  outLock: r.outLock, incLock: r.incLock,

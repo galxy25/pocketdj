@@ -999,7 +999,7 @@ final class DJStemLockBlendTests: XCTestCase {
         r.seq.onAdvanceAway = { id, _, _ in away.append(id) }
         r.seq.skipNext(fast: true)
         XCTAssertTrue(r.dsp.djSkipBlendRunning)
-        XCTAssertLessThanOrEqual(r.dsp.djPlanForTesting?.preRollSeconds ?? 99, 2.45, "within about a bar")
+        XCTAssertLessThanOrEqual(r.dsp.djPlanForTesting?.preRollSeconds ?? 99, 1.55, "within a second and a half")
         await waitUntil("blending into b", timeout: 8) { r.seq.index == 1 && r.dsp.djBlending }
         XCTAssertEqual(r.seq.lastTransitionCause, .user)
         XCTAssertEqual(away, ["a"])
@@ -1017,13 +1017,49 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertEqual(away, ["a", "b"])
     }
 
-    /// BREAK: remove `case .fade where dsp.djSkipBlendRunning` from `djSkipMix`.
-    func testASecondPressDuringTheSkipBlendSkipsTheNewSong() async throws {
+    /// The new song comes fully in, then is crossfaded out of: never a hard cut.
+    /// BREAK: `return false` at the top of `case .fade where dsp.djSkipBlendRunning` in `djSkipMix`.
+    func testASecondPressDuringTheSkipBlendMixesOutOfTheNewSong() async throws {
         let r = try await skipRig(["a", "b", "c"])
+        var away: [String] = []
+        r.seq.onAdvanceAway = { id, _, _ in away.append(id) }
         r.seq.skipNext(fast: true)
         await waitUntil("blending into b", timeout: 8) { r.seq.index == 1 && r.dsp.djBlending }
         r.seq.skipNext(fast: true)
-        XCTAssertEqual(r.seq.index, 2)
+        XCTAssertEqual(r.seq.index, 1, "b comes in first")
+        XCTAssertEqual(r.dsp.djBlendForTesting?.rescuing, true)
+        XCTAssertEqual(away, ["a", "b"])
+        await waitUntil("mixing into c", timeout: 5) { r.seq.index == 2 }
+        XCTAssertTrue(r.dsp.djTransitioning, "a crossfade, not a cut")
+        XCTAssertNil(r.dsp.djBlendForTesting)
+        XCTAssertEqual(away, ["a", "b"])
+    }
+
+    /// BREAK: remove the `onDJSkipCut?(…)` call in `djCut`.
+    func testACallDuringTheSkipWaitKeepsThePress() async throws {
+        let r = try await skipRig(["a", "b"])
+        r.seq.skipNext(fast: true)
+        XCTAssertTrue(r.dsp.djSkipBlendRunning)
+        r.dsp.simulateInterruptionForTesting(began: true)
+        try await Task.sleep(nanoseconds: 400_000_000)
+        XCTAssertEqual(r.seq.index, 0, "nothing starts in a call")
+        XCTAssertFalse(r.dsp.isPlaying)
+        XCTAssertTrue(r.seq.isSkipOwed)
+        r.dsp.simulateInterruptionForTesting(began: false)
+        await waitUntil("the press is paid on resume") { r.seq.index == 1 }
+        XCTAssertFalse(r.seq.isSkipOwed)
+    }
+
+    /// BREAK: remove the `onDJSkipCut?(…)` call in `djCut`.
+    func testAnEngineStopDuringTheSkipWaitStillSkips() async throws {
+        let r = try await skipRig(["a", "b"])
+        var away: [String] = []
+        r.seq.onAdvanceAway = { id, _, _ in away.append(id) }
+        r.seq.skipNext(fast: true)
+        XCTAssertTrue(r.dsp.djSkipBlendRunning)
+        r.dsp.simulateEngineStopForTesting()
+        await waitUntil("still skipped", timeout: 3) { r.seq.index == 1 }
+        XCTAssertEqual(away, ["a"])
     }
 
     /// BREAK: drop `b.isSkip ? 0 :` from the pre-roll's `due`.

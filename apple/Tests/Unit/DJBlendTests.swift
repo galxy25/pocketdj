@@ -81,12 +81,24 @@ final class DJBlendTests: XCTestCase {
     func testASkipBlendsFromTheNextBarLineOverTheSkipFade() throws {
         let r = request(position: 100.3)              // 120 BPM: a bar is 2 s
         let tap = try XCTUnwrap(DJBlendTiming.skip(r, fadeSeconds: 15, fast: false))
-        XCTAssertEqual(tap.startSongSeconds, 102, accuracy: 1e-6)
-        XCTAssertEqual(tap.preRollSeconds, 1.7, accuracy: 1e-6)
+        XCTAssertEqual(tap.startSongSeconds, 101, accuracy: 1e-6, "the bar at 102 is 1.7 s off: the half-bar")
+        XCTAssertEqual(tap.preRollSeconds, 0.7, accuracy: 1e-6)
         XCTAssertEqual(tap.schedule.lengthBeats, 32, "15 s is 8 bars")
         XCTAssertTrue(tap.isSkip)
         XCTAssertEqual(tap.outRate, 1)
         XCTAssertEqual(DJBlendTiming.skip(r, fadeSeconds: 5, fast: true)?.schedule.lengthBeats, 8, "2 bars")
+    }
+
+    /// BREAK: drop the `skipMostWaitSeconds` test (always take the bar line).
+    func testASkipStartsWithinASecondAndAHalf() throws {
+        func start(_ position: Double, beat: Double) throws -> Double {
+            var r = request(position: position)
+            r.outGrid = Self.grid(beat); r.incGrid = Self.grid(beat)
+            return try XCTUnwrap(DJBlendTiming.skip(r, fadeSeconds: 5, fast: true)).startSongSeconds
+        }
+        XCTAssertEqual(try start(100.8, beat: 0.5), 102, accuracy: 1e-6, "the bar line, 1.2 s off")
+        XCTAssertEqual(try start(100.3, beat: 0.5), 101, accuracy: 1e-6, "the half-bar")
+        XCTAssertEqual(try start(98.9, beat: 0.8), 100, accuracy: 1e-6, "the next beat")
     }
 
     /// No time to glide, so only the arriving song is stretched.

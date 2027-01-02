@@ -68,8 +68,12 @@ final class RemoteCommandExecutor {
             let from = (p.runIdentity, p.index)
             p.skipNext(fast: true)
             // The blend moves on a moment later: answer with the song it goes to.
-            for _ in 0..<40 where p.isSkipBlending && (p.runIdentity, p.index) == from { try? await Task.sleep(nanoseconds: 100_000_000) }
-            return answer("next", s)
+            for _ in 0..<50 where (p.isSkipBlending || p.isSkipOwed) && (p.runIdentity, p.index) == from {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            // Taken, but the song hasn't changed and nothing sounds: say so.
+            let waiting = (p.isSkipBlending || p.isSkipOwed) && (p.runIdentity, p.index) == from && !p.isAudiblyPlaying
+            return answer(waiting ? "next: the new song starts when playback resumes" : "next", s)
         case "remote.previous":
             guard p.isRunning else { throw CLIControlFailure.nothingPlaying }
             p.keepAlive.release(.remote, why: "previous")

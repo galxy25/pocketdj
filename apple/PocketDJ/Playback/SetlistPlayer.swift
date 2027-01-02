@@ -2400,6 +2400,7 @@ final class SetlistPlayer {
         if redirectedToRemote(.skipNext) { return }
         if singleTransport(.next) { return }   // Now Playing single: Next ends the single (1c-i)
         if blindNow(sourceSetlistId: sourceSetlistId) { postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return }
+        djPayOwedSkip(mix: false)              // an earlier ⏭ still waiting: both count
         DiagLog.shared.telemetry("action", "skip next from=\(queue.indices.contains(index) ? queue[index].title : "?")")
         if djSkipMix(fast: fast) { return }
         noteAdvanceAway()
@@ -4360,6 +4361,9 @@ final class SetlistPlayer {
     /// A ⏭ is mixing into this song id: its fade-start advance is the listener's SKIP (tagged
     /// `.user`, repeat-one overridden), not a natural end. Cleared when the transition ends.
     @ObservationIgnored private var djSkipPending: String?
+    /// A ⏭ already reported away that hasn't moved the set yet (a call or a stopped engine took
+    /// its mix, or it waits for a blend to finish): paid on its row only, by ▶ at the latest.
+    @ObservationIgnored private var djSkipOwed: (uid: UUID, mix: Bool, fast: Bool)?
     /// DJ transitions completed into a new song this session (diagnostics + tests).
     @ObservationIgnored private(set) var djTransitionCount = 0
     /// Re-plans applied (diagnostics + tests).
@@ -4475,6 +4479,7 @@ final class SetlistPlayer {
         djTextureRun = nil
         djLastDecline = nil
         djSkipPending = nil
+        djSkipOwed = nil
         djPlannedFacts = [:]
         djReplanPendingReason = nil
         dsp?.disarmDJ()
@@ -4661,16 +4666,30 @@ final class SetlistPlayer {
         // Called every watch tick near the sound's end: only an early exit is re-judged.
         dsp?.onDJEndNear = { [weak self] in
             guard let self, let dsp = self.dsp, let exit = self.djRide?.exit,
-                  dsp.currentTime > exit - self.djTimings().fade else { return }
+                  dsp.currentTime > exit - self.djExitMargin else { return }
             self.applyDJSoundEnd()
         }
         dsp?.onDJIncomingEngaged = { [weak self] id, url, startMs in self?.djIncomingEngaged(id, url: url, startMs: startMs) }
         dsp?.onDJIncomingFailed = { [weak self] id in self?.djIncomingFailed(id) }
-        dsp?.onDJSkipCut = { [weak self] in
-            guard let self, self.djSkipPending != nil else { return }
+        dsp?.onDJSkipCut = { [weak self] playing in
+            guard let self, self.djSkipPending != nil, self.index < self.queue.count else { return }
             self.djSkipPending = nil
-            // (after the listener's own seek or pad press has finished)
-            Task { @MainActor [weak self] in self?.skipAfterRefusedMix() }
+            self.djSkipOwed = (self.queue[self.index].uid, false, false)
+            // (after the cut, and the listener's own seek or pad press, has finished)
+            if playing { Task { @MainActor [weak self] in self?.djPayOwedSkipIfItMaySound() } }
+        }
+        dsp?.onDJResumeOwed = { [weak self] in
+            guard let self, self.djOwedRowIsCurrent else { return false }
+            self.djPayOwedSkip(mix: false)
+            return true
+        }
+        dsp?.onDJBlendDone = { [weak self] in
+            guard self?.djSkipOwed?.mix == true else { return }
+            Task { @MainActor [weak self] in
+                // The blend's stems change back to the whole song first.
+                for _ in 0..<20 where self?.dsp?.djStemsSettling == true { try? await Task.sleep(nanoseconds: 50_000_000) }
+                self?.djPayOwedSkipIfItMaySound()
+            }
         }
         dsp?.onDJDeclined = { [weak self] reason in
             guard let self, self.index < self.queue.count else { return }
@@ -4683,6 +4702,31 @@ final class SetlistPlayer {
             self?.djSkipPending = nil
             self?.prefetchRevision &+= 1
         }
+    }
+
+    private var djOwedRowIsCurrent: Bool {
+        guard let owed = djSkipOwed, isRunning, !isSingleActive, index < queue.count else { return false }
+        return queue[index].uid == owed.uid
+    }
+
+    /// A ⏭ waiting to move the set (a Remote ▶ / Next must not claim it happened).
+    var isSkipOwed: Bool { djOwedRowIsCurrent }
+
+    /// Pay it now unless that would start audio: held, paused, or the Mix tab is live.
+    private func djPayOwedSkipIfItMaySound() {
+        guard let owed = djSkipOwed, djOwedRowIsCurrent, !isHeldForResume, mixSessionActive?() != true,
+              mixEngaged ? dsp?.isPlaying == true : isAudiblyPlaying else { return }
+        djPayOwedSkip(mix: owed.mix)
+    }
+
+    /// The press was reported when it was made: this only moves the set. `mix`: crossfade out.
+    private func djPayOwedSkip(mix: Bool) {
+        guard let owed = djSkipOwed, djOwedRowIsCurrent else { return }
+        djSkipOwed = nil
+        exitHoldIfNeeded()
+        if mix, djSkipMix(fast: owed.fast, reported: true) { return }
+        DJMode.log("skip owed → advance")
+        advanceToNext(.user)
     }
 
     private func djDecline(_ songId: String, _ reason: String) {
@@ -4962,7 +5006,7 @@ final class SetlistPlayer {
     /// A remote waits for this instead of losing the skip.
     var isSkipBlending: Bool {
         guard djActive, isRunning, mixEngaged, !isHeldForResume, let dsp else { return false }
-        return djSkipPending != nil || (dsp.djPhase == .fade && !dsp.djBlending)
+        return djSkipPending != nil || djSkipOwed?.mix == true || (dsp.djPhase == .fade && !dsp.djBlending)
     }
 
     /// ⏭ with DJ Mode on (np-dj-mode §3 transport) — the Mix tab's Skip on the Now Playing
@@ -4973,14 +5017,19 @@ final class SetlistPlayer {
     ///    transition NOW: no pre-roll, a `fade`-second crossfade, the glide / FX as at a song's end;
     ///  • pre-roll (the end-of-song mix is ramping in, not yet advanced) — the fade starts now;
     ///  • fade — ignored (the advance already happened; a second jump would yank the fader);
-    ///    a stem blend brings the new song in, and a ⏭'s own blend is skipped again;
+    ///    a stem blend brings the new song in; a ⏭'s own blend brings it in, then mixes out of it;
     ///  • post-roll — the glide ends (the listener wins) and the skip mixes out of the new song.
-    private func djSkipMix(fast: Bool) -> Bool {
+    private func djSkipMix(fast: Bool, reported: Bool = false) -> Bool {
         guard djActive, isRunning, !isHeldForResume, mixEngaged, let dsp, index < queue.count else { return false }
         let fade = fast ? DJMode.fastSkipFadeSeconds : djTimings().skipFade
         switch dsp.djPhase {
         case .fade where dsp.djSkipBlendRunning:
-            return false        // the second press: past the new song too
+            // The second press: the new song comes fully in over a beat, then is mixed out of.
+            guard dsp.isPlaying, djSkipOwed == nil else { return false }
+            noteAdvanceAway()
+            djSkipOwed = (queue[index].uid, true, fast)
+            dsp.djRushBlend()
+            return true
         case .fade where dsp.djBlending:
             // Before the vocals change hands ⏭ means "get on with it": the new song takes over.
             // After that the new song is the one playing, and ⏭ skips it.
@@ -5009,7 +5058,7 @@ final class SetlistPlayer {
                 dsp.djAbandonForSkip()
                 return false
             }
-            noteAdvanceAway()
+            if !reported { noteAdvanceAway() }
             // Keyed on the RUN's incoming (the queue may have changed under the pre-roll — then the
             // fade start refuses and the skip falls back to the immediate advance).
             djSkipPending = incoming
@@ -5022,7 +5071,10 @@ final class SetlistPlayer {
         case .idle:
             break
         }
-        guard var spec = djMakeTransition(skipFade: fade, skipFast: fast) else { return false }
+        // Out of a glide, or a blend just rushed home: a crossfade (the next blend wants neutral).
+        var fromGlide = reported
+        if dsp.djRateOverlayActive { fromGlide = true }
+        guard var spec = djMakeTransition(skipFade: fade, skipFast: fast, allowBlend: !fromGlide) else { return false }
         let from = queue[index].id
         djSkipPending = spec.incoming.songId
         var refusal = dsp.beginDJTransition(spec)
@@ -5040,7 +5092,7 @@ final class SetlistPlayer {
         }
         // The listen ends at the press (the tracker reads the outgoing's position — the advance
         // itself lands at the fade start, ~60 ms on).
-        noteAdvanceAway()
+        if !reported { noteAdvanceAway() }
         DJMode.log("skip song=\(from) → \(spec.incoming.songId) mix fade=\(String(format: "%.1f", spec.plan.fadeSeconds))s\(fast ? " (fast)" : "")")
         return true
     }
@@ -5372,11 +5424,18 @@ final class SetlistPlayer {
         }
         // Past it, or with less than a fade to go (stems that finished late, a scratch): the song's
         // own end is the only mix point left. A hurried mix in the middle of the outro is not one.
-        if let e = exit, dsp.currentTime > e - djTimings().fade { exit = nil }
+        if let e = exit, dsp.currentTime > e - djExitMargin { exit = nil }
         let inTime = exit.map { e in ride.exit.map { e >= $0 - 0.05 } == true || e - dsp.currentTime >= djExitNotice }
         ride.planned = inTime == true ? exit : nil
         ride.exit = ride.planned != nil && djNextRowReady() ? ride.planned : nil
         return ride.exit
+    }
+
+    /// How close to an early exit is too late for it. Less than the lead, or a long crossfade
+    /// would drop every exit before the watch could start on it.
+    private var djExitMargin: Double {
+        let t = djTimings()
+        return min(t.fade, t.lead / 2)
     }
 
     private func djNextRowReady() -> Bool {
@@ -9269,6 +9328,9 @@ extension SetlistPlayer {
         transitionSeq &+= 1
         lastTransitionCause = c
         if c == .user { lastUserTransitionSeq = transitionSeq }
+        // Another song, or this one again: a ⏭ pressed before it is spent.
+        djSkipPending = nil
+        djSkipOwed = nil
     }
 
     /// Run `body` as a Remote-session APPLY: transitions inside it are tagged `.remote`, ▶/⏸
@@ -9323,6 +9385,15 @@ extension SetlistPlayer {
     /// device is a controller (true = handled), else recorded as listener intent (false).
     func routeListenerPlayPause(_ request: RemoteRedirect = .playPause) -> Bool {
         if redirectedToRemote(request) { return true }
+        if djSkipOwed != nil {
+            var wantsPlay = !(isRunning && isAudiblyPlaying)
+            if case .setPlaying(let on) = request { wantsPlay = on }
+            if wantsPlay, djOwedRowIsCurrent {
+                noteListenerPlayIntent(true)
+                djPayOwedSkip(mix: false)
+                return true
+            }
+        }
         noteSingleListenerIntent(request)
         // Blind hold (switch on, list loading or the row ruled out): a ▶ from any surface (lock screen,
         // CarPlay, headphones) re-enters the start guard. It re-holds if still blind; never sounds blind.

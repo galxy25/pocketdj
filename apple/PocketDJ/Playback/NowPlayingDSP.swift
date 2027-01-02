@@ -1002,6 +1002,7 @@ final class NowPlayingDSP {
         guard isEngaged, !isPlaying else { return }
         djClockLast = Self.hostNow()             // the paused time was not played (any DJ phase)
         cancelScratch()                          // a ▶ under a paused-deck scratch ends it at the head (else the song would start under it)
+        if onDJResumeOwed?() == true { return }   // a ⏭ is owed: the next song, not this one
         if djPhase != .idle, tail != nil { djResume(); return }
         startAudio(fromSongSeconds: currentTime >= duration ? 0 : currentTime)
         advanceStemHandover()                    // a pending handover may be ready now it plays
@@ -2914,6 +2915,8 @@ final class NowPlayingDSP {
         var base: ControlState
         var rateMul = 1.0
         var pitchAdd = 0.0
+        /// The tempo / pitch a glide still had when a ⏭ took over; gone early in the fade.
+        var carry = (rate: 1.0, pitch: 0.0)
         var texture: (effect: MixEngine.Effect, strength: Double)?
         var handoverGain: Float = 0
         var fadeGain: Float = 1
@@ -3021,8 +3024,19 @@ final class NowPlayingDSP {
     }
     /// The transition under way is a ⏭'s blend, before or after its advance.
     var djSkipBlendRunning: Bool { (djPhase == .preRoll || djBlending) && djRun?.spec.blend?.isSkip == true }
-    /// The listener's own action cut a ⏭'s blend before it advanced: the press still counts.
-    @ObservationIgnored var onDJSkipCut: (() -> Void)?
+    /// A transition was dropped before its advance (a host with a ⏭ pending still owes it).
+    /// `playing`: the song was sounding and may go on sounding (false in a call).
+    @ObservationIgnored var onDJSkipCut: ((_ playing: Bool) -> Void)?
+    /// Asked by ▶ before anything starts. True: the host moved on instead.
+    @ObservationIgnored var onDJResumeOwed: (() -> Bool)?
+    /// A glide is still on the main chain.
+    var djRateOverlayActive: Bool { djPhase == .postRoll || djRateMul != 1 || djPitchAdd != 0 }
+    /// A blend's fade is over.
+    @ObservationIgnored var onDJBlendDone: (() -> Void)?
+    /// The stems are still changing sides: a new transition would be refused.
+    var djStemsSettling: Bool { stemFade != nil || _stemHandover != nil }
+    /// Bring the arriving song fully in over a beat, wherever the blend is.
+    func djRushBlend() { djRun?.blend?.rescue() }
     /// A stem blend is past its fade start.
     var djBlending: Bool { djPhase == .fade && djRun?.blend != nil }
     var djBlendForTesting: DJBlendConductor? { djRun?.blend }
@@ -3318,7 +3332,13 @@ final class NowPlayingDSP {
             guard have.isSuperset(of: needed) else { return decline("blend: no incoming stems") }
         }
         // A glide ease left over from a hand-back settles first (its overlays are the main chain's).
-        settleDJEase()
+        // A ⏭ out of a glide doesn't: the tail takes that tempo and loses it in the fade.
+        var carry = (rate: 1.0, pitch: 0.0)
+        if djEase == nil, djRateMul != 1 || djPitchAdd != 0 {
+            carry = (djRateMul, djPitchAdd)
+        } else {
+            settleDJEase()
+        }
         guard let start = StemSync.sampleStart(clocks: [inputMixer], lead: Self.djHandoverLead, rate: effectiveRate) else {
             return decline("no render clock")
         }
@@ -3334,6 +3354,7 @@ final class NowPlayingDSP {
         let runId = djRunSeq
         let t = TailDeck(file: tf, sampleRate: tailStems.first?.file.processingFormat.sampleRate ?? sampleRate,
                          base: liveControls())
+        t.carry = carry
         t.stems = tailStems
         t.stemPrime = tailPrime
         t.ignoresStemControls = spec.blend != nil && !carryStems
@@ -3361,7 +3382,7 @@ final class NowPlayingDSP {
         // Its timeline's speed and shift, both BEFORE a time on it is chosen (`applyTail` states
         // the same values again).
         t.timePitch.rate = Float(effectiveRate)
-        t.timePitch.pitch = Float(Self.clampPitchCents((_pitch + t.pitchAdd) * 100))
+        t.timePitch.pitch = Float(Self.clampPitchCents((_pitch + t.pitchAdd + carry.pitch) * 100))
         let clock = tailClock(t, lead: Self.djHandoverLead, rate: effectiveRate)
         // No clock = no common frame: stems would comb the outgoing for the whole fade, so those
         // decline. The full file crosses on a host time (60 ms).
@@ -3781,7 +3802,13 @@ final class NowPlayingDSP {
         case .fade:
             let p = Float(min(1, run.phaseElapsed / max(0.05, plan.fadeSeconds)))
             let g = AutoTransition.equalPowerGains(progress: p)
-            if let t = tail { t.fadeGain = g.outgoing; applyTail(t) }
+            if let t = tail {
+                let k = max(0, 1 - run.phaseElapsed / max(0.05, Self.djEaseSeconds))
+                if k == 0 { t.carry = (1, 0) } else if t.carry.rate != 1 || t.carry.pitch != 0 {
+                    t.carry = (1 + (t.carry.rate - 1) * k, t.carry.pitch * k)
+                }
+                t.fadeGain = g.outgoing; applyTail(t)
+            }
             djMainFade = g.incoming
             applyVolume()
             if p >= 1 { djEndFade() }
@@ -3916,6 +3943,8 @@ final class NowPlayingDSP {
         applyVolume()
         applyLevelTrim()
         djLeaveBlendStems(run)
+        let blended = run.blend != nil
+        defer { if blended { onDJBlendDone?() } }
         run.blend = nil
         djRun?.blend = nil
         if run.spec.plan.hasPostRoll, !run.glideDropped {
@@ -3935,7 +3964,10 @@ final class NowPlayingDSP {
         djConductor?.cancel(); djConductor = nil
         djHandoverTask?.cancel(); djHandoverTask = nil
         if tail != nil { retireTail(fadeOut: Self.djTailCutFadeSeconds, ring: 0) }
+        // A ⏭ out of a glide keeps the tempo as heard: the next mix carries it (no snap).
+        let glide = (rate: djRateMul, pitch: djPitchAdd)
         resetDJOverlays()
+        if how == "skip" { djRateMul = glide.rate; djPitchAdd = glide.pitch }
         djPhase = .idle
         if built {
             applyRate(); applyPitch(); applyVolume()
@@ -4050,7 +4082,7 @@ final class NowPlayingDSP {
     @discardableResult
     func djEndPostRollForSkip() -> Bool {
         guard djRun != nil, djPhase == .postRoll else { return false }
-        DJMode.log("skip during post-roll song=\(loadedSongId ?? "-") — glide ends")
+        DJMode.log("skip during post-roll song=\(loadedSongId ?? "-") — the next mix takes the tempo")
         djFinish(how: "skip")
         return true
     }
@@ -4070,9 +4102,7 @@ final class NowPlayingDSP {
             djFinish(how: "cut")
             return
         }
-        if run.spec.blend?.isSkip == true, ["seek", "scratch", "stems toggled", "stem mute"].contains(reason) {
-            onDJSkipCut?()
-        }
+        onDJSkipCut?(isPlaying && reason != "interruption")
         // After the handover the main chain may be wanted at once. Before it, the main voices are
         // still the song: they come back up as the tail ramps out (below).
         if run.handoverDone { openMainFader() }
@@ -4261,6 +4291,7 @@ final class NowPlayingDSP {
         settleDJEase()
         guard djRun != nil || tail != nil else { return }
         let ended = djRun
+        if let run = djRun, !run.incomingEngaged { onDJSkipCut?(isPlaying) }
         if let run = djRun {
             DJMode.log("end \(reason) phase=\(djPhase.rawValue)")
             if !run.incomingEngaged { run.spec.incoming.release?() }
@@ -4326,7 +4357,7 @@ final class NowPlayingDSP {
     }
 
     private func tailEffectiveRate(_ t: TailDeck) -> Double {
-        let r = (djPhase == .preRoll ? _rate : t.base.rate) * t.rateMul
+        let r = (djPhase == .preRoll ? _rate : t.base.rate) * t.rateMul * t.carry.rate
         return min(max(r, MixEngine.rateRange.lowerBound), MixEngine.rateRange.upperBound)
     }
 
@@ -4335,7 +4366,7 @@ final class NowPlayingDSP {
     private func applyTail(_ t: TailDeck) {
         let c = djPhase == .preRoll ? liveControls() : t.base
         t.timePitch.rate = Float(tailEffectiveRate(t))
-        t.timePitch.pitch = Float(Self.clampPitchCents((c.pitch + t.pitchAdd) * 100))
+        t.timePitch.pitch = Float(Self.clampPitchCents((c.pitch + t.pitchAdd + t.carry.pitch) * 100))
         t.mixer.outputVolume = Float(min(c.volume, 1)) * t.fadeGain
         t.fader.outputVolume = t.handoverGain
         t.filter.globalGain = Float(20 * log10(max(c.volume, 1)) + t.levelDb + djMakeupDb)

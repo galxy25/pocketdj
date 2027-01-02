@@ -2370,7 +2370,7 @@ extension DJModeTests {
         }
     }
 
-    /// BREAK: change `e - djTimings().fade` to `e` in `djEarlyExit`.
+    /// BREAK: change `e - djExitMargin` to `e` in `djEarlyExit`.
     func testLessThanAFadeBeforeTheExitItIsDroppedButASilentEndStillMixes() async throws {
         for early in [true, false] {
             let r = try earlyRig(["x1", "x2"])
@@ -2392,6 +2392,19 @@ extension DJModeTests {
             r.seq.stop()
             r.dsp.disengage()
         }
+    }
+
+    /// A crossfade longer than the lead must not drop every exit.
+    /// BREAK: return `djTimings().fade` from `djExitMargin`.
+    func testACrossfadeLongerThanTheLeadStillLeavesEarly() async throws {
+        let r = try earlyRig(["x1", "x2"])
+        r.seq.djTimings = { DJMode.Timings(lead: 3, fade: 8, glide: 0.3) }
+        try await startDJ(r, ["x1", "x2"])
+        await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+        r.dsp.seek(toSongSeconds: 34.5)         // closer than the fade, not than the lead's half
+        XCTAssertEqual(r.seq.djExitSeconds, 38)
+        XCTAssertEqual(r.dsp.djSoundEnd, 38)
+        await waitUntil("left early") { r.seq.index == 1 }
     }
 
     /// BREAK: remove the `didSet` on `djSoundEnd`.
