@@ -4,6 +4,9 @@ import Foundation
 /// Times only, in ms from the song's own 0:00. Never any lyric text.
 struct SongMap: Codable, Equatable, Sendable {
     static let currentVersion = 6
+    /// Older maps back to this one still serve blends and early exits (v5 has no chorus entry, so it
+    /// never jumps) while they are built again.
+    static let oldestReadableVersion = 5
 
     struct Span: Codable, Equatable, Sendable {
         var startMs: Int
@@ -66,9 +69,9 @@ final class SongMapCache {
         }
     }
 
-    /// nil for a map an older build made: it is built again.
+    /// nil for a map too old to use. Any older one is built again (`inputs` names the version).
     func map(for key: LoudnessCache.Key) -> SongMap? {
-        entries.last { $0.key == key }.map(\.map).flatMap { $0.version < SongMap.currentVersion ? nil : $0 }
+        entries.last { $0.key == key }.map(\.map).flatMap { $0.version < SongMap.oldestReadableVersion ? nil : $0 }
     }
     func inputs(for key: LoudnessCache.Key) -> String? { entries.last { $0.key == key }?.inputs }
 

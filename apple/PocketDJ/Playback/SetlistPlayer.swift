@@ -4350,6 +4350,7 @@ final class SetlistPlayer {
     @ObservationIgnored private var djRide: DJRide?
     /// Entering at the second chorus (§5.3).
     @ObservationIgnored private var djJumps = DJJumpPacer()
+    @ObservationIgnored private var djHeardMemo: (key: String, heard: Bool)?
     @ObservationIgnored private var djJumpMemo = DJBlendMemo()
     /// The row the listener picked as next (its flag is spent as it starts).
     @ObservationIgnored private var djHandPickedUid: UUID?
@@ -4668,6 +4669,7 @@ final class SetlistPlayer {
         dsp?.onDJFadeStart = { [weak self] id in self?.djAdvanceAtFadeStart(id) ?? false }
         dsp?.onDJTouched = { [weak self] in self?.djRideOut() }
         dsp?.onDJSeek = { [weak self] seconds in self?.djNoteSeek(to: seconds) }
+        dsp?.onDJJumpedAhead = { [weak self] seconds in self?.djRide?.skipped += seconds }
         // Called every watch tick near the sound's end: only an early exit is re-judged.
         dsp?.onDJEndNear = { [weak self] in
             guard let self, let dsp = self.dsp, let exit = self.djRide?.exit,
@@ -4867,6 +4869,8 @@ final class SetlistPlayer {
                 var incoming = Self.djIncoming(next, source: src, beat: grids.inc.ref, levelDb: level,
                                                startSeconds: startSeconds)
                 incoming.jumpSeconds = blend.entrySeconds
+                incoming.chorusSeconds = blend.chorusSeconds
+                incoming.topBeat = blend.topBeat?.ref ?? bb
                 let plan = AutoTransition.blendPlan(lengthSeconds: blend.schedule.lengthSeconds,
                                                     preRollSeconds: blend.preRollSeconds, glideSeconds: t.glide)
                 return NowPlayingDSP.DJTransition(plan: plan, outRate: blend.outRate, outPitch: 0,
@@ -5012,7 +5016,8 @@ final class SetlistPlayer {
             j.incGrid = grid
             j.incPower = power
             switch djJumpMemo.answer(j) {
-            case .go(let blend):
+            case .go(var blend):
+                blend.topBeat = r.incGrid
                 if let out = j.outGrid { return .go(blend, grids: (out, grid), startSeconds: startSeconds) }
             case .wait: return .wait
             case .no: break
@@ -5035,11 +5040,24 @@ final class SetlistPlayer {
             && !next.djUserNext && djHandPickedUid != next.uid
             && effectiveRepeatMode != .one && CollectionMembership.normalizedRepeat(next.repeatCount) <= 1
             && SongVariant.baseId(next.id) != SongVariant.baseId(cur.id)
-            && !djVocalsOff() && !djIsLiked(next.id) && djHeardBefore(next.id)
+            && !djVocalsOff() && !djIsLiked(next.id) && djHeardForJump(next, after: cur)
+    }
+
+    /// `djHeardBefore` reads all of History, and the plan asks about once a second.
+    private func djHeardForJump(_ next: Item, after cur: Item) -> Bool {
+        let key = "\(cur.uid) \(next.uid)"
+        if let m = djHeardMemo, m.key == key { return m.heard }
+        let heard = djHeardBefore(next.id)
+        djHeardMemo = (key, heard)
+        return heard
     }
 
     /// Test seam: a transition has been made.
     func djNoteTransitionForTesting(jumped: Bool) { djJumps.note(jumped: jumped) }
+    /// Test seam: where the open performance play begins (song ms).
+    var performanceOpenFromMsForTesting: Int? {
+        perf.open.map { $0.heard.first?.fromMs ?? $0.pendingFromMs ?? $0.spanFromMs }
+    }
 
     private func djProfileStems(_ stemKey: String) -> Bool {
         ProfileSourceStore.isProfileSongId(stemKey) && dsp?.profileStemResolve?(stemKey) != nil
@@ -5186,7 +5204,7 @@ final class SetlistPlayer {
         let from = queue[index]
         // A song left early was heard to its planned end: a play, never a skip.
         if !isSkip, let ride = djRide, ride.uid == from.uid, let exit = ride.exit {
-            let ms = Int(exit * 1000) - (ride.jumped ? Int(ride.entrySeconds * 1000) : 0)
+            let ms = Int(exit * 1000) - (ride.jumped ? Int((ride.entrySeconds + ride.skipped) * 1000) : 0)
             onPositionSample?(from.id, ms, ms)
             onDJCut?(from.id)
         }
@@ -5262,7 +5280,12 @@ final class SetlistPlayer {
         logTrackStart(it, backend: "dj", resumeAtMs: nil)
         handleFirstAudio(source: "dj")
         djTransitionCount &+= 1
-        if dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds { djLogOpeningSkipped(songId, to: dsp.currentTime) }
+        if dsp.djDidJump {
+            DJMode.log("jump song=\(it.id) entry=\(String(format: "%.1f", dsp.currentTime))s chorus=\(String(format: "%.1f", dsp.djChorusSeconds ?? -1))s")
+        } else {
+            perf.rebase(songMs: 0)    // (a play opened at a chorus that was then dropped)
+            if dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds { djLogOpeningSkipped(songId, to: dsp.currentTime) }
+        }
         prefetchRevision &+= 1
         // (past a skipped silent opening, a restore comes back to the music.)
         persistSession(positionMs: dsp.currentTime > SongAudibleSpan.minHeadSeconds - SongAudibleSpan.leadInSeconds ? Int(dsp.currentTime * 1000) : 0)
@@ -5395,6 +5418,8 @@ final class SetlistPlayer {
         var entrySeconds: Double
         /// Entered at the second chorus: the play is judged from there.
         var jumped = false
+        /// Gone past unheard when a blend was rushed to the chorus.
+        var skipped = 0.0
         var heardBefore: Bool?
         /// The listener touched the mixer or scrubbed: the song plays to its end.
         var touched = false
@@ -5428,6 +5453,7 @@ final class SetlistPlayer {
         djRide = DJRide(uid: queue[index].uid, entrySeconds: entrySeconds)
         djExitSeconds = nil
         djRowKey = nil
+        djHeardMemo = nil
     }
 
     /// DJ Mode stands down: the song is judged, ripped ahead and mixed on its full length again.
@@ -5529,7 +5555,12 @@ final class SetlistPlayer {
     private func djNoteSeek(to seconds: Double) {
         guard djActive, index < queue.count else { return }
         var ride = djRideFor(queue[index])
-        if seconds < ride.entrySeconds - 1 { ride.jumped = false }
+        if ride.jumped, seconds < ride.entrySeconds - 1 {
+            // Back before the entry: the whole song is the measure from here. Say first where it
+            // really was, or the tracker's last sample (counted from the entry) reads as a skip.
+            if let dsp { onPositionSample?(queue[index].id, Int(dsp.currentTime * 1000), currentDurationMs()) }
+            ride.jumped = false
+        }
         djRide = ride
         if seconds < ride.entrySeconds - 1 || ride.planned.map({ seconds >= $0 }) == true {
             djRideOut(cuttingTheGlide: false)   // (the seek cuts it itself)
@@ -5553,7 +5584,7 @@ final class SetlistPlayer {
         guard index < queue.count, let ride = djRide, ride.uid == queue[index].uid, ride.jumped else {
             return (positionMs, lengthMs)
         }
-        let from = Int(ride.entrySeconds * 1000)
+        let from = Int((ride.entrySeconds + ride.skipped) * 1000)
         if let p = positionMs, p < from - 1_000 {
             djRide?.jumped = false
             return (positionMs, lengthMs)

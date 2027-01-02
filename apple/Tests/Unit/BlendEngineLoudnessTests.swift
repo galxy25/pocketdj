@@ -337,16 +337,19 @@ final class BlendEngineLoudnessTests: XCTestCase {
         XCTAssertFalse(late.d.djBringBlendHome())
     }
 
-    /// BREAK: drop the version check in `SongMapCache.map(for:)`.
+    /// BREAK: drop the version check in `SongMapCache.map(for:)`; for v5, compare with `currentVersion`.
     func testAMapFromAnOlderBuildIsNotUsed() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-blendeng-\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let cache = SongMapCache(fileURL: url)
         let key = LoudnessCache.Key(songId: "x", byteSize: 1)
         var map = SongMap(lengthMs: 1_000)
-        map.version = SongMap.currentVersion - 1
+        map.version = SongMap.oldestReadableVersion - 1
         cache.store(map, inputs: "v", for: key)
         XCTAssertNil(cache.map(for: key))
+        map.version = 5
+        cache.store(map, inputs: "v", for: key)
+        XCTAssertNotNil(cache.map(for: key), "still blends while it is built again")
         map.version = SongMap.currentVersion
         cache.store(map, inputs: "v", for: key)
         XCTAssertNotNil(cache.map(for: key))

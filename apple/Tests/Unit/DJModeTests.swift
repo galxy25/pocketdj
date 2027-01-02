@@ -1451,6 +1451,7 @@ extension DJModeTests {
         var map = SongMap(lengthMs: 30_000)
         map.chorusEntryMs = 10_000
         r.seq.djSongMap = { _ in map }
+        for _ in 0..<DJJumpPacer.transitionsBetween { r.seq.djNoteTransitionForTesting(jumped: false) }
         r.seq.play(["s9", "v1", "v2"].map(item))
         await waitUntil("s9 playing") { r.rips.nowPlaying?.songId == "s9" }
         r.seq.setDJMode(true)

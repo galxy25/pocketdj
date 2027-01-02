@@ -409,6 +409,13 @@ struct PerformanceAccumulator {
         return nil
     }
 
+    /// The play just opened really started at `songMs` (nothing heard yet).
+    mutating func rebase(songMs: Int) {
+        guard var o = open, o.heard.isEmpty, o.pendingFromMs == nil else { return }
+        o.spanFromMs = songMs
+        open = o
+    }
+
     /// Close the play in flight and return it. The caller keeps it when `isWorthKeeping`. A skip is
     /// classified as `browsing` here, and so is a DJ-mode skip that is as quick.
     @discardableResult

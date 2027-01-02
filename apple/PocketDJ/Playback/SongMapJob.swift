@@ -41,7 +41,8 @@ enum SongMapJob {
         let words = sidecar?.words
         var map = SongMapBuilder.build(words: words, grid: s.grid, tempoConfidence: s.tempoConfidence,
                                        vocalEnvelope: s.stems?["vocals"].flatMap { StemPowerMeter.levels(url: $0) },
-                                       loudness: mix, lengthMs: Int(seconds * 1000))
+                                       loudness: mix, lengthMs: Int(seconds * 1000),
+                                       audibleEndMs: s.span.map { Int(($0.djEndSeconds ?? seconds) * 1000) })
         // Where DJ Mode may leave early: a blend there needs its own beats and level.
         let early = s.span.flatMap { RidePlanner.exit(map: map, audibleEndSeconds: $0.djEndSeconds ?? seconds) }
         if let g = s.grid {

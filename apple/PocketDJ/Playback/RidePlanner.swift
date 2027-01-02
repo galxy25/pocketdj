@@ -24,14 +24,14 @@ enum RidePlanner {
     /// `barLines`: of a trusted grid only. `envelope`: the vocals stem per 100 ms. `louder`: the
     /// full mix rises there too.
     static func chorusEntry(starts: [Int], barLines: [Int]?, beatMs: Double, envelope: [Float]?,
-                            lengthMs: Int, louder: Bool) -> Int? {
+                            lengthMs: Int, louder: Bool, audibleEndMs: Int? = nil) -> Int? {
         guard louder, starts.count >= 2, starts[1] - starts[0] >= sectionsApartMs, lengthMs > 0, beatMs > 0,
               let barLines, let envelope else { return nil }
         let at = starts[1]
         guard barLines.contains(where: { Double(abs($0 - at)) <= beatMs }),
               voiceRises(envelope, at: at, beatMs: beatMs),
               Double(at) >= chorusFrom * Double(lengthMs), Double(at) <= chorusTo * Double(lengthMs),
-              lengthMs - at >= songAfterChorusMs else { return nil }
+              (audibleEndMs ?? lengthMs) - at >= songAfterChorusMs else { return nil }
         return at
     }
 
@@ -85,7 +85,8 @@ enum RidePlanner {
 /// "At most one transition in four, never twice in a row" (§9 decision 3).
 struct DJJumpPacer: Equatable, Sendable {
     static let transitionsBetween = 3
-    private(set) var since = DJJumpPacer.transitionsBetween
+    /// Starts at 0: a relaunch must not allow a jump right after the last one.
+    private(set) var since = 0
 
     var mayJump: Bool { since >= Self.transitionsBetween }
     mutating func note(jumped: Bool) { since = jumped ? 0 : since + 1 }

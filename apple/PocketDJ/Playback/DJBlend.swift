@@ -19,6 +19,9 @@ struct DJBlend: Equatable, Sendable {
     var isSkip = false
     /// Where the arriving song starts when this blend enters it for its second chorus (§5.3).
     var entrySeconds: Double?
+    /// That chorus, and the arriving song's beats at its top (for a jump dropped at the fade start).
+    var chorusSeconds: Double?
+    var topBeat: BeatFit?
 
     var endSongSeconds: Double { startSongSeconds + schedule.lengthBeats * songBeatSeconds }
 
@@ -260,7 +263,8 @@ enum DJBlendTiming {
             return .go(DJBlend(schedule: schedule, inputs: inputs, startSongSeconds: start,
                                songBeatSeconds: songBeat, gridOriginSeconds: origin,
                                outRate: rates.out, inRate: rates.inc, inPitch: key.bendSemitones,
-                               preRollSeconds: max(0, min(r.glideSeconds, runUp)), entrySeconds: entry))
+                               preRollSeconds: max(0, min(r.glideSeconds, runUp)), entrySeconds: entry,
+                               chorusSeconds: entry == nil ? nil : r.chorus))
         }
         return .no(tooShort ? "too little left" : drifted ? "beats drift" : "level or stems")
     }

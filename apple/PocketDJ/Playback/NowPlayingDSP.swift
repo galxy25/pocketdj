@@ -642,10 +642,17 @@ final class NowPlayingDSP {
         // re-plays them): cut the tail; the current song carries on alone on the main chain,
         // restarted below or by the next ▶ (`startAudio` from the playhead).
         if djReturn != nil { settleDJReturn() }
+        let from = currentTime
+        let chorus = djChorusTarget(from: from)     // (asked before the cut forgets the blend)
         if djPhase != .idle { djCut(reason: "engine stopped") }
+        if let chorus {
+            pausedAt = chorus
+            onDJJumpedAhead?(chorus - from)
+            if !isPlaying { playAnchor = nil }
+        }
         guard isPlaying else { return }
         if isBuffering { _ = startEngineIfNeeded(); return }   // nothing scheduled: just keep the engine up
-        let pos = currentTime
+        let pos = chorus ?? currentTime
         NPLog.trace("npdsp engine config change @\(String(format: "%.2f", pos))s — restarting")
         settleStemFade()
         guard pos < duration - 0.05 else { reportEndDeferred(true); return }   // `resume` would restart at 0:00
@@ -658,8 +665,15 @@ final class NowPlayingDSP {
         if began {
             if djReturn != nil { settleDJReturn() }
             let wasPlaying = isPlaying               // (a cut may park the deck)
+            let from = currentTime
+            let chorus = djChorusTarget(from: from)
             if djPhase != .idle { djCut(reason: "interruption") }   // the system stopped the engine
             if wasPlaying { pause(); interruptedWhilePlaying = true }
+            if let chorus, !isPlaying {             // ▶ starts from the chorus
+                pausedAt = chorus
+                playAnchor = nil
+                onDJJumpedAhead?(chorus - from)
+            }
         } else {
             guard interruptedWhilePlaying, shouldResume, isEngaged, !isPlaying else {
                 interruptedWhilePlaying = false
@@ -1517,9 +1531,12 @@ final class NowPlayingDSP {
         // runs on the main chain once the hand-back lands). After it, the stems are the
         // INCOMING's on the main chain — the fade carries on.
         if djPhase != .idle, djRun?.incomingEngaged != true { djCut(reason: "stems toggled", restart: true) }
-        if djBlending { djRun?.blend?.rescue() }     // the full mix can't ride a part-by-part blend
-        djOwnsStems = false
         let before = stemMode
+        if djBlending {                              // the full mix can't ride a part-by-part blend
+            if !on { djCrossToChorus() }
+            djRun?.blend?.rescue()
+        }
+        djOwnsStems = false
         let ok = applyStemMode(on)
         if ok { onUserStemChange?() }
         if ok, stemMode != before { reportListenerMove(ListenerMove(kind: .stemMode, param: nil, value: nil, flag: stemMode)) }
@@ -2823,6 +2840,10 @@ final class NowPlayingDSP {
         /// The second-chorus entry: used only when the stem blend really conducts (anything else
         /// would sound the verse vocal), else `startSeconds`.
         var jumpSeconds: Double? = nil
+        /// With `jumpSeconds`: the chorus itself, and the beats at the song's top (`beat` is the
+        /// one measured near the chorus).
+        var chorusSeconds: Double? = nil
+        var topBeat: AutoTransition.BeatRef? = nil
         /// Start on these stem parts (the Stem Lock's enabled ones) from the first sample. nil —
         /// or a set that isn't wholly on disk — starts on the full mix. The host states it at the
         /// fade start (`setDJIncomingStems`), so a lock changed during the pre-roll counts.
@@ -3030,8 +3051,50 @@ final class NowPlayingDSP {
     func djBringBlendHome() -> Bool {
         guard djBlending, isPlaying, let b = djRun?.blend, !b.rescuing,
               b.beat < b.blend.schedule.vocalSwapBeat else { return false }
-        djRun?.blend?.rescue()
+        djRescueBlend()
         return true
+    }
+
+    /// Finish the blend now. A song that came in for its chorus is still in the verse before it
+    /// while the voices have not changed hands: it goes on from the chorus.
+    private func djRescueBlend() {
+        djCrossToChorus()
+        djRun?.blend?.rescue()
+    }
+
+    /// Where that is: the chorus, moved by whole beats from `position` so the beats still meet.
+    /// nil: nothing to skip (no jump, the voices have changed hands, or it is already there).
+    private func djChorusTarget(from position: Double) -> Double? {
+        guard djDidJump, djBlending, let run = djRun, let b = run.blend,
+              b.beat < b.blend.schedule.vocalSwapBeat, let chorus = run.spec.incoming.chorusSeconds,
+              let bpm = run.spec.incoming.beat.bpm, bpm > 0 else { return nil }
+        let beat = 60 / bpm
+        let target = position + ((chorus - position) / beat).rounded() * beat
+        return target > position + beat / 2 && target < duration - 0.5 ? target : nil
+    }
+
+    /// STEMS → the full song AT the chorus, over the handover's 60 ms: the stems sound until the
+    /// full song does. Only for stems the blend put on (a listener's or a Stem Lock's stay).
+    private func djCrossToChorus() {
+        guard djOwnsStems, isPlaying, _stemMode, stemFade == nil, djReturn == nil, stemsRendering,
+              let start = StemSync.sampleStart(clocks: stemVoices() + [inputMixer], lead: StemSync.startLead,
+                                               rate: effectiveRate),
+              let p = stemPlayhead(at: start), let target = djChorusTarget(from: p) else { return }
+        let lead = StemSync.startLead * max(1, effectiveRate)
+        guard !mainNeedsBytes(at: target, runway: 0.1 + lead), !mainRanDry(at: target + lead) else { return }
+        generation += 1
+        guard scheduleMain(fromSongSeconds: target) else { startAudio(fromSongSeconds: p); return }
+        mainVoiceGain = 0
+        player.volume = 0
+        player.play(at: AVAudioTime(hostTime: start.hostTime))
+        _stemMode = false
+        _stemHandover = nil
+        djOwnsStems = false
+        pausedAt = target
+        playAnchor = (start.hostTime, target)
+        runStemFade(toStems: false, atHostTime: start.hostTime)
+        DJMode.log("blend rushed → the chorus at \(String(format: "%.1f", target))s")
+        onDJJumpedAhead?(target - p)
     }
     /// The transition under way is a ⏭'s blend, before or after its advance.
     var djSkipBlendRunning: Bool { (djPhase == .preRoll || djBlending) && djRun?.spec.blend?.isSkip == true }
@@ -3049,6 +3112,11 @@ final class NowPlayingDSP {
     @ObservationIgnored private var djOwedPaid = false
     /// The last fade start entered the new song at its second chorus.
     @ObservationIgnored private(set) var djDidJump = false
+    /// Song seconds a rushed blend went forward without playing them.
+    @ObservationIgnored var onDJJumpedAhead: ((Double) -> Void)?
+    var djChorusSeconds: Double? { djRun?.spec.incoming.chorusSeconds }
+    /// TEST SEAM: the arriving song's beats the last fade start lined up with.
+    @ObservationIgnored private(set) var djAlignedBeatForTesting: AutoTransition.BeatRef?
     /// What is left of a carried glide `elapsed` seconds into the crossfade: a straight line from
     /// where it started to neutral over `over`.
     nonisolated static func djCarry(_ from: (rate: Double, pitch: Double), elapsed: Double,
@@ -3728,6 +3796,7 @@ final class NowPlayingDSP {
         let died = t.voices.contains { !$0.isPlaying } || stemVoices().contains { !$0.isPlaying }
         if died, !b.rescuing {
             DJMode.log("blend: a stem player stopped — the new song takes over in one beat")
+            djCrossToChorus()
             b.rescue()
         }
         func lock(_ muted: Set<String>, _ volumes: [String: Double]) -> [StemPart: Double] {
@@ -3925,6 +3994,9 @@ final class NowPlayingDSP {
         let jump = conducts ? inc.jumpSeconds : nil
         let base = jump ?? inc.startSeconds
         djDidJump = jump != nil
+        // (a jump dropped here comes in at the top: line up with the beats measured there)
+        let beatRef = jump == nil && inc.jumpSeconds != nil ? inc.topBeat ?? inc.beat : inc.beat
+        djAlignedBeatForTesting = beatRef
         djOwnsStems = conducts && djRun?.spec.incoming.stems == nil
         if run.spec.blend != nil, !conducts, let seconds = run.spec.fallbackFadeSeconds {
             run.spec.plan.fadeSeconds = seconds
@@ -3946,10 +4018,10 @@ final class NowPlayingDSP {
                                             rate: tailEffectiveRate(t), atHostTime: startHost)
             ?? (tailPos + lead * tailEffectiveRate(t))
         var offset = AutoTransition.phaseAlignOffset(outgoing: run.spec.outgoingBeat, outgoingPosition: tailAt,
-                                                     incoming: inc.beat, incomingPosition: base)
+                                                     incoming: beatRef, incomingPosition: base)
         // From the song's top a BACKWARD offset can't be taken — the same phase one beat later can.
         // (A blend starts on a bar line and steps back whenever there is song to step back into.)
-        if offset < 0, !conducts || base + offset < 0, let beat = AutoTransition.beatPhase(inc.beat, at: base)?.beatSeconds { offset += beat }
+        if offset < 0, !conducts || base + offset < 0, let beat = AutoTransition.beatPhase(beatRef, at: base)?.beatSeconds { offset += beat }
         let at = min(base + (conducts ? offset : max(0, offset)), max(0, duration - 0.5))
         if conducts, let swap {
             run.blend = DJBlendConductor(blend: swap, startSongSeconds: swap.onBeat(tailAt),
@@ -4049,7 +4121,10 @@ final class NowPlayingDSP {
         if djPhase == .fade { djRun?.blend?.rescue() }
         if djPhase != .preRoll {
             if _stemMode, djRun?.spec.locksThroughMix == true || djRun?.blend != nil {
-                startAudio(fromSongSeconds: currentTime)     // the incoming's stems, on one frame
+                let paused = currentTime
+                let chorus = djChorusTarget(from: paused)
+                startAudio(fromSongSeconds: chorus ?? paused)     // the incoming's stems, on one frame
+                if let chorus { onDJJumpedAhead?(chorus - paused) }
             } else {
                 if _stemMode { for n in stemVoices() { n.play() } } else { player.play() }
                 playAnchor = nil
@@ -4073,10 +4148,10 @@ final class NowPlayingDSP {
         case .preRoll:
             if let t = tail { t.rateMul = 1; t.pitchAdd = 0; t.texture = nil; applyTail(t) }
         case .fade:
-            djRun?.blend?.rescue()                 // the beats would drift apart: finish it now
             djRateMul = 1; djPitchAdd = 0; djTexture = nil
             applyRate(); applyPitch()
             for e in MixEngine.Effect.allCases { applyEffect(e) }
+            djRescueBlend()                        // the beats would drift apart: finish it now
         case .postRoll:
             djFinish(how: "listener")
         case .idle:

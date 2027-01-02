@@ -93,9 +93,11 @@ final class RidePlannerTests: XCTestCase {
         }
     }
 
-    /// BREAK: make `DJJumpPacer.note` leave `since` alone, or set `transitionsBetween` to 0.
+    /// BREAK: make `DJJumpPacer.note` leave `since` alone, or set `transitionsBetween` to 0; start
+    /// `since` at `transitionsBetween` (the relaunch).
     func testAtMostOneJumpInFourAndNeverTwiceRunning() {
         var pacer = DJJumpPacer()
+        XCTAssertFalse(pacer.mayJump, "a relaunch starts the count again")
         var seed: UInt64 = 7
         var jumps: [Bool] = []
         for _ in 0..<200 {

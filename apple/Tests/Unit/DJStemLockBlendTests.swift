@@ -992,9 +992,15 @@ final class DJStemLockBlendTests: XCTestCase {
         change(&map)
         let built = map
         r.seq.djSongMap = { _ in built }
+        allowAJump(r.seq)
         prepare(r)
         try await startDJ(r, ids)
         return r
+    }
+
+    /// A new player has three transitions to make before its first jump.
+    private func allowAJump(_ seq: SetlistPlayer) {
+        for _ in 0..<DJJumpPacer.transitionsBetween { seq.djNoteTransitionForTesting(jumped: false) }
     }
 
     /// BREAK: remove `incoming.jumpSeconds = blend.entrySeconds` from `djMakeTransition`; for the
@@ -1050,11 +1056,15 @@ final class DJStemLockBlendTests: XCTestCase {
         let r = try rig(["a", "b"])
         r.seq.djModeSettings = { .allOn }
         r.seq.djHeardBefore = { _ in true }
+        XCTAssertFalse(r.seq.djMayJump(into: SetlistPlayer.Item(id: "b", title: "b", artist: "A"), after: cur),
+                       "just launched")
+        allowAJump(r.seq)
         XCTAssertTrue(r.seq.djMayJump(into: SetlistPlayer.Item(id: "b", title: "b", artist: "A"), after: cur))
         for c in cases {
             let r = try rig(["a", "b"])
             r.seq.djModeSettings = { .allOn }
             r.seq.djHeardBefore = { _ in true }
+            allowAJump(r.seq)
             c.prepare(r.seq)
             var next = SetlistPlayer.Item(id: c.nextId, title: c.nextId, artist: "A")
             c.next(&next)
@@ -1166,6 +1176,75 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertLessThan(r.dsp.currentTime, 3)
         XCTAssertFalse(r.dsp.djDidJump)
         XCTAssertEqual(r.seq.djScrubberTicks(songId: "a"), [])
+    }
+
+    /// A jumped blend, before the voices change hands (the chorus is at 6 s, the entry at 4).
+    private func midJump() async throws -> Rig {
+        let r = try await jumpRig(["a", "b"])
+        await waitUntil("advanced into b", timeout: 15) { r.seq.index == 1 }
+        XCTAssertTrue(r.dsp.djDidJump)
+        await waitUntil("b is sounding") { r.dsp.currentTime > 4.5 }
+        XCTAssertLessThan(r.dsp.currentTime, 5.5)
+        return r
+    }
+
+    /// BREAK: remove `djCrossToChorus()` from `djRescueBlend`.
+    func testNextMidBlendGoesOnFromTheChorus() async throws {
+        let r = try await midJump()
+        r.seq.skipNext()
+        XCTAssertEqual(r.seq.index, 1, "the new song takes over")
+        XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
+        XCTAssertTrue(r.dsp.isPlaying)
+        XCTAssertFalse(r.dsp.stemMode, "the full song carries it")
+    }
+
+    /// BREAK: start `djResume` from `paused` rather than `chorus ?? paused`.
+    func testPlayAfterAPauseMidBlendGoesOnFromTheChorus() async throws {
+        let r = try await midJump()
+        r.dsp.pause()
+        r.dsp.resume()
+        XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
+    }
+
+    /// BREAK: remove `pausedAt = chorus` from `handleInterruption`.
+    func testACallMidBlendResumesAtTheChorus() async throws {
+        let r = try await midJump()
+        r.dsp.simulateInterruptionForTesting(began: true)
+        XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
+    }
+
+    /// Left on the verse's side of the entry at about 6.5 of 12, scrubbed to the top and skipped at
+    /// once: more than half had gone by. BREAK: remove the `onPositionSample?` line in `djNoteSeek`.
+    func testScrubbingBackAndSkippingAtOnceIsNotASkip() async throws {
+        var wired: (PlayHistoryStore, SkipTracker, Ledger)?
+        let r = try await jumpRig(["a", "b", "c"], prepare: { wired = self.wirePlays($0) })
+        let (history, tracker, _) = try XCTUnwrap(wired)
+        await waitUntil("advanced into b", timeout: 15) { r.seq.index == 1 }
+        await waitUntil("past half of the file", timeout: 10) { !r.dsp.djTransitioning && r.dsp.currentTime >= 6.6 }
+        r.dsp.seek(toSongSeconds: 0.2)
+        r.seq.skipNext()
+        await waitUntil("on to c") { r.seq.index == 2 }
+        let play = try XCTUnwrap(history.events.first { $0.songId == "b" })
+        XCTAssertGreaterThan(play.listenedFraction ?? 0, 0.5)
+        XCTAssertNotEqual(play.wasSkipped, true)
+        withExtendedLifetime(tracker) {}
+    }
+
+    /// The beats at the top are a quarter second off the ones at the chorus. BREAK: pass `inc.beat`
+    /// for `beatRef` (the beats); remove `perf.rebase(songMs: 0)` (the performance log).
+    func testStemsThatDoNotLoadLineUpAndLogFromTheTop() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djjump-perf-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let r = try await jumpRig(["a", "b"], prepare: {
+            $0.dsp.dropIncomingStemsForTesting = true
+            $0.seq.performance = PerformanceStore(directory: dir)
+        }, change: {
+            $0.beatFits?["jump"] = BeatFit(beatSeconds: 0.5, originSeconds: 0.25, onBar: true, residualSeconds: 0)
+        })
+        await waitUntil("advanced into b", timeout: 15) { r.seq.index == 1 }
+        XCTAssertFalse(r.dsp.djDidJump)
+        XCTAssertEqual(r.dsp.djAlignedBeatForTesting?.firstDownbeatMs, 0)
+        XCTAssertLessThan(try XCTUnwrap(r.seq.performanceOpenFromMsForTesting), 1_000)
     }
 
     // MARK: ⏭ as a stem blend

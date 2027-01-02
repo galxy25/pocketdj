@@ -6,7 +6,8 @@ enum SongMapBuilder {
 
     /// `vocalEnvelope` / `loudness`: linear RMS per 100 ms of the vocals stem / the full mix.
     static func build(words: [Word]?, grid: RipsStore.BeatGridSidecar?, tempoConfidence: Double?,
-                      vocalEnvelope: [Float]?, loudness: [Float]?, lengthMs: Int) -> SongMap {
+                      vocalEnvelope: [Float]?, loudness: [Float]?, lengthMs: Int,
+                      audibleEndMs: Int? = nil) -> SongMap {
         var map = SongMap(lengthMs: lengthMs)
         let words = (words ?? []).filter { $0.endMs > $0.startMs }.sorted { $0.startMs < $1.startMs }
 
@@ -34,7 +35,7 @@ enum SongMapBuilder {
             let beatMs = grid?.beatGridBpm.flatMap { $0 > 0 ? 60_000 / $0 : nil } ?? Double(bars[1] - bars[0]) / 4
             map.chorusEntryMs = RidePlanner.chorusEntry(starts: starts, barLines: bars, beatMs: beatMs,
                                                         envelope: vocalEnvelope, lengthMs: lengthMs,
-                                                        louder: map.trust.chorus)
+                                                        louder: map.trust.chorus, audibleEndMs: audibleEndMs)
         }
         return map
     }
