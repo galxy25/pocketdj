@@ -454,7 +454,10 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   main stems (`mainStart` + `stemPlayhead`). The clock is awaited for `tailClockWait` (three IO
   buffers, at least 0.1 s); with none the transition declines (`no tail clock`), except on ▶,
   which logs it and starts on a host time. `play(at:)` is never called on a stopped engine: the
-  begin declines (`engine stopped`), ▶ stays paused. A mute toggle for a part the tail doesn't
+  begin declines (`engine stopped`). A start or ▶ that loses the engine during its wait stays
+  "playing" at that spot, so the configuration-change handler restarts from there (the playback
+  watchdog if no notice comes; the DJ conductor doesn't tick on a stopped engine). After two
+  `no tail clock` declines the watch stops trying for that song. A mute toggle for a part the tail doesn't
   hold cuts the tail back. The handover is main stems → tail stems at the same
   gains, identical audio. In the pre-roll a mute / gain touch reaches the tail (no cut); at the
   fade start the gains freeze. ▶ after a pause reschedules the tail stems (and the incoming's) on

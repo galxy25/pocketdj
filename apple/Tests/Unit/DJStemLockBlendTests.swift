@@ -307,20 +307,57 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertEqual(r.d.attachedNodeCountForTesting, base)
     }
 
-    /// BREAK: delete `guard engine.isRunning` in `playTailStems` (traps).
-    func testPlayStaysPausedWhenTheEngineStopsUnderIt() async throws {
+    /// ▶ with the engine stopping under it: "playing" at the paused spot until the route notice
+    /// restarts from there.
+    /// BREAK: delete `guard engine.isRunning` in `playTailStems` (traps); drop `isPlaying = true`
+    /// where `djResume` gives up (silent and paused); or drop its `playAnchor = nil` (the song
+    /// jumps ahead by the pause).
+    func testPlayRecoversWhenTheEngineStopsUnderIt() async throws {
         let r = try await onStems()
         XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 4)))
         await waitUntil("tail on air") { !r.d.stemNodesPlayingForTesting() && r.d.tailPlayheadForTesting() != nil }
         r.d.pause()
         let at = r.d.currentTime
+        try await Task.sleep(nanoseconds: 600_000_000)              // a jump would show
         r.d.engineStopsInTailClockForTesting = true
         r.d.resume()
-        XCTAssertFalse(r.d.isPlaying)
-        XCTAssertFalse(r.d.tailPlayingForTesting)
         r.d.engineStopsInTailClockForTesting = false
-        r.d.resume()
-        await waitUntil("plays on") { r.d.isPlaying && r.d.currentTime > at + 0.1 }
+        XCTAssertTrue(r.d.isPlaying)
+        XCTAssertFalse(r.d.tailPlayingForTesting)
+        XCTAssertEqual(r.d.currentTime, at, accuracy: 0.05)
+        r.d.engineConfigurationChangedForTesting()
+        XCTAssertEqual(r.d.djPhase, .idle, "the transition is cut")
+        XCTAssertEqual(r.d.currentTime, at, accuracy: 0.1)
+        await waitUntil("plays on") { r.d.stemNodesPlayingForTesting() && r.d.currentTime > at + 0.2 }
+        XCTAssertLessThan(r.d.currentTime, at + 1)
+    }
+
+    /// The same at a plain start (a seek).
+    /// BREAK: in `startScheduled`, set `isPlaying = false` when the engine stopped (the notice's
+    /// handler does nothing).
+    func testAStartThatLosesTheEngineRestartsFromThere() async throws {
+        let r = try await onStems()
+        r.d.engineStopsInStartForTesting = true
+        r.d.seek(toSongSeconds: 5)
+        XCTAssertTrue(r.d.isPlaying)
+        XCTAssertEqual(r.d.currentTime, 5, accuracy: 0.05)
+        r.d.engineConfigurationChangedForTesting()
+        await waitUntil("plays on") { r.d.stemNodesPlayingForTesting() && r.d.currentTime > 5.2 }
+        XCTAssertLessThan(r.d.currentTime, 6)
+    }
+
+    /// BREAK: remove `djClockMisses < Self.djMaxClockMisses` from `djWatchTick` (a try every
+    /// retry period).
+    func testTheWatchGivesUpAfterTwoClocklessTries() async throws {
+        let r = try await onStems()
+        r.d.noTailClockForTesting = true
+        var reasons: [String] = []
+        r.d.onDJDeclined = { reasons.append($0) }
+        let s = spec(r.b)
+        r.d.armDJ(lead: 60) { s }
+        await waitUntil("two tries") { reasons.count >= 2 }
+        try await Task.sleep(nanoseconds: 1_500_000_000)            // several retry periods
+        XCTAssertEqual(reasons, ["no tail clock", "no tail clock"])
     }
 
     // MARK: - Parts and stretch

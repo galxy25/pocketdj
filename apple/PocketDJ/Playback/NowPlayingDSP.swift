@@ -710,6 +710,7 @@ final class NowPlayingDSP {
         segEndFrame = segStart + count
         duration = Double(count) / sr
         djSoundEnd = nil
+        djClockMisses = 0
         loadedSongId = songId
         stemSongId = stemKey
         stemsAvailable = stemSongId.map { stemsObtainable($0) } ?? false
@@ -2482,7 +2483,17 @@ final class NowPlayingDSP {
         // nothing to flam against).
         let start = StemSync.startTogether(voices, clocks: [inputMixer], lead: StemSync.startLead, rate: effectiveRate,
                                            sampleAccurate: stemMode)
-        guard engine.isRunning else { isPlaying = false; pausedAt = min(max(0, pos), duration); return }
+        if engineStopsInStartForTesting { engineStopsInStartForTesting = false; engine.stop() }
+        // Stopped during the wait (a route change): stay "playing" at `pos`, so the queued
+        // configuration-change notice restarts from here. With no notice the playhead never
+        // moves and the playback watchdog restarts the song.
+        guard engine.isRunning else {
+            pausedAt = min(max(0, pos), duration)
+            playAnchor = nil
+            isPlaying = true
+            if isBuffering { setBuffering(false) }
+            return
+        }
         playAnchor = (start.hostTime, pos)
         // No `playStartHost` rebase: `currentTime` now rides the node render clock (rate-scaled,
         // drift-free). `pausedAt` seeds the pre-render fallback at the segment's start position.
@@ -2832,6 +2843,9 @@ final class NowPlayingDSP {
     @ObservationIgnored private var djArm: (lead: Double, begin: () -> DJTransition?)?
     @ObservationIgnored private var djWatch: Task<Void, Never>?
     @ObservationIgnored private var djNextTry: Double = 0
+    /// "no tail clock" declines for the loaded song; at the max the watch stops trying.
+    @ObservationIgnored private var djClockMisses = 0
+    static let djMaxClockMisses = 2
 
     /// Where the current song's sound ends (song seconds), when the silence after it is known
     /// (`SongAudibleSpan`). nil = the song's own end. Set by the host; cleared by every engage.
@@ -2878,6 +2892,9 @@ final class NowPlayingDSP {
     @ObservationIgnored private(set) var tailStretchAtClockForTesting: (rate: Float, cents: Float)?
     /// A new value = the voices were rescheduled (main / tail stems).
     var scheduleGenerationForTesting: Int { generation }
+    /// One-shot: the engine stops while a start waits for its clock.
+    @ObservationIgnored var engineStopsInStartForTesting = false
+    func engineConfigurationChangedForTesting() { handleEngineConfigurationChange() }
     var tailScheduleGenerationForTesting: Int? { tail?.scheduleGen }
     /// The song position the tail's voices were last scheduled from.
     var tailStartSongSecondsForTesting: Double? { tail?.startSongSeconds }
@@ -3008,7 +3025,7 @@ final class NowPlayingDSP {
         let left = djSecondsLeft
         guard AutoTransition.inLeadWindow(secondsLeft: left, lead: arm.lead), left > Self.djMinSecondsLeft else { return }
         let now = Self.hostNow()
-        guard now >= djNextTry else { return }
+        guard now >= djNextTry, djClockMisses < Self.djMaxClockMisses else { return }
         djNextTry = now + Self.djRetrySeconds
         guard let spec = arm.begin() else { return }
         if let reason = beginDJTransition(spec) { onDJDeclined?(reason) }
@@ -3099,6 +3116,11 @@ final class NowPlayingDSP {
             // No clock = no common frame: the stems would comb the outgoing for the whole fade.
             guard let s = tailClock(t, lead: Self.djHandoverLead, rate: effectiveRate) else {
                 disposeTail(t)
+                // Each try blocks the main actor for the whole wait: not every second of the window.
+                djClockMisses += 1
+                if djClockMisses == Self.djMaxClockMisses {
+                    DJMode.log("giving up on a mix out of \(loadedSongId ?? "-"): no tail clock \(djClockMisses) times")
+                }
                 return decline("no tail clock")
             }
             guard engine.isRunning else {               // it may have stopped during the wait
@@ -3302,7 +3324,7 @@ final class NowPlayingDSP {
                 let dt = now - last
                 last = now
                 // The clock only runs while the audio does (pause freezes the transition).
-                if self.isPlaying { self.djTick(dt) }
+                if self.isPlaying, self.engine.isRunning { self.djTick(dt) }
             }
         }
     }
@@ -3481,8 +3503,13 @@ final class NowPlayingDSP {
         configureSession()
         guard startEngineIfNeeded() else { return }
         if t.carriesStems {
-            // Stays paused: the queued route-change notice cuts the transition, ▶ restarts the song.
-            guard resumeTailStems(t) else { return }
+            guard resumeTailStems(t) else {
+                // As in `startScheduled`: "playing" at the paused spot, for the queued notice to
+                // cut the transition and restart from (no anchor: it would add the pause's length).
+                playAnchor = nil
+                isPlaying = true
+                return
+            }
         } else {
             t.player.play()
         }
