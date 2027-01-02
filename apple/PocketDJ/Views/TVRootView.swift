@@ -1,10 +1,8 @@
 #if os(tvOS)
 import SwiftUI
 
-// ============================================================================
-// MARK: - Apple TV root shell
-// ============================================================================
-
+// =====================================================================// MARK: - Apple TV root shell
+// =====================================================================
 /// The Apple TV app (Levi's spec, 2026-09-01). The TV is a LEAN-BACK player, so it gets a
 /// focus-native `TabView` shell instead of the split-view + resizable Now Playing machinery
 /// RootView runs everywhere else — same app-scoped stores, same launch pipeline (RootView
@@ -105,10 +103,8 @@ struct TVRootView: View {
     }
 }
 
-// ============================================================================
-// MARK: - Now Playing — the default tab
-// ============================================================================
-
+// =====================================================================// MARK: - Now Playing — the default tab
+// =====================================================================
 /// The DEFAULT TV tab (Levi, on-device 2026-09-02): the same home Now Playing deck every
 /// other platform gets — gold record, transport, Up Next, played history, and the panel's
 /// own add-search — reused whole rather than rebuilt. `NowPlayingPanel` hides its deck
@@ -159,10 +155,8 @@ struct TVNowPlayingView: View {
     }
 }
 
-// ============================================================================
-// MARK: - Mix (Auto DJ)
-// ============================================================================
-
+// =====================================================================// MARK: - Mix (Auto DJ)
+// =====================================================================
 /// The partial-catalog banner (Levi, "ship everything" — the field-work call on tonight's
 /// two-crate TV stall): `CollectionMixDownloader.catalogShortfall` is non-nil exactly when the
 /// crates declared more members than the DEVICE's catalog could resolve at start time (mid-load
@@ -382,10 +376,8 @@ struct TVMixView: View {
 
 
 
-// ============================================================================
-// MARK: - Unified Now Playing card (mix-owned playback)
-// ============================================================================
-
+// =====================================================================// MARK: - Unified Now Playing card (mix-owned playback)
+// =====================================================================
 /// The Now Playing tab's ONE presentation when the MIX owns playback: big album art, artist +
 /// title, live position, whole-mix transport, the Up Next queue, and a toggle revealing the
 /// previously-played list. Mirrors what the shared panel gives a sequencer set, sourced from
@@ -431,6 +423,7 @@ struct TVSetlistNowPlayingCard: View {
                     }
                     .font(.callout)
                     TVHeldStemsRow()
+                    listeningFilters
                 }
                 queueSection
             }
@@ -511,6 +504,54 @@ struct TVSetlistNowPlayingCard: View {
 
     /// Up Next by default; the Played toggle swaps in the consumed head, newest first.
     /// An Up Next row opens the row menu; a played row is a focusable no-op (tvOS scrolls by focus).
+    /// Black artists only and Clean versions only for this queue (np-filters §6.5): the same state and the same
+    /// entry points as the iPhone chips. DJ Mode and Mix Mode are deliberately NOT here: both engines are refused
+    /// on tvOS (`SetlistPlayer.mixModeSupported` is false there, and `setDJMode` refuses to turn DJ on without it),
+    /// so a button would do nothing.
+    @ViewBuilder private var listeningFilters: some View {
+        let status = sequencer.listeningFilterStatus
+        VStack(alignment: .center, spacing: 12) {
+            HStack(spacing: 20) {
+                Button { Task { await sequencer.requestBlackOnly(!status.black.on) } } label: {
+                    Label(status.black.on ? "Black artists only · on" : "Black artists only",
+                          systemImage: status.black.on ? "person.fill" : "person")
+                        .lineLimit(1)
+                        .foregroundStyle(status.black.on ? Theme.accent : Theme.fgDim)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("tv-np-set-black")
+                Button { sequencer.setCleanOnlySession(!status.clean.on) } label: {
+                    Label(status.clean.on ? "Clean versions only · on" : "Clean versions only",
+                          systemImage: status.clean.on ? "c.square.fill" : "c.square")
+                        .lineLimit(1)
+                        .foregroundStyle(status.clean.on ? Theme.accent : Theme.fgDim)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("tv-np-set-clean")
+            }
+            .font(.callout)
+            .disabled(!status.hasSession)
+            .opacity(status.hasSession ? 1 : 0.5)
+            if let problem = status.problem {
+                HStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(Theme.accent2)
+                    Text(problem.text)
+                        .font(.callout)
+                        .foregroundStyle(Theme.fg)
+                    if problem == .nothingLeft {
+                        Button("Undo") { sequencer.undoFilterProblem() }
+                            .font(.callout.weight(.semibold))
+                            .accessibilityIdentifier("tv-np-set-filter-undo")
+                    }
+                }
+                .accessibilityIdentifier("tv-np-set-filter-problem")
+            }
+        }
+    }
+
+    /// Up Next by default; the Played toggle swaps in the consumed head, newest first —
+    /// the same focusable no-op rows as the mix card (tvOS scrolls by focus).
     @ViewBuilder private var queueSection: some View {
         let rows: [SetlistPlayer.Item] = showPlayed
             ? sequencer.queue[..<min(sequencer.index, sequencer.queue.count)].reversed()
@@ -831,10 +872,8 @@ struct TVMixNowPlayingCard: View {
     }
 }
 
-// ============================================================================
-// MARK: - Mix live surface (shared: Mix tab + Now Playing tab)
-// ============================================================================
-
+// =====================================================================// MARK: - Mix live surface (shared: Mix tab + Now Playing tab)
+// =====================================================================
 /// The Auto-DJ repeat toggle — ENGINE state (`MixEngine.autoRepeat`, persisted with the
 /// durable auto session), cycling off → all → one on each press (standard transport
 /// convention, standard glyphs: `repeat` / `repeat.1`). One view, two surfaces (the Now
@@ -1225,10 +1264,8 @@ struct TVMixLiveSurface: View {
     }
 }
 
-// ============================================================================
-// MARK: - Browse (collections)
-// ============================================================================
-
+// =====================================================================// MARK: - Browse (collections)
+// =====================================================================
 /// The TV Browse tab: playlists / pockets / set lists as focusable rows. Press opens the
 /// SAME detail screen every platform uses (via `pocketDJDestinations`); long-press offers
 /// Play / Shuffle right from the row (the fastest remote path to sound). Playback goes
@@ -1440,10 +1477,8 @@ struct TVBrowseView: View {
     }
 }
 
-// ============================================================================
-// MARK: - For You
-// ============================================================================
-
+// =====================================================================// MARK: - For You
+// =====================================================================
 /// The same For You tile grid History carries on the other platforms, wrapped in its own
 /// stack. Tiles push their shared detail screens (New releases / ranked song lists), whose
 /// toolbars already offer Play/Shuffle — read-only + play, per the TV spec.
@@ -1461,10 +1496,8 @@ struct TVForYouView: View {
     }
 }
 
-// ============================================================================
-// MARK: - Jukebox (host surface)
-// ============================================================================
-
+// =====================================================================// MARK: - Jukebox (host surface)
+// =====================================================================
 /// The TV Jukebox tab, reshaped to the owner's live-session spec (2026-09-02): a LIST of the
 /// account's live jukebox sessions (from the broker's host-authed GET /sessions), and picking
 /// one shows that session's QR FULL-SCREEN — the room scans the television; the phone stays
@@ -1599,10 +1632,8 @@ struct TVJukeboxView: View {
     }
 }
 
-// ============================================================================
-// MARK: - Settings (minimal)
-// ============================================================================
-
+// =====================================================================// MARK: - Settings (minimal)
+// =====================================================================
 /// TV Settings = profile + iCloud sync + a READ-ONLY view of the synced connection
 /// credentials. The TV deliberately has no credential-typing flow: servers and search
 /// keys arrive via the settings-credentials cloud doc (sign in once on iPhone/Mac and
