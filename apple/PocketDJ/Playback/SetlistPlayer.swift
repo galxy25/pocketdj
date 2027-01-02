@@ -3763,6 +3763,8 @@ final class SetlistPlayer {
         guard ok else { return }
         switch step {
         case let .stem(songId, _):
+            // A whole set landed after the song was measured: measure its parts before the mix.
+            if djMode.enabled, burns.stemsBurned(forSong: songId) { djAnalyzeUpcoming() }
             // A stem step is keyed by the row's STEM key (`<base>_clean` for a locked clean row).
             guard mixEngaged, index < queue.count, queue[index].stemKey == songId else { return }
             dsp?.stemPartsLanded(songId)
@@ -3847,7 +3849,9 @@ final class SetlistPlayer {
             currentStemsPartial: partial, currentStemsWanted: mixEngaged && (dsp?.stemMode ?? false),
             isCatalogOwner: coordinator.isCatalogOwner(), fxLockSongs: fxLock.wantsFX,
             lockCurrentSong: lockBuffering && (lockWaitUid == cur.uid || growingUid == cur.uid),
-            ripPicks: ripAheadActive ? ripAheadPicks() : nil)
+            ripPicks: ripAheadActive ? ripAheadPicks() : nil,
+            djBlendStems: buffering && djActive && djModeSettings().transitions && djModeSettings().stemBlends,
+            djStemsOnCellular: djModeSettings().stemsOnCellular)
         let plan = NowPlayingPrefetcher.plan(input)
         if buffering {
             let line = "plan net=\(input.network.rawValue) song=\(cur.id) " + (plan.steps.isEmpty ? "(nothing to fetch)" : plan.steps.map(\.description).joined(separator: " → "))
@@ -4455,6 +4459,7 @@ final class SetlistPlayer {
             analysis.cancelPending()
             if mixEngaged { dsp?.setLevel(db: 0, ramp: true) }
         }
+        scheduleStemLockReplan()   // DJ Mode orders the download lane's stems
         persistSession()
     }
 

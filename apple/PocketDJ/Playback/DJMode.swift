@@ -38,6 +38,8 @@ struct DJModeSettings: Equatable, Sendable {
     var leaveEarly = true
     /// Now and then a song starts at its second chorus (§5.3).
     var jumpIn = true
+    /// Stems for blends are fetched on cellular too (np-dj-vibe §4.4). Off unless asked for.
+    var stemsOnCellular = false
 
     static let allOn = DJModeSettings()
 

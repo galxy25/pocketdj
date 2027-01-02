@@ -1358,6 +1358,18 @@ final class DJStemLockBlendTests: XCTestCase {
         return r
     }
 
+    /// A hot or Low Power device crosses the two full files instead of swapping stems.
+    /// BREAK: remove `guard djDeviceAllowsBlend()` in `djStemBlend`.
+    func testAHotDeviceSkipsTheStemSwap() async throws {
+        let r = try await skipRig(["a", "b"])
+        r.seq.djDeviceAllowsBlend = { false }
+        r.seq.skipNext(fast: true)
+        XCTAssertTrue(r.dsp.djTransitioning, "still a mix")
+        XCTAssertFalse(r.dsp.djSkipBlendRunning, "not a stem swap")
+        await waitUntil("advanced", timeout: 3) { r.seq.index == 1 }
+        XCTAssertFalse(r.dsp.djBlending)
+    }
+
     /// BREAK: put `skipFade == nil,` back on the stem-blend condition in `djMakeTransition`.
     func testNextBlendsFromTheNextBarAndIsOneSkip() async throws {
         let r = try await skipRig(["a", "b"])

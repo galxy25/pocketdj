@@ -543,6 +543,7 @@
 		8209FD99F3B9C0A3EF3073BC /* DJRequestResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74AAB88734B008872D57C049 /* DJRequestResolver.swift */; };
 		8245E427F1ADD456E5534483 /* PocketPaletteStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79D266858F9ACCEF8F529A23 /* PocketPaletteStoreTests.swift */; };
 		82DD5F4EF6F5C6BD50E1B718 /* CLIControlBackendLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FBC8CF86359F925A113A461 /* CLIControlBackendLive.swift */; };
+		82EF65210C0844F1FFD22E70 /* DJStemPrefetchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13D5916D11D05D552065EFC /* DJStemPrefetchTests.swift */; };
 		830BF62F7AABF2AA7C767701 /* ForYouNewKindUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113C77A89B279ED61AB35070 /* ForYouNewKindUITests.swift */; };
 		8347470CC68AF7F350379A1D /* SetlistPlayerReplaceUpcomingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 334B0D4D452FF14B78F9895E /* SetlistPlayerReplaceUpcomingTests.swift */; };
 		8380F9CA301A261A2CA3C541 /* ArrangerBouncer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F86BBA511B279776A06AEC30 /* ArrangerBouncer.swift */; };
@@ -1747,6 +1748,7 @@
 		A0EFFE89CB2C1EAC02850618 /* PocketDJUTType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketDJUTType.swift; sourceTree = "<group>"; };
 		A12BAD3F30EF16B6C5FB38DD /* NPMixGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NPMixGroup.swift; sourceTree = "<group>"; };
 		A133F2F124A87A378C1FE4D0 /* CreatePocketIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatePocketIntent.swift; sourceTree = "<group>"; };
+		A13D5916D11D05D552065EFC /* DJStemPrefetchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DJStemPrefetchTests.swift; sourceTree = "<group>"; };
 		A15D9316DFBE82970B64CD97 /* DeviceIdentityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceIdentityTests.swift; sourceTree = "<group>"; };
 		A21060AB7BFAB276007C3E1D /* noise-128-info-12s.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "noise-128-info-12s.mp3"; sourceTree = "<group>"; };
 		A2379C60507E6B530F4B3F1A /* MarqueeLoopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarqueeLoopTests.swift; sourceTree = "<group>"; };
@@ -2362,6 +2364,7 @@
 				5814B8574E4706AD6E967E1B /* DJSetPlannerTests.swift */,
 				05A2AB69FEB6145A54C0D9BA /* DJStemLockBlendTests.swift */,
 				7B8C87CE713BB85737845552 /* DJStemLockSilentIncomingTests.swift */,
+				A13D5916D11D05D552065EFC /* DJStemPrefetchTests.swift */,
 				E38C4DAAA5AE1961FDEF3AD6 /* DrumPatternDetectorTests.swift */,
 				3AC40303DA2031FCC0BC0639 /* DSPProbeTests.swift */,
 				B66A73F7BC2F12B8B366E84D /* DuplicateCompareModelTests.swift */,
@@ -3951,6 +3954,7 @@
 				B7FFC8E3309DE18A6764DC88 /* DJSetPlannerTests.swift in Sources */,
 				02DA70D0C1D15C37A044A245 /* DJStemLockBlendTests.swift in Sources */,
 				C9C90805DF91FDB326F59E61 /* DJStemLockSilentIncomingTests.swift in Sources */,
+				82EF65210C0844F1FFD22E70 /* DJStemPrefetchTests.swift in Sources */,
 				B1CBE9782A2FA1B870BE765C /* DSPProbeTests.swift in Sources */,
 				1DD67C383944BFB6DF0B5E5D /* DeadAirMeterTests.swift in Sources */,
 				8FEFB402C3584B9D9D373446 /* DebugSessionStoreTests.swift in Sources */,

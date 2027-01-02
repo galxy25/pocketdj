@@ -39,6 +39,11 @@ struct NowPlayingPrefetchInput: Equatable {
     /// RIP AHEAD: the songs to ask the rip server for, already chosen by time (`RipAhead.picks`).
     /// nil ⇒ the first `ripAhead` Apple-Music-only rows.
     var ripPicks: [String]? = nil
+    /// DJ Mode may blend on stems (np-dj-vibe §4.4): the next row's stems are fetched, then the
+    /// playing row's.
+    var djBlendStems: Bool = false
+    /// Settings ▸ Mixing ▸ "Download stems for blends on cellular".
+    var djStemsOnCellular: Bool = false
 }
 
 /// The Now Playing download lane (np-mix-mode §2): ONE fetch at a time, in plan order, so the
@@ -199,6 +204,49 @@ final class NowPlayingPrefetcher {
         }
     }
 
+    /// The order a stem blend needs the parts in (np-dj-vibe §4.4).
+    static let djStemOrder = ["drums", "bass", "vocals", "other"]
+
+    /// DJ Mode's stem steps laid over `plan` (np-dj-vibe §4.4): the next row's whole song, its
+    /// drums, bass, vocals, other, then the playing row's; whatever else was planned follows. A
+    /// Stem Lock's order wins (the plan is returned as it came). Wi-Fi only, unless the listener
+    /// allowed cellular (or Mix Mode already runs there as on Wi-Fi); nothing in Low Data Mode.
+    /// The parts playing now with the Stems toggle on still lead.
+    static func djOrdered(_ plan: Plan, _ i: NowPlayingPrefetchInput) -> Plan {
+        guard i.djBlendStems, !i.stemLock.wantsStems else { return plan }
+        switch i.network {
+        case .unmetered: break
+        case .expensive: guard i.djStemsOnCellular || i.cellular == .full else { return plan }
+        case .constrained, .offline: return plan
+        }
+        let planned = Set(plan.steps)
+        func song(_ t: Track) -> Step { .song(id: t.audioId, title: t.title, artist: t.artist) }
+        // Stems are no use without the whole song: here already, or on its way.
+        func stems(_ t: Track) -> [Step] {
+            guard t.stemsRemote, t.songLocal || planned.contains(song(t)) else { return [] }
+            return djStemOrder.filter { !t.stemsLocal.contains($0) }.map { .stem(songId: t.songId, part: $0) }
+        }
+        var steps: [Step] = []
+        var seen = Set<Step>()
+        func add(_ s: [Step]) { for x in s where seen.insert(x).inserted { steps.append(x) } }
+        if let c = i.current {
+            if planned.contains(song(c)) { add([song(c)]) }
+            if i.currentStemsWanted || i.currentStemsPartial { add(stems(c)) }
+        }
+        if let n = i.upcoming.first {
+            if planned.contains(song(n)) { add([song(n)]) }
+            add(stems(n))
+        }
+        if let c = i.current { add(stems(c)) }
+        add(plan.steps)
+        var out = plan
+        out.steps = steps
+        return out
+    }
+
+    /// The Now Playing lane's plan: `mixPlan` with DJ Mode's stem steps laid over it.
+    static func plan(_ i: NowPlayingPrefetchInput) -> Plan { djOrdered(mixPlan(i), i) }
+
     /// THE PLAN (np-mix-mode §2.2). Mix Mode OFF (or suspended — the caller passes it disabled):
     /// exactly the Stem Lock plan above, byte for byte. Mix Mode ON:
     ///  1. the CURRENT row's whole song when it is a ripped stream that isn't local yet (lets the
@@ -211,7 +259,7 @@ final class NowPlayingPrefetcher {
     /// hold is appended (so Mix Mode never fetches LESS than the lock alone would — on Low Data
     /// the lock still gets its next song + enabled stems), and the lock's stemify request rides.
     /// A row whose audio can't be made local is skipped whole (its stems could never play).
-    static func plan(_ i: NowPlayingPrefetchInput) -> Plan {
+    static func mixPlan(_ i: NowPlayingPrefetchInput) -> Plan {
         var lock = plan(current: i.currentStemsPartial ? i.current : nil,
                         upcoming: Array(i.upcoming.prefix(max(0, i.stemLockWindow))),
                         carry: i.stemLock, network: i.network, window: i.stemLockWindow)
