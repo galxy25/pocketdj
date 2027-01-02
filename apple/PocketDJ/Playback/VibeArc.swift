@@ -65,17 +65,6 @@ enum VibeArc {
         }
     }
 
-    /// The library's folded tempos at every tenth percentile (public indexes, 2027-01-01).
-    private static let tempoDeciles = [80, 86.1, 92.3, 99, 103.4, 112, 117.5, 123, 129.2, 143.6, 160]
-
-    /// A song with no timbre: its tempo's percentile, on the same scale. nil without a tempo.
-    static func tempoEnergy(_ bpm: Double?) -> Double? {
-        guard let b = InThePocketScorer.foldBpm(bpm) else { return nil }
-        let i = (tempoDeciles.lastIndex { $0 <= b } ?? 0)
-        let lo = tempoDeciles[i], hi = tempoDeciles[i + 1]
-        return (Double(i) + (b - lo) / (hi - lo)) / 10
-    }
-
     /// Jaccard of two songs' mood tags; nil when either has none.
     static func moodContinuity(_ a: Set<String>, _ b: Set<String>) -> Double? {
         guard !a.isEmpty, !b.isEmpty else { return nil }

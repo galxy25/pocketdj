@@ -83,14 +83,15 @@ The planner stops steering tempo alone. It steers a **vibe target**, and each so
         var phase: Phase             // .build, .peak, .release, .rest
     }
     enum VibeArc {
-        static func energy(timbre: SimilarityFamilies.TimbreVector?, bpm: Double?, genre: String?) -> Double?
+        static func percentiles(_ table: [String: SimilarityFamilies.TimbreVector]) -> [String: Double]
         static func next(_ state: DJSetPlanner.State, room: RoomRead) -> VibeTarget
         static func moodContinuity(_ a: Set<String>, _ b: Set<String>) -> Double?   // Jaccard
     }
 
 - **Energy** is the mean of the timbre axes `loud`, `punch`, `busy`, `dynamic` (the same four Smart Shuffle
-  uses in `energyDistance`). With no timbre vector it falls back to folded BPM mapped 80…160 → 0.2…0.9, and with
-  neither it is nil and drops out of the score, like every other missing part.
+  uses in `energyDistance`). Each song's mean is then its percentile rank in the library, because the raw means bunch
+  around 0.35. With no timbre vector it is nil and drops out of the score, like every other missing part
+  (tempo does not predict it); the song still moves the arc on.
 - **The arc** is a wave in energy: build for 4–6 songs, hold the peak for 2–3, release for 2–3, rest for 1–2.
   Lengths are seeded per session (the existing `DJSetPlanner.hash`), so two sessions differ and one session
   replans the same way.
@@ -111,7 +112,7 @@ New weights in `DJSetPlanner.score` (still renormalised over the parts that are 
 | BPM closeness | 0.20 | 0.13 |
 | Key | 0.20 | 0.15 |
 | Pocket (genre, year, collections) | 0.25 | 0.18 |
-| Energy fit to the target | none | 0.30 |
+| Energy fit to the target | none | 0.17 |
 | Mood continuity | none | 0.05 |
 | Room (likes pull, skips push) | none | 0.10 |
 

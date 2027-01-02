@@ -1,5 +1,6 @@
 import AVFoundation
 import Observation
+import os
 import XCTest
 @testable import PocketDJ
 
@@ -661,7 +662,9 @@ final class DJModeTests: XCTestCase {
         let loaded = expectation(description: "loaded")
         loaded.assertForOverFulfill = false
         var asks = 0
+        let loads = OSAllocatedUnfairLock(initialState: 0)
         let table = DJTimbreTable {
+            loads.withLock { $0 += 1 }
             loaded.fulfill()
             return ["a": ["loud": 0.1, "punch": 0.1], "b": ["loud": 0.9, "punch": 0.9]]
         }
@@ -671,6 +674,8 @@ final class DJModeTests: XCTestCase {
         await waitUntil("a playing") { r.rips.nowPlaying?.songId == "a" }
         r.seq.djReplan(reason: "test")
         XCTAssertEqual(asks, 0)
+        try await Task.sleep(for: .milliseconds(300))   // room for an eager load to show itself
+        XCTAssertEqual(loads.withLock { $0 }, 0, "nothing loaded before DJ Mode")
         r.seq.setDJMode(true)
         r.seq.djReplan(reason: "test")
         XCTAssertGreaterThan(asks, 0)

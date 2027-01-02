@@ -223,7 +223,7 @@ enum DJSetPlanner {
     static let vibeWeightBpm = 0.13
     static let vibeWeightKey = 0.15
     static let vibeWeightPocket = 0.18
-    static let weightEnergy = 0.30
+    static let weightEnergy = 0.17
     static let weightMood = 0.05
 
     /// Songs in an arc phase — deterministic per session seed + phase number.
@@ -252,14 +252,15 @@ enum DJSetPlanner {
     /// 3. else (nothing can blend yet) the LONGEST song: it buys the time to rip the ones after it.
     static func plan(current: Candidate?, upcoming: [Candidate], state: State,
                      options: Options, ripRemainingMs: Int? = nil) -> (order: [UUID], state: State) {
-        // The arc needs one measured song in the pool; the rest then fall back to their tempo.
+        // The arc needs one measured song in the pool; a song with no timbre has no energy term
+        // (tempo doesn't predict it) but still moves the arc on.
         // No energy and no tags ⇒ no vibe: the scores are exactly the tempo / key / pocket ones.
         let pool = (current.map { [$0] } ?? []) + upcoming
         let arcOn = options.tempoWaves && pool.contains { $0.energy != nil }
         let moodOn = options.pockets && pool.contains { !$0.mood.isEmpty }
         func features(_ c: Candidate) -> Features {
             var f = c.features
-            f.energy = arcOn ? (f.energy ?? VibeArc.tempoEnergy(f.bpm)) : nil
+            f.energy = arcOn ? f.energy : nil
             return f
         }
         var committed = state

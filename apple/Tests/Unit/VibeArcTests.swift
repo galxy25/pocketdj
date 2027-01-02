@@ -33,12 +33,11 @@ final class VibeArcTests: XCTestCase {
         XCTAssertEqual(p, ["lo": 0, "mid": 0.5, "hi": 1])
     }
 
-    func testTempoEnergyIsTheTempoPercentile() {
-        XCTAssertEqual(VibeArc.tempoEnergy(80)!, 0, accuracy: 1e-9)
-        XCTAssertEqual(VibeArc.tempoEnergy(112)!, 0.5, accuracy: 1e-9)
-        XCTAssertEqual(VibeArc.tempoEnergy(56)!, 0.5, accuracy: 1e-9, "folded to 112")
-        XCTAssertEqual(VibeArc.tempoEnergy(159.9)!, 1, accuracy: 0.01)
-        XCTAssertNil(VibeArc.tempoEnergy(nil))
+    func testATempoWithoutTimbreIsNoEnergy() {
+        // 105 BPM must not stand in for an energy that fits the build: the measured song wins.
+        let pool = [C(songId: "tempo", bpm: 105), C(songId: "measured", energy: 0.49)]
+        let r = DJSetPlanner.plan(current: nil, upcoming: pool, state: .init(seed: 1), options: tempoOnly)
+        XCTAssertEqual(ordered(pool, r.order).first?.songId, "measured")
     }
 
     func testEnergyRisesThroughABuildAndFallsThroughARelease() {
