@@ -13,19 +13,27 @@ enum SongMapJob {
         var grid: RipsStore.BeatGridSidecar?
         var tempoConfidence: Double?
         var span: SongAudibleSpan?
-
-        /// What the map was built from: a change builds it again.
-        var inputs: String {
-            "v\(SongMap.currentVersion):" + (stems != nil ? "s" : "") + (lyrics != nil ? "w" : "")
-                + (grid != nil ? "g" : "") + (span != nil ? "a" : "")
-        }
     }
+
+    /// What a map was built from: a change builds it again. The tempo confidence comes from the
+    /// manifest and decides the bar lines, so a map made before it loaded is rebuilt.
+    static func inputs(stems: Bool, lyrics: Bool, grid: Bool, span: Bool, confidence: Double?) -> String {
+        "v\(SongMap.currentVersion):" + (stems ? "s" : "") + (lyrics ? "w" : "") + (grid ? "g" : "")
+            + (span ? "a" : "") + (confidence.map { "|c\($0)" } ?? "")
+    }
+
+    /// How long a job waits for DJ Mode's own loudness pass to find the audible span.
+    @MainActor static var spanWaitSeconds: Double = 60
 
     /// Blocking: call off the main actor. An unreadable sidecar only leaves its answers out.
     static func make(_ s: Source) -> SongMap? {
         let mix = StemPowerMeter.levels(url: s.audio, start: s.sliceStartSeconds, length: s.lengthSeconds)
         guard let seconds = s.lengthSeconds ?? mix.map({ Double($0.count) / 10 }) else { return nil }
-        let words = s.lyrics.flatMap { try? JSONDecoder().decode(RipsStore.TimedLyricsSidecar.self, from: $0) }?.words
+        var sidecar = s.lyrics.flatMap { try? JSONDecoder().decode(RipsStore.TimedLyricsSidecar.self, from: $0) }
+        // Words timed on a recording of another length don't belong to this one.
+        let playedMs = mix.map { $0.count * 100 } ?? Int(seconds * 1000)
+        if let d = sidecar?.durationMs, abs(d - playedMs) > 2_000 { sidecar = nil }
+        let words = sidecar?.words
         var map = SongMapBuilder.build(words: words, grid: s.grid, tempoConfidence: s.tempoConfidence,
                                        vocalEnvelope: s.stems?["vocals"].flatMap { StemPowerMeter.levels(url: $0) },
                                        loudness: mix, lengthMs: Int(seconds * 1000))
@@ -43,28 +51,41 @@ enum SongMapJob {
             .compactMap { $0 }.joined(separator: ",")
         return "map song=\(songId) vocalEnd=\(map.vocalEndMs.map { String(format: "%.1f", Double($0) / 1000) } ?? "-") "
             + "chorus=\(map.chorusStartsMs.count) bars=\(map.barLinesMs == nil ? "n" : "y") "
-            + "trust=\(trust.isEmpty ? "-" : trust) from=\(inputs.drop { $0 != ":" }.dropFirst())"
+            + "trust=\(trust.isEmpty ? "-" : trust) from=\(inputs.drop { $0 != ":" }.dropFirst().prefix { $0 != "|" })"
     }
 
-    /// Gather the inputs, then decode in the background. Only the lyrics sidecar may be fetched.
+    /// Gather the inputs, then decode in the background. Only the two small sidecars may be fetched.
+    /// A finished map is left alone without opening or reading anything.
     @MainActor
     static func run(songId: String, job: AudioAnalysisScheduler.Job, burns: BurnStore,
                     loudness: LoudnessCache, cache: SongMapCache) async {
+        let have = burns.mapSidecars(forSong: songId)
+        if !have.fetchDue, cache.inputs(for: job.key) == inputs(
+            stems: burns.stemsBurned(forSong: songId), lyrics: have.lyrics, grid: have.grid,
+            span: loudness.span(for: job.key) != nil, confidence: burns.tempoConfidence(forSong: songId)) { return }
         guard let file = job.open() else { return }
         defer { file.release?() }
+        // The loudness pass is DJ Mode's to start (its landing re-levels): only wait for it.
+        let deadline = Date().addingTimeInterval(spanWaitSeconds)
+        while !loudness.isSettledOrRunning(job.key) || loudness.isAnalyzing(job.key), Date() < deadline {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
         let lyrics = await burns.burnLyrics(forSong: songId)
+        let grid = await burns.burnBeatGrid(forSong: songId, forMap: true)
         let stems = burns.localStemURLs(forSong: songId)
         defer { stems?.release?() }
+        // A whole file is measured whole; a song on a shared side only over its own slice.
         let source = Source(audio: file.url, sliceStartSeconds: job.sliceStartSeconds,
-                            lengthSeconds: job.durationSeconds, stems: stems?.urls, lyrics: lyrics,
-                            grid: burns.localBeatGrid(forSong: songId),
+                            lengthSeconds: job.key.segment == nil ? nil : job.durationSeconds,
+                            stems: stems?.urls, lyrics: lyrics, grid: grid,
                             tempoConfidence: burns.tempoConfidence(forSong: songId),
                             span: loudness.span(for: job.key))
-        let inputs = source.inputs
-        guard cache.inputs(for: job.key) != inputs,
+        let built = inputs(stems: source.stems != nil, lyrics: lyrics != nil, grid: grid != nil,
+                           span: source.span != nil, confidence: source.tempoConfidence)
+        guard cache.inputs(for: job.key) != built,
               let map = await Task.detached(priority: .background, operation: { make(source) }).value else { return }
-        cache.store(map, inputs: inputs, for: job.key)
-        DJMode.log(line(songId: songId, map: map, inputs: inputs))
+        cache.store(map, inputs: built, for: job.key)
+        DJMode.log(line(songId: songId, map: map, inputs: built))
     }
 }
 
@@ -72,7 +93,7 @@ extension AudioAnalysisScheduler {
     /// A map job for a complete local file (`songId`: the audio's own id, as its stems are named).
     func enqueueMap(_ job: Job, songId: String, burns: BurnStore, loudness: LoudnessCache) {
         guard let cache = mapCache, job.complete else { return }
-        enqueueMap(MapJob(key: job.key, priority: job.priority) {
+        enqueueMap(MapJob(key: job.key, songId: songId, priority: job.priority) {
             await SongMapJob.run(songId: songId, job: job, burns: burns, loudness: loudness, cache: cache)
         })
     }

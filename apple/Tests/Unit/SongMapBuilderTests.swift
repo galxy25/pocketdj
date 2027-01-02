@@ -130,18 +130,141 @@ final class SongMapBuilderTests: XCTestCase {
         var allowed = false
         scheduler.mayRun = { allowed }
         var order: [String] = []
-        scheduler.enqueueMap(.init(key: .init(songId: "map", byteSize: 1), priority: .current) { order.append("map") })
-        scheduler.enqueue(.init(key: .init(songId: "pass", byteSize: 1), open: { order.append("pass"); return nil },
+        func map(_ id: String, _ priority: AudioAnalysisScheduler.Priority) {
+            scheduler.enqueueMap(.init(key: .init(songId: id, byteSize: 1), songId: id, priority: priority) { order.append(id) })
+        }
+        scheduler.available = { _, _ in 10 }
+        scheduler.quickPass = { _, _, _ in nil }
+        scheduler.fullPass = { _, _, _ in nil }
+        map("map", .current)
+        scheduler.enqueue(.init(key: .init(songId: "pass", byteSize: 1),
+                                open: { (URL(fileURLWithPath: "/dev/null"), { order.append("pass") }) },
                                 sliceStartSeconds: 0, durationSeconds: 10, complete: true, priority: .window))
         XCTAssertEqual(order, [], "nothing runs while the device says no")
         allowed = true
-        scheduler.enqueueMap(.init(key: .init(songId: "map2", byteSize: 1), priority: .window) { order.append("map2") })
+        map("map2", .window)
+        // The pass is running (it can't finish before the next await): no map may start beside it.
+        XCTAssertFalse(scheduler.mapRunningForTesting)
+        XCTAssertEqual(scheduler.pendingMapIdsForTesting, ["map", "map2"])
         let deadline = Date().addingTimeInterval(5)
         while order.count < 3, Date() < deadline { await Task.yield() }
         XCTAssertEqual(order, ["pass", "map", "map2"])
     }
 
+    // MARK: Sidecars
+
+    @MainActor
+    func testAFailedSidecarFetchWaitsLongerEachTime() async throws {
+        let burns = try burnStore()
+        var now = 0.0
+        burns.clockMs = { now }
+        SidecarStub.status = 500
+        _ = await burns.burnLyrics(forSong: "s1")
+        _ = await burns.burnLyrics(forSong: "s1")
+        XCTAssertEqual(SidecarStub.requests.count, 1)
+        XCTAssertFalse(burns.mapSidecars(forSong: "s1").lyrics)
+        now = 60_000
+        _ = await burns.burnLyrics(forSong: "s1")
+        XCTAssertEqual(SidecarStub.requests.count, 2)
+        now = 120_000                                       // the second wait is two minutes
+        _ = await burns.burnLyrics(forSong: "s1")
+        XCTAssertEqual(SidecarStub.requests.count, 2)
+        _ = await burns.burnBeatGrid(forSong: "s1", forMap: true)
+        _ = await burns.burnBeatGrid(forSong: "s1", forMap: true)
+        XCTAssertEqual(SidecarStub.requests.count, 3)
+    }
+
+    @MainActor
+    func testSidecarsAreNeverFetchedOnAMeteredNetwork() async throws {
+        let burns = try burnStore()
+        _ = await burns.burnLyrics(forSong: "s1")
+        _ = await burns.burnBeatGrid(forSong: "s1", forMap: true)
+        XCTAssertEqual(SidecarStub.requests.count, 2)
+        for request in SidecarStub.requests {
+            XCTAssertFalse(request.allowsExpensiveNetworkAccess, request.url?.path ?? "")
+            XCTAssertFalse(request.allowsConstrainedNetworkAccess, request.url?.path ?? "")
+        }
+    }
+
+    @MainActor
+    func testAWithheldSongGivesNoLyrics() async throws {
+        let rips = stubRips()
+        let burns = try burnStore(rips: rips)
+        let saved = await burns.burnLyrics(forSong: "s1")
+        XCTAssertNotNil(saved)
+        rips.withheldIds = ["s1"]
+        let withheld = await burns.burnLyrics(forSong: "s1")
+        XCTAssertNil(withheld)
+        XCTAssertFalse(burns.mapSidecars(forSong: "s1").lyrics)
+        XCTAssertEqual(SidecarStub.requests.count, 1)
+    }
+
+    @MainActor
+    func testRemovingASongRemovesItsLyrics() async throws {
+        let burns = try burnStore()
+        _ = await burns.burnLyrics(forSong: "s1")
+        let file = try XCTUnwrap(burns.appBurnsDirOverride).appendingPathComponent("lyrics-s1.json")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        burns.removeBurns(songIds: ["s1"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    func testWordsTimedOnAnotherLengthAreDropped() throws {
+        let audio = try noise(0.2, seconds: 5)
+        let words = song().map { ["text": $0.text, "startMs": $0.startMs, "endMs": $0.endMs] as [String: Any] }
+        func chorus(_ durationMs: Int) throws -> Int? {
+            let data = try JSONSerialization.data(withJSONObject: ["words": words, "durationMs": durationMs])
+            return SongMapJob.make(.init(audio: audio, lyrics: data))?.chorusStartsMs.count
+        }
+        XCTAssertEqual(try chorus(6_500), 2)
+        XCTAssertEqual(try chorus(8_000), 0)
+    }
+
+    func testTheTempoConfidenceRebuildsAMap() {
+        func inputs(_ confidence: Double?) -> String {
+            SongMapJob.inputs(stems: true, lyrics: false, grid: true, span: false, confidence: confidence)
+        }
+        XCTAssertNotEqual(inputs(nil), inputs(0.5), "built before the manifest loaded")
+        XCTAssertNotEqual(inputs(0.2), inputs(0.5))
+        XCTAssertTrue(SongMapJob.line(songId: "s1", map: SongMap(lengthMs: 1), inputs: inputs(0.5)).hasSuffix("from=sg"))
+    }
+
+    @MainActor
+    func testAFinishedMapIsNotReadAgain() async throws {
+        let burns = try burnStore()
+        let dir = try tempDir()
+        let cache = SongMapCache(fileURL: dir.appendingPathComponent("maps.json"))
+        let loudness = LoudnessCache(fileURL: dir.appendingPathComponent("loud.json"))
+        let key = LoudnessCache.Key(songId: "s1", byteSize: 1)
+        loudness.store(-14, for: key)
+        let audio = try noise(0.2, seconds: 5)
+        var opened = 0
+        let job = AudioAnalysisScheduler.Job(key: key, open: { opened += 1; return (audio, nil) },
+                                             sliceStartSeconds: 0, durationSeconds: 5, complete: true, priority: .current)
+        for _ in 0..<2 { await SongMapJob.run(songId: "s1", job: job, burns: burns, loudness: loudness, cache: cache) }
+        XCTAssertEqual(opened, 1)
+        XCTAssertNotNil(cache.map(for: key))
+    }
+
     // MARK: Fixtures
+
+    private func stubRips() -> RipsStore {
+        SidecarStub.requests = []
+        SidecarStub.status = 200
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SidecarStub.self]
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: config))
+        var entry = RipsStore.ManifestEntry(key: "rips/s1.mp3", source: "digital")
+        entry.lyrics = "rips/lyrics/s1.json"
+        entry.beatgrid = "rips/analysis/s1.json"
+        rips.setManifest(["s1": entry])
+        return rips
+    }
+
+    @MainActor
+    private func burnStore(rips: RipsStore? = nil) throws -> BurnStore {
+        try MixBurnFixture.burnStore(ids: ["s1"], rips: rips ?? stubRips())
+    }
 
     private func tempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-songmap-\(UUID().uuidString)")
@@ -172,5 +295,23 @@ final class SongMapBuilderTests: XCTestCase {
             state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
             return state ^ (state >> 32)
         }
+    }
+}
+
+/// Records every request; one body reads as both a lyrics and a beat-grid sidecar.
+private final class SidecarStub: URLProtocol {
+    static var requests: [URLRequest] = []
+    static var status = 200
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        Self.requests.append(request)
+        let response = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: "HTTP/1.1", headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(#"{"words":[],"beatsMs":[]}"#.utf8))
+        client?.urlProtocolDidFinishLoading(self)
     }
 }

@@ -1503,6 +1503,23 @@ extension DJModeTests {
         XCTAssertFalse(r.seq.queue[1].djUserNext, "its hold is spent when it starts")
     }
 
+    /// Song maps: only the playing song and the next two, each under the id of the FILE it plays
+    /// (a prefer-clean row with only the un-suffixed burn maps that one, not `b_clean`).
+    func testMapsAreAskedForThePlayedFilesOfThreeRows() async throws {
+        let r = try rig(["a", "b", "c", "d"], seconds: 40)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-dj-map-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let sched = AudioAnalysisScheduler(cache: AudioAnalysisCache(fileURL: dir.appendingPathComponent("a.json")))
+        sched.mayRun = { false }
+        sched.mapCache = SongMapCache(fileURL: dir.appendingPathComponent("m.json"))
+        r.seq.analysisScheduler = sched
+        var clean = item("b")
+        clean.variant = .clean
+        try await startDJ(r, ["a", "b", "c", "d"], items: [item("a"), clean, item("c"), item("d")])
+        XCTAssertEqual(r.seq.queue.map(\.id), ["a", "b", "c", "d"])
+        XCTAssertEqual(Set(sched.pendingMapIdsForTesting), ["a", "b", "c"])
+    }
+
     /// An analysis result re-plans ONLY when a planner fact changed — and never ages rows.
     func testAnalysisReplansOnlyOnAFactChange() async throws {
         let r = try rig(["c"], seconds: 40)

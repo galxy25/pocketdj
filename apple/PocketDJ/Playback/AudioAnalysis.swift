@@ -380,6 +380,7 @@ final class AudioAnalysisScheduler {
     /// A song-map job: runs one at a time, only when no pass is waiting or running.
     struct MapJob {
         var key: LoudnessCache.Key
+        var songId: String
         var priority: Priority
         var run: @MainActor () async -> Void
     }
@@ -387,6 +388,8 @@ final class AudioAnalysisScheduler {
     var mapCache: SongMapCache?
     private var maps: [MapJob] = []
     private var mapRunning = false
+    var pendingMapIdsForTesting: [String] { maps.map(\.songId) }
+    var mapRunningForTesting: Bool { mapRunning }
 
     /// A growing file is looked at this many times (× `headRetrySeconds`) before giving up.
     static var maxHeadRetries = 24
