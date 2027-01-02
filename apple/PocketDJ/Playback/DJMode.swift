@@ -38,25 +38,25 @@ struct DJModeSettings: Equatable, Sendable {
     }
 }
 
-/// The timbre vectors for DJ Mode's synchronous song facts: empty until the first ask has loaded
-/// them (the next re-plan then sees the energies).
+/// Energy percentiles for DJ Mode's selector: nothing loads until the first ask, then the table
+/// arrives off the main actor (the next re-plan sees it). Only the numbers are kept.
 @MainActor
 final class DJTimbreTable {
-    private var map: [String: SimilarityFamilies.TimbreVector] = [:]
-    private var loading: Bool
+    private var energies: [String: Double] = [:]
+    private var loading = false
+    private let load: @Sendable () async -> [String: SimilarityFamilies.TimbreVector]
 
-    /// `off` (test fixtures) never loads.
-    init(off: Bool = false) { loading = off }
+    init(load: @escaping @Sendable () async -> [String: SimilarityFamilies.TimbreVector]) { self.load = load }
 
-    subscript(id: String) -> SimilarityFamilies.TimbreVector? {
-        if map.isEmpty, !loading {
+    subscript(id: String) -> Double? {
+        if energies.isEmpty, !loading {
             loading = true
-            Task {
-                map = await TimbreCatalog.shared.vectors()
+            Task { [load] in
+                energies = await Task.detached(priority: .utility) { VibeArc.percentiles(await load()) }.value
                 loading = false
             }
         }
-        return map[id]
+        return energies[id]
     }
 }
 
@@ -100,13 +100,12 @@ extension DJMode {
         var year: Int?
         /// Credited artist keys — the selector's artist spacing (`DJSetPlanner.artistSpacing`).
         var artists: Set<String> = []
-        /// Energy from the song's timbre (`VibeArc.energy`), and its sentiment tags.
-        var energy: Double?
+        /// Sentiment tags.
         var mood: Set<String> = []
 
         init(bpm: Double? = nil, camelot: String? = nil, genre: String? = nil, year: Int? = nil,
-             artists: Set<String> = [], energy: Double? = nil, mood: Set<String> = []) {
-            self.energy = energy; self.mood = mood
+             artists: Set<String> = [], mood: Set<String> = []) {
+            self.mood = mood
             self.bpm = bpm; self.camelot = camelot; self.genre = genre; self.year = year
             self.artists = artists
         }

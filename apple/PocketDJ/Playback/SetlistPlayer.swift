@@ -4277,6 +4277,8 @@ final class SetlistPlayer {
     /// SEAM: catalog facts for a song id (BPM, Camelot, album genre, year). nil / missing parts
     /// degrade gracefully (the burned item's BPM / key fill in; the planner renormalizes).
     @ObservationIgnored var djSongFacts: ((String) -> DJMode.SongFacts?)?
+    /// SEAM: song id → energy percentile from its timbre. Asked only when DJ Mode plans.
+    @ObservationIgnored var djEnergy: ((String) -> Double?)?
     /// SEAM: song id → collection ids (the flattened membership — computed OFF the main actor by
     /// the app). Unwired (tests, previews) ⇒ no collection similarity: pockets lean on genre +
     /// year, exactly the planner's "parts that are known" renormalization.
@@ -5278,7 +5280,7 @@ final class SetlistPlayer {
                                        rawGenre: f?.genre, year: f?.year,
                                        collections: djMembership.isEmpty ? [] : (djMembership[SongVariant.baseId(it.id)] ?? []),
                                        fixed: fixed, artists: f?.artists ?? [],
-                                       energy: f?.energy, mood: f?.mood ?? [])
+                                       energy: djEnergy?(it.id), mood: f?.mood ?? [])
         c.deferrals = it.djDeferrals
         c.anchor = anchor
         if ripAheadActive {

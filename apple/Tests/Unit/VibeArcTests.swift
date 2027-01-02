@@ -12,17 +12,42 @@ final class VibeArcTests: XCTestCase {
         return order.map { byUid[$0]! }
     }
 
-    func testEnergyIsTheTimbreMeanElseTheTempo() {
-        XCTAssertEqual(VibeArc.energy(timbre: ["loud": 0.2, "punch": 0.4, "busy": 0.6, "dynamic": 0.8,
-                                               "warm": 1], bpm: 160)!, 0.5, accuracy: 1e-9)
-        XCTAssertEqual(VibeArc.energy(timbre: ["loud": 1], bpm: 120)!, 0.55, accuracy: 1e-9)
-        XCTAssertEqual(VibeArc.energy(timbre: nil, bpm: 80)!, 0.2, accuracy: 1e-9)
-        XCTAssertNil(VibeArc.energy(timbre: nil, bpm: nil))
+    /// The four-axis mean in the real timbre.json, at these percentiles (2027-01-01).
+    private let quantiles: [(Double, Double)] = [(0, 0.064), (0.01, 0.169), (0.05, 0.218), (0.1, 0.246),
+        (0.25, 0.293), (0.5, 0.349), (0.75, 0.409), (0.9, 0.465), (0.95, 0.503), (0.99, 0.566), (1, 0.682)]
+
+    private func realMean(_ p: Double) -> Double {
+        let hi = quantiles.firstIndex { $0.0 >= p }!
+        guard hi > 0 else { return quantiles[0].1 }
+        let (a, x) = quantiles[hi - 1], (b, y) = quantiles[hi]
+        return x + (y - x) * (p - a) / (b - a)
+    }
+
+    private func vector(_ e: Double) -> SimilarityFamilies.TimbreVector {
+        ["loud": e, "punch": e, "busy": e, "dynamic": e, "warm": 1]
+    }
+
+    func testEnergyIsThePercentileOfTheTimbreMean() {
+        let p = VibeArc.percentiles(["lo": vector(0.2), "mid": vector(0.35), "hi": vector(0.36),
+                                     "one": ["loud": 1]])
+        XCTAssertEqual(p, ["lo": 0, "mid": 0.5, "hi": 1])
+    }
+
+    func testTempoEnergyIsTheTempoPercentile() {
+        XCTAssertEqual(VibeArc.tempoEnergy(80)!, 0, accuracy: 1e-9)
+        XCTAssertEqual(VibeArc.tempoEnergy(112)!, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(VibeArc.tempoEnergy(56)!, 0.5, accuracy: 1e-9, "folded to 112")
+        XCTAssertEqual(VibeArc.tempoEnergy(159.9)!, 1, accuracy: 0.01)
+        XCTAssertNil(VibeArc.tempoEnergy(nil))
     }
 
     func testEnergyRisesThroughABuildAndFallsThroughARelease() {
-        // 60 energies from 0.2 to 0.9, scrambled by a fixed stride.
-        let pool = (0..<60).map { C(songId: "e\($0)", energy: 0.2 + 0.7 * Double(($0 * 23) % 60) / 59) }
+        // 60 songs spread like the real library, scrambled by a fixed stride.
+        let table = Dictionary(uniqueKeysWithValues: (0..<60).map {
+            ("e\($0)", vector(realMean(Double(($0 * 23) % 60) / 59)))
+        })
+        let energies = VibeArc.percentiles(table)
+        let pool = (0..<60).map { C(songId: "e\($0)", energy: energies["e\($0)"]) }
         for seed in UInt64(1)...8 {
             let r = DJSetPlanner.plan(current: nil, upcoming: pool, state: .init(seed: seed), options: tempoOnly)
             let e = ordered(pool, r.order).map { $0.energy! }
@@ -31,10 +56,20 @@ final class VibeArcTests: XCTestCase {
             let release = DJSetPlanner.arcLength(seed: seed, phase: .release, index: 2)
             let up = Array(e[0..<build]), down = Array(e[(build + peak)..<(build + peak + release)])
             XCTAssertEqual(up, up.sorted(), "build, seed \(seed)")
-            XCTAssertGreaterThan(up.last! - up.first!, 0.2)
+            XCTAssertGreaterThan(up.last!, 0.7, "the peak is reachable, seed \(seed)")
             XCTAssertEqual(down, down.sorted(by: >), "release, seed \(seed)")
             XCTAssertGreaterThan(down.first! - down.last!, 0.1)
         }
+    }
+
+    func testSongsWithNoTimbreAndNoTempoStillMoveTheArc() {
+        var state = DJSetPlanner.State(seed: 3)
+        let measured = C(songId: "m", energy: 0.5)   // still upcoming: the arc is on
+        for i in 0..<8 {
+            state = DJSetPlanner.plan(current: C(songId: "bare\(i)"), upcoming: [measured],
+                                      state: state, options: .allOn).state
+        }
+        XCTAssertGreaterThanOrEqual(state.arcIndex ?? 0, 1, "a build is at most 6 songs")
     }
 
     func testBandStepsFollowTheArcPhase() {

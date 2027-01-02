@@ -39,14 +39,41 @@ enum VibeArc {
         }
     }
 
+    // Energy is a PERCENTILE (0...1): the raw timbre means bunch around 0.35 and never reach
+    // 0.7, so the targets above would be out of reach.
+
     private static let axes = ["loud", "punch", "busy", "dynamic"]
 
-    /// 0...1. The mean of the timbre energy axes (two or more), else the folded BPM mapped
-    /// 80…160 → 0.2…0.9, else nil.
-    static func energy(timbre: SimilarityFamilies.TimbreVector?, bpm: Double?) -> Double? {
-        let v = axes.compactMap { timbre?[$0] }.filter(\.isFinite)
-        if v.count >= 2 { return min(1, max(0, v.reduce(0, +) / Double(v.count))) }
-        return InThePocketScorer.foldBpm(bpm).map { 0.2 + 0.7 * min(1, max(0, ($0 - 80) / 80)) }
+    /// The mean of the timbre energy axes (two or more), else nil.
+    private static func mean(_ timbre: SimilarityFamilies.TimbreVector) -> Double? {
+        let v = axes.compactMap { timbre[$0] }.filter(\.isFinite)
+        return v.count >= 2 ? v.reduce(0, +) / Double(v.count) : nil
+    }
+
+    /// Song id → where its energy ranks in the whole table.
+    static func percentiles(_ table: [String: SimilarityFamilies.TimbreVector]) -> [String: Double] {
+        let raw = table.compactMapValues(mean)
+        let sorted = raw.values.sorted()
+        let top = Double(max(1, sorted.count - 1))
+        return raw.mapValues { v in
+            var lo = 0, hi = sorted.count          // the number of songs quieter than this one
+            while lo < hi {
+                let mid = (lo + hi) / 2
+                if sorted[mid] < v { lo = mid + 1 } else { hi = mid }
+            }
+            return Double(lo) / top
+        }
+    }
+
+    /// The library's folded tempos at every tenth percentile (public indexes, 2027-01-01).
+    private static let tempoDeciles = [80, 86.1, 92.3, 99, 103.4, 112, 117.5, 123, 129.2, 143.6, 160]
+
+    /// A song with no timbre: its tempo's percentile, on the same scale. nil without a tempo.
+    static func tempoEnergy(_ bpm: Double?) -> Double? {
+        guard let b = InThePocketScorer.foldBpm(bpm) else { return nil }
+        let i = (tempoDeciles.lastIndex { $0 <= b } ?? 0)
+        let lo = tempoDeciles[i], hi = tempoDeciles[i + 1]
+        return (Double(i) + (b - lo) / (hi - lo)) / 10
     }
 
     /// Jaccard of two songs' mood tags; nil when either has none.

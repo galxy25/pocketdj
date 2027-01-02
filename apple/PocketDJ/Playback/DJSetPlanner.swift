@@ -60,7 +60,7 @@ enum DJSetPlanner {
         /// it can blend now, once its rip lands, or never.
         var lengthMs: Int?
         var readiness: RipAhead.Readiness = .never
-        /// 0...1 from the song's timbre (`VibeArc.energy`); nil = not measured.
+        /// 0...1, the timbre energy percentile (`VibeArc.percentiles`); nil = not measured.
         var energy: Double?
         /// Sentiment tags.
         var mood: Set<String> = []
@@ -259,7 +259,7 @@ enum DJSetPlanner {
         let moodOn = options.pockets && pool.contains { !$0.mood.isEmpty }
         func features(_ c: Candidate) -> Features {
             var f = c.features
-            f.energy = arcOn ? (f.energy ?? VibeArc.energy(timbre: nil, bpm: f.bpm)) : nil
+            f.energy = arcOn ? (f.energy ?? VibeArc.tempoEnergy(f.bpm)) : nil
             return f
         }
         var committed = state
@@ -267,9 +267,9 @@ enum DJSetPlanner {
         if let current {
             let f = features(current)
             if current.anchor {
-                committed.reanchor(f, uid: current.uid, options: options)
+                committed.reanchor(f, uid: current.uid, options: options, arcOn: arcOn)
             } else {
-                committed.account(f, uid: current.uid, options: options)
+                committed.account(f, uid: current.uid, options: options, arcOn: arcOn)
             }
             prev = f
         }
@@ -347,9 +347,9 @@ enum DJSetPlanner {
             if recentArtists.count > artistSpacing - 1 { recentArtists.removeFirst() }
             order.append(upcoming[pick].uid)
             if upcoming[pick].anchor {
-                sim.reanchor(feats[pick], uid: upcoming[pick].uid, options: options)
+                sim.reanchor(feats[pick], uid: upcoming[pick].uid, options: options, arcOn: arcOn)
             } else {
-                sim.account(feats[pick], uid: upcoming[pick].uid, options: options)
+                sim.account(feats[pick], uid: upcoming[pick].uid, options: options, arcOn: arcOn)
             }
             prev = carried(prev, feats[pick])
         }
@@ -515,10 +515,11 @@ enum DJSetPlanner {
 extension DJSetPlanner.State {
     /// Advances the state as if a song with `f` had just played. Songs without a tempo leave
     /// the wave alone; songs without pocket data leave the pocket alone. Idempotent per uid.
-    mutating func account(_ f: DJSetPlanner.Features, uid: UUID, options: DJSetPlanner.Options) {
+    mutating func account(_ f: DJSetPlanner.Features, uid: UUID, options: DJSetPlanner.Options,
+                          arcOn: Bool = false) {
         if let uid0 = lastAccountedUid, uid0 == uid { return }
         lastAccountedUid = uid
-        accountVibe(f)
+        accountVibe(f, arcOn: arcOn)
 
         if let b = f.band {
             if let cur = band, cur != b {
@@ -558,10 +559,11 @@ extension DJSetPlanner.State {
     /// wave heading BACK toward it (the next songs ease from the pick back into the wave rather
     /// than racing on past it); and it anchors a fresh pocket (what follows sounds like it).
     /// Missing parts leave that part of the state alone, as `account` does. Idempotent per uid.
-    mutating func reanchor(_ f: DJSetPlanner.Features, uid: UUID, options: DJSetPlanner.Options) {
+    mutating func reanchor(_ f: DJSetPlanner.Features, uid: UUID, options: DJSetPlanner.Options,
+                          arcOn: Bool = false) {
         if let uid0 = lastAccountedUid, uid0 == uid { return }
         lastAccountedUid = uid
-        accountVibe(f)
+        accountVibe(f, arcOn: arcOn)
         if let b = f.band {
             if let was = band, abs(b - was) >= 2 * DJSetPlanner.bandWidth {
                 startWave(b > was ? .down : .up)
@@ -586,10 +588,11 @@ extension DJSetPlanner.State {
                               length: arcLength ?? DJSetPlanner.arcLength(seed: seed, phase: phase, index: arcIndex ?? 0))
     }
 
-    /// One song played: remember its mood, and (with an energy) move along the arc.
-    private mutating func accountVibe(_ f: DJSetPlanner.Features) {
+    /// One song played: remember its mood, and with the arc on move along it — every song counts,
+    /// measured or not, so the arc never stalls.
+    private mutating func accountVibe(_ f: DJSetPlanner.Features, arcOn: Bool) {
         if let m = f.mood { recentMoods = Array(((recentMoods ?? []) + [m]).suffix(2)) }
-        guard f.energy != nil else { return }
+        guard arcOn else { return }
         var phase = arcPhase ?? .build
         var index = arcIndex ?? 0
         var length = arcLength ?? DJSetPlanner.arcLength(seed: seed, phase: phase, index: index)

@@ -903,7 +903,6 @@ struct PocketDJApp: App {
             return DJMode.Timings(lead: settings.autoMixLeadSeconds, fade: settings.autoMixFadeSeconds,
                                   glide: settings.mixGlideSeconds, skipFade: settings.skipFadeSeconds)
         }
-        let djTimbre = DJTimbreTable(off: ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] != nil)
         setlistPlayer.djSongFacts = { [weak app] id in
             guard let app, let song = app.songsById[SongVariant.baseId(id)] else { return nil }
             let album = song.albumId.flatMap { app.albumsById[$0] }
@@ -911,9 +910,11 @@ struct PocketDJApp: App {
             return DJMode.SongFacts(bpm: song.bpm, camelot: song.camelot, genre: album?.genre,
                                     year: song.year ?? album?.year,
                                     artists: Set(keys.isEmpty ? [song.artist.lowercased()] : keys),
-                                    energy: VibeArc.energy(timbre: djTimbre[song.id], bpm: nil),
                                     mood: Set(song.sentimentKeywords ?? []))
         }
+        let fixtureRun = ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] != nil
+        let djTimbre = DJTimbreTable { fixtureRun ? [:] : await TimbreCatalog.shared.vectors() }
+        setlistPlayer.djEnergy = { djTimbre[SongVariant.baseId($0)] }
         setlistPlayer.onTrackRestart = { [weak skipTracker] id in
             skipTracker?.noteTrackRestarted(songId: id)
         }
