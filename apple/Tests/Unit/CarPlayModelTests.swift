@@ -214,10 +214,15 @@ final class CarPlayModelTests: XCTestCase {
         XCTAssertEqual(up.map(\.title), ["Two", "Three"])
         XCTAssertEqual(up.first?.albumId, "alb_1")           // resolved from the catalog
 
+        model.playNext(uid: up[1].uid)                       // "Three" moves ahead of "Two"
+        XCTAssertEqual(model.upNext().map(\.title), ["Three", "Two"])
+        model.playNext(uid: up[0].uid)                       // …and back
+        XCTAssertEqual(model.upNext().map(\.title), ["Two", "Three"])
+
         model.removeFromQueue(uid: up[0].uid)                // remove "Two"
         XCTAssertEqual(model.upNext().map(\.title), ["Three"])
 
-        model.playNext(uid: model.upNext()[0].uid)           // no-op with one item, but exercises the path
+        model.playNext(uid: model.upNext()[0].uid)           // already next: nothing changes
         XCTAssertEqual(model.upNext().map(\.title), ["Three"])
         services.setlistPlayer.stop()
         XCTAssertTrue(model.upNext().isEmpty)                 // nothing up next when idle

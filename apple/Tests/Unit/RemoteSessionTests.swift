@@ -235,6 +235,21 @@ final class RemoteSessionTests: XCTestCase {
         }
     }
 
+    /// The same from a phone that only controls the session: its tap is forwarded, and no song is lost.
+    func testPlayNowFromAControllerKeepsThePassedRows() async throws {
+        let a = device("A"), b = device("B")
+        a.target.userPlay(["s1", "s2", "s3"].map(Self.item))
+        attachHost(a, mode: .backseat, seed: nil)
+        attachGuest(b, mode: .backseat)
+        await RemoteTestSupport.waitUntil { b.target.isRunning && b.currentId == "s1" }
+        XCTAssertEqual(a.controller.localRole, .controller)
+        let tapped = try XCTUnwrap(a.target.queue.first { $0.id == "s3" })
+        XCTAssertTrue(a.controller.interceptLocalTransport(.playUpcomingNow(tapped.uid)))
+        await RemoteTestSupport.waitUntil { b.currentId == "s3" && b.queueIds == ["s1", "s3", "s2"] }
+        XCTAssertEqual(a.controller.model.currentRow?.songId, "s3")
+        XCTAssertEqual(a.controller.model.rows.map(\.songId), ["s1", "s3", "s2"])
+    }
+
     func testHostLocalFreshPlayBecomesTheSessionSet() async {
         let a = device("A"), b = device("B")
         attachHost(a, seed: seed(["s1", "s2"]))
