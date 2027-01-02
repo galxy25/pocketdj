@@ -232,6 +232,20 @@ final class SongMapBuilderTests: XCTestCase {
         XCTAssertTrue(SongMapJob.line(songId: "s1", map: SongMap(lengthMs: 1), inputs: inputs(0.5)).hasSuffix("from=sg"))
     }
 
+    func testAMapWithAnEarlyExitCarriesItsBeats() throws {
+        let beats = stride(from: 0, to: 60_000, by: 500).map { $0 }
+        let words = (0..<40).map { ["text": "la\($0)", "startMs": $0 * 750, "endMs": $0 * 750 + 750] as [String: Any] }
+        var source = SongMapJob.Source(audio: try noise(0.2, seconds: 60))
+        source.lyrics = try JSONSerialization.data(withJSONObject: ["words": words])
+        source.grid = .init(beatGridBpm: 120, steady: true, beatsMs: beats,
+                            downbeatsMs: stride(from: 0, to: 60_000, by: 2_000).map { $0 })
+        source.tempoConfidence = 0.5
+        source.span = SongAudibleSpan(startSeconds: 0, endSeconds: 60, measuredSeconds: 60)
+        XCTAssertNotNil(SongMapJob.make(source)?.beatFits?["early"])
+        source.span = nil   // not measured: there is no early exit to fit
+        XCTAssertNil(SongMapJob.make(source)?.beatFits?["early"])
+    }
+
     @MainActor
     func testAFinishedMapIsNotReadAgain() async throws {
         let burns = try burnStore()

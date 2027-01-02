@@ -448,6 +448,7 @@
 		6CD82734D8B6B0844AA80474 /* BeatMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20A6DD0F82FC04FD7C861D3C /* BeatMath.swift */; };
 		6CDCE575AFBBDE8CC420FEA5 /* DemuxInstrumentalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08891E1958AB58EB754B52C9 /* DemuxInstrumentalView.swift */; };
 		6CF0DAB70CEA8BB36B69992D /* MwFModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF840A28EBEBBF9E1376437F /* MwFModels.swift */; };
+		6D1CBEF60EEC8A0FC80E70D5 /* RidePlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F4C12CB13C2522C239981C9 /* RidePlannerTests.swift */; };
 		6D58E7015E985FAB2090BEB9 /* AppleMusicProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 628C64899408477D306669EA /* AppleMusicProvider.swift */; };
 		6D5B4E25C2626B5F06754702 /* CollectionSongRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F8395C1CA50A4226AB082F6 /* CollectionSongRow.swift */; };
 		6DA5D6697B8C6BE2BB29ECC9 /* PlayCountService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE09A128A0CE098733AB40C1 /* PlayCountService.swift */; };
@@ -734,6 +735,7 @@
 		B898F4FAE41F6E2A5E22D429 /* MultiWindowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2987181AC4CC69F7A55090A9 /* MultiWindowUITests.swift */; };
 		B8A5F2DC1EF67F267D8A1392 /* WheelLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5352C37199AC5AE74B4BFB41 /* WheelLayout.swift */; };
 		B8B145DF198725E8344651B6 /* FuzzyMatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C4003133C3FBA4504E36EBA /* FuzzyMatchTests.swift */; };
+		B8EB53ADAC17519ED709AC45 /* RidePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32E4C4B0F84BA00AD23C3BDB /* RidePlanner.swift */; };
 		B9192365CF0CBC14366E14C4 /* CollectionImportPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E53197DC23B74EFF544CDB /* CollectionImportPlanner.swift */; };
 		B958BC8BAABBAD6C4F1560CB /* MixAutoResetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F786D640626FDC10E8C41F41 /* MixAutoResetTests.swift */; };
 		B9A7D3A3CE5FE4F3975EE67A /* StudioLoopsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E77A950E97B04B29A81DD77C /* StudioLoopsView.swift */; };
@@ -1283,6 +1285,7 @@
 		328FB8C31F9A334B906AF244 /* CollectionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionsTests.swift; sourceTree = "<group>"; };
 		32A76ADF8E8F667F503C0E80 /* PocketWheelIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketWheelIntents.swift; sourceTree = "<group>"; };
 		32C3C0307C77EA43758DFABF /* DemuxTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemuxTranscriber.swift; sourceTree = "<group>"; };
+		32E4C4B0F84BA00AD23C3BDB /* RidePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RidePlanner.swift; sourceTree = "<group>"; };
 		3313D066E5BF45C420B83C31 /* JukeboxStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JukeboxStore.swift; sourceTree = "<group>"; };
 		33203959A15DBC8652C37852 /* MarqueeText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarqueeText.swift; sourceTree = "<group>"; };
 		332C6FEB83A008BC5D4A898E /* AMSyncDiag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AMSyncDiag.swift; sourceTree = "<group>"; };
@@ -1542,6 +1545,7 @@
 		6E95D6D5C3F001915EE8FBE5 /* PlayRecency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayRecency.swift; sourceTree = "<group>"; };
 		6EACEA867F1B6AD8B5461CCC /* SearchQueryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchQueryTests.swift; sourceTree = "<group>"; };
 		6EF3913026272D080E0B0BAF /* inthepocket-golden-input.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "inthepocket-golden-input.json"; sourceTree = "<group>"; };
+		6F4C12CB13C2522C239981C9 /* RidePlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RidePlannerTests.swift; sourceTree = "<group>"; };
 		6F5FF581E7B10C2E75E2E1E4 /* DemuxDrumPatternView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemuxDrumPatternView.swift; sourceTree = "<group>"; };
 		6F96A6B05DE187E15E99EA3C /* PuzzleSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PuzzleSampler.swift; sourceTree = "<group>"; };
 		6FAD7DD3D28F3F9FA9ABD063 /* TightCoverMatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TightCoverMatchTests.swift; sourceTree = "<group>"; };
@@ -2534,6 +2538,7 @@
 				9838517AC5D5A311C87F262D /* RemoteEndpointsTests.swift */,
 				688C65ADF9C67B6432D8B301 /* RemoteSessionTests.swift */,
 				E2EECF54D150AE635A907688 /* ReplacedRipTests.swift */,
+				6F4C12CB13C2522C239981C9 /* RidePlannerTests.swift */,
 				44842A81FF79C3B3E3A2962A /* RipAheadTests.swift */,
 				C820FD1C85919F1BCC26D40E /* RipsAddReleaseTests.swift */,
 				96C3C22C1F8D5231520BD25E /* RipsStoreAsyncRipTests.swift */,
@@ -3078,6 +3083,7 @@
 				5E3ED70A8FCF825059DCEB6C /* PlaybackSupervisor.swift */,
 				986C143925081EB99E0FBF36 /* PlaybackWatchdog.swift */,
 				536A129FD74DBD265C5F3B65 /* PlayerEngine.swift */,
+				32E4C4B0F84BA00AD23C3BDB /* RidePlanner.swift */,
 				30676E6D0CFD8E143C422B07 /* RipAhead.swift */,
 				C0DC921C54A7ABB9CCF30BEB /* RipServerPlaybackProvider.swift */,
 				248E7C05CFDDF6C42A68C5F4 /* RouteReconnect.swift */,
@@ -4142,6 +4148,7 @@
 				88DA2706DDA1B8DF78E64473 /* RemoteEndpointsTests.swift in Sources */,
 				7B42B82993EDA1540287E0EB /* RemoteSessionTests.swift in Sources */,
 				D5B769B3C4010F7D6C8796FA /* ReplacedRipTests.swift in Sources */,
+				6D1CBEF60EEC8A0FC80E70D5 /* RidePlannerTests.swift in Sources */,
 				1643ABDA11B39E12B2BC64C0 /* RipAheadTests.swift in Sources */,
 				D50B8AD05FEB16790D244A86 /* RipsAddReleaseTests.swift in Sources */,
 				F8CAE64EB80FE74F4EA646A6 /* RipsStoreAsyncRipTests.swift in Sources */,
@@ -4629,6 +4636,7 @@
 				39CB1C06CFDF4C60B5B5AED8 /* RemoteView.swift in Sources */,
 				C5D39AED07F4BA282749CA69 /* RemoteWire.swift in Sources */,
 				FB0DF1ABE91FA434CCB0D006 /* RemoveDuplicatesAlert.swift in Sources */,
+				B8EB53ADAC17519ED709AC45 /* RidePlanner.swift in Sources */,
 				496D8EFF518D63AC216D85EE /* RipAhead.swift in Sources */,
 				13568992C985F44295EB76D8 /* RipCommands.swift in Sources */,
 				7C56E9A378922FD2C3026AAC /* RipServerPlaybackProvider.swift in Sources */,

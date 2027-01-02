@@ -3,7 +3,7 @@ import Foundation
 /// What DJ Mode knows about a song's shape (np-dj-vibe §5.1; Shadow DJ stage B builds on the same map).
 /// Times only, in ms from the song's own 0:00. Never any lyric text.
 struct SongMap: Codable, Equatable, Sendable {
-    static let currentVersion = 4
+    static let currentVersion = 5
 
     struct Span: Codable, Equatable, Sendable {
         var startMs: Int
@@ -24,9 +24,11 @@ struct SongMap: Codable, Equatable, Sendable {
     var barLinesMs: [Int]?
     var phraseLinesMs: [Int]?
     var trust = Trust()
-    /// "in" / "out": each part's share of the power around the entry and the ending (§3.2).
+    /// "in" / "out" / "early": each part's share of the power around the entry, the ending, and the
+    /// early exit (§3.2, §5.2).
     var stemPower: [String: StemPower] = [:]
-    /// "in" / "out": the beats around the entry and the ending. Absent: no steady grid there.
+    /// "in" / "out" / "early": the beats around the entry, the ending and the early exit. Absent: no
+    /// steady grid there.
     var beatFits: [String: BeatFit]?
 }
 
