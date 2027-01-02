@@ -55,4 +55,58 @@ final class RidePlannerTests: XCTestCase {
         XCTAssertNil(RidePlanner.exit(map: map(vocalEndMs: 200_000, trusted: false), audibleEndSeconds: 240))
         XCTAssertNil(RidePlanner.exit(map: map(vocalEndMs: 236_000), audibleEndSeconds: 240), "sung to the end")
     }
+
+    // MARK: - Entering at the second chorus (§5.3)
+
+    private struct Entry {
+        var starts = [30_000, 80_000]
+        var bars: [Int]? = Array(stride(from: 0, to: 200_000, by: 2_000))
+        var envelope: [Float]? = (0..<2_000).map { $0 >= 800 ? 0.2 : 0.02 }
+        var lengthMs = 200_000
+        var louder = true
+
+        var chorus: Int? {
+            RidePlanner.chorusEntry(starts: starts, barLines: bars, beatMs: 500, envelope: envelope,
+                                    lengthMs: lengthMs, louder: louder)
+        }
+    }
+
+    /// BREAK (per row): remove that condition from `RidePlanner.chorusEntry`.
+    func testEveryConfidenceConditionIsNeeded() {
+        XCTAssertEqual(Entry().chorus, 80_000)
+        let misses: [(String, (inout Entry) -> Void)] = [
+            ("one section", { $0.starts = [80_000] }),
+            ("sections too close", { $0.starts = [70_000, 80_000] }),
+            ("no bar lines", { $0.bars = nil }),
+            ("off the bar", { $0.starts = [30_000, 81_000]; $0.envelope = (0..<2_000).map { $0 >= 810 ? 0.2 : 0.02 } }),
+            ("no stem envelope", { $0.envelope = nil }),
+            ("the voice does not rise", { $0.envelope = [Float](repeating: 0.2, count: 2_000) }),
+            ("no louder mix", { $0.louder = false }),
+            ("before a quarter", { $0.lengthMs = 400_000 }),
+            ("past sixty percent", { $0.starts = [30_000, 130_000]; $0.envelope = (0..<2_000).map { $0 >= 1_300 ? 0.2 : 0.02 } }),
+            ("under a minute left", { $0.lengthMs = 138_000 }),
+        ]
+        for (name, miss) in misses {
+            var e = Entry()
+            miss(&e)
+            XCTAssertNil(e.chorus, name)
+        }
+    }
+
+    /// BREAK: make `DJJumpPacer.note` leave `since` alone, or set `transitionsBetween` to 0.
+    func testAtMostOneJumpInFourAndNeverTwiceRunning() {
+        var pacer = DJJumpPacer()
+        var seed: UInt64 = 7
+        var jumps: [Bool] = []
+        for _ in 0..<200 {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let jumped = (seed >> 33) % 5 != 0 && pacer.mayJump      // four songs in five qualify
+            pacer.note(jumped: jumped)
+            jumps.append(jumped)
+        }
+        XCTAssertGreaterThan(jumps.filter { $0 }.count, 30)
+        for i in 0...(jumps.count - 4) {
+            XCTAssertLessThanOrEqual(jumps[i..<(i + 4)].filter { $0 }.count, 1, "window at \(i)")
+        }
+    }
 }

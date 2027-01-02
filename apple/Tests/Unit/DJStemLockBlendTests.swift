@@ -971,6 +971,94 @@ final class DJStemLockBlendTests: XCTestCase {
         if !r.dsp.isPlaying { r.dsp.resume() }
     }
 
+    // MARK: Entering at the second chorus (§5.3)
+
+    /// A set whose songs may all be entered at 6 s (the blend's swap then puts the entry at 4 s).
+    private func jumpRig(_ ids: [String], prepare: (Rig) -> Void = { _ in }) async throws -> Rig {
+        let r = try rig(ids)
+        try writeStems(r, ids)
+        r.seq.djModeSettings = { .allOn }
+        r.seq.djDeviceAllowsBlend = { true }
+        r.seq.djSongFacts = { _ in DJMode.SongFacts(camelot: "8A") }
+        r.seq.djHeardBefore = { _ in true }
+        let grid = BeatFit(beatSeconds: 0.5, originSeconds: 0, onBar: true, residualSeconds: 0)
+        let shares = StemPower(share: [.vocals: 0.30, .drums: 0.30, .bass: 0.20, .other: 0.20])
+        var map = SongMap(lengthMs: 12_000)
+        map.beatFits = ["in": grid, "out": grid, "jump": grid]
+        map.stemPower = ["in": shares, "out": shares, "jump": shares]
+        map.trust.bars = true
+        map.chorusEntryMs = 6_000
+        r.seq.djSongMap = { _ in map }
+        prepare(r)
+        try await startDJ(r, ids)
+        return r
+    }
+
+    /// BREAK: remove `incoming.jumpSeconds = blend.entrySeconds` from `djMakeTransition`; for the
+    /// samples, `djRide?.jumped = dsp.djDidJump` from `djIncomingEngaged`.
+    func testAMixEntersAtTheSecondChorusAndThePlayIsJudgedFromThere() async throws {
+        var samples: [(id: String, position: Int, length: Int?)] = []
+        let r = try await jumpRig(["a", "b"]) { r in
+            r.seq.onPositionSample = { samples.append(($0, $1, $2)) }
+        }
+        await waitUntil("advanced into b", timeout: 15) { r.seq.index == 1 }
+        XCTAssertTrue(r.dsp.djDidJump)
+        XCTAssertGreaterThan(r.dsp.currentTime, 3.4, "in at the chorus lead-in, not the top")
+        XCTAssertEqual(r.dsp.djMainPartGainsForTesting["vocals"], 0, "the verse voice is off")
+        XCTAssertEqual(r.seq.djScrubberTicks(songId: "b").first ?? 0, 4, accuracy: 0.6)
+        await waitUntil("b was sampled") { samples.contains { $0.id == "b" } }
+        let first = try XCTUnwrap(samples.first { $0.id == "b" })
+        XCTAssertLessThan(first.position, 2_500, "measured from the entry")
+        XCTAssertLessThan(first.length ?? .max, 9_000)
+        r.seq.skipPrevious()
+        await waitUntil("a from its top") { r.seq.index == 0 && r.seq.isAudiblyPlaying && r.dsp.currentTime < 2 }
+    }
+
+    /// BREAK: in the DSP's fade start, make `jump` `inc.jumpSeconds` whether or not it `conducts`.
+    func testStemsThatDoNotLoadStartAtTheTop() async throws {
+        let r = try await jumpRig(["a", "b"]) { $0.dsp.dropIncomingStemsForTesting = true }
+        await waitUntil("advanced into b", timeout: 15) { r.seq.index == 1 }
+        XCTAssertFalse(r.dsp.djDidJump)
+        XCTAssertLessThan(r.dsp.currentTime, 2)
+    }
+
+    /// BREAK (per row): remove that clause from `djMayJump`.
+    func testSongsThatAlwaysStartAtTheTop() throws {
+        struct Case {
+            var name: String
+            var prepare: (SetlistPlayer) -> Void = { _ in }
+            var next: (inout SetlistPlayer.Item) -> Void = { _ in }
+            var nextId = "b"
+        }
+        let cases = [
+            Case(name: "first listen", prepare: { $0.djHeardBefore = { _ in false } }),
+            Case(name: "liked", prepare: { $0.djIsLiked = { _ in true } }),
+            Case(name: "next-up pick", next: { $0.djUserNext = true }),
+            Case(name: "repeat", next: { $0.repeatCount = 2 }),
+            Case(name: "the same song again", nextId: "a"),
+            Case(name: "setting off", prepare: { seq in
+                var cfg = DJModeSettings.allOn
+                cfg.jumpIn = false
+                seq.djModeSettings = { cfg }
+            }),
+            Case(name: "too soon after a jump", prepare: { $0.djNoteTransitionForTesting(jumped: true) }),
+        ]
+        let cur = SetlistPlayer.Item(id: "a", title: "a", artist: "A")
+        let r = try rig(["a", "b"])
+        r.seq.djModeSettings = { .allOn }
+        r.seq.djHeardBefore = { _ in true }
+        XCTAssertTrue(r.seq.djMayJump(into: SetlistPlayer.Item(id: "b", title: "b", artist: "A"), after: cur))
+        for c in cases {
+            let r = try rig(["a", "b"])
+            r.seq.djModeSettings = { .allOn }
+            r.seq.djHeardBefore = { _ in true }
+            c.prepare(r.seq)
+            var next = SetlistPlayer.Item(id: c.nextId, title: c.nextId, artist: "A")
+            c.next(&next)
+            XCTAssertFalse(r.seq.djMayJump(into: next, after: cur), c.name)
+        }
+    }
+
     // MARK: ⏭ as a stem blend
 
     /// DJ on, every song with stems, beats at 120 BPM and measured shares.

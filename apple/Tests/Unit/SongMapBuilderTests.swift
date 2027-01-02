@@ -75,6 +75,17 @@ final class SongMapBuilderTests: XCTestCase {
         XCTAssertFalse(build(words: song(), loudness: [Float](repeating: 0.1, count: 900)).trust.chorus)
     }
 
+    /// BREAK: remove the `map.chorusEntryMs =` line from `SongMapBuilder.build`.
+    func testTheMapNamesASecondChorusItCanBeEnteredAt() {
+        let grid = RipsStore.BeatGridSidecar(beatGridBpm: 120, steady: true,
+                                             downbeatsMs: Array(stride(from: 0, to: 150_000, by: 2_000)))
+        let voice: [Float] = (0..<1_500).map { $0 >= 500 ? 0.2 : 0.02 }
+        let loudness: [Float] = (0..<1_500).map { $0 >= 503 ? 0.4 : 0.1 }
+        let map = SongMapBuilder.build(words: song(), grid: grid, tempoConfidence: 0.5, vocalEnvelope: voice,
+                                       loudness: loudness, lengthMs: 150_000)
+        XCTAssertEqual(map.chorusEntryMs, 50_000)
+    }
+
     func testTheEncodedMapHoldsNoWordOfText() throws {
         let map = build(words: song(), envelope: envelope(2, 55))
         XCTAssertEqual(map.chorusStartsMs.count, 2)

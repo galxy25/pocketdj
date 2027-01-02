@@ -22,6 +22,41 @@ final class DJBlendTests: XCTestCase {
         return r
     }
 
+    // MARK: Entering at the second chorus (§5.3)
+
+    /// BREAK: remove `entry = at` from `DJBlendTiming.answer`.
+    func testALateEntryIsOnABarAndItsChorusLandsOnTheVocalSwap() throws {
+        for chorus in [100.0, 100.3] {
+            var r = request(position: 200)
+            r.chorus = chorus
+            guard case .go(let b) = DJBlendTiming.answer(r) else { return XCTFail("no blend for \(chorus)") }
+            let entry = try XCTUnwrap(b.entrySeconds)
+            let swap = b.schedule.vocalSwapBeat
+            XCTAssertEqual(entry.truncatingRemainder(dividingBy: 2), 0, accuracy: 1e-6, "on a bar line")
+            XCTAssertEqual(entry + swap * 0.5, chorus, accuracy: 0.5, "the chorus lands on the swap")
+            // The verse before the chorus: its voice is off at every beat of the lead-in.
+            for beat in stride(from: 0, through: swap, by: 0.25) {
+                XCTAssertEqual(b.schedule.gains(atBeat: beat).inc[.vocals] ?? 0, 0, accuracy: 1e-9, "beat \(beat)")
+            }
+        }
+    }
+
+    /// BREAK: remove the `no clean jump` guard from `DJBlendTiming.answer` (the first two), or the
+    /// `abs(…) <= grid.beatSeconds` clause from `RidePlanner.entry` (the last).
+    func testNoVocalStemNoBarsOrNoBarNearEnoughIsNoJump() {
+        func refused(_ change: (inout DJBlendTiming.Request) -> Void) -> Bool {
+            var r = request(position: 200)
+            r.chorus = 100
+            change(&r)
+            if case .no = DJBlendTiming.answer(r) { return true }
+            return false
+        }
+        XCTAssertTrue(refused { $0.incStems = [.drums, .bass, .other]; $0.incLock = [.vocals: 0] })
+        XCTAssertTrue(refused { $0.incBarsTrusted = false })
+        XCTAssertTrue(refused { $0.chorus = 101 }, "half a bar off every bar line")
+        XCTAssertFalse(refused { _ in })
+    }
+
     private struct NoBlend: Error { let answer: DJBlendTiming.Answer }
 
     private func blend(position: Double = 200) throws -> DJBlend {

@@ -3959,9 +3959,10 @@ final class NowPlayingDSP {
                        + "swapBar=\(Int(swap.schedule.vocalSwapBeat / 4)) measured=\(swap.inputs.measured ? "y" : "n")")
         }
         startAudio(fromSongSeconds: at)
+        let entry = jump.map { " entry=chorus@\(Int($0.rounded()))s" } ?? ""
         DJMode.log("fade start song=\(run.outgoingSongId) → \(inc.songId) incoming@\(String(format: "%.3f", at))s "
                    + "(phase offset \(String(format: "%+.3f", offset))s, outgoing@\(String(format: "%.3f", tailAt))s)"
-                   + (jump.map { " entry=chorus@\(Int($0.rounded()))s" } ?? ""))
+                   + entry)
         publishDJDisplay()
         onDJIncomingEngaged?(inc.songId, inc.url, inc.startMs)
     }
