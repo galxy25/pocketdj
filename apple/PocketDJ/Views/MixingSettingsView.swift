@@ -70,10 +70,11 @@ struct MixingSettingsView: View {
             djToggle("Volume leveling", \.djVolumeLeveling, id: "settings-dj-volume")
             djToggle("Tempo waves", \.djTempoWaves, id: "settings-dj-waves")
             djToggle("Pockets (genre, year, collections)", \.djPockets, id: "settings-dj-pockets")
+            djToggle("Locks hold through a mix", \.djLocksThroughMix, id: "settings-dj-locks")
         } header: {
             Text("Now Playing DJ Mode")
         } footer: {
-            Text("DJ Mode (the DJ chip beside Mix Mode in Now Playing) mixes each song into the next once both are on this device, using the crossfades above.\n\nTransitions crossfades songs (off: songs end and start as usual, the ordering below still applies). Effect sweeps rides a filter / echo / reverb sweep through each mix. Tempo match glides the tempos together; Key / pitch match nudges the pitch toward a compatible key. Volume leveling evens out loudness between songs (−14 LUFS). Tempo waves orders what's coming up into 10 BPM steps that build up and wind down; Pockets plays runs of 3–4 songs of a similar genre, era and collection.")
+            Text("DJ Mode (the DJ chip beside Mix Mode in Now Playing) mixes each song into the next once both are on this device, using the crossfades above.\n\nTransitions crossfades songs (off: songs end and start as usual, the ordering below still applies). Effect sweeps rides a filter / echo / reverb sweep through each mix. Tempo match glides the tempos together; Key / pitch match nudges the pitch toward a compatible key. Volume leveling evens out loudness between songs (−14 LUFS). Tempo waves orders what's coming up into 10 BPM steps that build up and wind down; Pockets plays runs of 3–4 songs of a similar genre, era and collection. Locks hold through a mix keeps muted stems and locked effects as you set them while two songs blend (off: a muted stem ends the song without a mix).")
         }
     }
     #endif

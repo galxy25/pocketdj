@@ -260,12 +260,13 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(s.djModeSettings, .allOn, "every DJ toggle defaults ON")
         s.djTransitions = false; s.djEffectSweeps = false; s.djTempoMatch = false
         s.djKeyMatch = false; s.djVolumeLeveling = false; s.djTempoWaves = false; s.djPockets = false
+        s.djLocksThroughMix = false
         s.persist()
         let again = SettingsStore(defaults: defaults)
         XCTAssertEqual(again.djModeSettings,
                        DJModeSettings(transitions: false, effectSweeps: false, tempoMatch: false,
                                       keyMatch: false, volumeLeveling: false, tempoWaves: false,
-                                      pockets: false))
+                                      pockets: false, locksThroughMix: false))
         XCTAssertEqual(again.djModeSettings.plannerOptions,
                        DJSetPlanner.Options(tempoWaves: false, pockets: false, key: false))
         again.djPockets = true; again.persist()
@@ -275,7 +276,7 @@ final class SettingsStoreTests: XCTestCase {
 
         // A blob from before DJ Mode (no dj* keys) decodes to all-on.
         let keys = ["djTransitions", "djEffectSweeps", "djTempoMatch", "djKeyMatch",
-                    "djVolumeLeveling", "djTempoWaves", "djPockets"]
+                    "djVolumeLeveling", "djTempoWaves", "djPockets", "djLocksThroughMix"]
         var obj = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(SettingsData.default)) as? [String: Any])
         for k in keys { obj[k] = nil }
         let old = freshDefaults()

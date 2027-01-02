@@ -28,6 +28,10 @@ struct DJModeSettings: Equatable, Sendable {
     var tempoWaves = true
     /// The selector's genre / year / collection pockets.
     var pockets = true
+    /// The stem and effect state holds through a transition (the tail leaves on its stems at the
+    /// listener's mutes; a Stem Locked incoming starts on its stems; a sweep never takes a
+    /// locked effect). Off: muted stems end with a plain advance.
+    var locksThroughMix = true
 
     static let allOn = DJModeSettings()
 

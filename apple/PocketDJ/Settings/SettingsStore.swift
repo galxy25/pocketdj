@@ -275,6 +275,8 @@ final class SettingsStore {
     var lastShuffleMode: String
     /// The PocketDJ selector's genre / year / collection pockets.
     var djPockets: Bool
+    /// Stem mutes and locked effects hold through a DJ transition.
+    var djLocksThroughMix: Bool
     /// Epoch ms of the last temporary-asset sweep START (stamped first — the 10-23 lesson).
     var lastTemporarySweepAt: Double?
 
@@ -284,7 +286,7 @@ final class SettingsStore {
         DJModeSettings(transitions: djTransitions, effectSweeps: djEffectSweeps,
                        tempoMatch: djTempoMatch, keyMatch: djKeyMatch,
                        volumeLeveling: djVolumeLeveling, tempoWaves: djTempoWaves,
-                       pockets: djPockets)
+                       pockets: djPockets, locksThroughMix: djLocksThroughMix)
     }
 
     nonisolated static let npMixBufferDefaultTTLHours: Double = 48
@@ -703,6 +705,7 @@ final class SettingsStore {
         self.djVolumeLeveling = data.djVolumeLeveling ?? true
         self.djTempoWaves = data.djTempoWaves ?? true
         self.djPockets = data.djPockets ?? true
+        self.djLocksThroughMix = data.djLocksThroughMix ?? true
         self.mixVolumeGlide = data.mixVolumeGlide ?? false
         self.resumeOnSpeakerReconnect = data.resumeOnSpeakerReconnect ?? true
         self.smartShuffleRecs = data.smartShuffleRecs ?? true
@@ -966,6 +969,7 @@ final class SettingsStore {
             djVolumeLeveling: djVolumeLeveling,
             djTempoWaves: djTempoWaves,
             djPockets: djPockets,
+            djLocksThroughMix: djLocksThroughMix,
             mixVolumeGlide: mixVolumeGlide,
             resumeOnSpeakerReconnect: resumeOnSpeakerReconnect,
             smartShuffleRecs: smartShuffleRecs,
@@ -1037,6 +1041,7 @@ final class SettingsStore {
         djVolumeLeveling = d.djVolumeLeveling ?? true
         djTempoWaves = d.djTempoWaves ?? true
         djPockets = d.djPockets ?? true
+        djLocksThroughMix = d.djLocksThroughMix ?? true
         mixVolumeGlide = d.mixVolumeGlide ?? false
         resumeOnSpeakerReconnect = d.resumeOnSpeakerReconnect ?? true
         smartShuffleRecs = d.smartShuffleRecs ?? true
@@ -1285,6 +1290,7 @@ struct SettingsData: Codable {
     var djVolumeLeveling: Bool? = nil
     var djTempoWaves: Bool? = nil
     var djPockets: Bool? = nil
+    var djLocksThroughMix: Bool? = nil
     /// Optional so older blobs still decode (coalesced to false — opt-in).
     var mixVolumeGlide: Bool? = nil
     /// Optional so older blobs decode (nil ⇒ ON): resume when the dropped speaker reconnects.
