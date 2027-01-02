@@ -138,6 +138,25 @@ final class DJStemLockBlendTests: XCTestCase {
         return out
     }
 
+    /// DJPROBE lines in the log: every tone's level per 50 ms of `y`, with the marked moments.
+    /// (A mark is the captured count when it happened; the tap lags the render by up to ~100 ms.)
+    private func printProfile(_ name: String, _ y: [Float], marks: [(label: String, at: Int)]) {
+        let tones: [Double] = [3_000, 220, 330, 440, 550, 660, 880]
+        let n = 2_205
+        var lines = ["DJPROBE \(name) samples=\(y.count) marks=" + marks.map { "\($0.label)@\($0.at)" }.joined(separator: " "),
+                     "DJPROBE \(name) start peak " + tones.map { "\(Int($0))Hz" }.joined(separator: " ")]
+        var i = 0
+        while i + n <= y.count {
+            let block = Array(y[i..<(i + n)])
+            let v = tones.map { String(format: "%.4f", levels(block, hz: $0, block: n, hop: n).first ?? 0) }
+            let here = marks.filter { $0.at >= i && $0.at < i + n }.map { " <-\($0.label)" }.joined()
+            lines.append("DJPROBE \(name) \(i) " + String(format: "%.4f ", block.map { abs($0) }.max() ?? 0)
+                         + v.joined(separator: " ") + here)
+            i += n
+        }
+        print(lines.joined(separator: "\n"))
+    }
+
     // MARK: - Tests
 
     /// BREAK: `let carryStems = false` in `beginDJTransition` (declines "stems-muted").
@@ -161,10 +180,21 @@ final class DJStemLockBlendTests: XCTestCase {
         let cap = r.d.captureMixForTesting()
         cap.start()
         await StemAudioProbe.capture(cap, atLeast: 0.6)
+        var marks: [(label: String, at: Int)] = []
+        let host = r.d.onDJFadeStart
+        r.d.onDJFadeStart = { id in
+            marks.append(("fadeStart", cap.count))
+            return host?(id) ?? true
+        }
+        marks.append(("begin", cap.count))
         XCTAssertNil(r.d.beginDJTransition(spec(r.b)))
+        print("DJPROBE leak tailGains \(r.d.tailStemGainsForTesting)")
         await waitUntil("mixed into B") { r.d.djPhase == .idle && r.d.loadedSongId == "B" }
+        marks.append(("idle", cap.count))
         await StemAudioProbe.capture(cap, atLeast: 0.5)
-        let y = Array(cap.stop().dropFirst(8_192))       // (the mute itself lands in the first buffers)
+        let all = cap.stop()
+        printProfile("leak", all, marks: marks)
+        let y = Array(all.dropFirst(8_192))       // (the mute itself lands in the first buffers)
         XCTAssertGreaterThan(y.count, 88_200, "captured the whole transition")
         XCTAssertLessThan(levels(y, hz: Self.vocalHz).max() ?? 1, 0.002, "no voice from either song")
         XCTAssertGreaterThan(levels(y, hz: Self.outHz["bass"]!).max() ?? 0, 0.04, "the outgoing was heard")
@@ -179,12 +209,20 @@ final class DJStemLockBlendTests: XCTestCase {
         let r = try await onStems()
         let cap = r.d.captureMixForTesting()
         cap.start()
-        await StemAudioProbe.capture(cap, atLeast: 0.6)
+        // The nodes report playing before they are heard (start lead + render): capture past the onset.
+        await StemAudioProbe.capture(cap, atLeast: 1.2)
+        let beginAt = cap.count
         XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 4)))
         await waitUntil("handover landed") { !r.d.stemNodesPlayingForTesting() && r.d.tailPlayingForTesting }
+        let landedAt = cap.count
         await StemAudioProbe.capture(cap, atLeast: 0.5)
         XCTAssertEqual(r.d.djPhase, .preRoll, "measured before the fade")
-        let y = cap.stop()
+        let all = cap.stop()
+        printProfile("move", all, marks: [("begin", beginAt), ("landed", landedAt)])
+        let onset = try XCTUnwrap(all.firstIndex { abs($0) > 1e-4 }, "nothing sounded")
+        let from = onset + 4_410
+        XCTAssertLessThan(from + 8 * 512 + 2_048, beginAt, "the steady window is before the move")
+        let y = Array(all.dropFirst(from))
         XCTAssertLessThan(StemAudioProbe.longestSilence(y), 88, "no gap")
         for n in MixEngine.stemNames {
             let l = levels(y, hz: Self.outHz[n]!)
