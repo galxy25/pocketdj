@@ -105,6 +105,9 @@ enum StemSync {
                 start = renderStart(clocks: all, lead: lead, rate: rate)
             }
         }
+        // The engine can stop during the wait: `play(at:)` would trap, so nothing is started (the
+        // caller sees `isRunning` false).
+        guard nodes.allSatisfy({ $0.engine?.isRunning == true }) else { return start ?? hostStart(lead: lead) }
         if sampleAccurate, let s = start, nodes.allSatisfy({ sharesTimeline($0, s.when) }) {
             for n in nodes { n.play(at: s.when) }
             return s

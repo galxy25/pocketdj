@@ -2156,8 +2156,9 @@ final class NowPlayingDSP {
     func toggleStemMute(_ name: String) {
         if _stemMuted.contains(name) { _stemMuted.remove(name) } else { _stemMuted.insert(name) }
         // (The mute is set FIRST: a hand-back schedules the stems with it already applied.)
-        // A tail on stems takes the mute itself (`applyStemGains`): the transition carries on.
-        if djPhase != .idle, djRun?.incomingEngaged != true, tail?.carriesStems != true {
+        // A tail that holds this part takes the mute itself (`applyStemGains`): the transition
+        // carries on. One that doesn't (the full file, a partial set) is cut back.
+        if djPhase != .idle, djRun?.incomingEngaged != true, tail?.stems.contains(where: { $0.name == name }) != true {
             djCut(reason: "stem mute", restart: true)
         }
         applyStemGains()
@@ -2481,6 +2482,7 @@ final class NowPlayingDSP {
         // nothing to flam against).
         let start = StemSync.startTogether(voices, clocks: [inputMixer], lead: StemSync.startLead, rate: effectiveRate,
                                            sampleAccurate: stemMode)
+        guard engine.isRunning else { isPlaying = false; pausedAt = min(max(0, pos), duration); return }
         playAnchor = (start.hostTime, pos)
         // No `playStartHost` rebase: `currentTime` now rides the node render clock (rate-scaled,
         // drift-free). `pausedAt` seeds the pre-render fallback at the segment's start position.
@@ -2869,6 +2871,14 @@ final class NowPlayingDSP {
         (tail?.stems ?? []).map { StemSync.startFrame(of: $0.node) }
     }
     var mainFadeGainForTesting: Float { djMainFade }
+    /// The tail's clock never appears / the engine stops while it is awaited.
+    @ObservationIgnored var noTailClockForTesting = false
+    @ObservationIgnored var engineStopsInTailClockForTesting = false
+    /// The tail's stretch (rate, cents) at the moment its start time was chosen.
+    @ObservationIgnored private(set) var tailStretchAtClockForTesting: (rate: Float, cents: Float)?
+    /// A new value = the voices were rescheduled (main / tail stems).
+    var scheduleGenerationForTesting: Int { generation }
+    var tailScheduleGenerationForTesting: Int? { tail?.scheduleGen }
     /// The in-flight transition's incoming song id (a ⏭ in its pre-roll is a skip INTO it).
     var djIncomingSongId: String? { djRun?.spec.incoming.songId }
     /// The in-flight transition's outgoing tempo target (the fade start pins the tail at it).
@@ -3080,8 +3090,19 @@ final class NowPlayingDSP {
         var tailStart: StemSync.Start?
         var songPos = Double(frame - segStartFrame) / sampleRate
         if t.carriesStems {
-            t.timePitch.rate = Float(effectiveRate)     // its timeline's speed, before a time on it is chosen
-            let s = tailClock(t, lead: Self.djHandoverLead, rate: effectiveRate)
+            // Its timeline's speed and shift, both BEFORE a time on it is chosen (`applyTail`
+            // states the same values again).
+            t.timePitch.rate = Float(effectiveRate)
+            t.timePitch.pitch = Float(Self.clampPitchCents((_pitch + t.pitchAdd) * 100))
+            // No clock = no common frame: the stems would comb the outgoing for the whole fade.
+            guard let s = tailClock(t, lead: Self.djHandoverLead, rate: effectiveRate) else {
+                disposeTail(t)
+                return decline("no tail clock")
+            }
+            guard engine.isRunning else {               // it may have stopped during the wait
+                disposeTail(t)
+                return decline("engine stopped")
+            }
             guard let p = stemPlayhead(at: mainStart(atHost: s.hostTime)), p < duration - 0.3 else {
                 disposeTail(t)
                 return decline("too close to the end")
@@ -3104,7 +3125,11 @@ final class NowPlayingDSP {
         let onAir = tailStart?.hostTime ?? start.hostTime
         if let tailStart {
             scheduleTailStems(t, fromSongSeconds: songPos, runId: runId)
-            playTailStems(t, at: tailStart)
+            guard playTailStems(t, at: tailStart) else {
+                tail = nil; djRun = nil; djPhase = .idle
+                disposeTail(t)
+                return decline("engine stopped")
+            }
         } else {
             t.player.scheduleSegment(tf, startingFrame: frame, frameCount: AVAudioFrameCount(segEndFrame - frame),
                                      at: nil) { [weak self] in
@@ -3146,18 +3171,32 @@ final class NowPlayingDSP {
     /// The incoming's stem parts, stated by the host at the fade start (nil = the full mix).
     func setDJIncomingStems(_ parts: Set<String>?) { djRun?.spec.incoming.stems = parts }
 
+    /// How long to wait for the tail's first render: about three IO buffers (a locked phone may
+    /// render in 4096-frame slices, ~93 ms each), never under 0.1 s.
+    static func tailClockWait(ioBuffer: Double) -> Double { max(0.1, 3 * ioBuffer) }
+
     /// A group start `lead` seconds out on the tail's OWN render timeline (its chain has its own
     /// time-stretch, so the main chain's sample times mean nothing on it). Freshly connected
-    /// nodes have rendered within a cycle or two; without a clock by then, a host time.
-    private func tailClock(_ t: TailDeck, lead: Double, rate: Double) -> StemSync.Start {
+    /// nodes have rendered within a cycle or two; nil when none has by `tailClockWait`.
+    private func tailClock(_ t: TailDeck, lead: Double, rate: Double) -> StemSync.Start? {
+        tailStretchAtClockForTesting = (t.timePitch.rate, t.timePitch.pitch)
+        if noTailClockForTesting { return nil }
+        #if os(macOS)
+        let ioBuffer = 0.0
+        #else
+        let ioBuffer = AVAudioSession.sharedInstance().ioBufferDuration
+        #endif
         let clocks: [AVAudioNode?] = t.voices.map { $0 as AVAudioNode? } + [t.mixer]
-        let deadline = Date().addingTimeInterval(0.1)
+        let deadline = Date().addingTimeInterval(Self.tailClockWait(ioBuffer: ioBuffer))
         while Date() < deadline {
             if clocks.contains(where: { $0?.lastRenderTime?.isSampleTimeValid == true }),
-               let s = StemSync.sampleStart(clocks: clocks, lead: lead, rate: rate) { return s }
+               let s = StemSync.sampleStart(clocks: clocks, lead: lead, rate: rate) {
+                if engineStopsInTailClockForTesting { engine.stop() }
+                return s
+            }
             usleep(1_000)
         }
-        return StemSync.hostStart(lead: lead)
+        return nil
     }
 
     /// The main chain's render timeline at host time `host` — what `stemPlayhead` reads the
@@ -3194,25 +3233,37 @@ final class NowPlayingDSP {
         }
     }
 
-    private func playTailStems(_ t: TailDeck, at start: StemSync.Start) {
+    /// False (nothing started) when the engine is not running: `play(at:)` on a stopped engine traps.
+    private func playTailStems(_ t: TailDeck, at start: StemSync.Start) -> Bool {
+        guard engine.isRunning else { return false }
         let together = t.voices.allSatisfy { StemSync.sharesTimeline($0, start.when) }
         let when = together ? start.when : AVAudioTime(hostTime: start.hostTime)
         for n in t.voices { n.play(at: when) }
+        return true
     }
 
     /// ▶ on a parked stem tail: paused nodes resumed one by one can come up a render cycle
-    /// apart, so they are rescheduled and started on one frame again.
-    private func resumeTailStems(_ t: TailDeck) {
-        guard let runId = djRun?.id else { return }
+    /// apart, so they are rescheduled and started on one frame again. False = the engine stopped
+    /// under it; the tail keeps its parked position.
+    private func resumeTailStems(_ t: TailDeck) -> Bool {
+        guard let runId = djRun?.id else { return false }
         let pos = t.pausedSongSeconds ?? t.startSongSeconds
         t.pausedSongSeconds = nil
         scheduleTailStems(t, fromSongSeconds: pos, runId: runId)
-        let start = tailClock(t, lead: StemSync.startLead, rate: tailEffectiveRate(t))
-        playTailStems(t, at: start)
+        var clock = tailClock(t, lead: StemSync.startLead, rate: tailEffectiveRate(t))
+        if clock == nil {                   // mid-transition there is nothing to decline
+            DJMode.log("transition resume: no tail clock — stems start on a host time")
+            clock = StemSync.hostStart(lead: StemSync.startLead)
+        }
+        guard let start = clock, playTailStems(t, at: start) else {
+            t.pausedSongSeconds = pos
+            return false
+        }
         if djPhase == .preRoll {
             segStartSongSeconds = pos
             playAnchor = (start.hostTime, pos)
         }
+        return true
     }
 
     /// The 60 ms handover landed: the main voices stop (generation first), the tail is the song.
@@ -3427,7 +3478,12 @@ final class NowPlayingDSP {
         if let run = djRun, !run.handoverDone { djHandoverLanded(run.id, startFade: false) }
         configureSession()
         guard startEngineIfNeeded() else { return }
-        if t.carriesStems { resumeTailStems(t) } else { t.player.play() }
+        if t.carriesStems {
+            // Stays paused: the queued route-change notice cuts the transition, ▶ restarts the song.
+            guard resumeTailStems(t) else { return }
+        } else {
+            t.player.play()
+        }
         if djPhase != .preRoll {
             if _stemMode, djRun?.spec.locksThroughMix == true {
                 startAudio(fromSongSeconds: currentTime)     // the incoming's stems, on one frame
