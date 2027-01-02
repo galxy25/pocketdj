@@ -4677,6 +4677,7 @@ final class SetlistPlayer {
     private func wireDJHooks() {
         dsp?.onDJFadeStart = { [weak self] id in self?.djAdvanceAtFadeStart(id) ?? false }
         dsp?.onDJTouched = { [weak self] in self?.djRideOut() }
+        dsp?.onDJGain = { [weak self] delta in self?.djNoteVolume(delta: delta) }
         dsp?.onDJSeek = { [weak self] seconds in self?.djNoteSeek(to: seconds) }
         dsp?.onDJJumpedAhead = { [weak self] seconds in self?.djRide?.skipped += seconds }
         // Called every watch tick near the sound's end: only an early exit is re-judged.
@@ -5573,7 +5574,8 @@ final class SetlistPlayer {
         var exit: Double?
         if djModeSettings().leaveEarly, measured, !ride.touched, !it.djUserNext, djHandPickedUid != it.uid,
            djEndReason() == nil, !djVocalsOff(), !djIsLiked(it.id), let key {
-            exit = RidePlanner.exit(map: djSongMap(key), audibleEndSeconds: audibleEnd)
+            exit = RidePlanner.exit(map: djSongMap(key), audibleEndSeconds: audibleEnd,
+                                    habitSeconds: djModeSettings().readRoom ? djRoom?.exitHabitSeconds : nil)
         }
         if exit != nil {
             if ride.heardBefore == nil { ride.heardBefore = djHeardBefore(it.id) }
@@ -5918,7 +5920,8 @@ final class SetlistPlayer {
 
     /// Why a debounced re-plan is pending. An EDIT counts deferrals (aging); an ANALYSIS re-plan
     /// (new tempo / key facts landed) never does. An edit pending alongside wins.
-    enum DJReplanReason: String { case edit, analysis }
+    /// A ROOM re-plan (a skip, a like, a volume turn) never counts deferrals either.
+    enum DJReplanReason: String { case edit, analysis, room }
     @ObservationIgnored private var djReplanPendingReason: DJReplanReason?
     /// The facts each row was last planned on (an analysis landing re-plans only on a change).
     struct DJPlannedFacts: Equatable { var bpm: Double?; var camelot: String? }
@@ -5937,6 +5940,53 @@ final class SetlistPlayer {
             self.djReplanPendingReason = nil
             self.djReplan(reason: r.rawValue)
         }
+    }
+
+    // MARK: DJ — reading the room (np-dj-vibe §1.2)
+
+    /// The system volume and Gain turns of this listening session. Memory only.
+    @ObservationIgnored private var djVolumeMoves: [VolumeMove] = []
+    #if os(iOS)
+    /// Kept alive here; wired at app init.
+    @ObservationIgnored var djVolumeWatch: VolumeWatch?
+    #endif
+    /// The last reading; nil with "Read the room" off.
+    @ObservationIgnored private var djRoom: RoomRead?
+
+    /// What the listening session (Smart Shuffle's: same decay, same reset) and the performance
+    /// log say now. nil with the setting off.
+    func djReadRoom() -> RoomRead? {
+        guard djModeSettings().readRoom else { return nil }
+        let session = smartShuffle?.ensureSession()
+        let now = smartShuffle?.clock() ?? Date().timeIntervalSince1970 * 1000
+        let since = session?.startedAtMs ?? 0
+        let profile = performanceProfileId()
+        return RoomReader.read(events: session?.events ?? [], volume: djVolumeMoves.filter { $0.atMs >= since },
+                               habits: performance?.transitions(profileId: profile.isEmpty ? nil : profile) ?? [],
+                               nowMs: now)
+    }
+
+    /// A skip, a like or a volume turn: plan what comes next again, once things settle.
+    func djRoomChanged() {
+        guard djModeSettings().readRoom else { return }
+        scheduleDJReplan(reason: .room)
+    }
+
+    /// The listener turned the volume (system or Gain) while DJ Mode had the set.
+    func djNoteVolume(delta: Double) {
+        guard djModeSettings().readRoom, djActive, isRunning, !isHeldForResume else { return }
+        _ = smartShuffle?.ensureSession()
+        let now = smartShuffle?.clock() ?? Date().timeIntervalSince1970 * 1000
+        djVolumeMoves = Array((djVolumeMoves + [VolumeMove(atMs: now, delta: delta)]).suffix(100))
+        djRoomChanged()
+    }
+
+    /// The session's pull on a row. A song the listener likes or asked for is never pushed down.
+    private func djRoomPull(_ it: Item) -> Double? {
+        guard djRoom != nil, let ctrl = smartShuffle, let s = ctrl.session, !s.events.isEmpty,
+              let t = ctrl.trackLookup?(SongVariant.baseId(it.id)) else { return nil }
+        let pull = SmartShuffleSignals.affinity(t, s, nowMs: ctrl.clock(), ctrl.signalsConfig)
+        return it.djUserNext || djHandPickedUid == it.uid || djIsLiked(it.id) ? max(0, pull) : pull
     }
 
     /// Analysis re-plans so far (tests).
@@ -5992,6 +6042,7 @@ final class SetlistPlayer {
                                        energy: djEnergy?(it.id), mood: f?.mood ?? [])
         c.deferrals = it.djDeferrals
         c.anchor = anchor
+        c.room = djRoomPull(it)
         if ripAheadActive {
             c.lengthMs = it.lengthMs
             c.readiness = ripReadiness(it)
@@ -6016,6 +6067,7 @@ final class SetlistPlayer {
         let lo = index + 1
         let hi = min(queue.count, lo + Self.djPlanWindow)
         let state = djMode.planner ?? DJSetPlanner.State(seed: AutoTransition.fxSeed(firstSongId: queue.first?.id, count: queue.count))
+        djRoom = djReadRoom()
         // The listener's pick re-anchors the set — while it waits next, and when it plays.
         let current = djCandidate(queue[index], fixed: true, anchor: queue[index].djUserNext)
         let linked = djAlbumLinkedRows(upTo: hi)
@@ -6027,12 +6079,13 @@ final class SetlistPlayer {
             djCandidate(queue[$0], fixed: fixed[$0 - lo], anchor: $0 == lo && queue[$0].djUserNext)
         } : []
         let result = DJSetPlanner.plan(current: current, upcoming: rows, state: state, options: djModeSettings().plannerOptions,
-                                       ripRemainingMs: ripAheadActive ? ripRemainingMs() : nil)
+                                       ripRemainingMs: ripAheadActive ? ripRemainingMs() : nil, room: djRoom)
         djMode.planner = result.state
         let before = rows.map(\.uid)
         guard result.order != before,
               applyDJOrder(result.order, window: lo..<hi, expected: before, fixed: fixed,
-                           countDeferrals: reason != DJReplanReason.analysis.rawValue) else {
+                           countDeferrals: reason != DJReplanReason.analysis.rawValue
+                               && reason != DJReplanReason.room.rawValue) else {
             DJMode.log("plan \(reason) song=\(current.songId) — order kept (\(rows.count) rows, \(fixed.filter { $0 }.count) fixed)")
             return
         }

@@ -63,7 +63,9 @@ enum RidePlanner {
 
     /// The end of the transition out, or nil for today's exit: no trusted vocal end, or the singing
     /// runs to (nearly) the end.
-    static func exit(map: SongMap?, audibleEndSeconds: Double) -> Double? {
+    /// `habitSeconds`: how early this listener usually leaves a song (§5.2). It takes the place of
+    /// the default, inside the same cap, and never cuts into the singing.
+    static func exit(map: SongMap?, audibleEndSeconds: Double, habitSeconds: Double? = nil) -> Double? {
         guard let map, map.trust.vocalEnd, let vocalMs = map.vocalEndMs, vocalMs > 0,
               audibleEndSeconds.isFinite, audibleEndSeconds > 0 else { return nil }
         var exit = Double(vocalMs) / 1000 + afterVocalSeconds
@@ -76,8 +78,16 @@ enum RidePlanner {
                 : bars[last] + (i + barsAfterPhrase - last) * (bars[last] - bars[last - 1])
             exit = Double(ms) / 1000
         }
+        let floor = max(Double(vocalMs) / 1000, audibleEndSeconds - maxEarlySeconds, audibleEndSeconds / 2)
+        if let habit = habitSeconds {
+            exit = audibleEndSeconds - habit
+            if map.trust.bars, let bar = (map.barLinesMs ?? []).map({ Double($0) / 1000 })
+                .filter({ $0 >= floor }).min(by: { abs($0 - exit) < abs($1 - exit) }) {
+                exit = bar
+            }
+        }
         // (a short song is never cut to less than half)
-        exit = max(exit, audibleEndSeconds - maxEarlySeconds, audibleEndSeconds / 2)
+        exit = max(exit, floor)
         return audibleEndSeconds - exit >= minEarlySeconds ? exit : nil
     }
 }

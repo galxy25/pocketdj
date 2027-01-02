@@ -872,6 +872,7 @@ struct PocketDJApp: App {
         skipTracker.onOutcome = { [weak smartShuffle, weak setlistPlayer] id, fraction, skipped in
             smartShuffle?.noteOutcome(songId: id, fraction: fraction, skipped: skipped)
             setlistPlayer?.scheduleSmartReplan(reason: skipped ? "skip" : "listen")
+            if skipped { setlistPlayer?.djRoomChanged() }
         }
         setlistPlayer.smartShuffleSettings = { [weak settings] in settings?.smartShuffleSettings ?? SmartShuffleSettings() }
         setlistPlayer.stickyShuffleMode = { [weak settings] in settings?.stickyShuffleMode ?? .shuffle }
@@ -916,6 +917,9 @@ struct PocketDJApp: App {
         let fixtureRun = ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] != nil
         let djTimbre = DJTimbreTable { fixtureRun ? [:] : await TimbreCatalog.shared.vectors() }
         setlistPlayer.djEnergy = { djTimbre[SongVariant.baseId($0)] }
+        #if os(iOS)
+        setlistPlayer.djVolumeWatch = VolumeWatch { [weak setlistPlayer] delta in setlistPlayer?.djNoteVolume(delta: delta) }
+        #endif
         setlistPlayer.onTrackRestart = { [weak skipTracker] id in
             skipTracker?.noteTrackRestarted(songId: id)
         }
@@ -2252,15 +2256,19 @@ struct PocketDJApp: App {
             }
             return true
         }
-        recFeedback.onVerdict = { [weak smartShuffle] id, verdict in
+        recFeedback.onVerdict = { [weak smartShuffle, weak setlistPlayer] id, verdict in
             switch verdict {
             case .accepted: smartShuffle?.noteLike(songId: id)
             case .rejected: smartShuffle?.noteDislike(songId: id)
             case .cleared: break
             }
+            setlistPlayer?.djRoomChanged()
         }
-        favorites.onUserFavorite = { [weak smartShuffle] id, favorited in
-            if favorited { smartShuffle?.noteLike(songId: id) }
+        favorites.onUserFavorite = { [weak smartShuffle, weak setlistPlayer] id, favorited in
+            if favorited {
+                smartShuffle?.noteLike(songId: id)
+                setlistPlayer?.djRoomChanged()
+            }
         }
         pocketRuns.thumbsDown = { [weak recFeedback] in
             guard let fb = recFeedback else { return [] }

@@ -356,6 +356,11 @@ final class PerformanceStore {
         }
     }
 
+    /// One profile's plays that ended in a transition, oldest first (DJ Mode reads the exits).
+    func transitions(profileId: String?) -> [PerformancePlay] {
+        plays.filter { $0.profileId == profileId && $0.transition != nil }
+    }
+
     // MARK: Recording
 
     /// Store a finished play. Cheap on the main actor: the tally always, the play only when it is worth

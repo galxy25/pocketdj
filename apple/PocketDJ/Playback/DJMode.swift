@@ -41,6 +41,8 @@ struct DJModeSettings: Equatable, Sendable {
     var leaveEarly = true
     /// Now and then a song starts at its second chorus (§5.3).
     var jumpIn = true
+    /// Skips, likes and volume steer the set (np-dj-vibe §1.2).
+    var readRoom = true
     /// Stems for blends are fetched on cellular too (np-dj-vibe §4.4). Off unless asked for.
     var stemsOnCellular = false
 

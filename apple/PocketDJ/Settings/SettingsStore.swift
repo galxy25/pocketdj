@@ -283,6 +283,8 @@ final class SettingsStore {
     var djBassSwap: Bool
     var djLeaveEarly: Bool
     var djJumpIn: Bool
+    /// "Read the room": skips, likes and volume steer the set.
+    var djReadRoom: Bool
     /// Fetch stems for blends on cellular too (off unless turned on).
     var djStemsOnCellular: Bool
     /// A DJ Mode switch was flipped: the download lane plans again.
@@ -297,7 +299,7 @@ final class SettingsStore {
                        tempoMatch: djTempoMatch, keyMatch: djKeyMatch,
                        volumeLeveling: djVolumeLeveling, tempoWaves: djTempoWaves,
                        pockets: djPockets, locksThroughMix: djLocksThroughMix,
-                       stemBlends: djStemBlends, bassSwap: djBassSwap, leaveEarly: djLeaveEarly, jumpIn: djJumpIn,
+                       stemBlends: djStemBlends, bassSwap: djBassSwap, leaveEarly: djLeaveEarly, jumpIn: djJumpIn, readRoom: djReadRoom,
                        stemsOnCellular: djStemsOnCellular)
     }
 
@@ -723,6 +725,7 @@ final class SettingsStore {
         self.djBassSwap = data.djBassSwap ?? true
         self.djLeaveEarly = data.djLeaveEarly ?? true
         self.djJumpIn = data.djJumpIn ?? true
+        self.djReadRoom = data.djReadRoom ?? true
         self.djStemsOnCellular = data.djStemsOnCellular ?? false
         self.mixVolumeGlide = data.mixVolumeGlide ?? false
         self.resumeOnSpeakerReconnect = data.resumeOnSpeakerReconnect ?? true
@@ -992,6 +995,7 @@ final class SettingsStore {
             djStemBlends: djStemBlends, djBassSwap: djBassSwap,
             djLeaveEarly: djLeaveEarly,
             djJumpIn: djJumpIn,
+            djReadRoom: djReadRoom,
             djStemsOnCellular: djStemsOnCellular,
             mixVolumeGlide: mixVolumeGlide,
             resumeOnSpeakerReconnect: resumeOnSpeakerReconnect,
@@ -1070,6 +1074,7 @@ final class SettingsStore {
         djBassSwap = d.djBassSwap ?? true
         djLeaveEarly = d.djLeaveEarly ?? true
         djJumpIn = d.djJumpIn ?? true
+        djReadRoom = d.djReadRoom ?? true
         djStemsOnCellular = d.djStemsOnCellular ?? false
         mixVolumeGlide = d.mixVolumeGlide ?? false
         resumeOnSpeakerReconnect = d.resumeOnSpeakerReconnect ?? true
@@ -1326,6 +1331,7 @@ struct SettingsData: Codable {
     var djBassSwap: Bool? = nil
     var djLeaveEarly: Bool? = nil
     var djJumpIn: Bool? = nil
+    var djReadRoom: Bool? = nil
     var djStemsOnCellular: Bool? = nil
     /// Optional so older blobs still decode (coalesced to false — opt-in).
     var mixVolumeGlide: Bool? = nil

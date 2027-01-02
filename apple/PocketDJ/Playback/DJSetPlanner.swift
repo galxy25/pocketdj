@@ -64,6 +64,9 @@ enum DJSetPlanner {
         var energy: Double?
         /// Sentiment tags.
         var mood: Set<String> = []
+        /// -1...1, the listening session's pull on this song (`SmartShuffleSignals.affinity`);
+        /// nil = the room isn't being read.
+        var room: Double?
 
         init(uid: UUID = UUID(), songId: String, bpm: Double? = nil, camelot: String? = nil,
              genre: String? = nil, year: Int? = nil, collections: Set<String> = [],
@@ -111,6 +114,7 @@ enum DJSetPlanner {
         // Optional so an older `State.pocketAnchor` still decodes.
         var energy: Double?
         var mood: Set<String>?
+        var room: Double?
 
         init(bpm: Double? = nil, camelot: String? = nil, genre: String? = nil, year: Int? = nil,
              collections: Set<String> = [], energy: Double? = nil, mood: Set<String> = []) {
@@ -127,6 +131,7 @@ enum DJSetPlanner {
         init(_ c: Candidate) {
             self.init(bpm: c.bpm, camelot: c.camelot, genre: c.genre, year: c.year,
                       collections: c.collections, energy: c.energy, mood: c.mood)
+            room = c.room
         }
 
         /// The 10-BPM band's lower bound (`floor(bpm/10)*10`), nil without a tempo.
@@ -187,6 +192,10 @@ enum DJSetPlanner {
         var arcIndex: Int?
         /// The mood tags of the last two songs, newest last.
         var recentMoods: [Set<String>]?
+        // Reading the room: the phase being watched, since when, and the peak already held longer.
+        var arcSinceIndex: Int?
+        var arcSinceMs: Double?
+        var heldPeakIndex: Int?
 
         init(seed: UInt64) {
             self.seed = seed
@@ -225,6 +234,9 @@ enum DJSetPlanner {
     static let vibeWeightPocket = 0.18
     static let weightEnergy = 0.17
     static let weightMood = 0.05
+    static let weightRoom = 0.10
+    /// How far a room that wants more (or calmer) moves the energy the arc asks for.
+    static let energyBiasSpan = 0.15
 
     /// Songs in an arc phase — deterministic per session seed + phase number.
     static func arcLength(seed: UInt64, phase: VibeArc.Phase, index: Int) -> Int {
@@ -251,7 +263,7 @@ enum DJSetPlanner {
     /// 2. else the best-scoring song that has its audio, or whose rip can land by then,
     /// 3. else (nothing can blend yet) the LONGEST song: it buys the time to rip the ones after it.
     static func plan(current: Candidate?, upcoming: [Candidate], state: State,
-                     options: Options, ripRemainingMs: Int? = nil) -> (order: [UUID], state: State) {
+                     options: Options, ripRemainingMs: Int? = nil, room: RoomRead? = nil) -> (order: [UUID], state: State) {
         // The arc needs one measured song in the pool; a song with no timbre has no energy term
         // (tempo doesn't predict it) but still moves the arc on.
         // No energy and no tags ⇒ no vibe: the scores are exactly the tempo / key / pocket ones.
@@ -274,6 +286,7 @@ enum DJSetPlanner {
             }
             prev = f
         }
+        if arcOn, let room { committed.heed(room) }
         guard !upcoming.isEmpty else { return ([], committed) }
 
         let n = upcoming.count
@@ -335,7 +348,7 @@ enum DJSetPlanner {
                 }
                 pick = forced ?? best(free: pool, feats: feats, aged: aged, n: n,
                                       prev: prev, sim: &sim, options: options,
-                                      arcOn: arcOn, moodOn: moodOn)
+                                      arcOn: arcOn, moodOn: moodOn, energyBias: room?.energyBias ?? 0)
                 free.remove(pick)
             }
             if ripRemainingMs != nil {
@@ -382,12 +395,13 @@ enum DJSetPlanner {
     /// The best free candidate for the next slot (ties → earlier original index). May flip the
     /// simulated wave direction while resolving the target band.
     private static func best(free: Set<Int>, feats: [Features], aged: [Int], n: Int, prev: Features?,
-                             sim: inout State, options: Options, arcOn: Bool, moodOn: Bool) -> Int {
+                             sim: inout State, options: Options, arcOn: Bool, moodOn: Bool,
+                             energyBias: Double) -> Int {
         let phase = arcOn ? sim.arcPhase ?? .build : nil
         let target = options.tempoWaves
             ? sim.resolveTarget(freeBands: free.compactMap { feats[$0].band }, phase: phase) : nil
         let vibe = arcOn || moodOn
-            ? Vibe(energy: arcOn ? sim.energyTarget : nil, moods: moodOn ? sim.recentMoods ?? [] : [],
+            ? Vibe(energy: arcOn ? min(1, max(0, sim.energyTarget + energyBiasSpan * energyBias)) : nil, moods: moodOn ? sim.recentMoods ?? [] : [],
                    changeMood: phase == .rest)
             : nil
 
@@ -473,6 +487,10 @@ enum DJSetPlanner {
                 sum += weightMood * (vibe.changeMood ? 1 - same : same)
                 weight += weightMood
             }
+        }
+        if let r = f.room, options.tempoWaves || options.pockets || options.key {
+            sum += weightRoom * (1 + r) / 2
+            weight += weightRoom
         }
         let base = weight > 0 ? sum / weight : neutralScore
         return base + orderBonus * (1 - Double(index) / Double(max(n, 1)))
@@ -579,6 +597,38 @@ extension DJSetPlanner.State {
             }
             pocketAnchor = f
             pocketCount = 1
+        }
+    }
+
+    /// The room's say on the arc, each thing once: two skips in a build (or two turns down) start
+    /// the release; a turn up holds the peak one more song. Only what happened since this phase
+    /// was first seen counts.
+    mutating func heed(_ room: RoomRead) {
+        let phase = arcPhase ?? .build
+        let index = arcIndex ?? 0
+        if arcSinceIndex != index || arcSinceMs == nil {
+            (arcSinceIndex, arcSinceMs) = (index, room.nowMs)
+        }
+        let since = arcSinceMs ?? room.nowMs
+        func count(_ times: [Double]) -> Int { times.filter { $0 > since }.count }
+        let length = arcLength ?? DJSetPlanner.arcLength(seed: seed, phase: phase, index: index)
+
+        if (phase == .build && count(room.skipsAtMs) >= 2)
+            || ((phase == .build || phase == .peak) && count(room.lowersAtMs) >= 2) {
+            (arcPhase, arcIndex, arcCount) = (.release, index + 1, 0)
+            arcLength = DJSetPlanner.arcLength(seed: seed, phase: .release, index: index + 1)
+            (arcSinceIndex, arcSinceMs) = (index + 1, room.nowMs)
+            heldPeakIndex = index          // (a turn is not a peak to go back to)
+        } else if count(room.raisesAtMs) > 0 {
+            if phase == .peak, heldPeakIndex != index {
+                arcLength = length + 1
+                heldPeakIndex = index
+            } else if phase == .release, (arcCount ?? 0) == 0, index > 0, heldPeakIndex != index - 1 {
+                // The peak's last song is the one playing: one more before the release.
+                (arcPhase, arcIndex, arcLength, arcCount) = (.peak, index - 1, 1, 0)
+                heldPeakIndex = index - 1
+                arcSinceIndex = index - 1
+            }
         }
     }
 

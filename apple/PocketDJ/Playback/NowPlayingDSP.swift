@@ -299,6 +299,8 @@ final class NowPlayingDSP {
     /// it doesn't), or is scrubbing to `seconds`.
     @ObservationIgnored var onDJTouched: (() -> Void)?
     @ObservationIgnored var onDJSeek: ((Double) -> Void)?
+    /// DJ Mode reads the room: the listener turned the Gain by this much.
+    @ObservationIgnored var onDJGain: ((Double) -> Void)?
     private func reportListenerMove(_ m: ListenerMove) {
         guard isEngaged else { return }
         if m.kind != .volume { onDJTouched?() }
@@ -1324,6 +1326,7 @@ final class NowPlayingDSP {
         _volume = min(max(v, MixEngine.volumeRange.lowerBound), MixEngine.volumeRange.upperBound)
         applyVolume()
         if _volume != before { reportListenerMove(ListenerMove(kind: .volume, param: nil, value: _volume, flag: nil)) }
+        if isEngaged, _volume != before { onDJGain?(_volume - before) }
         if isEngaged, _volume > before { onDJTouched?() }
     }
 
