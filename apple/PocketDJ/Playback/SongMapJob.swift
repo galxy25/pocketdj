@@ -1,4 +1,4 @@
-import Foundation
+import AVFoundation
 
 /// One song's map, made from files already on the device, and its one `[dj] map` log line.
 /// Nothing reads the map yet (np-dj-vibe-plan stage 2).
@@ -13,6 +13,9 @@ enum SongMapJob {
         var grid: RipsStore.BeatGridSidecar?
         var tempoConfidence: Double?
         var span: SongAudibleSpan?
+        /// A slice of a shared side runs on into the gap: its words are timed on the song's own cut.
+        var cut: URL?
+        var cutLengthMs: Int?
     }
 
     /// What a map was built from: a change builds it again. The tempo confidence comes from the
@@ -31,7 +34,9 @@ enum SongMapJob {
         guard let seconds = s.lengthSeconds ?? mix.map({ Double($0.count) / 10 }) else { return nil }
         var sidecar = s.lyrics.flatMap { try? JSONDecoder().decode(RipsStore.TimedLyricsSidecar.self, from: $0) }
         // Words timed on a recording of another length don't belong to this one.
-        let playedMs = mix.map { $0.count * 100 } ?? Int(seconds * 1000)
+        let cutMs = s.cut.flatMap { try? AVAudioFile(forReading: $0) }
+            .map { Int(Double($0.length) / $0.processingFormat.sampleRate * 1000) }
+        let playedMs = cutMs ?? s.cutLengthMs ?? mix.map { $0.count * 100 } ?? Int(seconds * 1000)
         if let d = sidecar?.durationMs, abs(d - playedMs) > 2_000 { sidecar = nil }
         let words = sidecar?.words
         var map = SongMapBuilder.build(words: words, grid: s.grid, tempoConfidence: s.tempoConfidence,
@@ -58,28 +63,34 @@ enum SongMapJob {
     /// A finished map is left alone without opening or reading anything.
     @MainActor
     static func run(songId: String, job: AudioAnalysisScheduler.Job, burns: BurnStore,
-                    loudness: LoudnessCache, cache: SongMapCache) async {
+                    loudness: LoudnessCache, cache: SongMapCache,
+                    stillWanted: @MainActor () -> Bool = { true }) async {
         let have = burns.mapSidecars(forSong: songId)
         if !have.fetchDue, cache.inputs(for: job.key) == inputs(
             stems: burns.stemsBurned(forSong: songId), lyrics: have.lyrics, grid: have.grid,
             span: loudness.span(for: job.key) != nil, confidence: burns.tempoConfidence(forSong: songId)) { return }
-        guard let file = job.open() else { return }
-        defer { file.release?() }
         // The loudness pass is DJ Mode's to start (its landing re-levels): only wait for it.
         let deadline = Date().addingTimeInterval(spanWaitSeconds)
-        while !loudness.isSettledOrRunning(job.key) || loudness.isAnalyzing(job.key), Date() < deadline {
+        while !loudness.isSettledOrRunning(job.key) || loudness.isAnalyzing(job.key), stillWanted(), Date() < deadline {
             try? await Task.sleep(nanoseconds: 500_000_000)
         }
+        // DJ Mode may have ended, or the device turned hot or to Low Power, while waiting.
+        guard stillWanted(), let file = job.open() else { return }
+        defer { file.release?() }
         let lyrics = await burns.burnLyrics(forSong: songId)
         let grid = await burns.burnBeatGrid(forSong: songId, forMap: true)
         let stems = burns.localStemURLs(forSong: songId)
         defer { stems?.release?() }
+        let sliced = job.key.segment != nil
+        let cut = sliced ? burns.localURLForPlaybackPreferringCut(forSong: songId) : nil
+        defer { cut?.release?() }
         // A whole file is measured whole; a song on a shared side only over its own slice.
         let source = Source(audio: file.url, sliceStartSeconds: job.sliceStartSeconds,
                             lengthSeconds: job.key.segment == nil ? nil : job.durationSeconds,
                             stems: stems?.urls, lyrics: lyrics, grid: grid,
                             tempoConfidence: burns.tempoConfidence(forSong: songId),
-                            span: loudness.span(for: job.key))
+                            span: loudness.span(for: job.key), cut: cut?.isCut == true ? cut?.url : nil,
+                            cutLengthMs: sliced ? burns.manifestLengthMs(forSong: songId) : nil)
         let built = inputs(stems: source.stems != nil, lyrics: lyrics != nil, grid: grid != nil,
                            span: source.span != nil, confidence: source.tempoConfidence)
         guard cache.inputs(for: job.key) != built,
@@ -93,8 +104,11 @@ extension AudioAnalysisScheduler {
     /// A map job for a complete local file (`songId`: the audio's own id, as its stems are named).
     func enqueueMap(_ job: Job, songId: String, burns: BurnStore, loudness: LoudnessCache) {
         guard let cache = mapCache, job.complete else { return }
-        enqueueMap(MapJob(key: job.key, songId: songId, priority: job.priority) {
-            await SongMapJob.run(songId: songId, job: job, burns: burns, loudness: loudness, cache: cache)
+        let queuedIn = generation
+        enqueueMap(MapJob(key: job.key, songId: songId, priority: job.priority) { [weak self] in
+            await SongMapJob.run(songId: songId, job: job, burns: burns, loudness: loudness, cache: cache) {
+                self.map { $0.generation == queuedIn && $0.mayRun() } ?? false
+            }
         })
     }
 }

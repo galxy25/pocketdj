@@ -218,6 +218,9 @@ final class SongMapBuilderTests: XCTestCase {
         }
         XCTAssertEqual(try chorus(6_500), 2)
         XCTAssertEqual(try chorus(8_000), 0)
+        // On a shared side the words are held to the song's own length, not the slice's.
+        let data = try JSONSerialization.data(withJSONObject: ["words": words, "durationMs": 8_000])
+        XCTAssertEqual(SongMapJob.make(.init(audio: audio, lyrics: data, cutLengthMs: 8_500))?.chorusStartsMs.count, 2)
     }
 
     func testTheTempoConfidenceRebuildsAMap() {
@@ -246,8 +249,54 @@ final class SongMapBuilderTests: XCTestCase {
         XCTAssertNotNil(cache.map(for: key))
     }
 
+    @MainActor
+    func testALyricsFileThatCannotBeSavedBacksOff() async throws {
+        let burns = try burnStore()
+        let dir = try XCTUnwrap(burns.appBurnsDirOverride)
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("lyrics-s1.json"),
+                                                withIntermediateDirectories: true)   // the write fails
+        let first = await burns.burnLyrics(forSong: "s1")
+        let second = await burns.burnLyrics(forSong: "s1")
+        XCTAssertNil(first)
+        XCTAssertNil(second)
+        XCTAssertEqual(SidecarStub.requests.count, 1)
+    }
+
+    @MainActor
+    func testAWaitingMapStopsWhenDJModeEnds() async throws {
+        try await assertAWaitingMapStops { scheduler, _ in scheduler.cancelPending() }
+    }
+
+    @MainActor
+    func testAWaitingMapStopsWhenTheDeviceSaysNo() async throws {
+        try await assertAWaitingMapStops { _, allowed in allowed = false }
+    }
+
+    /// A map job waiting on a loudness pass that never comes ends at once, opening nothing.
+    @MainActor
+    private func assertAWaitingMapStops(_ stop: (AudioAnalysisScheduler, inout Bool) -> Void) async throws {
+        let dir = try tempDir()
+        let scheduler = AudioAnalysisScheduler(cache: AudioAnalysisCache(fileURL: dir.appendingPathComponent("a.json")))
+        var allowed = true
+        scheduler.mayRun = { allowed }
+        scheduler.mapCache = SongMapCache(fileURL: dir.appendingPathComponent("m.json"))
+        var opened = 0
+        let job = AudioAnalysisScheduler.Job(key: .init(songId: "s1", byteSize: 1), open: { opened += 1; return nil },
+                                             sliceStartSeconds: 0, durationSeconds: 5, complete: true, priority: .current)
+        scheduler.enqueueMap(job, songId: "s1", burns: try burnStore(),
+                             loudness: LoudnessCache(fileURL: dir.appendingPathComponent("l.json")))
+        XCTAssertTrue(scheduler.mapRunningForTesting)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        stop(scheduler, &allowed)
+        let deadline = Date().addingTimeInterval(5)
+        while scheduler.mapRunningForTesting, Date() < deadline { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertFalse(scheduler.mapRunningForTesting)
+        XCTAssertEqual(opened, 0)
+    }
+
     // MARK: Fixtures
 
+    @MainActor
     private func stubRips() -> RipsStore {
         SidecarStub.requests = []
         SidecarStub.status = 200

@@ -465,6 +465,8 @@ final class AudioAnalysisScheduler {
         pump()
     }
 
+    func cancelPendingMaps() { maps.removeAll() }
+
     /// Drop queued (not running) work — DJ Mode off / the session ended.
     func cancelPending() { pending.removeAll(); deferred.removeAll(); maps.removeAll(); generation &+= 1 }
 

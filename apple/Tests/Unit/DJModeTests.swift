@@ -1515,9 +1515,21 @@ extension DJModeTests {
         r.seq.analysisScheduler = sched
         var clean = item("b")
         clean.variant = .clean
+        sched.enqueueMap(.init(key: .init(songId: "skipped", byteSize: 1), songId: "skipped", priority: .current) {})
         try await startDJ(r, ["a", "b", "c", "d"], items: [item("a"), clean, item("c"), item("d")])
         XCTAssertEqual(r.seq.queue.map(\.id), ["a", "b", "c", "d"])
         XCTAssertEqual(Set(sched.pendingMapIdsForTesting), ["a", "b", "c"])
+    }
+
+    /// The current song's map is named for the file PLAYING, whatever edition the row asks for now.
+    func testTheCurrentMapIsNamedForThePlayingFile() throws {
+        let r = try rig(["a", "a_clean"])
+        var clean = item("a")
+        clean.variant = .clean
+        func file(_ id: String) throws -> URL { try XCTUnwrap(r.burns.localURLForPlayback(forSong: id)).url }
+        XCTAssertEqual(r.seq.djFileSongId(clean, playing: try file("a")), "a")
+        XCTAssertEqual(r.seq.djFileSongId(clean, playing: try file("a_clean")), "a_clean")
+        XCTAssertNil(r.seq.djFileSongId(clean, playing: URL(fileURLWithPath: "/tmp/other.mp3")))
     }
 
     /// An analysis result re-plans ONLY when a planner fact changed — and never ages rows.

@@ -5138,6 +5138,7 @@ final class SetlistPlayer {
     private func djScheduleAnalysis() {
         guard djActive, isRunning, index < queue.count else { return }
         let sched = analysis
+        sched.cancelPendingMaps()   // a skipped song's map never goes ahead of the playing one's
         // The current song (its file on the DSP / the AVPlayer; complete unless still arriving).
         let cur = queue[index]
         if let url = rips.nowPlaying?.url, url.isFileURL, queue[index].matches(rips.nowPlaying?.songId ?? "") {
@@ -5149,7 +5150,9 @@ final class SetlistPlayer {
                     durationSeconds: (seg.lengthMs ?? cur.lengthMs).map { Double($0) / 1000 },
                     complete: !(dsp?.isStreamingMain ?? false), priority: .current)
                 sched.enqueue(job)
-                sched.enqueueMap(job, songId: djFileSongId(cur, playing: url), burns: burns, loudness: loudnessCache ?? .shared)
+                if let id = djFileSongId(cur, playing: url) {
+                    sched.enqueueMap(job, songId: id, burns: burns, loudness: loudnessCache ?? .shared)
+                }
             }
         }
         let hi = min(queue.count, index + 1 + Self.djPlanWindow)
@@ -5171,19 +5174,28 @@ final class SetlistPlayer {
                 complete: true, priority: pri)
             sched.enqueue(job)
             if i <= index + 2 {   // maps: the playing song and the next two
-                sched.enqueueMap(job, songId: djFileSongId(it), burns: burns, loudness: loudnessCache ?? .shared)
+                sched.enqueueMap(job, songId: djFileSongId(it) ?? it.resolveId, burns: burns, loudness: loudnessCache ?? .shared)
             }
         }
     }
 
-    /// The id of the file a row plays (its stems and sidecars are named for it): the saved edition's,
-    /// else the buffer lane's. `playing`: the current song's file, which may not be the saved one.
-    private func djFileSongId(_ it: Item, playing url: URL? = nil) -> String {
-        if let hit = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision) {
+    /// The id of the file a row plays (its stems and sidecars are named for it). `playing`: the
+    /// current song's file; nil if it is no edition's saved or buffered file (so: no map).
+    func djFileSongId(_ it: Item, playing url: URL? = nil) -> String? {
+        guard let url else {
+            guard let hit = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision)
+            else { return laneAudioId(it, isCurrent: false) }
             hit.release?()
-            if url == nil || url?.standardizedFileURL == hit.url.standardizedFileURL { return hit.id }
+            return hit.id
         }
-        return url == nil ? laneAudioId(it, isCurrent: false) : playedResolveId(it)
+        let file = url.standardizedFileURL
+        return EditionPolicy.storageIds(base: it.id, edition: .clean, allowFallback: true).first { id in   // all three
+            if let saved = burns.localURLForPlayback(forSong: id) {
+                saved.release?()
+                if saved.url.standardizedFileURL == file { return true }
+            }
+            return prefetchedCutFile?(id)?.standardizedFileURL == file
+        }
     }
 
     /// A hint / final landed: the playing song re-levels (a hint at most ±4 dB; the final ramps

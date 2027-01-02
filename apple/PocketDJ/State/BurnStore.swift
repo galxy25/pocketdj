@@ -1428,8 +1428,11 @@ final class BurnStore {
             sidecarFailed(retry)
             return nil
         }
+        do { try data.write(to: dest, options: .atomic) } catch {
+            sidecarFailed(retry)   // unsaved, it would download again at every track
+            return nil
+        }
         sidecarFailures[retry] = nil
-        try? data.write(to: dest, options: .atomic)
         return data
     }
 
@@ -1454,6 +1457,9 @@ final class BurnStore {
         let n = (sidecarFailures[key]?.count ?? 0) + 1
         sidecarFailures[key] = (n, clockMs() + min(60_000 * pow(2, Double(n - 1)), 21_600_000))
     }
+
+    /// The library's length for the song (on a shared side: its own, not up to the next song).
+    func manifestLengthMs(forSong songId: String) -> Int? { rips.manifest[songId]?.durationMs }
 
     /// How sure the server's analysis is of the song's tempo (gates its bar lines).
     func tempoConfidence(forSong songId: String) -> Double? { rips.manifest[songId]?.tempoConfidence }
