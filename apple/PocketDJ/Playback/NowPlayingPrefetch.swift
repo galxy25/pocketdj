@@ -132,6 +132,9 @@ final class NowPlayingPrefetcher {
         /// playback rip gate + same-host deferral by the production seam. (The design's `.rip`
         /// STEP became a plan list: a step would hold the one-at-a-time worker for a POST.)
         var rips: [String] = []
+        /// A stem step → the whole songs it must not run without (DJ Mode): its own, and the one
+        /// playing. One of them failed or refused ⇒ the stem waits out the same cooldown.
+        var needs: [Step: [Step]] = [:]
     }
 
     /// Without `ripPicks`: how many Apple-Music-only rows ahead Mix Mode asks the rip server for (Levi's Q7: 2 —
@@ -220,6 +223,9 @@ final class NowPlayingPrefetcher {
         case .constrained, .offline: return plan
         }
         let planned = Set(plan.steps)
+        // Cellular: a song still streaming has the link to itself unless its download leads the lane.
+        if i.network == .expensive, let c = i.current, !c.songLocal,
+           !planned.contains(.song(id: c.audioId, title: c.title, artist: c.artist)) { return plan }
         func song(_ t: Track) -> Step { .song(id: t.audioId, title: t.title, artist: t.artist) }
         // Stems are no use without the whole song: here already, or on its way.
         func stems(_ t: Track) -> [Step] {
@@ -241,6 +247,18 @@ final class NowPlayingPrefetcher {
         add(plan.steps)
         var out = plan
         out.steps = steps
+        // Stems asked for on the playing song itself wait for nothing.
+        let free: Set<Step> = i.currentStemsWanted || i.currentStemsPartial ? Set(i.current.map(stems) ?? []) : []
+        let playing = i.current.map(song).filter(planned.contains)
+        for t in [i.current].compactMap({ $0 }) + i.upcoming {
+            for part in djStemOrder {
+                let s = Step.stem(songId: t.songId, part: part)
+                guard seen.contains(s), !free.contains(s) else { continue }
+                let own = song(t)
+                let needs = [playing, planned.contains(own) ? own : nil].compactMap { $0 }
+                if !needs.isEmpty { out.needs[s] = needs }
+            }
+        }
         return out
     }
 
@@ -399,6 +417,7 @@ final class NowPlayingPrefetcher {
     private var worker: Task<Void, Never>?
     private var failedAt: [Step: Date] = [:]
     private var blockedAt: [Step: Date] = [:]
+    private var needs: [Step: [Step]] = [:]
     private var stemifyRequested: Set<String> = []
     private var ripRequestedAt: [String: Date] = [:]
     /// A rip asked for this long ago that is STILL Apple-Music-only may be asked for again (the
@@ -462,10 +481,12 @@ final class NowPlayingPrefetcher {
             NPMixMode.log("rip request song=\(id) (Apple Music only — ripping ahead)")
             requestRip(id)
         }
-        let steps = plan.steps.filter { s in
+        needs = plan.needs
+        func ready(_ s: Step) -> Bool {
             (failedAt[s].map { now.timeIntervalSince($0) >= Self.failureCooldown } ?? true)
                 && (blockedAt[s].map { now.timeIntervalSince($0) >= Self.blockedCooldown } ?? true)
         }
+        let steps = plan.steps.filter { ready($0) && (plan.needs[$0] ?? []).allSatisfy(ready) }
         if let cur = inFlight, steps.contains(cur) {
             pending = steps.filter { $0 != cur }
         } else {
@@ -491,6 +512,10 @@ final class NowPlayingPrefetcher {
         lastLoggedOrder = []
     }
 
+    private func dropPending(needing song: Step) {
+        pending.removeAll { needs[$0]?.contains(song) == true }
+    }
+
     private func startWorker() {
         worker = Task { @MainActor [weak self] in
             while !Task.isCancelled {
@@ -504,6 +529,7 @@ final class NowPlayingPrefetcher {
                     if !allowed {
                         self.inFlight = nil
                         self.blockedAt[step] = Date()
+                        self.dropPending(needing: step)
                         StemLock.log("prefetch \(step.description) SKIPPED (storage: free space / buffer cap)")
                         self.onStepFinished?(step, false)
                         continue
@@ -526,7 +552,10 @@ final class NowPlayingPrefetcher {
                     return
                 }
                 self.inFlight = nil
-                if !ok { self.failedAt[step] = Date() }
+                if !ok {
+                    self.failedAt[step] = Date()
+                    self.dropPending(needing: step)
+                }
                 StemLock.log("prefetch \(step.description) \(ok ? "ok" : "FAILED") ms=\(Int(Date().timeIntervalSince(t0) * 1000))")
                 self.onStepFinished?(step, ok)
             }

@@ -58,7 +58,11 @@ struct MixingSettingsView: View {
     #if !os(tvOS)
     private func djToggle(_ title: String, _ key: ReferenceWritableKeyPath<SettingsStore, Bool>, id: String) -> some View {
         Toggle(title, isOn: Binding(get: { settings[keyPath: key] },
-                                    set: { settings[keyPath: key] = $0; settings.persist() }))
+                                    set: {
+                                        settings[keyPath: key] = $0
+                                        settings.persist()
+                                        settings.onDJSettingsChanged?()
+                                    }))
             .accessibilityIdentifier(id)
     }
 

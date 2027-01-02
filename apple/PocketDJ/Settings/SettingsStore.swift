@@ -284,6 +284,8 @@ final class SettingsStore {
     var djJumpIn: Bool
     /// Fetch stems for blends on cellular too (off unless turned on).
     var djStemsOnCellular: Bool
+    /// A DJ Mode switch was flipped: the download lane plans again.
+    @ObservationIgnored var onDJSettingsChanged: (() -> Void)?
     /// Epoch ms of the last temporary-asset sweep START (stamped first — the 10-23 lesson).
     var lastTemporarySweepAt: Double?
 

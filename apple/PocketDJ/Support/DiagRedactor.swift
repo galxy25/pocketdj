@@ -139,7 +139,7 @@ enum DiagAllowlist {
         "npMixBufferTTLHours", "npMixBufferCapGB", "lastTemporarySweepAt", "npMixBufferAhead",
         "npMixCellular", "npMixModeDefaultOn", "npMixKeepPickedFolderBuffers", "djTransitions",
         "djEffectSweeps", "djTempoMatch", "djKeyMatch", "djVolumeLeveling", "djTempoWaves", "djPockets",
-        "djLocksThroughMix", "djStemBlends", "djLeaveEarly",
+        "djLocksThroughMix", "djStemBlends", "djLeaveEarly", "djJumpIn", "djStemsOnCellular",
         "mixVolumeGlide", "smartShuffleRecs", "smartShuffleRecEvery", "smartShuffleArtistSpacing",
         "smartShuffleAlbumSpacing", "lastShuffleMode",
     ].map { "settings.\($0)" } + ["sourceCount", "enabledSourceCount", "ripAuthConfigured", "searchAuthConfigured"].map { "derived.\($0)" })

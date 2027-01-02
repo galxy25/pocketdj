@@ -898,6 +898,7 @@ struct PocketDJApp: App {
         // NOW PLAYING DJ MODE (np-dj-mode): the Settings ▸ Mixing toggles, the Mix tab's shared
         // lead / fade / glide / skip fade, and the catalog facts the selector + transitions read.
         setlistPlayer.djModeSettings = { [weak settings] in settings?.djModeSettings ?? .allOn }
+        settings.onDJSettingsChanged = { [weak setlistPlayer] in setlistPlayer?.replanPrefetch() }
         setlistPlayer.djTimings = { [weak settings] in
             guard let settings else { return DJMode.Timings() }
             return DJMode.Timings(lead: settings.autoMixLeadSeconds, fade: settings.autoMixFadeSeconds,

@@ -60,6 +60,53 @@ final class DJStemPrefetchTests: XCTestCase {
                        ["drums:cur", "bass:cur", "vocals:cur", "other:cur"])
     }
 
+    /// Nothing will download the playing song, so its stream keeps the link to itself.
+    /// BREAK: remove the `.expensive … !c.songLocal` return in `djOrdered`.
+    func testCellularStemsNeverRunBesideAPlayingStream() {
+        XCTAssertEqual(names(input(current: t("cur"), upcoming: [t("n1", local: true)], net: .expensive,
+                                   cellular: .off, onCellular: true)), [])
+    }
+
+    /// The playing song's download fails (or storage refuses it): no stems run beside its stream,
+    /// now or on the next plan. BREAK: remove `dropPending(needing:)` after the failure / the
+    /// refusal; for the re-plan, remove `(plan.needs[$0] ?? []).allSatisfy(ready)` from `apply`.
+    func testStemsWaitWhenThePlayingSongsDownloadFails() async {
+        for refused in [false, true] {
+            let pf = NowPlayingPrefetcher()
+            var started: [String] = [], finished: [String] = []
+            pf.fetchSong = { started.append($0.description); return $0.description != "song:cur" }
+            pf.fetchStemPart = { id, part in started.append("\(part):\(id)"); return true }
+            pf.diskGuard = { !refused || $0.description != "song:cur" }
+            pf.onStepFinished = { s, _ in finished.append(s.description) }
+            let plan = NowPlayingPrefetcher.plan(input(current: t("cur"), upcoming: [t("n1")]))
+            pf.apply(plan)
+            await waitUntil("lane drained") { pf.isIdle && finished.contains("song:n1") }
+            XCTAssertEqual(started, refused ? ["song:n1"] : ["song:cur", "song:n1"])
+            pf.apply(NowPlayingPrefetcher.plan(input(current: t("cur"), upcoming: [t("n1", local: true)])))
+            XCTAssertTrue(pf.isIdle, "refused=\(refused)")
+        }
+    }
+
+    /// The next song's own download fails: its stems would be no use, the playing song's still are.
+    /// BREAK: leave `own` out of `needs` in `djOrdered`.
+    func testStemsWaitForTheirOwnSong() async {
+        let pf = NowPlayingPrefetcher()
+        var started: [String] = []
+        pf.fetchSong = { started.append($0.description); return false }
+        pf.fetchStemPart = { id, part in started.append("\(part):\(id)"); return true }
+        pf.apply(NowPlayingPrefetcher.plan(input(current: t("cur", local: true), upcoming: [t("n1")])))
+        await waitUntil("lane drained") { pf.isIdle && started.contains("other:cur") }
+        XCTAssertEqual(started, ["song:n1", "drums:cur", "bass:cur", "vocals:cur", "other:cur"])
+    }
+
+    /// Stems the listener turned on for the playing song don't wait for its download.
+    /// BREAK: drop `!free.contains(s)` in `djOrdered`.
+    func testStemsTurnedOnForThePlayingSongWaitForNothing() {
+        let plan = NowPlayingPrefetcher.plan(input(current: t("cur"), upcoming: [t("n1")], wanted: true))
+        XCTAssertNil(plan.needs[.stem(songId: "cur", part: "drums")])
+        XCTAssertEqual(plan.needs[.stem(songId: "n1", part: "drums")]?.map(\.description), ["song:cur", "song:n1"])
+    }
+
     /// BREAK: move `.constrained` from the `return plan` case to the `break` case in `djOrdered`.
     func testLowDataAndOfflineAddNothing() {
         for net in [NowPlayingPrefetcher.Network.constrained, .offline] {
@@ -114,6 +161,12 @@ final class DJStemPrefetchTests: XCTestCase {
         await waitUntil("DJ order") { order().first == "drums:b" }
         XCTAssertEqual(order(), ["drums:b", "bass:b", "vocals:b", "other:b",
                                  "drums:a", "bass:a", "vocals:a", "other:a"])
+        cfg.tempoMatch = false          // (no stem blend without it)
+        seq.replanPrefetch()
+        XCTAssertEqual(order().filter { $0.hasSuffix(":a") }, ["vocals:a", "drums:a", "other:a", "bass:a"])
+        cfg.tempoMatch = true
+        seq.replanPrefetch()
+        XCTAssertEqual(order().filter { $0.hasSuffix(":a") }, ["drums:a", "bass:a", "vocals:a", "other:a"])
         cfg.stemBlends = false
         seq.replanPrefetch()
         XCTAssertEqual(order().filter { $0.hasSuffix(":a") }, ["vocals:a", "drums:a", "other:a", "bass:a"])

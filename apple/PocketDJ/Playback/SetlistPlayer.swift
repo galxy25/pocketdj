@@ -3850,7 +3850,8 @@ final class SetlistPlayer {
             isCatalogOwner: coordinator.isCatalogOwner(), fxLockSongs: fxLock.wantsFX,
             lockCurrentSong: lockBuffering && (lockWaitUid == cur.uid || growingUid == cur.uid),
             ripPicks: ripAheadActive ? ripAheadPicks() : nil,
-            djBlendStems: buffering && djActive && djModeSettings().transitions && djModeSettings().stemBlends,
+            djBlendStems: buffering && djActive && djModeSettings().transitions && djModeSettings().stemBlends
+                && djModeSettings().tempoMatch,   // (a stem blend needs it)
             djStemsOnCellular: djModeSettings().stemsOnCellular)
         let plan = NowPlayingPrefetcher.plan(input)
         if buffering {
