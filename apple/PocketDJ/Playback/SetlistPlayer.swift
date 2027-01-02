@@ -5056,6 +5056,8 @@ final class SetlistPlayer {
     func djNoteTransitionForTesting(jumped: Bool) { djJumps.note(jumped: jumped) }
     /// Test seam: where the stretch now being heard began (song ms).
     var performanceSpanFromMsForTesting: Int? { perf.open?.spanFromMs }
+    /// TEST SEAM: where the last stretch the open play counts as heard ends.
+    var performanceHeardToMsForTesting: Int? { perf.open?.heard.last?.toMs }
 
     /// Test seam: where the open performance play begins (song ms).
     var performanceOpenFromMsForTesting: Int? {

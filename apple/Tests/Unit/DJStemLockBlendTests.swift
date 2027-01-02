@@ -1292,7 +1292,8 @@ final class DJStemLockBlendTests: XCTestCase {
     }
 
     /// BREAK: remove the `onWillSeek?` call in `djCrossToChorus` (the log then counts the verse
-    /// it jumped as heard).
+    /// it jumped as heard), or set `pausedAt`/`playAnchor` after `_stemMode = false` there (the
+    /// jump is then undone in the log).
     func testTheLogDoesNotCountTheBarsARushedBlendSkipped() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djjump-perf-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
@@ -1301,6 +1302,7 @@ final class DJStemLockBlendTests: XCTestCase {
         await waitUntil("b is sounding") { r.dsp.currentTime > 4.5 }
         r.seq.skipNext()
         XCTAssertGreaterThan(try XCTUnwrap(r.seq.performanceSpanFromMsForTesting), 5_500)
+        XCTAssertLessThan(try XCTUnwrap(r.seq.performanceHeardToMsForTesting), 5_500)
     }
 
     /// Stems off while paused mid-blend, then ▶. BREAK: compute `chorus` in `djResume` only when
