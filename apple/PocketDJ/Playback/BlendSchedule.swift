@@ -1,11 +1,12 @@
 import Foundation
 
 /// DJ Mode's stem blend (np-dj-vibe §2): who sounds, and how loud, at each beat of a transition.
-/// Pure — the DSP only asks "what are the gains at beat b". Stage 4 has two kinds; the others of
-/// §2.1 (drum bridge, vocal ride, breakdown drop, EQ bass swap) and `hurried` come with their stages.
+/// Pure — the DSP only asks "what are the gains at beat b". Three kinds so far; the others of §2.1
+/// (drum bridge, vocal ride, breakdown drop) and `hurried` come with their stages.
 enum BlendKind: String, Codable, Sendable {
     case stemSwap        // drums + bass swap on the one; the old vocal rides the new rhythm
     case crossfade       // today's equal-power fade
+    case bassSwapEQ      // no stems: two full songs, the low shelves trade on one beat
 }
 
 /// One part of one song: gains at beats, joined by equal-power (quarter-sine) segments.
@@ -59,6 +60,9 @@ struct BlendSchedule: Equatable, Sendable {
     var inc: [StemPart: BlendLane]
     /// The old vocal is gone; the new one may sing.
     var vocalSwapBeat: Double
+    /// `.bassSwapEQ` only: each deck's low shelf in dB (the lanes' "gain" is decibels there).
+    var outShelfDb: BlendLane?
+    var incShelfDb: BlendLane?
 
     var lengthSeconds: Double { lengthBeats * beatSeconds }
 
@@ -109,6 +113,10 @@ enum BlendPlanner {
     /// not played: constant level comes first.
     static let maxDeviationDb = 1.5
     static let vocalFadeBeats = 2.0
+    /// The EQ bass swap's shelf (np-dj-vibe §4.4 rung 2): its corner, and how far the song that
+    /// has not got the bass is held down.
+    static let shelfHz = 200.0
+    static let shelfCutDb = -30.0
 
     // MARK: Fits
 
@@ -195,9 +203,17 @@ enum BlendPlanner {
         func all(_ lane: BlendLane) -> [StemPart: BlendLane] {
             Dictionary(uniqueKeysWithValues: StemPart.allCases.map { ($0, lane) })
         }
-        guard kind == .stemSwap else {
-            return make(all(BlendLane([(0, 1), (length, 0)])), all(BlendLane([(0, 0), (length, 1)])), swap: length)
+        let crossOut = all(BlendLane([(0, 1), (length, 0)])), crossIn = all(BlendLane([(0, 0), (length, 1)]))
+        if kind == .bassSwapEQ {
+            // The whole songs cross at equal power; the bass changes hands over one beat, on the
+            // bar line in the middle.
+            let mid = (Double(bars) / 2).rounded(.down) * beatsPerBar
+            var s = make(crossOut, crossIn, swap: mid)
+            s.outShelfDb = BlendLane([(mid, 0), (mid + 1, shelfCutDb)])
+            s.incShelfDb = BlendLane([(mid, shelfCutDb), (mid + 1, 0)])
+            return s
         }
+        guard kind == .stemSwap else { return make(crossOut, crossIn, swap: length) }
 
         // The old vocal is gone by a bar line: three quarters through, or the first one that leaves
         // its two-beat fade after its last sung word — never before bar 1, never later than a bar

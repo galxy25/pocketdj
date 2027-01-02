@@ -2935,7 +2935,8 @@ final class NowPlayingDSP {
         let mixer = AVAudioMixerNode()
         let timePitch = AVAudioUnitTimePitch()
         let comp = AVAudioUnitEffect(audioComponentDescription: NowPlayingDSP.dynamicsDesc)
-        let filter = AVAudioUnitEQ(numberOfBands: 1)
+        /// Band 0 is the listener's filter, band 1 the DJ's low shelf (an EQ bass swap only).
+        let filter = AVAudioUnitEQ(numberOfBands: 2)
         let reverb = AVAudioUnitReverb()
         let flanger = AVAudioUnitDelay()
         /// The outgoing's EQ, so a blend never changes its tone.
@@ -3412,7 +3413,12 @@ final class NowPlayingDSP {
         var tailPrime = stemPrime
         var tookScope = false
         defer { if !tookScope { tailScope?() } }
-        if let b = spec.blend {
+        // (an EQ bass swap crosses the two songs as they are: it asks nothing of the stems)
+        let stemBlend = spec.blend.flatMap { $0.schedule.kind == .stemSwap ? $0 : nil }
+        if let b = spec.blend, b.schedule.kind == .bassSwapEQ {
+            guard abs(_rate - 1) < 0.005, abs(_pitch) < 0.01 else { return decline("swap: tempo or pitch moved") }
+        }
+        if let b = stemBlend {
             guard abs(_rate - 1) < 0.005, abs(_pitch) < 0.01 else { return decline("blend: tempo or pitch moved") }
             if !carryStems {
                 guard !_stemMode, let id = stemSongId, let got = djStemURLs(id) else {
@@ -3464,7 +3470,7 @@ final class NowPlayingDSP {
         t.carryFrom = carry
         t.stems = tailStems
         t.stemPrime = tailPrime
-        t.ignoresStemControls = spec.blend != nil && !carryStems
+        t.ignoresStemControls = stemBlend != nil && !carryStems
         t.stemScope = tailScope
         tookScope = true                        // `disposeTail` releases it
         let canonical = Self.canonicalFormat
@@ -3804,6 +3810,10 @@ final class NowPlayingDSP {
     /// One step of a stem blend: gains from the leaving song's clock, then the checks of §4.5.
     private func djBlendTick(_ run: inout DJRun, _ dt: Double) {
         guard var b = run.blend, let t = tail else { return }
+        if b.blend.schedule.kind == .bassSwapEQ {
+            djBassSwapTick(&run, &b, t, dt)
+            return
+        }
         let died = t.voices.contains { !$0.isPlaying } || stemVoices().contains { !$0.isPlaying }
         if died, !b.rescuing {
             DJMode.log("blend: a stem player stopped — the new song takes over in one beat")
@@ -3827,6 +3837,51 @@ final class NowPlayingDSP {
         run.blend = b
         djRun = run
         if b.finished { djEndFade() }
+    }
+
+    /// One step of an EQ bass swap: the two decks' gains and low shelves from the leaving song's
+    /// clock. A voice that stops finishes it in one beat, as in a stem blend.
+    private func djBassSwapTick(_ run: inout DJRun, _ b: inout DJBlendConductor, _ t: TailDeck, _ dt: Double) {
+        let arriving = _stemMode ? stemVoices() : [player]
+        if !b.rescuing, (t.voices + arriving).contains(where: { !$0.isPlaying }) {
+            DJMode.log("bass swap: a player stopped — the new song takes over in one beat")
+            b.rescue()
+        }
+        b.tick(songSeconds: tailPlayhead(), dt: dt)
+        applyBassSwap(b, t)
+        run.blend = b
+        djRun = run
+        if b.finished { djEndFade() }
+    }
+
+    private func applyBassSwap(_ b: DJBlendConductor, _ t: TailDeck) {
+        t.fadeGain = Float(b.gains.out[.other] ?? 0)
+        applyTail(t)
+        djMainFade = Float(b.gains.inc[.other] ?? 0)
+        applyVolume()
+        Self.setShelf(t.filter.bands[1], db: b.outShelfDb)
+        setMainShelf(b.incShelfDb)
+    }
+
+    /// The DJ's low shelf. nil: flat and out of the path.
+    private static func setShelf(_ band: AVAudioUnitEQFilterParameters, db: Double?) {
+        band.filterType = .lowShelf
+        band.frequency = Float(BlendPlanner.shelfHz)
+        band.gain = Float(db ?? 0)
+        band.bypass = db == nil
+    }
+
+    /// The main chain's shelf lives in the leveling trim's one band; the listener's EQ and filter
+    /// are never written.
+    private func setMainShelf(_ db: Double?) {
+        guard built, let band = levelTrim.bands.first else { return }
+        Self.setShelf(band, db: db)
+    }
+
+    /// TEST SEAM: the two low shelves as set on the units (dB; 0 while bypassed).
+    var djShelfDbForTesting: (main: Float, tail: Float) {
+        func db(_ b: AVAudioUnitEQFilterParameters?) -> Float { b.map { $0.bypass ? 0 : $0.gain } ?? 0 }
+        return (db(levelTrim.bands.first), db(tail?.filter.bands.last))
     }
 
     private func applyBlend(_ b: DJBlendConductor) {
@@ -3964,7 +4019,13 @@ final class NowPlayingDSP {
         // In a stem blend the part gains hold the incoming silent, not the deck's fader. A listener
         // who took the tempo during the pre-roll gets the crossfade: the beats would not meet.
         let swap = run.glideDropped ? nil : run.spec.blend
-        if let swap {
+        let stems = swap.flatMap { $0.schedule.kind == .stemSwap ? $0 : nil }
+        if let swap, stems == nil {
+            // An EQ bass swap: the deck's fader rises as in a crossfade, with its bass held down.
+            setMainShelf(swap.schedule.incShelfDb?.gain(atBeat: 0))
+            Self.setShelf(t.filter.bands[1], db: swap.schedule.outShelfDb?.gain(atBeat: 0))
+        }
+        if let swap = stems {
             let first = swap.schedule.gains(atBeat: 0)
             djPartGain = Dictionary(uniqueKeysWithValues: StemPart.allCases.map { ($0.stemName, Float(first.inc[$0] ?? 0)) })
             djMainFade = 1
@@ -3977,7 +4038,7 @@ final class NowPlayingDSP {
         if t.carriesStems { stemRelease = nil }
         let blend = djRun?.spec.locksThroughMix == true
         var stemParts = blend ? djRun?.spec.incoming.stems : nil    // (the host's, stated just now)
-        if swap != nil { stemParts = stemParts ?? Set(MixEngine.stemNames) }
+        if stems != nil { stemParts = stemParts ?? Set(MixEngine.stemNames) }
         if dropIncomingStemsForTesting { stemParts = nil }
         djEngagingIncoming = true
         engage(url: inc.url, startMs: inc.startMs, lengthMs: inc.lengthMs, atSeconds: inc.startSeconds, songId: inc.songId,
@@ -3994,20 +4055,20 @@ final class NowPlayingDSP {
         }
         run.incomingEngaged = true
         djRun = run
-        if swap != nil, !_stemMode {
+        if stems != nil, !_stemMode {
             // The stems didn't wire: an equal-power fade over the same length, never a gap.
             DJMode.log("blend: incoming stems did not load — crossfade")
             djPartGain = [:]
             djMainFade = 0
         }
-        let conducts = swap != nil && _stemMode
+        let conducts = swap != nil && (stems == nil || _stemMode)
         let jump = conducts ? inc.jumpSeconds : nil
         let base = jump ?? inc.startSeconds
         djDidJump = jump != nil
         // (a jump dropped here comes in at the top: line up with the beats measured there)
         let beatRef = jump == nil && inc.jumpSeconds != nil ? inc.topBeat ?? inc.beat : inc.beat
         djAlignedBeatForTesting = beatRef
-        djOwnsStems = conducts && djRun?.spec.incoming.stems == nil
+        djOwnsStems = conducts && stems != nil && djRun?.spec.incoming.stems == nil
         if run.spec.blend != nil, !conducts, let seconds = run.spec.fallbackFadeSeconds {
             run.spec.plan.fadeSeconds = seconds
             djRun = run
@@ -4037,7 +4098,7 @@ final class NowPlayingDSP {
             run.blend = DJBlendConductor(blend: swap, startSongSeconds: swap.onBeat(tailAt),
                                          headroomDb: BlendLoudness.maxLevelPlusMakeupDb - max(t.levelDb, inc.levelDb))
             djRun = run
-            DJMode.log("blend stemSwap bars=\(Int(swap.schedule.lengthBeats / 4)) seconds=\(String(format: "%.1f", swap.schedule.lengthSeconds)) "
+            DJMode.log("blend \(swap.schedule.kind.rawValue) bars=\(Int(swap.schedule.lengthBeats / 4)) seconds=\(String(format: "%.1f", swap.schedule.lengthSeconds)) "
                        + "swapBar=\(Int(swap.schedule.vocalSwapBeat / 4)) measured=\(swap.inputs.measured ? "y" : "n")")
         }
         startAudio(fromSongSeconds: at)
@@ -4059,6 +4120,7 @@ final class NowPlayingDSP {
         djMakeupDb = 0
         applyVolume()
         applyLevelTrim()
+        setMainShelf(nil)
         djLeaveBlendStems(run)
         let blended = run.blend != nil
         defer { if blended { onDJBlendDone?() } }
@@ -4105,6 +4167,7 @@ final class NowPlayingDSP {
         djMakeupDb = 0
         applyStemGains()
         applyLevelTrim()
+        setMainShelf(nil)
     }
 
     // MARK: Transport during a transition

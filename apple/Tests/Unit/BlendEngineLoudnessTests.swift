@@ -171,6 +171,93 @@ final class BlendEngineLoudnessTests: XCTestCase {
         }
     }
 
+    // MARK: - The EQ bass swap (no stems)
+
+    /// Two full songs with no stems anywhere, and an EQ bass swap out of the first from `start`.
+    private func swapDeck(_ sounds: (Sound, Sound)) async throws -> Deck {
+        let a = try song(sounds.0), b = try song(sounds.1)
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: .ephemeral))
+        let ledger = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-blendeng-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: ledger) }
+        let d = NowPlayingDSP(burns: BurnStore(rips: rips, fileURL: ledger))
+        try skipUnlessAudioDevice()
+        addTeardownBlock { @MainActor in d.disengage() }
+        d.engage(url: a.full, startMs: nil, lengthMs: nil, atSeconds: 1, songId: Self.outID, play: true, stemKey: Self.outID)
+        await StemAudioProbe.wait(timeout: 8) { d.isReady }
+        XCTAssertTrue(d.isReady, "the DSP engaged")
+        let inputs = BlendInputs(tempo: .locked, outGrid: .bars, incGrid: .bars, lengthBars: 4, beatSeconds: 0.5)
+        let blend = DJBlend(schedule: try XCTUnwrap(BlendPlanner.schedule(.bassSwapEQ, inputs)), inputs: inputs,
+                            startSongSeconds: 3, songBeatSeconds: 0.5, gridOriginSeconds: 0, preRollSeconds: 1)
+        let plan = AutoTransition.blendPlan(lengthSeconds: blend.schedule.lengthSeconds, preRollSeconds: 1, glideSeconds: 1)
+        let incoming = NowPlayingDSP.DJIncoming(songId: "B", stemKey: Self.inID, url: b.full, startMs: nil, lengthMs: nil,
+                                                release: nil, beat: .init(bpm: 120), levelDb: 0)
+        let spec = NowPlayingDSP.DJTransition(plan: plan, outRate: 1, outPitch: 0, inRate: 1, inPitch: 0,
+                                              texture: nil, outgoingBeat: .init(bpm: 120), incoming: incoming,
+                                              blend: blend, fallbackFadeSeconds: 0.5)
+        return Deck(d: d, spec: spec, blend: blend)
+    }
+
+    /// BREAK: in `applyBassSwap` set `djMainFade = 1` (the new song comes in whole).
+    func testABassSwapHoldsItsLevel() async throws {
+        let r = try await swapDeck((.noise(seed: 1), .noise(seed: 99)))
+        let y = await capture(r)
+        let long = deviations(y, blocks: 30).map(abs).max() ?? 99
+        print("BLENDLEVEL bassSwap 3s=\(long) peak=\(y.map(abs).max() ?? 0)")
+        XCTAssertLessThan(long, 2.0, "3 s windows")
+        XCTAssertLessThan(StemAudioProbe.longestSilence(y), 441, "a gap")
+        XCTAssertLessThan(y.map(abs).max() ?? 1, 0.891)
+    }
+
+    /// A low tone in each full mix: they are never both up for longer than a beat.
+    /// BREAK: delete `setMainShelf(b.incShelfDb)` in `applyBassSwap` and the `setMainShelf` line
+    /// in `djStartFade`.
+    func testABassSwapNeverDoublesTheBass() async throws {
+        let old = ["vocals": 1_000.0, "drums": 300, "bass": 60, "other": 440]
+        let new = ["vocals": 1_700.0, "drums": 500, "bass": 100, "other": 660]
+        let r = try await swapDeck((.tones(old), .tones(new)))
+        let y = await capture(r)
+        let (ob, ib) = (tone(y, 60), tone(y, 100))
+        XCTAssertGreaterThan(ob.max() ?? 0, 0.06, "the old bass was heard")
+        XCTAssertGreaterThan(ib.max() ?? 0, 0.06, "the new bass was heard")
+        // -12 dB of the 0.08 tone is 0.02.
+        let both = zip(ob, ib).filter { $0 > 0.02 && $1 > 0.02 }.count
+        XCTAssertLessThan(Double(both) * 1_024 / 44_100, 0.6, "two basses for longer than a beat")
+    }
+
+    /// BREAK: delete `setMainShelf(nil)` in `djEndFade`, or write the shelf into `eqUnit`.
+    func testTheShelvesAreFlatOutsideASwapAndTheListenersEQIsUntouched() async throws {
+        let r = try await swapDeck((.noise(seed: 1), .noise(seed: 99)))
+        r.d.setEqGain(.low, 4)
+        r.d.setEqGain(.high, -3)
+        await waitUntil("the EQ landed") { r.d.eqBandGainsForTesting == [4, 0, -3] }
+        XCTAssertEqual(r.d.djShelfDbForTesting.main, 0)
+        XCTAssertNil(r.d.beginDJTransition(r.spec))
+        XCTAssertEqual(r.d.djShelfDbForTesting.main, 0, "flat in the pre-roll")
+        XCTAssertEqual(r.d.djShelfDbForTesting.tail, 0)
+        await waitUntil("swapping") { r.d.djBlending }
+        XCTAssertLessThan(r.d.djShelfDbForTesting.main, -25, "the new bass is held down")
+        XCTAssertEqual(r.d.djShelfDbForTesting.tail, 0)
+        await waitUntil("swapped") { r.d.djShelfDbForTesting.tail < -25 }
+        XCTAssertEqual(r.d.djShelfDbForTesting.main, 0, accuracy: 1)
+        await waitUntil("over") { r.d.djPhase == .idle }
+        XCTAssertEqual(r.d.djShelfDbForTesting.main, 0)
+        XCTAssertEqual(r.d.eqBandGainsForTesting, [4, 0, -3])
+        XCTAssertEqual(r.d.eqGain(.low), 4)
+        XCTAssertEqual(r.d.loadedSongId, "B")
+        XCTAssertFalse(r.d.stemsOnAir)
+    }
+
+    /// BREAK: remove the `guard !isBassSwap` line in `DJBlendConductor.cross`.
+    func testResumingMidSwapFinishesItFlat() async throws {
+        let r = try await swapDeck((.noise(seed: 1), .noise(seed: 99)))
+        await beginAndReachTheBlend(r)
+        r.d.pause()
+        r.d.resume()
+        XCTAssertEqual(r.d.djBlendForTesting?.rescuing, true)
+        await waitUntil("over", timeout: 3) { !r.d.djBlending }
+        XCTAssertEqual(r.d.djShelfDbForTesting.main, 0)
+    }
+
     // MARK: - Level
 
     /// BREAK: in `djStartFade` drop `djPartGain = …` (the new song comes in whole: +3 dB).

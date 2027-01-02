@@ -554,6 +554,22 @@ running gains). Any other pair keeps the graph and gains described above.
   player stops, every part stays under -20 dB for 250 ms, or the listener moves tempo, pitch, an
   effect or the stem mode: the arriving song comes to its base over one beat as the other goes.
 
+### EQ bass swap (`np-dj-vibe.md` §4.4 rung 2; `DJModeSettings.bassSwap`, "Bass swap without stems", on by default)
+
+A song's END only, when the stem swap is not possible (no usable stems, Low Power / heat, "Stem
+blends" off) and both songs have a beat grid and tempos that can meet: `DJBlendTiming.bassSwap`,
+`BlendKind.bassSwapEQ`. Otherwise (and on ⏭) the graph behaves as above.
+
+- **Nodes**: no new ones. The DJ's low shelf (200 Hz, 0 / -30 dB) is `levelTrim`'s one band on the
+  main chain and a SECOND band of the tail's filter EQ (band 0 stays the listener's filter). Both
+  bands are bypassed at 0 dB outside a swap; the listener's `eqUnit` is never written.
+- **Gains**: the two decks cross at equal power as in a crossfade (`TailDeck.fadeGain`,
+  `djMainFade`), no makeup. The shelves trade over ONE beat on the middle bar line: the arriving
+  one from -30 to 0 as the leaving one goes from 0 to -30.
+- **Length**: 8 bars when the word times say one song is not singing through them, else 4.
+- **Falls**: a player stops, ▶ after a pause, a listener touch or ⏭ before the middle: both the
+  gains and the shelves finish in one beat. Tempo or pitch moved before the begin: the crossfade.
+
 ## Multiplayer Mix (SharePlay) — `Remote/MixSync.swift`
 
 **No graph change.** Several DJs mix the same two decks over a Remote (SharePlay Listen

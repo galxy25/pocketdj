@@ -2176,6 +2176,7 @@ extension DJModeTests {
         let r = try rig(ids, seconds: 60)
         var cfg = DJModeSettings.allOn
         cfg.stemBlends = false        // (the notice an earlier exit needs is then 8 s)
+        cfg.bassSwap = false
         r.seq.djModeSettings = { cfg }
         r.seq.djHeardBefore = { _ in heard }
         var map = SongMap(lengthMs: 60_000)

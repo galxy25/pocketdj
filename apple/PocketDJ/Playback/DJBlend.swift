@@ -42,6 +42,11 @@ struct DJBlendConductor: Equatable, Sendable {
     private(set) var beat = 0.0
     private(set) var gains: BlendGains          // before the locks: the players multiply those in
     private(set) var makeupDb = 0.0
+    /// The two low shelves (dB) of an EQ bass swap; 0 in every other blend.
+    private(set) var outShelfDb = 0.0
+    private(set) var incShelfDb = 0.0
+    private var rescueOutShelfDb = 0.0
+    private var rescueIncShelfDb = 0.0
     private var rescueFrom: BlendGains?
     private var rescueBeat = 0.0
     private var quietSeconds = 0.0
@@ -72,7 +77,11 @@ struct DJBlendConductor: Equatable, Sendable {
         outNow = blend.inputs.outLock
         incNow = blend.inputs.incLock
         gains = blend.schedule.gains(atBeat: 0)
+        outShelfDb = blend.schedule.outShelfDb?.gain(atBeat: 0) ?? 0
+        incShelfDb = blend.schedule.incShelfDb?.gain(atBeat: 0) ?? 0
     }
+
+    private var isBassSwap: Bool { blend.schedule.kind == .bassSwapEQ }
 
     var rescuing: Bool { rescueFrom != nil }
     var finished: Bool {
@@ -85,6 +94,8 @@ struct DJBlendConductor: Equatable, Sendable {
     /// is worked out for exactly that (the level never moves). `stemsFading`: the arriving stems
     /// are on air and cross to it at equal power over the handover's 60 ms.
     mutating func cross(stemsFading: Bool) {
+        // An EQ bass swap has no arriving stems to cross from: it just finishes.
+        guard !isBassSwap else { rescue(); return }
         let i = blend.inputs
         let out = i.outPower ?? BlendLoudness.unmeasured, inc = i.incPower ?? BlendLoudness.unmeasured
         let stems = BlendLoudness.power(BlendGains(out: [:], inc: gains.inc), out: out, inc: inc,
@@ -120,6 +131,8 @@ struct DJBlendConductor: Equatable, Sendable {
         guard rescueFrom == nil else { return }
         rescueFrom = gains
         rescueBeat = beat
+        rescueOutShelfDb = outShelfDb
+        rescueIncShelfDb = incShelfDb
     }
 
     /// `songSeconds`: the leaving song's playhead (nil while its clock can't be read: the beat then
@@ -149,6 +162,19 @@ struct DJBlendConductor: Equatable, Sendable {
                                }))
         } else {
             gains = blend.schedule.gains(atBeat: beat)
+        }
+        if isBassSwap {
+            // Two full songs: no part shares to make up for. A rescue moves the shelves with the
+            // gains, so the basses never meet.
+            if rescuing {
+                let x = min(1, max(0, beat - rescueBeat))
+                outShelfDb = BlendLane([(0, rescueOutShelfDb), (1, BlendPlanner.shelfCutDb)]).gain(atBeat: x)
+                incShelfDb = BlendLane([(0, rescueIncShelfDb), (1, 0)]).gain(atBeat: x)
+            } else {
+                outShelfDb = blend.schedule.outShelfDb?.gain(atBeat: beat) ?? 0
+                incShelfDb = blend.schedule.incShelfDb?.gain(atBeat: beat) ?? 0
+            }
+            return
         }
         let i = blend.inputs
         let out = i.outPower ?? BlendLoudness.unmeasured, inc = i.incPower ?? BlendLoudness.unmeasured
@@ -195,6 +221,8 @@ enum DJBlendTiming {
         var incPower: StemPower?
         var headroomDb = BlendLoudness.maxLevelPlusMakeupDb
         var glideSeconds = 10.0
+        /// The arriving song's first sung word (its seconds), if the word times are trusted.
+        var incFirstVocal: Double?
         /// The leaving song's beats were fitted before an early exit: they must hold to the
         /// blend's end, or its last beats are a guess.
         var outMustHold = false
@@ -264,6 +292,52 @@ enum DJBlendTiming {
                            preRollSeconds: max(0, start - r.position), isSkip: true)
         }
         return nil
+    }
+
+    /// The EQ bass swap, for a pair that can't swap stems (np-dj-vibe §4.4 rung 2): two full
+    /// songs on the beat, their low ends trading in the middle. It needs beats on both and tempos
+    /// that meet, nothing of the stems. Eight bars when the word times say one song is not singing
+    /// through all of them, else four.
+    static func bassSwap(_ r: Request) -> Answer {
+        guard let out = r.outGrid, let into = r.incGrid else { return .no("no beat grid") }
+        let tempo = BlendPlanner.tempoFit(fromBPM: out.bpm, toBPM: into.bpm)
+        guard tempo == .locked || tempo == .near else { return .no("tempo") }
+        let rates = BlendPlanner.meetRates(fromBPM: out.bpm, toBPM: into.bpm)
+        let songBeat = out.beatSeconds
+        var key = BlendPlanner.keyFit(from: r.outKey, to: r.incKey)
+        if !r.bendKeys, key.fit == .bendable { key = (.clash, 0) }
+        let outBars = r.outBarsTrusted && out.onBar
+        var inputs = BlendInputs(tempo: tempo, key: key.fit, outGrid: outBars ? .bars : .beats,
+                                 incGrid: r.incBarsTrusted && into.onBar ? .bars : .beats,
+                                 beatSeconds: songBeat / rates.out)
+        let lead = startMarginSeconds + (abs(rates.out - 1) > 0.005 ? minGlideSeconds : 0)
+        var tooShort = true
+        for bars in [8, 4] {
+            let beats = Double(bars) * BlendPlanner.beatsPerBar
+            let unit = outBars ? songBeat * BlendPlanner.beatsPerBar : songBeat
+            let start = out.originSeconds + ((r.exit - beats * songBeat - out.originSeconds) / unit + 0.02).rounded(.down) * unit
+            guard start >= r.exit / 2, start - r.position >= lead else { continue }
+            tooShort = false
+            let incLength = beats * songBeat * rates.inc / rates.out
+            guard start >= out.holdsFrom - 0.05,
+                  !r.outMustHold || start + beats * songBeat <= out.holdsTo + 0.05,
+                  r.incStart + incLength <= into.holdsTo + 0.05 else { continue }
+            if bars > 4 {
+                // One voice only, over the longer overlap.
+                let leavingDone = r.vocalEnd.map { $0 <= start } ?? false
+                let arrivingWaits = r.incFirstVocal.map { $0 >= r.incStart + incLength } ?? false
+                guard leavingDone || arrivingWaits else { continue }
+            }
+            inputs.lengthBars = bars
+            guard let schedule = BlendPlanner.schedule(.bassSwapEQ, inputs) else { continue }
+            let runUp = (start - r.position) - startMarginSeconds
+            if runUp > r.glideSeconds + startMarginSeconds { return .wait }
+            return .go(DJBlend(schedule: schedule, inputs: inputs, startSongSeconds: start,
+                               songBeatSeconds: songBeat, gridOriginSeconds: out.originSeconds,
+                               outRate: rates.out, inRate: rates.inc, inPitch: key.bendSemitones,
+                               preRollSeconds: max(0, min(r.glideSeconds, runUp))))
+        }
+        return .no(tooShort ? "too little left" : "beats drift")
     }
 
     static func answer(_ r: Request) -> Answer {
@@ -340,12 +414,14 @@ struct DJBlendMemo {
     private var refused: (request: DJBlendTiming.Request, position: Double, why: String)?
     private(set) var computed = 0
 
-    mutating func answer(_ r: DJBlendTiming.Request) -> DJBlendTiming.Answer {
+    mutating func answer(_ r: DJBlendTiming.Request,
+                         using plan: (DJBlendTiming.Request) -> DJBlendTiming.Answer = DJBlendTiming.answer)
+        -> DJBlendTiming.Answer {
         var same = r
         same.position = 0
         if let m = refused, m.request == same, r.position >= m.position { return .no(m.why) }
         computed += 1
-        let answer = DJBlendTiming.answer(r)
+        let answer = plan(r)
         if case .no(let why) = answer { refused = (same, r.position, why) }
         return answer
     }

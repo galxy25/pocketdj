@@ -280,6 +280,7 @@ final class SettingsStore {
     /// Stem mutes and locked effects hold through a DJ transition.
     var djLocksThroughMix: Bool
     var djStemBlends: Bool
+    var djBassSwap: Bool
     var djLeaveEarly: Bool
     var djJumpIn: Bool
     /// Fetch stems for blends on cellular too (off unless turned on).
@@ -296,7 +297,7 @@ final class SettingsStore {
                        tempoMatch: djTempoMatch, keyMatch: djKeyMatch,
                        volumeLeveling: djVolumeLeveling, tempoWaves: djTempoWaves,
                        pockets: djPockets, locksThroughMix: djLocksThroughMix,
-                       stemBlends: djStemBlends, leaveEarly: djLeaveEarly, jumpIn: djJumpIn,
+                       stemBlends: djStemBlends, bassSwap: djBassSwap, leaveEarly: djLeaveEarly, jumpIn: djJumpIn,
                        stemsOnCellular: djStemsOnCellular)
     }
 
@@ -719,6 +720,7 @@ final class SettingsStore {
         self.djPockets = data.djPockets ?? true
         self.djLocksThroughMix = data.djLocksThroughMix ?? true
         self.djStemBlends = data.djStemBlends ?? true
+        self.djBassSwap = data.djBassSwap ?? true
         self.djLeaveEarly = data.djLeaveEarly ?? true
         self.djJumpIn = data.djJumpIn ?? true
         self.djStemsOnCellular = data.djStemsOnCellular ?? false
@@ -987,7 +989,7 @@ final class SettingsStore {
             djTempoWaves: djTempoWaves,
             djPockets: djPockets,
             djLocksThroughMix: djLocksThroughMix,
-            djStemBlends: djStemBlends,
+            djStemBlends: djStemBlends, djBassSwap: djBassSwap,
             djLeaveEarly: djLeaveEarly,
             djJumpIn: djJumpIn,
             djStemsOnCellular: djStemsOnCellular,
@@ -1065,6 +1067,7 @@ final class SettingsStore {
         djPockets = d.djPockets ?? true
         djLocksThroughMix = d.djLocksThroughMix ?? true
         djStemBlends = d.djStemBlends ?? true
+        djBassSwap = d.djBassSwap ?? true
         djLeaveEarly = d.djLeaveEarly ?? true
         djJumpIn = d.djJumpIn ?? true
         djStemsOnCellular = d.djStemsOnCellular ?? false
@@ -1320,6 +1323,7 @@ struct SettingsData: Codable {
     var djPockets: Bool? = nil
     var djLocksThroughMix: Bool? = nil
     var djStemBlends: Bool? = nil
+    var djBassSwap: Bool? = nil
     var djLeaveEarly: Bool? = nil
     var djJumpIn: Bool? = nil
     var djStemsOnCellular: Bool? = nil

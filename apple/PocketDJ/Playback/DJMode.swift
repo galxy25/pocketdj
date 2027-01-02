@@ -34,6 +34,9 @@ struct DJModeSettings: Equatable, Sendable {
     var locksThroughMix = true
     /// A song with stems leaves on a stem swap (np-dj-vibe §2). Off: today's crossfade.
     var stemBlends = true
+    /// A pair that can't swap stems trades its bass on the beat instead (§4.4 rung 2). Off: they
+    /// crossfade.
+    var bassSwap = true
     /// A song may be left after the singing ends, at most 45 s before its audible end (§5.2).
     var leaveEarly = true
     /// Now and then a song starts at its second chorus (§5.3).

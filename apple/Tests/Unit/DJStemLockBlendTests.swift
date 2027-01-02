@@ -971,6 +971,73 @@ final class DJStemLockBlendTests: XCTestCase {
         if !r.dsp.isPlaying { r.dsp.resume() }
     }
 
+    // MARK: The EQ bass swap (§4.4 rung 2)
+
+    /// DJ on, beats at 120 BPM, no stems unless `stems`.
+    private func swapRig(_ ids: [String], stems: Bool = false, grids: Bool = true,
+                         change: (inout DJModeSettings) -> Void = { _ in }) async throws -> Rig {
+        let r = try rig(ids)
+        if stems { try writeStems(r, ids) }
+        var cfg = DJModeSettings.allOn
+        cfg.jumpIn = false
+        change(&cfg)
+        let settings = cfg
+        r.seq.djModeSettings = { settings }
+        r.seq.djDeviceAllowsBlend = { true }
+        r.seq.djSongFacts = { _ in DJMode.SongFacts(camelot: "8A") }
+        // 240 BPM: four bars are 4 s, and fit in the second half of a 12 s song.
+        let grid = BeatFit(beatSeconds: 0.25, originSeconds: 0, onBar: true, residualSeconds: 0)
+        var map = SongMap(lengthMs: 12_000)
+        if grids { map.beatFits = ["in": grid, "out": grid] }
+        map.trust.bars = true
+        let built = map
+        r.seq.djSongMap = { _ in built }
+        try await startDJ(r, ids)
+        return r
+    }
+
+    /// BREAK: remove the `djBassSwap` block in `djMakeTransition`, or `|| djModeSettings().bassSwap`
+    /// in `armDJ` together with `stemBlends` off.
+    func testSongsWithoutStemsSwapTheBassAtTheEnd() async throws {
+        let r = try await swapRig(["a", "b"]) { $0.stemBlends = false }
+        await waitUntil("swapping into b", timeout: 15) { r.seq.index == 1 && r.dsp.djBlending }
+        XCTAssertEqual(r.dsp.djBlendForTesting?.blend.schedule.kind, .bassSwapEQ)
+        XCTAssertFalse(r.dsp.stemsOnAir)
+    }
+
+    /// BREAK: in `djMakeTransition` `return` the crossfade on the stem blend's `.no`.
+    func testAHotDeviceSwapsTheBassInsteadOfTheStems() async throws {
+        let r = try await swapRig(["a", "b"], stems: true)
+        r.seq.djDeviceAllowsBlend = { false }
+        await waitUntil("swapping into b", timeout: 15) { r.seq.index == 1 && r.dsp.djBlending }
+        XCTAssertEqual(r.dsp.djBlendForTesting?.blend.schedule.kind, .bassSwapEQ)
+    }
+
+    /// BREAK: drop `cfg.bassSwap,` from the swap's condition in `djMakeTransition`.
+    func testTheBassSwapSwitchedOffCrossfades() async throws {
+        let r = try await swapRig(["a", "b"]) { $0.bassSwap = false }
+        await waitUntil("mixing into b", timeout: 15) { r.seq.index == 1 && r.dsp.djPhase == .fade }
+        XCTAssertNil(r.dsp.djBlendForTesting)
+        XCTAssertEqual(r.dsp.djShelfDbForTesting.main, 0)
+    }
+
+    /// A vinyl side with no beat grid. BREAK: in `DJBlendTiming.bassSwap` make up a 120 BPM grid
+    /// when there is none.
+    func testSongsWithoutABeatGridCrossfade() async throws {
+        let r = try await swapRig(["a", "b"], grids: false)
+        await waitUntil("mixing into b", timeout: 15) { r.seq.index == 1 && r.dsp.djPhase == .fade }
+        XCTAssertNil(r.dsp.djBlendForTesting)
+    }
+
+    /// ⏭ is as before: without stems it crossfades.
+    /// BREAK: drop `skipFade == nil,` from the swap's condition.
+    func testNextWithoutStemsStillCrossfades() async throws {
+        let r = try await swapRig(["a", "b"])
+        r.seq.skipNext(fast: true)
+        await waitUntil("mixing into b") { r.seq.index == 1 && r.dsp.djPhase == .fade }
+        XCTAssertNil(r.dsp.djBlendForTesting)
+    }
+
     // MARK: Entering at the second chorus (§5.3)
 
     /// A set whose songs may all be entered at 6 s (the blend's swap then puts the entry at 4 s).
