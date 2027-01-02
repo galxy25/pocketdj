@@ -41,7 +41,7 @@ final class DJStemLockBlendTests: XCTestCase {
     private static let inHz: [String: Double] = ["vocals": 3_000, "drums": 550, "bass": 660, "other": 880]
     private static let amp: Float = 0.08
 
-    private func wav(_ seconds: Double, tones: [Double]) throws -> URL {
+    private func wav(_ seconds: Double, tones: [Double], then: (at: Double, tones: [Double])? = nil) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djblend-\(UUID().uuidString).wav")
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let sr = 44_100.0
@@ -52,7 +52,8 @@ final class DJStemLockBlendTests: XCTestCase {
         buf.frameLength = frames
         for i in 0..<Int(frames) {
             var v: Float = 0
-            for hz in tones { v += Float(sin(2 * .pi * hz * Double(i) / sr)) * Self.amp }
+            let now = then.map { Double(i) >= $0.at * sr ? $0.tones : tones } ?? tones
+            for hz in now { v += Float(sin(2 * .pi * hz * Double(i) / sr)) * Self.amp }
             buf.floatChannelData![0][i] = v
             buf.floatChannelData![1][i] = v
         }
@@ -499,6 +500,105 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertEqual(r.d.djPhase, .idle, "a mute cuts the full-file tail back")
     }
 
+    // MARK: - Interruption / route change on a stem tail
+
+    private enum Disruption { case engineStop, interruption }
+
+    /// Cut the mix with the system stopping the engine, in the pre-roll (the outgoing carries on)
+    /// or mid-fade (the incoming does): the right song, from where it was, vocals still off, no
+    /// tail node left.
+    private func disrupt(_ how: Disruption, midFade: Bool) async throws {
+        let r = try await onStems()
+        r.d.toggleStemMute("vocals")
+        hostLocksVocalsOff(r.d)
+        let base = r.d.attachedNodeCountForTesting
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: midFade ? 0.6 : 6, fade: 3)))
+        if midFade {
+            await waitUntil("mid-fade") {
+                r.d.djPhase == .fade && r.d.stemNodesPlayingForTesting() && r.d.currentTime > 0.5
+            }
+        } else {
+            await waitUntil("tail on air") { !r.d.stemNodesPlayingForTesting() && r.d.tailPlayingForTesting }
+        }
+        let at = r.d.currentTime
+        switch how {
+        case .engineStop:
+            r.d.simulateEngineStopForTesting()
+        case .interruption:
+            r.d.simulateInterruptionForTesting(began: true)
+            XCTAssertFalse(r.d.isPlaying)
+            try await Task.sleep(nanoseconds: 500_000_000)          // a jump would show
+            r.d.simulateInterruptionForTesting(began: false)
+        }
+        XCTAssertEqual(r.d.djPhase, .idle)
+        XCTAssertEqual(r.d.loadedSongId, midFade ? "B" : "pdj_djblend_out")
+        XCTAssertEqual(r.d.currentTime, at, accuracy: 0.15, "from where it was")
+        await waitUntil("plays on") {
+            r.d.isPlaying && r.d.stemNodesPlayingForTesting() && r.d.currentTime > at + 0.3
+                && r.d.retiringTailCountForTesting == 0
+        }
+        XCTAssertFalse(r.d.tailDeckActiveForTesting)
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base, "no tail node left")
+        XCTAssertEqual(r.d.mutedStems, ["vocals"])
+        XCTAssertEqual(r.d.stemNodeGainsForTesting["vocals"], 0)
+        let cap = r.d.captureMixForTesting()
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 0.5)
+        let y = cap.stop()
+        XCTAssertLessThan(levels(y, hz: Self.vocalHz).max() ?? 1, 0.002, "no voice")
+        XCTAssertGreaterThan(levels(y, hz: (midFade ? Self.inHz : Self.outHz)["bass"]!).max() ?? 0, 0.04, "the right song")
+    }
+
+    /// BREAK (all four): delete the `djCut(reason:)` line in `handleEngineConfigurationChange` /
+    /// `handleInterruption`.
+    func testRouteChangeInTheStemPreRoll() async throws { try await disrupt(.engineStop, midFade: false) }
+    func testRouteChangeMidStemFade() async throws { try await disrupt(.engineStop, midFade: true) }
+    func testInterruptionInTheStemPreRoll() async throws { try await disrupt(.interruption, midFade: false) }
+    func testInterruptionMidStemFade() async throws { try await disrupt(.interruption, midFade: true) }
+
+    // MARK: - A vinyl slice
+
+    /// The outgoing is a slice 5 s into a shared side file; its stems are per song. The stem tail
+    /// counts from the SONG's start: "other" turns from 440 to 990 Hz at song second 4.
+    /// BREAK: in `scheduleTailStems`, `atSeconds: pos + 5` (the side's position).
+    func testAVinylSliceLeavesOnItsStemsFromTheRightPlace() async throws {
+        try skipUnlessAudioDevice()
+        let outID = "pdj_djblend_slice"
+        var parts: [String: URL] = [:]
+        for n in ["vocals", "drums", "bass"] { parts[n] = try wav(10, tones: [Self.outHz[n]!]) }
+        parts["other"] = try wav(10, tones: [440], then: (at: 4, tones: [990]))
+        let side = try wav(20, tones: [150])
+        let b = try wav(10, tones: MixEngine.stemNames.map { Self.inHz[$0]! })
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: .ephemeral))
+        let ledger = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djblend-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: ledger) }
+        let d = NowPlayingDSP(burns: BurnStore(rips: rips, fileURL: ledger))
+        d.profileStemResolve = { $0 == outID ? parts : nil }
+        addTeardownBlock { @MainActor in d.disengage() }
+        d.engage(url: side, startMs: 5_000, lengthMs: 10_000, atSeconds: 1, songId: outID, play: true, stemKey: outID)
+        await StemAudioProbe.wait(timeout: 8) { d.isReady }
+        XCTAssertTrue(d.isReady, "the DSP engaged")
+        XCTAssertTrue(d.applyStemMode(true))
+        await waitUntil("on its stems") { d.stemsOnAir && d.stemHandover == nil && d.stemNodesPlayingForTesting() }
+        XCTAssertNil(d.beginDJTransition(spec(b, preRoll: 6)))
+        XCTAssertEqual(try XCTUnwrap(d.tailStartSongSecondsForTesting), d.currentTime, accuracy: 0.25)
+        await waitUntil("tail on air") { !d.stemNodesPlayingForTesting() && d.tailPlayingForTesting }
+        let cap = d.captureMixForTesting()
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 0.4)
+        var y = cap.stop()
+        XCTAssertLessThan(d.currentTime, 3.9, "measured before the turn")
+        XCTAssertGreaterThan(levels(y, hz: 440).max() ?? 0, 0.04)
+        XCTAssertLessThan(levels(y, hz: 990).max() ?? 1, 0.002)
+        await waitUntil("past the turn") { d.currentTime > 4.4 }
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 0.4)
+        y = cap.stop()
+        XCTAssertEqual(d.djPhase, .preRoll)
+        XCTAssertGreaterThan(levels(y, hz: 990).max() ?? 0, 0.04)
+        XCTAssertLessThan(levels(y, hz: 440).max() ?? 1, 0.002)
+    }
+
     // MARK: - Through SetlistPlayer
 
     private struct Rig {
@@ -574,6 +674,33 @@ final class DJStemLockBlendTests: XCTestCase {
         await waitUntil("done") { !r.dsp.djTransitioning }
         XCTAssertTrue(r.dsp.stemsOnAir)
         XCTAssertEqual(r.dsp.mutedStems, ["vocals"])
+    }
+
+    /// Vocals switched off AFTER the mix began: the next song starts with them off.
+    /// BREAK: delete `onUserStemChange?()` in `toggleStemMute` (the lock keeps the old set).
+    func testStemLockChangedInThePreRollReachesTheNextSong() async throws {
+        let r = try rig(["a", "b"])
+        try writeStems(r, ["a", "b"])
+        r.seq.djTimings = { DJMode.Timings(lead: 6, fade: 0.8, glide: 2.5) }
+        try await startDJ(r, ["a", "b"])
+        r.seq.setStemLockForTesting(StemLockState(enabled: true, stemsOn: true, muted: [], volumes: [:]))
+        r.seq.applyLocksForTesting()
+        await waitUntil("A on its stems") { r.dsp.stemsOnAir && r.dsp.stemHandover == nil }
+        var vocals: Float?
+        let host = r.dsp.onDJIncomingEngaged
+        r.dsp.onDJIncomingEngaged = { [weak dsp = r.dsp] id, url, ms in
+            vocals = dsp?.stemNodeGainsForTesting["vocals"]
+            host?(id, url, ms)
+        }
+        r.dsp.seek(toSongSeconds: 6)
+        await waitUntil("the mix began", timeout: 10) { r.dsp.djPhase == .preRoll }
+        r.dsp.toggleStemMute("vocals")
+        XCTAssertEqual(r.dsp.djPhase, .preRoll, "the pad doesn't cut the mix")
+        XCTAssertEqual(r.seq.stemLock.muted, ["vocals"])
+        await waitUntil("advanced into b", timeout: 12) { vocals != nil }
+        XCTAssertEqual(vocals, 0, "off from its first sample")
+        await waitUntil("done") { !r.dsp.djTransitioning }
+        XCTAssertEqual(r.dsp.stemNodeGainsForTesting["vocals"], 0)
     }
 
     /// FX Lock: the incoming carries its effect at full strength at once (no ramp-in inside the
