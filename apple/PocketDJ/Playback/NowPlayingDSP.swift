@@ -993,6 +993,7 @@ final class NowPlayingDSP {
 
     func resume() {
         guard isEngaged, !isPlaying else { return }
+        djClockLast = Self.hostNow()             // the paused time was not played (any DJ phase)
         cancelScratch()                          // a ▶ under a paused-deck scratch ends it at the head (else the song would start under it)
         if djPhase != .idle, tail != nil { djResume(); return }
         startAudio(fromSongSeconds: currentTime >= duration ? 0 : currentTime)
@@ -3719,7 +3720,6 @@ final class NowPlayingDSP {
     /// ▶ mid-transition: both decks resume where they paused (the conductor's clock with them —
     /// a fade the pause held back starts on its next tick).
     private func djResume() {
-        djClockLast = Self.hostNow()
         guard let t = tail else { return }
         if let run = djRun, !run.handoverDone { djHandoverLanded(run.id, startFade: false) }
         configureSession()

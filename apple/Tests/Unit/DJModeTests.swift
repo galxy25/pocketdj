@@ -1220,6 +1220,7 @@ extension DJModeTests {
         d.mainEndArrivesForTesting()
         d.cutDJForTesting()
         XCTAssertEqual(d.djPhase, .idle)
+        XCTAssertTrue(d.djReturningForTesting, "cut from the tail: the main voice whose end was spent is replaced")
         await waitUntil("the song ends", timeout: 7) { ended >= 1 }
         XCTAssertEqual(ended, 1, "exactly one end")
         XCTAssertFalse(d.isPlaying)

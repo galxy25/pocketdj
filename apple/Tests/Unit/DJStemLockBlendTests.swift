@@ -813,12 +813,13 @@ final class DJStemLockBlendTests: XCTestCase {
         await StemAudioProbe.capture(cap, atLeast: 0.9)
         if glide { await waitUntil("the glide runs after the landing") { (r.d.tailRateForTesting ?? 0) > 1.04 } }
         let y = cap.stop()
-        // With a glide: printed to 150 ms past the landing, asserted only to the landing
-        // itself. The glide starts there, and the time-stretch alone dips single tones by far more
+        // With a glide: printed to 150 ms past the landing, asserted only to 88 ms
+        // past the landing: the glide starts there but is heard a stretcher delay (90+ ms) later, and
+        // the capture's count trails the sound, so the whole cross is inside. The time-stretch alone dips single tones by far more
         // than 0.5 dB once it moves (testFineControlGlidePrints: no transition, same dips).
         let worst = printFine(name, y, from: mark - 8_820, to: done + (glide ? 6_615 : 30_870), tones: Self.fineOutTones,
                               marks: [(move == .tail ? "begin" : "cut", mark), ("landed", done)],
-                              judged: glide ? landedAt : .max)
+                              judged: glide ? landedAt + 3_880 : .max)
         XCTAssertEqual(worst.count, 4, "all four tones were read")
         guard assert else { return }
         for (tone, db) in worst { XCTAssertLessThan(db, 0.5, "\(tone) steps \(db) dB across the move") }
