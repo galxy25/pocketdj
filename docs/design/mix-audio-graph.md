@@ -451,7 +451,11 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   6 effect/mix nodes; the full-file `tailPlayer` is not attached). The tail chain has its own time
   pitch, so its players are started on ONE SAMPLE FRAME of the tail's own render timeline
   (`tailClock`; a group host time would flam them), the song position for that instant read off the
-  main stems (`mainStart` + `stemPlayhead`). The handover is main stems → tail stems at the same
+  main stems (`mainStart` + `stemPlayhead`). The clock is awaited for `tailClockWait` (three IO
+  buffers, at least 0.1 s); with none the transition declines (`no tail clock`), except on ▶,
+  which logs it and starts on a host time. `play(at:)` is never called on a stopped engine: the
+  begin declines (`engine stopped`), ▶ stays paused. A mute toggle for a part the tail doesn't
+  hold cuts the tail back. The handover is main stems → tail stems at the same
   gains, identical audio. In the pre-roll a mute / gain touch reaches the tail (no cut); at the
   fade start the gains freeze. ▶ after a pause reschedules the tail stems (and the incoming's) on
   one frame instead of resuming node by node. The INCOMING starts on its stems when the Stem Lock
@@ -489,7 +493,8 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
 - **Declines** (no node attached, the song ends with the normal advance): not playing / holding,
   a still-growing outgoing (complete-to-its-end rule), a stem handover in flight, muted stems with
   the locks switch off (`[dj] declined stems-muted`), STREAMING (partial) stems on air (`stems streaming`), an
-  unreadable incoming or outgoing re-open, a hand-back still in flight, < 0.3 s left.
+  unreadable incoming or outgoing re-open, no tail clock, the engine stopped while waiting for it,
+  a hand-back still in flight, < 0.3 s left.
 - **Test seams**: `tailDeckActiveForTesting`, `tailGainForTesting`, `tailRateForTesting`,
   `tailPlayingForTesting`, `tailPlayheadForTesting`, `mainFadeGainForTesting`,
   `attachedNodeCountForTesting`, `retiringTailCountForTesting`, `djReturningForTesting`,
