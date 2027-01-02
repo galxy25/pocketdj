@@ -353,6 +353,9 @@ final class NowPlayingUITests: XCTestCase {
         app.launchEnvironment["PDJ_SEED_PLAYBACK_SESSION"] = "showcase"
         app.launchEnvironment["PDJ_SEED_COLLECTIONS"] = "showcase"
         app.launchEnvironment["PDJ_NP_EXPANDED"] = "1"
+        // The demo song has no stems, so at the standard text size everything fits a large iPhone.
+        // Bigger text makes the controls taller than the screen, as real stems do.
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         app.launch()
         XCTAssertTrue(app.any("np-expanded-panel").waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["Golden Hour"].firstMatch.waitForExistence(timeout: 30))
