@@ -7,8 +7,8 @@ import Foundation
 /// Off (the default): the Now Playing mini-mix controls reset on every track change, exactly as
 /// before (`NowPlayingDSP` controls are ephemeral; Levi's Q9). On: the EFFECTS state of the track
 /// that is playing — every effect the panel's Effects group offers (comp / reverb / flanger /
-/// filter), each one's on/off and its strength (the knob that drives its wet/dry and parameters)
-/// — CARRIES to every following track. Tempo, pitch and gain do NOT carry: they still reset per
+/// filter), each one's on/off and its strength (the knob that drives its wet/dry and parameters),
+/// plus the 3-band Low / Mid / High EQ — CARRIES to every following track. Tempo, pitch and gain do NOT carry: they still reset per
 /// track. The carry is captured from USER effect actions only (`NowPlayingDSP.onUserEffectChange`).
 ///
 /// Effects need the DSP to own the audio. With the lock carrying at least one effect that is ON,
@@ -65,28 +65,38 @@ struct FXLockState: Codable, Equatable {
     /// strength the listener set) are listed; an absent effect is off at the default strength.
     /// Unknown keys (an effect a newer build added) are kept on disk and ignored on apply.
     var effects: [String: Setting] = [:]
+    /// The carried EQ: band name (`low` / `mid` / `high`) → dB. Only bands off 0 are listed, and
+    /// nil means flat (older saves). Unknown band names are ignored on apply.
+    var eq: [String: Double]? = nil
 
-    init(enabled: Bool = false, effects: [String: Setting] = [:]) {
+    init(enabled: Bool = false, effects: [String: Setting] = [:], eq: [String: Double]? = nil) {
         self.enabled = enabled
         self.effects = effects
+        self.eq = eq
     }
 
-    /// Lock on AND at least one carried effect ON: the only state that changes playback (it
+    /// Lock on AND at least one carried effect ON or EQ band off 0: the only state that changes playback (it
     /// engages the DSP at a mixable track's start) or downloads (the next tracks' songs).
-    var wantsFX: Bool { enabled && effects.values.contains { $0.on } }
+    var wantsFX: Bool { enabled && (effects.values.contains { $0.on } || carriesEQ) }
+    private var carriesEQ: Bool { eq?.values.contains { $0 != 0 } ?? false }
 
-    /// One-line summary for DiagLog (`fx=reverb:0.70,filter:0.30` — on effects only, sorted).
+    /// One-line summary for DiagLog (`fx=reverb:0.70,filter:0.30 eq=low:+3.0` — on effects and
+    /// EQ bands off 0 only, sorted).
     var logSummary: String {
         let on = effects.filter { $0.value.on }.keys.sorted()
-        guard !on.isEmpty else { return "fx=none" }
-        return "fx=" + on.map { "\($0):\(String(format: "%.2f", effects[$0]?.strength ?? 0.5))" }.joined(separator: ",")
+        let fx = on.isEmpty ? "fx=none"
+            : "fx=" + on.map { "\($0):\(String(format: "%.2f", effects[$0]?.strength ?? 0.5))" }.joined(separator: ",")
+        guard carriesEQ, let eq else { return fx }
+        let bands = eq.filter { $0.value != 0 }.keys.sorted()
+        return fx + " eq=" + bands.map { "\($0):\(String(format: "%+.1f", eq[$0] ?? 0))" }.joined(separator: ",")
     }
 
     // Forward-tolerant decoding: a missing key decodes as its default (no schema bump ever).
-    private enum CodingKeys: String, CodingKey { case enabled, effects }
+    private enum CodingKeys: String, CodingKey { case enabled, effects, eq }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
         effects = try c.decodeIfPresent([String: Setting].self, forKey: .effects) ?? [:]
+        eq = try c.decodeIfPresent([String: Double].self, forKey: .eq)
     }
 }

@@ -7604,7 +7604,8 @@ final class MixEngine {
     /// One-time band setup for a deck's 3-band EQ node: low shelf @ 320 Hz, mid peak @ 1 kHz
     /// (moderate Q so it doesn't smear neighboring bands), high shelf @ 3.2 kHz — standard DJ-mixer
     /// EQ points. Only `gain` changes after this (per `applyEQ`); type/frequency/bandwidth are fixed.
-    private static func configureEQ3(_ eq: AVAudioUnitEQ) {
+    /// Shared with `NowPlayingDSP` (its main and DJ tail chains), so both EQs sound the same.
+    nonisolated static func configureEQ3(_ eq: AVAudioUnitEQ) {
         let low = eq.bands[EQBand.low.bandIndex]
         low.filterType = .lowShelf
         low.frequency = 320

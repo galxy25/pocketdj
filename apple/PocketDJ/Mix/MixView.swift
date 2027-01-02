@@ -1709,6 +1709,9 @@ struct MixKnob: View {
     /// The value `onChanged` deltas are measured from — captured once per gesture so a long drag
     /// doesn't compound translation against an already-updated `value` (which would run away).
     @State private var dragOrigin: Double?
+    /// Falls back to false even when a scroll view CANCELS the drag (`onEnded` never runs then),
+    /// so the next drag can't start from the old origin and jump.
+    @GestureState private var dragging = false
 
     private static let diameter: CGFloat = 40
     private static let sweep: Double = 270          // degrees of rotary travel, start to end
@@ -1739,6 +1742,7 @@ struct MixKnob: View {
             .contentShape(Circle())
             .gesture(
                 DragGesture(minimumDistance: 2)
+                    .updating($dragging) { _, on, _ in on = true }
                     .onChanged { g in
                         let origin = dragOrigin ?? value
                         if dragOrigin == nil { dragOrigin = value }
@@ -1748,6 +1752,7 @@ struct MixKnob: View {
                     }
                     .onEnded { _ in dragOrigin = nil }
             )
+            .onChange(of: dragging) { _, on in if !on { dragOrigin = nil } }
             Text(display).font(.caption2.monospacedDigit()).foregroundStyle(Theme.fg)
         }
         .accessibilityElement(children: .ignore)
