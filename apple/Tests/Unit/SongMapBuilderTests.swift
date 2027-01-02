@@ -119,7 +119,7 @@ final class SongMapBuilderTests: XCTestCase {
         XCTAssertEqual(again.map(for: key), map)
         XCTAssertEqual(again.inputs(for: key), "v1:w")
         XCTAssertEqual(SongMapJob.line(songId: key.songId, map: map, inputs: "v1:w"),
-                       "map song=sng_000000000001 vocalEnd=- chorus=2 bars=n trust=- from=w")
+                       "map song=sng_000000000001 vocalEnd=55.1 chorus=2 bars=n trust=vocal from=w")
         again.forget(songId: key.songId)
         XCTAssertNil(again.map(for: key))
     }
