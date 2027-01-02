@@ -1048,7 +1048,8 @@ final class SetlistPlayer {
         var vols: [String: Double] = [:]
         for n in MixEngine.stemNames where dsp.stemVolume(n) != 1.0 { vols[n] = dsp.stemVolume(n) }
         return PerformanceSettings(rate: dsp.rate, pitch: dsp.pitch, volume: dsp.volume, effects: effects,
-                                   stemMode: dsp.stemsOnAir, mutedStems: Array(dsp.mutedStems), stemVolumes: vols)
+                                   stemMode: dsp.stemsOnAir, mutedStems: Array(dsp.mutedStems), stemVolumes: vols,
+                                   eq: dsp.eqSettings ?? [:])
     }
 
     /// The song's playhead in ms: the DSP clock when engaged, else the owning backend's (the same
@@ -3633,6 +3634,7 @@ final class SetlistPlayer {
         if on {
             st.enabled = true
             st.effects = dsp?.effectSettings ?? [:]
+            st.eq = dsp?.eqSettings
         }
         fxLock = st
         // Off with the DSP idle: its control state may hold a stamped carry nobody hears yet —
@@ -3665,19 +3667,21 @@ final class SetlistPlayer {
         guard fxLock.enabled, !mixEngaged, let dsp else { return }
         applyingFXLock = true
         defer { applyingFXLock = false }
-        dsp.applyCarriedEffects(fxLock.effects)
+        dsp.applyCarriedEffects(fxLock.effects, eq: fxLock.eq)
     }
 
-    /// The listener changed an effect: that is what carries forward now.
+    /// The listener changed an effect or the EQ: that is what carries forward now.
     private func effectControlsChangedByUser() {
         guard fxLock.enabled, !applyingFXLock, let dsp else { return }
         let fx = dsp.effectSettings
-        guard fx != fxLock.effects else { return }
+        let eq = dsp.eqSettings
+        guard fx != fxLock.effects || eq != fxLock.eq else { return }
         let wanted = fxLock.wantsFX
         fxLock.effects = fx
+        fxLock.eq = eq
         FXLock.log("carry updated mid-track song=\(currentSongId ?? "-") \(fxLock.logSummary)")
         persistFXLockSoon()
-        // Only an effect switching the lock between "carries something" and "nothing" changes
+        // Only a change between "carries something" and "nothing" changes
         // the lane (a strength drag fires this per tick).
         if fxLock.wantsFX != wanted { scheduleStemLockReplan() }
     }
@@ -3687,9 +3691,9 @@ final class SetlistPlayer {
     /// between, the carry wins (ramped).
     private func fxLockDidEngage() {
         guard fxLock.enabled, let dsp else { return }
-        if dsp.effectSettings != fxLock.effects {
+        if dsp.effectSettings != fxLock.effects || dsp.eqSettings != fxLock.eq {
             applyingFXLock = true
-            dsp.applyCarriedEffects(fxLock.effects)
+            dsp.applyCarriedEffects(fxLock.effects, eq: fxLock.eq)
             applyingFXLock = false
         }
         if fxLock.wantsFX, isRunning, index < queue.count {
@@ -4872,7 +4876,7 @@ final class SetlistPlayer {
         dsp?.resetControls()
         if fxLock.enabled, let dsp {
             applyingFXLock = true
-            dsp.applyCarriedEffects(fxLock.effects)
+            dsp.applyCarriedEffects(fxLock.effects, eq: fxLock.eq)
             applyingFXLock = false
         }
         // The incoming's play opens at the fade start: song time 0, neutral settings, and automated

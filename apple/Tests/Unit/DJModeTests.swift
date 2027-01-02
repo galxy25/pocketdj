@@ -150,7 +150,7 @@ final class DJModeTests: XCTestCase {
         XCTAssertNil(d.beginDJTransition(spec(b, preRoll: 1.5)))
         XCTAssertEqual(d.djPhase, .preRoll)
         XCTAssertTrue(d.tailDeckActiveForTesting)
-        XCTAssertEqual(d.attachedNodeCountForTesting, nodes + 7, "the tail deck's 7 nodes join the engine")
+        XCTAssertEqual(d.attachedNodeCountForTesting, nodes + 8, "the tail deck's 8 nodes join the engine")
         await waitUntil("handover landed: the main voice stopped, the tail carries the song") {
             !d.mainNodePlayingForTesting() && d.tailPlayingForTesting && d.tailPlayheadForTesting() != nil
         }
