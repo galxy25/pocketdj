@@ -22,6 +22,32 @@ final class DJBlendTests: XCTestCase {
         return r
     }
 
+    /// A rushed chorus: the full song rises over the stems' 60 ms while the leaving song is still
+    /// there. The two decks together, times the makeup, stay level.
+    /// BREAK: call `rescue()` instead of `cross(stemsFading:)`, or drop the makeup from `tickCross`.
+    func testTheLevelHoldsWhileARushedBlendCrossesToTheFullSong() throws {
+        let b = try blend()
+        func power(_ g: [StemPart: Double]) -> Double {
+            StemPart.allCases.reduce(0) { $0 + (g[$1] ?? 0) * (g[$1] ?? 0) * Self.shares.weight($1) }
+        }
+        let steady = power(Dictionary(uniqueKeysWithValues: StemPart.allCases.map { ($0, 1) }))
+        for beat in stride(from: 2.0, to: b.schedule.vocalSwapBeat, by: 2) {
+            var c = DJBlendConductor(blend: b, startSongSeconds: 208, headroomDb: 6)
+            for _ in 0..<40 { c.tick(songSeconds: 208 + beat * 0.5, dt: 0.05) }
+            let from = c.gains
+            c.cross(stemsFading: true)
+            for n in 1...60 {
+                c.tick(songSeconds: 208 + beat * 0.5, dt: 0.005)
+                let x = min(1, max(0, (Double(n) * 0.005 - StemSync.startLead) / StemSync.handoverFade))
+                let arriving = power(from.inc) * pow(cos(x * .pi / 2), 2) + steady * pow(sin(x * .pi / 2), 2)
+                let level = (power(c.gains.out) + arriving) * pow(10, c.makeupDb / 10)
+                XCTAssertEqual(10 * log10(level / steady), 0, accuracy: 1.5, "beat \(beat), \(n * 5) ms")
+            }
+            XCTAssertTrue(c.finished)
+            XCTAssertEqual(power(c.gains.out), 0, accuracy: 1e-9)
+        }
+    }
+
     // MARK: Entering at the second chorus (§5.3)
 
     /// BREAK: remove `entry = at` from `DJBlendTiming.answer`.

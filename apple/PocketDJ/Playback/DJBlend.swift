@@ -46,6 +46,21 @@ struct DJBlendConductor: Equatable, Sendable {
     private var rescueBeat = 0.0
     private var quietSeconds = 0.0
     private var headroomDb: Double
+    private var outNow: [StemPart: Double]      // the locks of the last tick
+    private var incNow: [StemPart: Double]
+    private var crossing: Cross?
+
+    /// The full song taking over from the arriving stems (`cross`).
+    private struct Cross: Equatable, Sendable {
+        var stems: Bool                 // stems are still sounding under the full song's rise
+        var level: Double               // the two decks together as the cross began (with makeup)
+        var stemsPower: Double
+        var full: Double
+        var elapsed = 0.0
+    }
+
+    /// How long the leaving song takes to go once the full song is in.
+    static let crossOutSeconds = 0.15
 
     static let floorGain = 0.1                  // -20 dB
     static let floorSeconds = 0.25
@@ -54,11 +69,52 @@ struct DJBlendConductor: Equatable, Sendable {
         self.blend = blend
         self.startSongSeconds = startSongSeconds
         self.headroomDb = headroomDb
+        outNow = blend.inputs.outLock
+        incNow = blend.inputs.incLock
         gains = blend.schedule.gains(atBeat: 0)
     }
 
     var rescuing: Bool { rescueFrom != nil }
-    var finished: Bool { rescuing ? beat - rescueBeat >= 1 : beat >= blend.schedule.lengthBeats }
+    var finished: Bool {
+        if let c = crossing { return c.elapsed >= StemSync.startLead + Self.crossOutSeconds }
+        return rescuing ? beat - rescueBeat >= 1 : beat >= blend.schedule.lengthBeats
+    }
+
+    /// A rescue in which the FULL arriving song takes over, `StemSync.startLead` from now: it is
+    /// in at once, so the leaving one goes in `crossOutSeconds` rather than a beat, and the makeup
+    /// is worked out for exactly that (the level never moves). `stemsFading`: the arriving stems
+    /// are on air and cross to it at equal power over the handover's 60 ms.
+    mutating func cross(stemsFading: Bool) {
+        let i = blend.inputs
+        let out = i.outPower ?? BlendLoudness.unmeasured, inc = i.incPower ?? BlendLoudness.unmeasured
+        let stems = BlendLoudness.power(BlendGains(out: [:], inc: gains.inc), out: out, inc: inc,
+                                        outLock: outNow, incLock: incNow)
+        let full = BlendLoudness.base(inc, lock: [:])
+        let both = BlendLoudness.power(gains, out: out, inc: inc, outLock: outNow, incLock: incNow)
+        crossing = Cross(stems: stemsFading, level: stemsFading ? both * pow(10, makeupDb / 10) : full,
+                         stemsPower: stems, full: full)
+        rescueFrom = gains
+        rescueBeat = beat
+    }
+
+    private mutating func tickCross(_ c: Cross, from: BlendGains) {
+        let t = c.elapsed - StemSync.startLead
+        let x = c.stems ? min(1, max(0, t / StemSync.handoverFade)) : 1
+        let y = min(1, max(0, t / Self.crossOutSeconds))
+        gains = BlendGains(out: from.out.mapValues { $0 * cos(y * .pi / 2) },
+                           inc: x < 1 ? from.inc : Dictionary(uniqueKeysWithValues: StemPart.allCases.map { ($0, 1) }))
+        guard t > 0 else { return }
+        let i = blend.inputs
+        let leaving = BlendLoudness.power(BlendGains(out: gains.out, inc: [:]),
+                                          out: i.outPower ?? BlendLoudness.unmeasured,
+                                          inc: i.incPower ?? BlendLoudness.unmeasured, outLock: outNow, incLock: incNow)
+        let arriving = c.stemsPower * pow(cos(x * .pi / 2), 2) + c.full * pow(sin(x * .pi / 2), 2)
+        // (no slew: this is the gains' own shape)
+        makeupDb = BlendLoudness.makeupDb(
+            power: leaving + arriving,
+            reference: BlendLoudness.reference(progress: y, outBase: c.level, incBase: c.full),
+            headroomDb: headroomDb, measured: i.measured)
+    }
 
     mutating func rescue() {
         guard rescueFrom == nil else { return }
@@ -76,6 +132,14 @@ struct DJBlendConductor: Equatable, Sendable {
         // A rescue must finish even when the clock it was read from has stopped.
         if rescuing { next = max(next, timed) }
         if next.isFinite { beat = max(beat, next) }
+        outNow = outLock ?? blend.inputs.outLock
+        incNow = incLock ?? blend.inputs.incLock
+        if var c = crossing, let from = rescueFrom {
+            c.elapsed += max(0, dt)
+            crossing = c
+            tickCross(c, from: from)
+            return
+        }
         if let from = rescueFrom {
             let x = min(1, max(0, beat - rescueBeat)) * .pi / 2
             gains = BlendGains(out: from.out.mapValues { $0 * cos(x) },

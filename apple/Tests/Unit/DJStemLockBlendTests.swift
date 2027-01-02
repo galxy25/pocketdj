@@ -1247,6 +1247,73 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(r.seq.performanceOpenFromMsForTesting), 1_000)
     }
 
+    /// BREAK: in `djResume`, reschedule only when `_stemMode` (drop the `chorus != nil ||
+    /// djRun?.blend != nil` clauses): the full song is never started again.
+    func testNextThenPauseAtOnceThenPlayGoesOnFromTheChorus() async throws {
+        let r = try await midJump()
+        r.seq.skipNext()
+        r.dsp.pause()
+        r.dsp.resume()
+        XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
+        XCTAssertFalse(r.dsp.stemMode)
+        await waitUntil("playing on") { r.dsp.currentTime > 6.5 && r.dsp.isPlaying }
+    }
+
+    /// BREAK: remove `djRide?.skipped += seconds` (the `onDJJumpedAhead` wiring).
+    func testARushedBlendEndsOnTheFullSongAndCountsOnlyWhatWasHeard() async throws {
+        var wired: (PlayHistoryStore, SkipTracker, Ledger)?
+        var samples: [(position: Int, length: Int?)] = []
+        let r = try await jumpRig(["a", "b", "c"], prepare: { r in
+            let w = self.wirePlays(r)
+            wired = w
+            r.seq.onPositionSample = { id, position, length in
+                if id == "b" { samples.append((position, length)) }
+                w.1.samplePosition(songId: id, positionMs: position, durationMs: length)
+            }
+        })
+        let (history, tracker, _) = try XCTUnwrap(wired)
+        await waitUntil("advanced into b", timeout: 15) { r.seq.index == 1 }
+        let entry = try XCTUnwrap(r.seq.djScrubberTicks(songId: "b").first)
+        await waitUntil("b is sounding") { r.dsp.currentTime > 4.5 }
+        r.seq.skipNext()
+        await waitUntil("the blend is over") { !r.dsp.djTransitioning }
+        XCTAssertTrue(r.dsp.isPlaying)
+        XCTAssertFalse(r.dsp.stemMode)
+        XCTAssertFalse(r.dsp.stemVoicesPlayingForTesting)
+        samples = []
+        await waitUntil("sampled") { !samples.isEmpty }
+        // (what was jumped over is in neither the length nor the position)
+        XCTAssertLessThan(samples.last?.length ?? .max, 12_000 - Int(entry * 1000) - 400)
+        r.seq.skipNext()
+        await waitUntil("on to c") { r.seq.index == 2 }
+        let play = try XCTUnwrap(history.events.first { $0.songId == "b" })
+        XCTAssertLessThan(try XCTUnwrap(play.listenedFraction), 0.5)
+        withExtendedLifetime(tracker) {}
+    }
+
+    /// BREAK: remove the `onWillSeek?` call in `djCrossToChorus` (the log then counts the verse
+    /// it jumped as heard).
+    func testTheLogDoesNotCountTheBarsARushedBlendSkipped() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djjump-perf-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let r = try await jumpRig(["a", "b"], prepare: { $0.seq.performance = PerformanceStore(directory: dir) })
+        await waitUntil("advanced into b", timeout: 15) { r.seq.index == 1 }
+        await waitUntil("b is sounding") { r.dsp.currentTime > 4.5 }
+        r.seq.skipNext()
+        XCTAssertGreaterThan(try XCTUnwrap(r.seq.performanceSpanFromMsForTesting), 5_500)
+    }
+
+    /// Stems off while paused mid-blend, then ▶. BREAK: compute `chorus` in `djResume` only when
+    /// `_stemMode`.
+    func testStemsOffWhilePausedMidBlendStillGoesOnFromTheChorus() async throws {
+        let r = try await midJump()
+        r.dsp.pause()
+        r.dsp.setStemMode(false)
+        r.dsp.resume()
+        XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
+        XCTAssertFalse(r.dsp.stemMode)
+    }
+
     // MARK: ⏭ as a stem blend
 
     /// DJ on, every song with stems, beats at 120 BPM and measured shares.
