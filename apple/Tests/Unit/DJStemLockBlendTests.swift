@@ -745,10 +745,10 @@ final class DJStemLockBlendTests: XCTestCase {
     }
 
     /// Print `y[from..<to]` in 5 ms blocks; returns each tone's worst step (dB) from its level in
-    /// the window's first 100 ms.
+    /// the window's first 100 ms, over the blocks ending by `judged`.
     @discardableResult
     private func printFine(_ name: String, _ y: [Float], from: Int, to: Int, tones: [(String, Double)],
-                           marks: [(label: String, at: Int)]) -> [String: Double] {
+                           marks: [(label: String, at: Int)], judged: Int = .max) -> [String: Double] {
         let n = 220
         var rows: [(at: Int, v: [Double], peak: Float)] = []
         var i = max(0, from)
@@ -769,7 +769,7 @@ final class DJStemLockBlendTests: XCTestCase {
             let head = rows.prefix(20).map { $0.v[k] }
             let ref = head.reduce(0, +) / Double(max(1, head.count))
             guard ref > 0.01 else { continue }
-            worst[tone.0] = rows.map { abs(20 * log10(max($0.v[k], 1e-9) / ref)) }.max() ?? 99
+            worst[tone.0] = rows.filter { $0.at + n <= judged }.map { abs(20 * log10(max($0.v[k], 1e-9) / ref)) }.max() ?? 99
         }
         lines.append("DJFINE \(name) worst dB " + worst.sorted { $0.key < $1.key }
             .map { "\($0.key)=" + String(format: "%.2f", $0.value) }.joined(separator: " "))
@@ -810,9 +810,10 @@ final class DJStemLockBlendTests: XCTestCase {
         await StemAudioProbe.capture(cap, atLeast: 0.9)
         if glide { await waitUntil("the glide runs after the landing") { (r.d.tailRateForTesting ?? 0) > 1.04 } }
         let y = cap.stop()
-        // (With a glide the tones move off their bins as it goes: read only just past the cross.)
+        // With a glide: printed to 150 ms past the landing, asserted only to 100 ms past it.
         let worst = printFine(name, y, from: mark - 8_820, to: done + (glide ? 6_615 : 30_870), tones: Self.fineOutTones,
-                              marks: [(move == .tail ? "begin" : "cut", mark), ("landed", done)])
+                              marks: [(move == .tail ? "begin" : "cut", mark), ("landed", done)],
+                              judged: glide ? done + 4_410 : .max)
         XCTAssertEqual(worst.count, 4, "all four tones were read")
         guard assert else { return }
         for (tone, db) in worst { XCTAssertLessThan(db, 0.5, "\(tone) steps \(db) dB across the move") }
@@ -833,6 +834,40 @@ final class DJStemLockBlendTests: XCTestCase {
         try await measure("glideStem", .tail, stems: true, glide: true, assert: true)
     }
     func testFineStemTailMovePrints() async throws { try await measure("stemMove", .tail, stems: true, assert: false) }
+
+    /// Control, no transition: a deck held at tempo 1.06, 3 s. Prints only.
+    func testFineControlRate106Prints() async throws {
+        let r = try await fineDeck(stems: false)
+        r.d.setRate(1.06)
+        try await Task.sleep(nanoseconds: 500_000_000)
+        let cap = r.d.captureMixForTesting()
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 3)
+        let y = cap.stop()
+        printFine("controlRate106", y, from: 4_410, to: y.count, tones: Self.fineOutTones, marks: [])
+    }
+
+    /// Control, no transition: the main deck's tempo and pitch stepped from neutral toward 1.05 /
+    /// +1 semitone over 2 s, one step per conductor tick (as a tail's glide is). Prints only: the
+    /// 200 ms before the first step and the 400 ms after it.
+    func testFineControlGlidePrints() async throws {
+        let r = try await fineDeck(stems: false)
+        let cap = r.d.captureMixForTesting()
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 1)
+        let mark = cap.count
+        let start = Date()
+        var p = 0.0
+        while p < 0.35 {
+            try await Task.sleep(nanoseconds: UInt64(NowPlayingDSP.djTickSeconds * 1_000_000_000))
+            p = min(1, Date().timeIntervalSince(start) / 2)
+            r.d.setRate(1 + 0.05 * p)
+            r.d.setPitch(p)
+        }
+        let y = cap.stop()
+        printFine("controlGlide", y, from: mark - 8_820, to: mark + 17_640, tones: Self.fineOutTones,
+                  marks: [("glide", mark)])
+    }
 
     /// The incoming's first moments after an immediate (no pre-roll) skip mix, with a stem tail
     /// and (for comparison) a full-file one. Prints only. `expect` is the incoming's level the
