@@ -3299,10 +3299,10 @@ final class NowPlayingDSP {
             done: { [weak self] in self?.djHandoverLanded(runId) })
         startDJConductor(runId)
         publishDJDisplay()
-        let p = spec.plan
+        let plan = spec.plan
         DJMode.log("transition start song=\(loadedSongId ?? "-") → \(spec.incoming.songId) at=\(String(format: "%.2f", songPos))s "
-                   + "preroll=\(String(format: "%.1f", p.preRollSeconds))s fade=\(String(format: "%.1f", p.fadeSeconds))s "
-                   + "postroll=\(String(format: "%.1f", p.hasPostRoll ? p.postRollSeconds : 0))s "
+                   + "preroll=\(String(format: "%.1f", plan.preRollSeconds))s fade=\(String(format: "%.1f", plan.fadeSeconds))s "
+                   + "postroll=\(String(format: "%.1f", plan.hasPostRoll ? plan.postRollSeconds : 0))s "
                    + "rate=\(String(format: "%.3f", spec.outRate))→\(String(format: "%.3f", spec.inRate)) "
                    + "pitch=\(String(format: "%+.2f", spec.outPitch))/\(String(format: "%+.2f", spec.inPitch)) "
                    + "fx=\(spec.texture.map { "\($0.effect.rawValue):\(String(format: "%.2f", $0.peak))" } ?? "none") "
