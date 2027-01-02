@@ -2329,7 +2329,7 @@ extension DJModeTests {
     }
 
     /// Past the exit with nobody's say-so (late stems, a scratch): no hurried mix mid-outro.
-    /// BREAK: delete `onDJEndPassed?()` from `djWatchTick`.
+    /// BREAK: delete `onDJEndNear?()` from `djWatchTick`.
     func testAnExitThePlayheadHasPassedIsDropped() async throws {
         let r = try earlyRig(["x1", "x2"])
         try await startDJ(r, ["x1", "x2"])
@@ -2344,6 +2344,65 @@ extension DJModeTests {
         XCTAssertNil(r.seq.djExitSeconds)
         XCTAssertNil(r.dsp.djSoundEnd)
         XCTAssertFalse(r.dsp.djTransitioning)
+    }
+
+    /// A touch that wouldn't cut a mix on its own still means "stay": no exit, and no leaving.
+    /// BREAK: remove the `djCancelPreRoll()` line from `djRideOut`.
+    func testATouchInTheGlideOutKeepsTheSongToItsEnd() async throws {
+        let touches: [(String, (NowPlayingDSP) -> Void)] = [
+            ("volume up", { $0.setVolume(0.8); $0.setVolume(0.9) }),
+            ("EQ", { $0.setEqGain(.low, -6) }),
+        ]
+        for (name, touch) in touches {
+            let r = try earlyRig(["x1", "x2"])
+            r.seq.djTimings = { DJMode.Timings(lead: 8, fade: 0.6, glide: 4) }
+            try await startDJ(r, ["x1", "x2"])
+            await waitUntil("the exit is planned") { r.seq.djExitSeconds == 38 }
+            r.dsp.seek(toSongSeconds: 31)
+            await waitUntil("gliding into the mix") { r.dsp.djPhase == .preRoll }
+            touch(r.dsp)
+            XCTAssertEqual(r.dsp.djPhase, .idle, name)
+            XCTAssertNil(r.seq.djExitSeconds, name)
+            XCTAssertNil(r.dsp.djSoundEnd, name)
+            XCTAssertEqual(r.seq.index, 0, name)
+            r.seq.stop()
+            r.dsp.disengage()
+        }
+    }
+
+    /// BREAK: change `e - djTimings().fade` to `e` in `djEarlyExit`.
+    func testLessThanAFadeBeforeTheExitItIsDroppedButASilentEndStillMixes() async throws {
+        for early in [true, false] {
+            let r = try earlyRig(["x1", "x2"])
+            if !early {
+                r.seq.djSongMap = { _ in nil }
+                try storeSpan(r, "x1", 0, 38, of: 60)
+            }
+            try await startDJ(r, ["x1", "x2"])
+            await waitUntil("the end is set") { r.dsp.djSoundEnd == 38 }
+            let seeks = r.dsp.onDJSeek
+            r.dsp.onDJSeek = nil            // (a scrub would count as the listener's own)
+            r.dsp.pause()
+            r.dsp.seek(toSongSeconds: 37.7)
+            r.dsp.onDJSeek = seeks
+            r.dsp.resume()
+            r.dsp.djWatchTickForTesting()
+            XCTAssertEqual(r.dsp.djTransitioning, !early, "early exit: \(early)")
+            if early { XCTAssertNil(r.dsp.djSoundEnd) }
+            r.seq.stop()
+            r.dsp.disengage()
+        }
+    }
+
+    /// BREAK: remove the `didSet` on `djSoundEnd`.
+    func testANewEndForgetsTheTailClockMisses() async throws {
+        let (d, _, _) = try playingDSP()
+        d.djSoundEnd = 6
+        d.djClockMissesSetForTesting(NowPlayingDSP.djMaxClockMisses)
+        d.djSoundEnd = 6
+        XCTAssertEqual(d.djClockMissesForTesting, NowPlayingDSP.djMaxClockMisses)
+        d.djSoundEnd = nil
+        XCTAssertEqual(d.djClockMissesForTesting, 0)
     }
 
     /// BREAK: remove `djDropExit()` from `setDJMode(false)`.

@@ -4658,9 +4658,10 @@ final class SetlistPlayer {
         dsp?.onDJFadeStart = { [weak self] id in self?.djAdvanceAtFadeStart(id) ?? false }
         dsp?.onDJTouched = { [weak self] in self?.djRideOut() }
         dsp?.onDJSeek = { [weak self] seconds in self?.djNoteSeek(to: seconds) }
-        // Called every watch tick while past the sound's end: only an early exit is re-judged.
-        dsp?.onDJEndPassed = { [weak self] in
-            guard let self, self.djRide?.exit != nil else { return }
+        // Called every watch tick near the sound's end: only an early exit is re-judged.
+        dsp?.onDJEndNear = { [weak self] in
+            guard let self, let dsp = self.dsp, let exit = self.djRide?.exit,
+                  dsp.currentTime > exit - self.djTimings().fade else { return }
             self.applyDJSoundEnd()
         }
         dsp?.onDJIncomingEngaged = { [weak self] id, url, startMs in self?.djIncomingEngaged(id, url: url, startMs: startMs) }
@@ -5324,9 +5325,9 @@ final class SetlistPlayer {
             if ride.heardBefore == nil { ride.heardBefore = djHeardBefore(it.id) }
             if ride.heardBefore != true { exit = nil }
         }
-        // The playhead is past it (stems that finished late, a scratch): the song's own end is
-        // the only mix point left. A hurried mix in the middle of the outro is not one.
-        if let e = exit, dsp.currentTime >= e { exit = nil }
+        // Past it, or with less than a fade to go (stems that finished late, a scratch): the song's
+        // own end is the only mix point left. A hurried mix in the middle of the outro is not one.
+        if let e = exit, dsp.currentTime > e - djTimings().fade { exit = nil }
         let inTime = exit.map { e in ride.exit.map { e >= $0 - 0.05 } == true || e - dsp.currentTime >= djExitNotice }
         ride.planned = inTime == true ? exit : nil
         ride.exit = ride.planned != nil && djNextRowReady() ? ride.planned : nil
@@ -5348,12 +5349,15 @@ final class SetlistPlayer {
     }
 
     /// The listener wants this song: it plays to its end.
-    private func djRideOut() {
+    private func djRideOut(cuttingTheGlide: Bool = true) {
         guard djActive, isRunning, mixEngaged, index < queue.count else { return }
         var ride = djRideFor(queue[index])
         guard !ride.touched else { return }
+        let wasLeaving = ride.exit != nil
         ride.touched = true
         djRide = ride
+        // Already gliding out to the early exit: that stops too (never a ⏭'s own mix).
+        if cuttingTheGlide, wasLeaving, djSkipPending == nil { dsp?.djCancelPreRoll() }
         applyDJSoundEnd()
     }
 
@@ -5362,7 +5366,9 @@ final class SetlistPlayer {
         guard djActive, index < queue.count else { return }
         let ride = djRideFor(queue[index])
         djRide = ride
-        if seconds < ride.entrySeconds - 1 || ride.planned.map({ seconds >= $0 }) == true { djRideOut() }
+        if seconds < ride.entrySeconds - 1 || ride.planned.map({ seconds >= $0 }) == true {
+            djRideOut(cuttingTheGlide: false)   // (the seek cuts it itself)
+        }
     }
 
     /// The scrubber's marks while a song will be left early: where it came in (when that wasn't its

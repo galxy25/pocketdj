@@ -3039,9 +3039,15 @@ final class NowPlayingDSP {
 
     /// Where the current song's sound ends (song seconds), when the silence after it is known
     /// (`SongAudibleSpan`). nil = the song's own end. Set by the host; cleared by every engage.
-    @ObservationIgnored var djSoundEnd: Double?
-    /// The watch found the playhead past `djSoundEnd`; the host may move the end before it mixes.
-    @ObservationIgnored var onDJEndPassed: (() -> Void)?
+    @ObservationIgnored var djSoundEnd: Double? {
+        // Another end is another mix: tries that failed at the old one don't count against it.
+        didSet { if djSoundEnd != oldValue { djClockMisses = 0 } }
+    }
+    var djClockMissesForTesting: Int { djClockMisses }
+    func djClockMissesSetForTesting(_ n: Int) { djClockMisses = n }
+    /// The watch is within a lead of `djSoundEnd` (or past it); the host may move the end before
+    /// it mixes.
+    @ObservationIgnored var onDJEndNear: (() -> Void)?
     /// Once inside the trailing silence, a mix still gets this long (never more than is left).
     static var djInSilenceSeconds: Double = 2
 
@@ -3222,7 +3228,7 @@ final class NowPlayingDSP {
     private func djWatchTick() {
         guard let arm = djArm, isEngaged, isPlaying, !isBuffering, !isScratching, djPhase == .idle, djReturn == nil,
               duration > 0 else { return }
-        if let end = djSoundEnd, currentTime >= end { onDJEndPassed?() }
+        if let end = djSoundEnd, end - currentTime <= arm.lead { onDJEndNear?() }
         let left = djSecondsLeft
         if let ask = djBlendAsk, left > arm.lead, left <= Self.djBlendLeadSeconds, Self.hostNow() >= djNextBlendTry {
             djNextBlendTry = Self.hostNow() + Self.djRetrySeconds
@@ -4018,6 +4024,12 @@ final class NowPlayingDSP {
         DJMode.log("skip during pre-roll song=\(run.outgoingSongId) → fade \(String(format: "%.1f", fadeSeconds))s now")
         if run.handoverDone { djStartFade() }
         return true
+    }
+
+    /// The listener chose to stay: the glide out is cut and the song carries on.
+    func djCancelPreRoll() {
+        guard djPhase == .preRoll else { return }
+        djCut(reason: "listener stays", restart: true)
     }
 
     /// ⏭ while PAUSED in a pre-roll (nothing would sound until ▶): drop the transition — the
