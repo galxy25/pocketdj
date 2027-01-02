@@ -3093,11 +3093,13 @@ final class NowPlayingDSP {
         mainVoiceGain = 0
         player.volume = 0
         player.play(at: AVAudioTime(hostTime: start.hostTime))
+        // The clock first: leaving the stems makes the log read it, and the old place would undo
+        // the jump it was just told of.
+        pausedAt = target
+        playAnchor = (start.hostTime, target)
         _stemMode = false
         _stemHandover = nil
         djOwnsStems = false
-        pausedAt = target
-        playAnchor = (start.hostTime, target)
         // Another part of the song: equal power, unlike a stem handover at one position.
         runStemFade(toStems: false, atHostTime: start.hostTime, equalPower: true)
         DJMode.log("blend rushed → the chorus at \(String(format: "%.1f", target))s")
