@@ -29,6 +29,7 @@ struct NowPlayingMixPanel: View {
     @Environment(MixEngine.self) private var mix
     @Environment(BurnStore.self) private var burns
     @Environment(ProfileSourceStore.self) private var profileSource: ProfileSourceStore?
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
 
     @AppStorage("nowPlayingMixExpanded") private var expanded = false
 
@@ -227,7 +228,22 @@ struct NowPlayingMixPanel: View {
 
     // MARK: Controls
 
-    @ViewBuilder private var controls: some View {
+    /// The groups in the listener's order (Settings ▸ Mixing ▸ Now Playing controls).
+    private var controls: some View {
+        VStack(spacing: 8) {
+            ForEach(settings?.npMixOrder ?? NPMixGroup.standard) { group in
+                switch group {
+                case .levels: levels
+                case .effects: effectsGrid
+                case .stems: stemSection
+                case .eq: eqSection
+                }
+            }
+        }
+    }
+
+    /// Tempo · pitch · gain (+ DJ Mode's leveling readout).
+    private var levels: some View {
         VStack(spacing: 8) {
             // DJ Mode automation MOVES these (the Mix tab's gliding sliders): they show what is
             // heard (`displayRate` / `displayPitch`) and a touch takes over from that value — the
@@ -249,9 +265,6 @@ struct NowPlayingMixPanel: View {
             // DJ Mode's automatic volume LEVELING trim — read-only, separate from Gain (the
             // listener's own level, which it never moves).
             DJLevelingReadoutRow(readout: dsp.djDisplay.leveling)
-
-            effectsGrid
-            stemSection
         }
     }
 
@@ -262,6 +275,39 @@ struct NowPlayingMixPanel: View {
 
     /// DJ Mode automation is driving the controls (observed at ~16 Hz while it runs).
     private var automating: Bool { dsp.djDisplay.active }
+
+    /// The Mix deck's 3-band EQ knobs on the Now Playing track. Flat on every new song, unless the
+    /// FX Lock carries it (with the effects).
+    private var eqSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("EQ").font(.caption2.weight(.semibold)).foregroundStyle(Theme.fgDim)
+                Spacer(minLength: 4)
+                if MixEngine.EQBand.allCases.contains(where: { dsp.eqGain($0) != 0 }) {
+                    Button("Flat") {
+                        engage()
+                        for band in MixEngine.EQBand.allCases { dsp.setEqGain(band, 0) }
+                    }
+                    .font(.caption2.weight(.semibold)).foregroundStyle(Theme.accent)
+                    .buttonStyle(.plain)
+                    .padding(.vertical, -3)
+                    .accessibilityLabel("Set the EQ flat")
+                    .accessibilityIdentifier("np-mix-eq-flat")
+                }
+            }
+            HStack(spacing: 0) {
+                ForEach(MixEngine.EQBand.allCases, id: \.self) { band in
+                    let v = dsp.eqGain(band)
+                    MixKnob(title: band.label,
+                            display: abs(v) < 0.5 ? "0" : String(format: "%+.0f", v),
+                            value: v, range: MixEngine.eqRange,
+                            a11y: "np-mix-eq-\(band.label.lowercased())",
+                            onChange: { engage(); dsp.setEqGain(band, $0) })
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
 
     private var effectsGrid: some View {
         VStack(alignment: .leading, spacing: 4) {

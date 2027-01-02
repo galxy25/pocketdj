@@ -11,6 +11,7 @@ struct MixingSettingsView: View {
             crossfadesSection
             #if !os(tvOS)
             djModeSection
+            controlOrderSection
             #endif
             mixTabSection
             #if !os(tvOS)
@@ -75,6 +76,56 @@ struct MixingSettingsView: View {
         } footer: {
             Text("DJ Mode (the DJ chip beside Mix Mode in Now Playing) mixes each song into the next once both are on this device, using the crossfades above.\n\nTransitions crossfades songs (off: songs end and start as usual, the ordering below still applies). Effect sweeps rides a filter / echo / reverb sweep through each mix. Tempo match glides the tempos together; Key / pitch match nudges the pitch toward a compatible key. Volume leveling evens out loudness between songs (−14 LUFS). Tempo waves orders what's coming up into 10 BPM steps that build up and wind down; Pockets plays runs of 3–4 songs of a similar genre, era and collection.")
         }
+    }
+    #endif
+
+    // MARK: Now Playing's mix controls — their order
+
+    #if !os(tvOS)
+    private var controlOrderSection: some View {
+        Section {
+            ForEach(settings.npMixOrder) { group in
+                HStack(spacing: 14) {
+                    Label(group.label, systemImage: group.systemImage)
+                    Spacer(minLength: 8)
+                    moveButton(group, by: -1)
+                    moveButton(group, by: 1)
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("settings-np-order-\(group.rawValue)")
+            }
+            .onMove { from, to in
+                settings.npMixOrder.move(fromOffsets: from, toOffset: to)
+                settings.persist()
+            }
+            if settings.npMixOrder != NPMixGroup.standard {
+                Button("Use the standard order") {
+                    withAnimation { settings.npMixOrder = NPMixGroup.standard }
+                    settings.persist()
+                }
+                .accessibilityIdentifier("settings-np-order-reset")
+            }
+        } header: {
+            Text("Now Playing controls")
+        } footer: {
+            Text("The order of the controls under Mix in Now Playing, top to bottom. Use the arrows, or drag a row.")
+        }
+    }
+
+    private func moveButton(_ group: NPMixGroup, by step: Int) -> some View {
+        let moved = NPMixGroup.moving(group, by: step, in: settings.npMixOrder)
+        return Button {
+            withAnimation { settings.npMixOrder = moved }
+            settings.persist()
+        } label: {
+            Image(systemName: step < 0 ? "chevron.up" : "chevron.down")
+                .frame(minWidth: 32, minHeight: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .disabled(moved == settings.npMixOrder)
+        .accessibilityLabel("Move \(group.label) \(step < 0 ? "up" : "down")")
+        .accessibilityIdentifier("settings-np-order-\(group.rawValue)-\(step < 0 ? "up" : "down")")
     }
     #endif
 
