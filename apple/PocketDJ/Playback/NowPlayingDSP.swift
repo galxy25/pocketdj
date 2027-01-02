@@ -652,8 +652,9 @@ final class NowPlayingDSP {
     private func handleInterruption(began: Bool, shouldResume: Bool) {
         if began {
             if djReturn != nil { settleDJReturn() }
+            let wasPlaying = isPlaying               // (a cut may park the deck)
             if djPhase != .idle { djCut(reason: "interruption") }   // the system stopped the engine
-            if isPlaying { interruptedWhilePlaying = true; pause() }
+            if wasPlaying { interruptedWhilePlaying = true; pause() }
         } else {
             guard interruptedWhilePlaying, shouldResume, isEngaged, !isPlaying else {
                 interruptedWhilePlaying = false
@@ -1502,6 +1503,7 @@ final class NowPlayingDSP {
         // INCOMING's on the main chain — the fade carries on.
         if djPhase != .idle, djRun?.incomingEngaged != true { djCut(reason: "stems toggled", restart: true) }
         if djBlending { djRun?.blend?.rescue() }     // the full mix can't ride a part-by-part blend
+        djOwnsStems = false
         let before = stemMode
         let ok = applyStemMode(on)
         if ok { onUserStemChange?() }
@@ -1896,6 +1898,7 @@ final class NowPlayingDSP {
         stemIntentGen &+= 1
         stemFetchTask?.cancel(); stemFetchTask = nil
         _stemHandover = nil
+        djOwnsStems = false
         settleStemFade()
         unwireStems()
         stemMonitor?.cancel(); stemMonitor = nil
@@ -2246,6 +2249,7 @@ final class NowPlayingDSP {
     }
 
     func toggleStemMute(_ name: String) {
+        djOwnsStems = false
         if _stemMuted.contains(name) { _stemMuted.remove(name) } else { _stemMuted.insert(name) }
         // (The mute is set FIRST: a hand-back schedules the stems with it already applied.)
         // A tail that holds this part takes the mute itself (`applyStemGains`): the transition
@@ -2261,6 +2265,7 @@ final class NowPlayingDSP {
 
     func setStemVolume(_ name: String, _ v: Double) {
         let before = stemVolume(name)
+        djOwnsStems = false
         _stemVol[name] = min(max(v, 0), 1)
         applyStemGains()
         onUserStemChange?()
@@ -2271,6 +2276,7 @@ final class NowPlayingDSP {
     /// STEM LOCK: state the carried per-part mutes + gains (no user-change notification). Applied
     /// BEFORE the stems are asked for, so they come up at the carried mix.
     func applyCarriedStemControls(muted: Set<String>, volumes: [String: Double]) {
+        djOwnsStems = false
         _stemMuted = muted.intersection(MixEngine.stemNames)
         _stemVol = volumes.filter { MixEngine.stemNames.contains($0.key) }.mapValues { min(max($0, 0), 1) }
         applyStemGains()
@@ -2823,6 +2829,8 @@ final class NowPlayingDSP {
         /// The stem swap this transition plays instead of the crossfade; `plan`, `outRate`,
         /// `inRate` and `inPitch` are then the blend's.
         var blend: DJBlend?
+        /// A blend that has to fall back to the crossfade takes this long, not the blend's length.
+        var fallbackFadeSeconds: Double?
     }
 
     enum DJPhase: String { case idle, preRoll, fade, postRoll }
@@ -2991,6 +2999,19 @@ final class NowPlayingDSP {
     @ObservationIgnored private var djPartGain: [String: Float] = [:]
     /// The blend's makeup (dB), on both decks on top of their leveling.
     @ObservationIgnored private var djMakeupDb = 0.0
+    /// The arriving song is on stems only because the blend put it there: it goes back to its full
+    /// mix afterwards. Any stem choice of the listener's, or a Stem Lock carry, makes them theirs.
+    @ObservationIgnored private var djOwnsStems = false
+    /// TEST SEAM: the arriving song's stems fail to wire at the fade start.
+    @ObservationIgnored var dropIncomingStemsForTesting = false
+    var engineRunningForTesting: Bool { engine.isRunning }
+    /// ⏭ before the vocals change hands: the new song takes over now instead of being skipped.
+    func djBringBlendHome() -> Bool {
+        guard djBlending, isPlaying, let b = djRun?.blend, !b.rescuing,
+              b.beat < b.blend.schedule.vocalSwapBeat else { return false }
+        djRun?.blend?.rescue()
+        return true
+    }
     /// A stem blend is past its fade start.
     var djBlending: Bool { djPhase == .fade && djRun?.blend != nil }
     var djBlendForTesting: DJBlendConductor? { djRun?.blend }
@@ -3630,7 +3651,14 @@ final class NowPlayingDSP {
             DJMode.log("blend: a stem player stopped — the new song takes over in one beat")
             b.rescue()
         }
-        b.tick(songSeconds: tailPlayhead(), dt: dt)
+        func lock(_ muted: Set<String>, _ volumes: [String: Double]) -> [StemPart: Double] {
+            Dictionary(uniqueKeysWithValues: StemPart.allCases.map {
+                ($0, muted.contains($0.stemName) ? 0 : volumes[$0.stemName] ?? 1)
+            })
+        }
+        b.tick(songSeconds: tailPlayhead(), dt: dt,
+               outLock: t.ignoresStemControls ? [:] : lock(t.base.stemMuted, t.base.stemVol),
+               incLock: lock(_stemMuted, _stemVol))
         applyBlend(b)
         let loudest = max(t.stems.map { Double($0.node.volume * t.fadeGain) }.max() ?? 0,
                           stemVoices().map { Double($0.volume * djMainFade) }.max() ?? 0)
@@ -3661,8 +3689,20 @@ final class NowPlayingDSP {
     /// The blend is over (or cut after the advance): an arriving song nobody locked to its stems
     /// goes back to its full mix, over the handover's 60 ms.
     private func djLeaveBlendStems(_ run: DJRun?) {
-        guard let run, run.blend != nil, run.incomingEngaged, run.spec.incoming.stems == nil, _stemMode, isEngaged else { return }
-        applyStemMode(false)
+        guard djOwnsStems, run?.incomingEngaged == true, _stemMode, isEngaged else { return }
+        djOwnsStems = false
+        if engine.isRunning { applyStemMode(false); return }
+        // The system stopped the engine (an interruption): change sides without starting anything;
+        // the next ▶ schedules the full mix from here.
+        let pos = currentTime
+        settleStemFade()
+        stopVoices(main: false, stems: true)
+        _stemMode = false
+        _stemHandover = nil
+        setVoiceGains(main: 1, stems: 1)
+        clockNode = nil
+        pausedAt = pos
+        playAnchor = nil
     }
 
     private func djTick(_ dt: Double) {
@@ -3703,8 +3743,10 @@ final class NowPlayingDSP {
             }
             applyTail(t)
             // A stem blend starts where it was planned on the leaving song's own grid.
-            let due = run.spec.blend.map { b in
-                (tailPlayhead() ?? 0) + StemSync.startLead * tailEffectiveRate(t) >= b.startSongSeconds
+            // (A listener who took the tempo gets the crossfade, at the song's end.)
+            let due = run.spec.blend.map { b -> Bool in
+                let at = run.glideDropped ? b.endSongSeconds - (run.spec.fallbackFadeSeconds ?? 0) : b.startSongSeconds
+                return (tailPlayhead() ?? 0) + StemSync.startLead * tailEffectiveRate(t) >= at
             } ?? (p >= 1)
             if due || run.tailEnded, run.handoverDone { djStartFade() }
         case .fade where run.blend != nil:
@@ -3773,6 +3815,7 @@ final class NowPlayingDSP {
         let blend = djRun?.spec.locksThroughMix == true
         var stemParts = blend ? djRun?.spec.incoming.stems : nil    // (the host's, stated just now)
         if swap != nil { stemParts = stemParts ?? Set(MixEngine.stemNames) }
+        if dropIncomingStemsForTesting { stemParts = nil }
         djEngagingIncoming = true
         engage(url: inc.url, startMs: inc.startMs, lengthMs: inc.lengthMs, atSeconds: inc.startSeconds, songId: inc.songId,
                play: false, release: inc.release, stemKey: inc.stemKey, startOnStems: stemParts, settledEffects: blend)
@@ -3795,6 +3838,11 @@ final class NowPlayingDSP {
             djMainFade = 0
         }
         let conducts = swap != nil && _stemMode
+        djOwnsStems = conducts && djRun?.spec.incoming.stems == nil
+        if run.spec.blend != nil, !conducts, let seconds = run.spec.fallbackFadeSeconds {
+            run.spec.plan.fadeSeconds = seconds
+            djRun = run
+        }
         logProbe("dj-fade-start")
         // The incoming's level lands over a few ms while its gain is still ~0 (the main chain's
         // reverb / flanger may still ring the outgoing's pre-handover audio — never a step).
@@ -3813,8 +3861,9 @@ final class NowPlayingDSP {
         var offset = AutoTransition.phaseAlignOffset(outgoing: run.spec.outgoingBeat, outgoingPosition: tailAt,
                                                      incoming: inc.beat, incomingPosition: inc.startSeconds)
         // From the song's top a BACKWARD offset can't be taken — the same phase one beat later can.
-        if offset < 0, let beat = AutoTransition.beatPhase(inc.beat, at: inc.startSeconds)?.beatSeconds { offset += beat }
-        let at = min(inc.startSeconds + max(0, offset), max(0, duration - 0.5))
+        // (A blend starts on a bar line and steps back whenever there is song to step back into.)
+        if offset < 0, !conducts || inc.startSeconds + offset < 0, let beat = AutoTransition.beatPhase(inc.beat, at: inc.startSeconds)?.beatSeconds { offset += beat }
+        let at = min(inc.startSeconds + (conducts ? offset : max(0, offset)), max(0, duration - 0.5))
         if conducts, let swap {
             run.blend = DJBlendConductor(blend: swap, startSongSeconds: swap.onBeat(tailAt),
                                          headroomDb: BlendLoudness.maxLevelPlusMakeupDb - max(t.levelDb, inc.levelDb))
@@ -3902,6 +3951,8 @@ final class NowPlayingDSP {
         } else {
             t.player.play()
         }
+        // The two songs were lined up on one host instant that a pause has lost: finish the blend.
+        if djPhase == .fade { djRun?.blend?.rescue() }
         if djPhase != .preRoll {
             if _stemMode, djRun?.spec.locksThroughMix == true || djRun?.blend != nil {
                 startAudio(fromSongSeconds: currentTime)     // the incoming's stems, on one frame

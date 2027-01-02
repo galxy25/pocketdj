@@ -3,7 +3,7 @@ import Foundation
 /// What DJ Mode knows about a song's shape (np-dj-vibe §5.1; Shadow DJ stage B builds on the same map).
 /// Times only, in ms from the song's own 0:00. Never any lyric text.
 struct SongMap: Codable, Equatable, Sendable {
-    static let currentVersion = 2
+    static let currentVersion = 3
 
     struct Span: Codable, Equatable, Sendable {
         var startMs: Int
@@ -26,6 +26,8 @@ struct SongMap: Codable, Equatable, Sendable {
     var trust = Trust()
     /// "in" / "out": each part's share of the power around the entry and the ending (§3.2).
     var stemPower: [String: StemPower] = [:]
+    /// "in" / "out": the beats around the entry and the ending. Absent: no steady grid there.
+    var beatFits: [String: BeatFit]?
 }
 
 // MARK: - Cache
@@ -59,7 +61,10 @@ final class SongMapCache {
         }
     }
 
-    func map(for key: LoudnessCache.Key) -> SongMap? { entries.last { $0.key == key }?.map }
+    /// nil for a map an older build made: it is built again.
+    func map(for key: LoudnessCache.Key) -> SongMap? {
+        entries.last { $0.key == key }.map(\.map).flatMap { $0.version < SongMap.currentVersion ? nil : $0 }
+    }
     func inputs(for key: LoudnessCache.Key) -> String? { entries.last { $0.key == key }?.inputs }
 
     func store(_ map: SongMap, inputs: String, for key: LoudnessCache.Key) {

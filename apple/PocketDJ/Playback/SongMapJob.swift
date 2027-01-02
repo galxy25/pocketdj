@@ -42,6 +42,14 @@ enum SongMapJob {
         var map = SongMapBuilder.build(words: words, grid: s.grid, tempoConfidence: s.tempoConfidence,
                                        vocalEnvelope: s.stems?["vocals"].flatMap { StemPowerMeter.levels(url: $0) },
                                        loudness: mix, lengthMs: Int(seconds * 1000))
+        if let g = s.grid {
+            let entry = s.span?.djStartSeconds ?? 0, exit = s.span?.endSeconds ?? seconds
+            var fits: [String: BeatFit] = [:]
+            // The middle of each stretch a blend plays: a few bars in, and a few before the end.
+            fits["in"] = BeatFit.fit(beatsMs: g.beatsMs, downbeatsMs: g.downbeatsMs, near: entry + 12)
+            fits["out"] = BeatFit.fit(beatsMs: g.beatsMs, downbeatsMs: g.downbeatsMs, near: exit - 16)
+            map.beatFits = fits
+        }
         if let stems = s.stems {
             let start = s.span?.djStartSeconds ?? 0
             let end = map.vocalEndMs.map { Double($0) / 1000 } ?? s.span?.endSeconds ?? seconds

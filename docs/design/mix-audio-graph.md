@@ -542,6 +542,13 @@ running gains). Any other pair keeps the graph and gains described above.
   leveling: `levelTrim.globalGain = level + makeup` (main) and the tail filter EQ's `globalGain`.
 - **Clock**: the beat is read off the tail's render clock on every conductor tick; a late tick
   lands on the right gains.
+- **Beats**: tempo, phase and bar come from a line fitted to the measured beats where the blend
+  plays (`BeatFit`, kept in the song map), on both songs. No steady line, or a song whose part
+  levels are unmeasured: the crossfade.
+- **Ownership**: the arriving song's stems are the blend's until a listener stem change or a Stem
+  Lock carry makes them the listener's; only the blend's own go back to the full mix (with the engine
+  stopped by an interruption, without starting it). A crossfade fallback takes the normal fade length.
+  ▶ mid-blend and ⏭ before the vocals change hands bring the new song to its base over one beat.
 - **Falls**: no outgoing / incoming stems at the begin: declined, the row gets the crossfade.
   Incoming stems fail to wire at the fade start: equal-power fade over the blend's length. A stem
   player stops, every part stays under -20 dB for 250 ms, or the listener moves tempo, pitch, an

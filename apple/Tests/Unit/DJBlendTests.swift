@@ -5,13 +5,17 @@ import XCTest
 final class DJBlendTests: XCTestCase {
     private static let shares = StemPower(share: [.vocals: 0.30, .drums: 0.30, .bass: 0.20, .other: 0.20])
 
+    private static func grid(_ beat: Double) -> BeatFit {
+        BeatFit(beatSeconds: beat, originSeconds: 0, onBar: true, residualSeconds: 0)
+    }
+
     /// Two 120 BPM songs in one key with every stem; the leaving one ends at 240 s.
     private func request(position: Double) -> DJBlendTiming.Request {
         var r = DJBlendTiming.Request()
         r.position = position
         r.exit = 240
-        r.outBPM = 120; r.incBPM = 120
-        r.outDownbeat = 0; r.incDownbeat = 0
+        r.outGrid = Self.grid(0.5); r.incGrid = Self.grid(0.5)
+        r.outBarsTrusted = true; r.incBarsTrusted = true
         r.outKey = "8A"; r.incKey = "8A"
         r.outStems = Set(StemPart.allCases); r.incStems = Set(StemPart.allCases)
         r.outPower = Self.shares; r.incPower = Self.shares
@@ -46,12 +50,43 @@ final class DJBlendTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(b.startSongSeconds, 20)
     }
 
-    func testAPairWithoutATempoOrTooFarApartGetsTheCrossfade() {
+    func testAPairWithoutAGridOrTooFarApartGetsTheCrossfade() {
         var r = request(position: 200)
-        r.incBPM = nil
-        XCTAssertEqual(DJBlendTiming.answer(r), .no("no BPM"))
-        r.incBPM = 150
+        r.incGrid = nil
+        XCTAssertEqual(DJBlendTiming.answer(r), .no("no beat grid"))
+        r.incGrid = Self.grid(0.4)
         XCTAssertEqual(DJBlendTiming.answer(r), .no("tempo"))
+    }
+
+    func testAnUnmeasuredSongGetsTheCrossfade() {
+        var r = request(position: 200)
+        r.incPower = nil
+        XCTAssertEqual(DJBlendTiming.answer(r), .no("not measured"))
+    }
+
+    func testARefusedPairIsNotPlannedAgainUntilASeekBack() {
+        var memo = DJBlendMemo()
+        var r = request(position: 200)
+        r.incGrid = Self.grid(0.4)
+        XCTAssertEqual(memo.answer(r), .no("tempo"))
+        r.position = 201
+        XCTAssertEqual(memo.answer(r), .no("tempo"))
+        XCTAssertEqual(memo.computed, 1)
+        r.position = 100
+        _ = memo.answer(r)
+        XCTAssertEqual(memo.computed, 2)
+    }
+
+    func testMakeupFollowsTheMutesAsTheyAreNowAndStaysInTheHeadroom() throws {
+        let b = try blend()
+        func makeup(_ headroom: Double, _ outLock: [StemPart: Double]?) -> Double {
+            var c = DJBlendConductor(blend: b, startSongSeconds: 208, headroomDb: headroom)
+            c.tick(songSeconds: 220, dt: 1, outLock: outLock)
+            return c.makeupDb
+        }
+        XCTAssertEqual(makeup(6, nil), 0, accuracy: 0.05)
+        XCTAssertGreaterThan(makeup(6, [.vocals: 0]), 0.2)
+        XCTAssertEqual(makeup(0, [.vocals: 0]), 0, accuracy: 1e-9)
     }
 
     func testALateTickLandsOnTheGainsOfTheSongsOwnBeat() throws {

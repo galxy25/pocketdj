@@ -61,7 +61,9 @@ struct DJBlendConductor: Equatable, Sendable {
 
     /// `songSeconds`: the leaving song's playhead (nil while its clock can't be read: the beat then
     /// follows `dt`). `dt`: wall seconds since the last tick, for the makeup's slew.
-    mutating func tick(songSeconds: Double?, dt: Double) {
+    /// `outLock` / `incLock`: the mutes and gains as they are NOW (nil: as planned).
+    mutating func tick(songSeconds: Double?, dt: Double, outLock: [StemPart: Double]? = nil,
+                       incLock: [StemPart: Double]? = nil) {
         let timed = beat + max(0, dt) / blend.schedule.beatSeconds
         var next = songSeconds.map { ($0 - startSongSeconds) / blend.songBeatSeconds } ?? timed
         // A rescue must finish even when the clock it was read from has stopped.
@@ -79,11 +81,12 @@ struct DJBlendConductor: Equatable, Sendable {
         }
         let i = blend.inputs
         let out = i.outPower ?? BlendLoudness.unmeasured, inc = i.incPower ?? BlendLoudness.unmeasured
+        let outNow = outLock ?? i.outLock, incNow = incLock ?? i.incLock
         let target = BlendLoudness.makeupDb(
-            power: BlendLoudness.power(gains, out: out, inc: inc, outLock: i.outLock, incLock: i.incLock),
+            power: BlendLoudness.power(gains, out: out, inc: inc, outLock: outNow, incLock: incNow),
             reference: BlendLoudness.reference(progress: rescuing ? 1 : beat / blend.schedule.lengthBeats,
-                                               outBase: BlendLoudness.base(out, lock: i.outLock),
-                                               incBase: BlendLoudness.base(inc, lock: i.incLock)),
+                                               outBase: BlendLoudness.base(out, lock: outNow),
+                                               incBase: BlendLoudness.base(inc, lock: incNow)),
             headroomDb: headroomDb, measured: i.measured)
         makeupDb = BlendLoudness.slewed(from: makeupDb, to: target, dt: dt)
     }
@@ -101,11 +104,9 @@ enum DJBlendTiming {
     struct Request: Equatable, Sendable {
         var position = 0.0                  // the leaving song, now (its seconds)
         var exit = 0.0                      // where its sound ends
-        var outBPM: Double?
-        var incBPM: Double?
-        var outDownbeat: Double?            // seconds
-        var incDownbeat: Double?
-        var outBarLines: [Double] = []      // trusted bar lines only
+        var outGrid: BeatFit?               // the beats where the leaving song ends
+        var incGrid: BeatFit?               // and where the arriving one starts
+        var outBarsTrusted = false
         var incBarsTrusted = false
         var outKey: String?
         var incKey: String?
@@ -133,19 +134,20 @@ enum DJBlendTiming {
     static let minGlideSeconds = 4.0
 
     static func answer(_ r: Request) -> Answer {
-        guard let outBPM = r.outBPM, let incBPM = r.incBPM, outBPM > 0, incBPM > 0 else { return .no("no BPM") }
-        guard let origin = r.outBarLines.first ?? r.outDownbeat, r.incDownbeat != nil || r.incBarsTrusted else {
-            return .no("no beat grid")
-        }
+        guard let out = r.outGrid, let into = r.incGrid else { return .no("no beat grid") }
+        // A live blend is judged on what the songs really are, never on assumed shares.
+        guard r.outPower != nil, r.incPower != nil else { return .no("not measured") }
+        let outBPM = out.bpm, incBPM = into.bpm, origin = out.originSeconds
+        let outBars = r.outBarsTrusted && out.onBar
         let tempo = BlendPlanner.tempoFit(fromBPM: outBPM, toBPM: incBPM)
         guard tempo == .locked || tempo == .near else { return .no("tempo") }
         let rates = BlendPlanner.meetRates(fromBPM: outBPM, toBPM: incBPM)
-        let songBeat = 60 / outBPM
+        let songBeat = out.beatSeconds
         var key = BlendPlanner.keyFit(from: r.outKey, to: r.incKey)
         if !r.bendKeys, key.fit == .bendable { key = (.clash, 0) }
         var inputs = BlendInputs(tempo: tempo, key: key.fit,
-                                 outGrid: r.outBarLines.isEmpty ? .beats : .bars,
-                                 incGrid: r.incBarsTrusted ? .bars : .beats,
+                                 outGrid: outBars ? .bars : .beats,
+                                 incGrid: r.incBarsTrusted && into.onBar ? .bars : .beats,
                                  outStems: r.outStems, incStems: r.incStems,
                                  outLock: r.outLock, incLock: r.incLock,
                                  beatSeconds: songBeat / rates.out,
@@ -158,8 +160,8 @@ enum DJBlendTiming {
             let beats = Double(bars) * BlendPlanner.beatsPerBar
             let latest = r.exit - beats * songBeat
             // The bar line (else beat) at or before the latest start.
-            let start = r.outBarLines.last { $0 <= latest + 0.02 }
-                ?? origin + ((latest - origin) / songBeat + 0.02).rounded(.down) * songBeat
+            let unit = outBars ? songBeat * BlendPlanner.beatsPerBar : songBeat
+            let start = origin + ((latest - origin) / unit + 0.02).rounded(.down) * unit
             // Never more than the song's second half.
             guard start >= r.exit / 2, start - r.position >= lead else { continue }
             tooShort = false
@@ -175,5 +177,22 @@ enum DJBlendTiming {
                                preRollSeconds: max(0, min(r.glideSeconds, runUp))))
         }
         return .no(tooShort ? "too little left" : "level or stems")
+    }
+}
+
+/// The last refusal, so that the plan is not worked out again on the main actor every second. Only
+/// a later position can reuse it: an earlier one (a seek back) has room for longer blends.
+struct DJBlendMemo {
+    private var refused: (request: DJBlendTiming.Request, position: Double, why: String)?
+    private(set) var computed = 0
+
+    mutating func answer(_ r: DJBlendTiming.Request) -> DJBlendTiming.Answer {
+        var same = r
+        same.position = 0
+        if let m = refused, m.request == same, r.position >= m.position { return .no(m.why) }
+        computed += 1
+        let answer = DJBlendTiming.answer(r)
+        if case .no(let why) = answer { refused = (same, r.position, why) }
+        return answer
     }
 }
