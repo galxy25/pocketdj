@@ -670,6 +670,173 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertLessThan(levels(y, hz: 440).max() ?? 1, 0.002)
     }
 
+    // MARK: - The moves, 5 ms at a time (DJFINE)
+
+    /// Tones that are orthogonal over one 5 ms (220 sample) block, so each reads exactly in it.
+    private static func fine(_ k: Int) -> Double { Double(k) * 44_100 / 220 }
+    private static let fineOut: [String: Double] = ["vocals": fine(15), "drums": fine(2), "bass": fine(3), "other": fine(4)]
+    private static let fineIn: [String: Double] = ["vocals": fine(15), "drums": fine(6), "bass": fine(7), "other": fine(8)]
+
+    private func fineLevels(_ block: ArraySlice<Float>, hz: Double) -> Double {
+        var re = 0.0, im = 0.0
+        for (i, v) in block.enumerated() {
+            let p = 2 * .pi * hz * Double(i) / 44_100
+            re += Double(v) * cos(p)
+            im += Double(v) * sin(p)
+        }
+        return 2 * (re * re + im * im).squareRoot() / Double(block.count)
+    }
+
+    /// A on its full mix (or its stems), B ready.
+    private func fineDeck(stems: Bool) async throws -> Deck {
+        try skipUnlessAudioDevice()
+        let outID = "pdj_djblend_fine", inID = "pdj_djblend_in"
+        var sets: [String: [String: URL]] = [:]
+        for (id, tones) in [(outID, Self.fineOut), (inID, Self.fineIn)] {
+            var parts: [String: URL] = [:]
+            for n in MixEngine.stemNames { parts[n] = try wav(id == outID ? 14 : 10, tones: [tones[n]!]) }
+            sets[id] = parts
+        }
+        let a = try wav(14, tones: MixEngine.stemNames.map { Self.fineOut[$0]! })
+        let b = try wav(10, tones: MixEngine.stemNames.map { Self.fineIn[$0]! })
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: .ephemeral))
+        let ledger = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djblend-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: ledger) }
+        let d = NowPlayingDSP(burns: BurnStore(rips: rips, fileURL: ledger))
+        d.profileStemResolve = { sets[$0] }
+        addTeardownBlock { @MainActor in d.disengage() }
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 2, songId: outID, play: true, stemKey: outID)
+        await StemAudioProbe.wait(timeout: 8) { d.isReady }
+        XCTAssertTrue(d.isReady, "the DSP engaged")
+        if stems {
+            XCTAssertTrue(d.applyStemMode(true))
+            await waitUntil("A on its stems") { d.stemsOnAir && d.stemHandover == nil && d.stemNodesPlayingForTesting() }
+        } else {
+            await waitUntil("A sounding") { d.mainVoiceRenderingForTesting() }
+        }
+        return Deck(d: d, b: b)
+    }
+
+    /// Print `y[from..<to]` in 5 ms blocks; returns each tone's worst step (dB) from its level in
+    /// the window's first 100 ms.
+    @discardableResult
+    private func printFine(_ name: String, _ y: [Float], from: Int, to: Int, tones: [(String, Double)],
+                           marks: [(label: String, at: Int)]) -> [String: Double] {
+        let n = 220
+        var rows: [(at: Int, v: [Double], peak: Float)] = []
+        var i = max(0, from)
+        while i + n <= min(y.count, to) {
+            let block = y[i..<(i + n)]
+            rows.append((i, tones.map { fineLevels(block, hz: $0.1) }, block.map { abs($0) }.max() ?? 0))
+            i += n
+        }
+        var lines = ["DJFINE \(name) marks=" + marks.map { "\($0.label)@\($0.at)" }.joined(separator: " "),
+                     "DJFINE \(name) start peak " + tones.map { $0.0 }.joined(separator: " ")]
+        for r in rows {
+            let here = marks.filter { $0.at >= r.at && $0.at < r.at + n }.map { " <-\($0.label)" }.joined()
+            lines.append("DJFINE \(name) \(r.at) " + String(format: "%.4f ", r.peak)
+                         + r.v.map { String(format: "%.4f", $0) }.joined(separator: " ") + here)
+        }
+        var worst: [String: Double] = [:]
+        for (k, tone) in tones.enumerated() {
+            let head = rows.prefix(20).map { $0.v[k] }
+            let ref = head.reduce(0, +) / Double(max(1, head.count))
+            guard ref > 0.01 else { continue }
+            worst[tone.0] = rows.map { abs(20 * log10(max($0.v[k], 1e-9) / ref)) }.max() ?? 99
+        }
+        lines.append("DJFINE \(name) worst dB " + worst.sorted { $0.key < $1.key }
+            .map { "\($0.key)=" + String(format: "%.2f", $0.value) }.joined(separator: " "))
+        print(lines.joined(separator: "\n"))
+        return worst
+    }
+
+    private static let fineOutTones: [(String, Double)] = MixEngine.stemNames.map { ($0, fineOut[$0]!) }
+
+    private enum Move { case tail, handBack }
+
+    /// One move, captured: main → tail (`.tail`), or a cut mix's tail → main (`.handBack`, by a
+    /// stem pad the full-file tail can't answer).
+    private func measure(_ name: String, _ move: Move, stems: Bool, rate: Double = 1, assert: Bool) async throws {
+        let r = try await fineDeck(stems: stems)
+        if rate != 1 { r.d.setRate(rate) }
+        let cap = r.d.captureMixForTesting()
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 1)
+        var mark = cap.count
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 6)))
+        await waitUntil("tail on air") {
+            r.d.tailPlayingForTesting && !r.d.stemNodesPlayingForTesting() && !r.d.mainVoiceRenderingForTesting()
+        }
+        var done = cap.count
+        if move == .handBack {
+            await StemAudioProbe.capture(cap, atLeast: 0.8)
+            mark = cap.count
+            r.d.toggleStemMute("vocals")               // the full file: nothing audible changes
+            XCTAssertTrue(r.d.djReturningForTesting, "the cut hands the song back")
+            await waitUntil("handed back") { !r.d.djReturningForTesting && !r.d.tailDeckActiveForTesting }
+            done = cap.count
+        }
+        await StemAudioProbe.capture(cap, atLeast: 0.9)
+        let y = cap.stop()
+        let worst = printFine(name, y, from: mark - 8_820, to: done + 30_870, tones: Self.fineOutTones,
+                              marks: [(move == .tail ? "begin" : "cut", mark), ("landed", done)])
+        XCTAssertEqual(worst.count, 4, "all four tones were read")
+        guard assert else { return }
+        for (tone, db) in worst { XCTAssertLessThan(db, 0.5, "\(tone) steps \(db) dB across the move") }
+    }
+
+    func testFineFullFileTailMove() async throws { try await measure("fullMove", .tail, stems: false, assert: true) }
+    func testFineFullFileTailMoveAtTempo106() async throws {
+        try await measure("fullMove106", .tail, stems: false, rate: 1.06, assert: false)
+    }
+    func testFineHandBackOfACutMix() async throws { try await measure("handBack", .handBack, stems: false, assert: true) }
+    func testFineHandBackOfACutMixAtTempo106() async throws {
+        try await measure("handBack106", .handBack, stems: false, rate: 1.06, assert: false)
+    }
+    func testFineStemTailMovePrints() async throws { try await measure("stemMove", .tail, stems: true, assert: false) }
+
+    /// The incoming's first moments after an immediate (no pre-roll) skip mix, with a stem tail
+    /// and (for comparison) a full-file one. Prints only. `expect` is the incoming's level the
+    /// equal-power fade implies from the outgoing's in the same block.
+    func testFineIncomingAfterAnImmediateSkipPrints() async throws {
+        for stems in [true, false] {
+            let r = try await fineDeck(stems: stems)
+            let cap = r.d.captureMixForTesting()
+            cap.start()
+            await StemAudioProbe.capture(cap, atLeast: 1)
+            let begin = cap.count
+            var fade = begin
+            if stems { hostLocksVocalsOff(r.d) }
+            let host = r.d.onDJFadeStart
+            r.d.onDJFadeStart = { song in fade = cap.count; return host?(song) ?? true }
+            XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 0, fade: 1,
+                                                    stems: stems ? Set(MixEngine.stemNames) : nil)))
+            await waitUntil("mixed into B") { r.d.djPhase == .idle && r.d.loadedSongId == "B" }
+            await StemAudioProbe.capture(cap, atLeast: 0.3)
+            let y = cap.stop()
+            let name = stems ? "skipStem" : "skipFull"
+            let out = Self.fineOut["bass"]!, inc = Self.fineIn["bass"]!
+            printFine(name, y, from: fade - 8_820, to: fade + 35_280, tones: [("outBass", out), ("inBass", inc)],
+                      marks: [("begin", begin), ("fadeStart", fade)])
+            // From the incoming's first sound: 300 ms, measured against what the fade implies.
+            let before = stride(from: max(0, begin - 4_400), to: begin, by: 220).map { fineLevels(y[$0..<($0 + 220)], hz: out) }
+            let ref = max(0.001, before.reduce(0, +) / Double(max(1, before.count)))
+            var i = max(0, fade - 8_820)
+            while i + 220 <= y.count, fineLevels(y[i..<(i + 220)], hz: inc) < 0.001 { i += 220 }
+            var lines = ["DJFINE \(name) incoming: first heard at \(i) (fadeStart@\(fade)); offset ms, in, expect"]
+            let first = i
+            while i + 220 <= min(y.count, first + 13_230) {
+                let o = min(1, fineLevels(y[i..<(i + 220)], hz: out) / ref)
+                let n = fineLevels(y[i..<(i + 220)], hz: inc)
+                lines.append("DJFINE \(name) in+\((i - first) * 1000 / 44_100) " + String(format: "%.4f %.4f", n,
+                             ref * (1 - o * o).squareRoot()))
+                i += 220
+            }
+            print(lines.joined(separator: "\n"))
+            r.d.disengage()
+        }
+    }
+
     // MARK: - Through SetlistPlayer
 
     private struct Rig {
