@@ -338,6 +338,43 @@ final class NowPlayingUITests: XCTestCase {
         #endif
     }
 
+    /// Full-screen Now Playing with the mix controls open: everything down to the stems can be
+    /// scrolled into view (they used to hang off the bottom of an iPhone).
+    func testExpandedDeckScrollsToTheLastMixControl() throws {
+        #if os(macOS)
+        throw XCTSkip("touch scrolling")
+        #else
+        let app = XCUIApplication()
+        app.launchEnvironment["PDJ_USE_FIXTURE"] = "1"
+        app.launchEnvironment["PDJ_SEED_BURNS"] = "showcase"
+        app.launchEnvironment["PDJ_SEED_PLAYBACK_SESSION"] = "showcase"
+        app.launchEnvironment["PDJ_SEED_COLLECTIONS"] = "showcase"
+        app.launchEnvironment["PDJ_NP_EXPANDED"] = "1"
+        app.launch()
+        XCTAssertTrue(app.any("np-expanded-panel").waitForExistence(timeout: 30))
+        // The mix panel's container id replaces its children's, so find them by label.
+        let tempo = app.staticTexts["Tempo"].firstMatch
+        if !tempo.waitForExistence(timeout: 3) {
+            let toggle = app.buttons.matching(NSPredicate(
+                format: "identifier == 'np-mix-panel' AND label BEGINSWITH 'Mix' AND NOT (label BEGINSWITH 'Mix Mode')"))
+                .allElementsBoundByIndex.last
+            try XCTUnwrap(toggle, "Mix header").tap()
+        }
+        XCTAssertTrue(tempo.waitForExistence(timeout: 10), "the mix controls opened")
+        attach("np-x-controls-top")
+        let stems = app.staticTexts["Stems"].firstMatch
+        XCTAssertTrue(stems.waitForExistence(timeout: 5))
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<6 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        }
+        attach("np-x-controls-bottom")
+        XCTAssertLessThanOrEqual(stems.frame.maxY, window.maxY - 20, "the stems row is on screen")
+        XCTAssertTrue(stems.isHittable)
+        #endif
+    }
+
     /// "Play now" and "Rewind to here" are two DIFFERENT actions on a previously-played row, and
     /// this drives the distinction on a real deck. The seeded session is [Neon, Pulse, Drift] with
     /// the cursor on Pulse, so Neon is the one played row.

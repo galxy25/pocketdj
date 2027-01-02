@@ -29,6 +29,7 @@ struct NowPlayingMixPanel: View {
     @Environment(MixEngine.self) private var mix
     @Environment(BurnStore.self) private var burns
     @Environment(ProfileSourceStore.self) private var profileSource: ProfileSourceStore?
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
 
     @AppStorage("nowPlayingMixExpanded") private var expanded = false
 
@@ -227,7 +228,21 @@ struct NowPlayingMixPanel: View {
 
     // MARK: Controls
 
-    @ViewBuilder private var controls: some View {
+    /// The groups in the listener's order (Settings ▸ Mixing ▸ Now Playing controls).
+    private var controls: some View {
+        VStack(spacing: 8) {
+            ForEach(settings?.npMixOrder ?? NPMixGroup.standard) { group in
+                switch group {
+                case .levels: levels
+                case .effects: effectsGrid
+                case .stems: stemSection
+                }
+            }
+        }
+    }
+
+    /// Tempo · pitch · gain (+ DJ Mode's leveling readout).
+    private var levels: some View {
         VStack(spacing: 8) {
             // DJ Mode automation MOVES these (the Mix tab's gliding sliders): they show what is
             // heard (`displayRate` / `displayPitch`) and a touch takes over from that value — the
@@ -249,9 +264,6 @@ struct NowPlayingMixPanel: View {
             // DJ Mode's automatic volume LEVELING trim — read-only, separate from Gain (the
             // listener's own level, which it never moves).
             DJLevelingReadoutRow(readout: dsp.djDisplay.leveling)
-
-            effectsGrid
-            stemSection
         }
     }
 
