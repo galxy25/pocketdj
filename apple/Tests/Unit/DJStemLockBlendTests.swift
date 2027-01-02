@@ -1,0 +1,438 @@
+import Accelerate
+import AVFoundation
+import XCTest
+@testable import PocketDJ
+
+/// THE LOCKS HOLD THROUGH A DJ MIX (docs/design/np-dj-vibe-plan.md, stage 1): the outgoing leaves
+/// on its STEMS at the listener's mutes, the incoming starts on its stems from its first sample,
+/// locked effects are there at once and no sweep takes them. Judged on captured samples of the
+/// main mixer (main chain + tail). Every wait polls the asserted condition.
+@MainActor
+final class DJStemLockBlendTests: XCTestCase {
+    private var saved: (tick: Double, ramp: Double, debounce: Double, retry: Double, fx: Double)!
+
+    override func setUp() {
+        super.setUp()
+        saved = (NowPlayingDSP.djTickSeconds, NowPlayingDSP.levelRampSeconds, SetlistPlayer.djReplanDebounceSeconds,
+                 NowPlayingDSP.djRetrySeconds, NowPlayingDSP.fxRampSeconds)
+        NowPlayingDSP.levelRampSeconds = 0.2
+        SetlistPlayer.djReplanDebounceSeconds = 0.05
+        NowPlayingDSP.djRetrySeconds = 0.2
+    }
+
+    override func tearDown() {
+        NowPlayingDSP.djTickSeconds = saved.tick
+        NowPlayingDSP.levelRampSeconds = saved.ramp
+        SetlistPlayer.djReplanDebounceSeconds = saved.debounce
+        NowPlayingDSP.djRetrySeconds = saved.retry
+        NowPlayingDSP.fxRampSeconds = saved.fx
+        super.tearDown()
+    }
+
+    private func waitUntil(_ message: String, timeout: TimeInterval = 8, _ predicate: () -> Bool) async {
+        await StemAudioProbe.wait(timeout: timeout, until: predicate)
+        XCTAssertTrue(predicate(), "timed out waiting: \(message)")
+    }
+
+    // MARK: - Fixtures
+
+    private static let vocalHz = 3_000.0
+    private static let outHz: [String: Double] = ["vocals": 3_000, "drums": 220, "bass": 330, "other": 440]
+    private static let inHz: [String: Double] = ["vocals": 3_000, "drums": 550, "bass": 660, "other": 880]
+    private static let amp: Float = 0.08
+
+    private func wav(_ seconds: Double, tones: [Double]) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djblend-\(UUID().uuidString).wav")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let sr = 44_100.0
+        let fmt = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2)!
+        let file = try AVAudioFile(forWriting: url, settings: fmt.settings)
+        let frames = AVAudioFrameCount(seconds * sr)
+        let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: frames)!
+        buf.frameLength = frames
+        for i in 0..<Int(frames) {
+            var v: Float = 0
+            for hz in tones { v += Float(sin(2 * .pi * hz * Double(i) / sr)) * Self.amp }
+            buf.floatChannelData![0][i] = v
+            buf.floatChannelData![1][i] = v
+        }
+        try file.write(from: buf)
+        return url
+    }
+
+    private struct Deck {
+        let d: NowPlayingDSP
+        let b: URL
+    }
+
+    /// A on its stems (each part its own tone; the full file is their sum) with B — full file and
+    /// stems — ready to mix into. `incomingStems` false: B has no stems anywhere.
+    private func onStems(incomingStems: Bool = true, at: Double = 2) async throws -> Deck {
+        let outID = "pdj_djblend_out", inID = "pdj_djblend_in"
+        var sets: [String: [String: URL]] = [:]
+        var outParts: [String: URL] = [:], inParts: [String: URL] = [:]
+        for n in MixEngine.stemNames {
+            outParts[n] = try wav(14, tones: [Self.outHz[n]!])
+            inParts[n] = try wav(10, tones: [Self.inHz[n]!])
+        }
+        sets[outID] = outParts
+        if incomingStems { sets[inID] = inParts }
+        let a = try wav(14, tones: MixEngine.stemNames.map { Self.outHz[$0]! })
+        let b = try wav(10, tones: MixEngine.stemNames.map { Self.inHz[$0]! })
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: .ephemeral))
+        let ledger = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djblend-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: ledger) }
+        let d = NowPlayingDSP(burns: BurnStore(rips: rips, fileURL: ledger))
+        d.profileStemResolve = { sets[$0] }
+        addTeardownBlock { @MainActor in d.disengage() }
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: outID, play: true, stemKey: outID)
+        await StemAudioProbe.wait(timeout: 8) { d.isReady }
+        try XCTSkipUnless(d.isReady, "no audio device on this test host")
+        XCTAssertTrue(d.applyStemMode(true))
+        await waitUntil("A on its stems") { d.stemsOnAir && d.stemHandover == nil && d.stemNodesPlayingForTesting() }
+        return Deck(d: d, b: b)
+    }
+
+    private func spec(_ b: URL, preRoll: Double = 0.6, fade: Double = 1, stems: Set<String>? = nil,
+                      texture: (effect: MixEngine.Effect, peak: Double)? = nil) -> NowPlayingDSP.DJTransition {
+        let plan = AutoTransition.Plan(isGlide: true, preRollSeconds: preRoll, fadeSeconds: fade,
+                                       postRollSeconds: 0.3, fadeRestore: nil)
+        var inc = NowPlayingDSP.DJIncoming(songId: "B", stemKey: "pdj_djblend_in", url: b, startMs: nil, lengthMs: nil,
+                                           release: nil, beat: .init(bpm: 120), levelDb: 0)
+        inc.stems = stems
+        return NowPlayingDSP.DJTransition(plan: plan, outRate: 1, outPitch: 0, inRate: 1, inPitch: 0, texture: texture,
+                                          outgoingBeat: .init(bpm: 120), incoming: inc)
+    }
+
+    private static let instrumental: Set<String> = ["drums", "bass", "other"]
+
+    /// `djAdvanceAtFadeStart` for a Stem Lock with vocals off.
+    private func hostLocksVocalsOff(_ d: NowPlayingDSP) {
+        d.onDJFadeStart = { [weak d] _ in
+            guard let d else { return false }
+            d.resetControls()
+            d.applyCarriedStemControls(muted: ["vocals"], volumes: [:])
+            d.setDJIncomingStems(Self.instrumental)
+            return true
+        }
+    }
+
+    /// The amplitude of `hz` in each Hann-windowed `block` of `y`.
+    private func levels(_ y: [Float], hz: Double, block: Int = 2048, hop: Int = 512) -> [Double] {
+        var out: [Double] = []
+        var start = 0
+        while start + block <= y.count {
+            var re = 0.0, im = 0.0
+            for i in 0..<block {
+                let w = 0.5 - 0.5 * cos(2 * .pi * Double(i) / Double(block - 1))
+                let p = 2 * .pi * hz * Double(i) / 44_100
+                re += Double(y[start + i]) * w * cos(p)
+                im += Double(y[start + i]) * w * sin(p)
+            }
+            out.append(4 * (re * re + im * im).squareRoot() / Double(block))
+            start += hop
+        }
+        return out
+    }
+
+    // MARK: - Tests
+
+    /// BREAK: `let carryStems = false` in `beginDJTransition` (declines "stems-muted").
+    func testMutedVocalsBeginATransition() async throws {
+        let r = try await onStems()
+        r.d.toggleStemMute("vocals")
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b)))
+        XCTAssertEqual(r.d.tailStemNamesForTesting, MixEngine.stemNames)
+        XCTAssertEqual(r.d.tailStemGainsForTesting["vocals"], 0)
+        XCTAssertEqual(r.d.tailStemGainsForTesting["drums"], 1)
+    }
+
+    /// NO LEAK: a tone that lives only in both songs' vocals stems stays under the noise floor
+    /// from before the transition to after it.
+    /// BREAK: in `applyTail` give every tail stem `1.0` (the outgoing's voice comes back); or drop
+    /// `_stemMode = true` in `engage` (the incoming starts on its full file).
+    func testNoVoiceLeaksFromEitherSong() async throws {
+        let r = try await onStems()
+        r.d.toggleStemMute("vocals")
+        hostLocksVocalsOff(r.d)
+        let cap = r.d.captureMixForTesting()
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 0.6)
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b)))
+        await waitUntil("mixed into B") { r.d.djPhase == .idle && r.d.loadedSongId == "B" }
+        await StemAudioProbe.capture(cap, atLeast: 0.5)
+        let y = Array(cap.stop().dropFirst(8_192))       // (the mute itself lands in the first buffers)
+        XCTAssertGreaterThan(y.count, 88_200, "captured the whole transition")
+        XCTAssertLessThan(levels(y, hz: Self.vocalHz).max() ?? 1, 0.002, "no voice from either song")
+        XCTAssertGreaterThan(levels(y, hz: Self.outHz["bass"]!).max() ?? 0, 0.04, "the outgoing was heard")
+        XCTAssertGreaterThan(levels(y, hz: Self.inHz["bass"]!).max() ?? 0, 0.04, "the incoming was heard")
+    }
+
+    /// THE MOVE main → stem tail is inaudible: every stem's tone holds its level within 0.5 dB
+    /// across the 60 ms cross, and there is no gap.
+    /// BREAK: `scheduleTailStems(t, fromSongSeconds: songPos + 0.002, …)` (a 2 ms offset combs the
+    /// cross); or drop the `setVoiceGains(main: 1 - g, …)` line (+6 dB).
+    func testTheMoveOntoTheStemTailIsInaudible() async throws {
+        let r = try await onStems()
+        let cap = r.d.captureMixForTesting()
+        cap.start()
+        await StemAudioProbe.capture(cap, atLeast: 0.6)
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 4)))
+        await waitUntil("handover landed") { !r.d.stemNodesPlayingForTesting() && r.d.tailPlayingForTesting }
+        await StemAudioProbe.capture(cap, atLeast: 0.5)
+        XCTAssertEqual(r.d.djPhase, .preRoll, "measured before the fade")
+        let y = cap.stop()
+        XCTAssertLessThan(StemAudioProbe.longestSilence(y), 88, "no gap")
+        for n in MixEngine.stemNames {
+            let l = levels(y, hz: Self.outHz[n]!)
+            let steady = l.prefix(8).reduce(0, +) / 8
+            XCTAssertGreaterThan(steady, 0.04, "\(n) sounding before")
+            let worst = l.map { abs(20 * log10(max($0, 1e-9) / steady)) }.max() ?? 99
+            XCTAssertLessThan(worst, 0.5, "\(n) steps \(worst) dB across the move")
+        }
+    }
+
+    /// BREAK: in `playTailStems`, `for n in t.voices { n.play(); usleep(20_000) }`.
+    func testTheFourTailStemsStartOnOneFrame() async throws {
+        let r = try await onStems()
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 3)))
+        await waitUntil("every tail stem started") {
+            r.d.tailStemStartFramesForTesting.count == 4 && r.d.tailStemStartFramesForTesting.allSatisfy { $0 != nil }
+        }
+        let f = r.d.tailStemStartFramesForTesting.compactMap { $0 }
+        XCTAssertEqual((f.max() ?? 0) - (f.min() ?? 0), 0, "one frame — \(f)")
+    }
+
+    /// BREAK: `var nodes` without `voices +` (the four stem players stay attached).
+    func testEveryTailNodeIsDetachedAfterTheFade() async throws {
+        let r = try await onStems()
+        let base = r.d.attachedNodeCountForTesting
+        hostLocksVocalsOff(r.d)
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b)))
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base + 10, "4 stems + mixer, stretch, 4 effects")
+        await waitUntil("done") { r.d.djPhase == .idle && r.d.retiringTailCountForTesting == 0 }
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base)
+    }
+
+    /// BREAK: in `resumeTailStems`, delete the `playTailStems` call (the tail never restarts); or
+    /// in `djResume` drop the `startAudio` branch (pause-in-fade resumes node by node).
+    func testPauseAndResumeKeepTheStemsTogether() async throws {
+        let r = try await onStems()
+        hostLocksVocalsOff(r.d)
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 2, fade: 3)))
+        await waitUntil("tail on air") { !r.d.stemNodesPlayingForTesting() && r.d.tailPlayheadForTesting() != nil }
+        r.d.pause()
+        XCTAssertFalse(r.d.tailPlayingForTesting)
+        let at = r.d.currentTime
+        r.d.resume()
+        await waitUntil("the tail plays on") { r.d.tailPlayingForTesting && r.d.currentTime > at + 0.1 }
+        XCTAssertLessThan(r.d.currentTime, at + 1, "from where it paused")
+        func oneFrame(_ f: [AVAudioFramePosition?]) -> Bool {
+            !f.isEmpty && f.allSatisfy { $0 != nil } && Set(f.compactMap { $0 }).count == 1
+        }
+        await waitUntil("tail on one frame") { oneFrame(r.d.tailStemStartFramesForTesting) }
+        await waitUntil("fade") { r.d.djPhase == .fade && r.d.stemNodesPlayingForTesting() }
+        r.d.pause()
+        r.d.resume()
+        await waitUntil("both decks again, each on one frame") {
+            oneFrame(r.d.stemStartFramesForTesting()) && oneFrame(r.d.tailStemStartFramesForTesting)
+        }
+        await waitUntil("done", timeout: 10) { r.d.djPhase == .idle }
+        XCTAssertTrue(r.d.stemsOnAir && r.d.isPlaying)
+    }
+
+    /// BREAK: in `disposeTail`, delete the `engine.detach(n)` loop.
+    func testSeekMidTransitionCutsTheStemTail() async throws {
+        let r = try await onStems()
+        r.d.toggleStemMute("vocals")
+        let base = r.d.attachedNodeCountForTesting
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 3)))
+        await waitUntil("tail on air") { !r.d.stemNodesPlayingForTesting() && r.d.tailPlayingForTesting }
+        r.d.seek(toSongSeconds: 8)
+        XCTAssertEqual(r.d.djPhase, .idle)
+        await waitUntil("A on its stems at the target") {
+            r.d.stemNodesPlayingForTesting() && r.d.currentTime > 8.1 && r.d.retiringTailCountForTesting == 0
+        }
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base)
+        XCTAssertEqual(r.d.stemNodeGainsForTesting["vocals"], 0, "still muted")
+    }
+
+    /// BREAK: delete `if run.handoverDone { djStartFade() }` in `djSkipDuringPreRoll`, and raise this
+    /// pre-roll past the timeout.
+    func testSkipDuringTheStemPreRollFadesAtOnce() async throws {
+        let r = try await onStems()
+        r.d.toggleStemMute("vocals")
+        hostLocksVocalsOff(r.d)
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 6)))
+        await waitUntil("tail on air") { !r.d.stemNodesPlayingForTesting() && r.d.tailPlayingForTesting }
+        XCTAssertTrue(r.d.djSkipDuringPreRoll(fadeSeconds: 0.5))
+        await waitUntil("mixed into B", timeout: 4) { r.d.djPhase == .idle && r.d.loadedSongId == "B" }
+        XCTAssertTrue(r.d.stemsOnAir)
+        XCTAssertEqual(r.d.stemNodeGainsForTesting["vocals"], 0)
+    }
+
+    /// A STEM PAD touch in the pre-roll reaches the tail without cutting the mix.
+    /// BREAK: restore the unconditional `djCut(reason: "stem mute", …)` in `toggleStemMute`.
+    func testStemPadInThePreRollReachesTheTail() async throws {
+        let r = try await onStems()
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, preRoll: 3)))
+        await waitUntil("tail on air") { !r.d.stemNodesPlayingForTesting() && r.d.tailPlayingForTesting }
+        r.d.toggleStemMute("drums")
+        r.d.setStemVolume("bass", 0.5)
+        XCTAssertEqual(r.d.djPhase, .preRoll)
+        XCTAssertEqual(r.d.tailStemGainsForTesting["drums"], 0)
+        XCTAssertEqual(r.d.tailStemGainsForTesting["bass"], 0.5)
+    }
+
+    /// A touch during the FADE sticks on the incoming.
+    /// BREAK: delete the `applyStemGains()` call in `toggleStemMute`.
+    func testStemPadDuringTheFadeSticks() async throws {
+        let r = try await onStems()
+        hostLocksVocalsOff(r.d)
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, fade: 1.5)))
+        await waitUntil("fade") { r.d.djPhase == .fade }
+        r.d.toggleStemMute("drums")
+        XCTAssertEqual(r.d.stemNodeGainsForTesting["drums"], 0)
+        await waitUntil("done") { r.d.djPhase == .idle }
+        XCTAssertEqual(r.d.mutedStems, ["vocals", "drums"])
+        XCTAssertEqual(r.d.stemNodeGainsForTesting["drums"], 0)
+    }
+
+    /// A locked (ON) effect keeps its strength through a sweep of the same effect.
+    /// BREAK: remove `!on,` from the texture branch of `applyEffect`.
+    func testASweepNeverChangesALockedEffect() async throws {
+        let r = try await onStems()
+        r.d.setEffect(.filter, enabled: true)
+        r.d.setEffectStrength(.filter, 0.3)
+        let locked = r.d.filterBandFrequencyForTesting
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b, fade: 1.5, texture: (.filter, 0.95))))
+        await waitUntil("fade") { r.d.djPhase == .fade }
+        XCTAssertEqual(r.d.filterBandFrequencyForTesting, locked, accuracy: 1)
+        await waitUntil("post-roll") { r.d.djPhase == .postRoll || r.d.djPhase == .idle }
+        XCTAssertEqual(r.d.filterBandFrequencyForTesting, locked, accuracy: 1)
+    }
+
+    /// BREAK: delete the "stems streaming" decline in `beginDJTransition`.
+    func testStreamingStemsStillDecline() async throws {
+        let r = try await onStems()
+        r.d.setStemFrontierForTesting(13)
+        XCTAssertEqual(r.d.beginDJTransition(spec(r.b)), "stems streaming")
+        XCTAssertFalse(r.d.tailDeckActiveForTesting)
+    }
+
+    /// BREAK: in `engage`, set `_stemMode = true` without the `if wireStems()` check (silence).
+    func testIncomingWithoutStemsStartsOnTheFullMix() async throws {
+        let r = try await onStems(incomingStems: false)
+        hostLocksVocalsOff(r.d)
+        XCTAssertNil(r.d.beginDJTransition(spec(r.b)))
+        await waitUntil("fade") { r.d.djPhase == .fade }
+        XCTAssertFalse(r.d.stemsOnAir)
+        await waitUntil("the full song sounds") { r.d.mainVoiceRenderingForTesting() }
+        await waitUntil("done") { r.d.djPhase == .idle }
+    }
+
+    /// Locks off: exactly the old mix (full file on the tail, a mute cuts back).
+    /// BREAK: `let carryStems = _stemMode` (ignore the switch).
+    func testLocksOffIsTheOldBehaviour() async throws {
+        let r = try await onStems()
+        var off = spec(r.b, preRoll: 3)
+        off.locksThroughMix = false
+        let base = r.d.attachedNodeCountForTesting
+        XCTAssertNil(r.d.beginDJTransition(off))
+        XCTAssertTrue(r.d.tailStemNamesForTesting.isEmpty)
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base + 7)
+        r.d.toggleStemMute("vocals")
+        XCTAssertEqual(r.d.djPhase, .idle, "a mute cuts the full-file tail back")
+    }
+
+    // MARK: - Through SetlistPlayer
+
+    private struct Rig {
+        let rips: RipsStore; let burns: BurnStore; let seq: SetlistPlayer; let dsp: NowPlayingDSP
+    }
+
+    private func rig(_ ids: [String], seconds: Double = 12) throws -> Rig {
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: .ephemeral))
+        rips.setManifest(Dictionary(uniqueKeysWithValues: ids.map { ($0, RipsStore.ManifestEntry(key: "rips/\($0).mp3", source: "digital")) }))
+        let burns = try MixBurnFixture.burnStore(ids: ids, rips: rips, lengths: Dictionary(uniqueKeysWithValues: ids.map { ($0, seconds) }))
+        let player = PlayerEngine()
+        let coord = PlaybackCoordinator(ripProvider: RipServerPlaybackProvider(rips: rips, player: player),
+                                        appleMusic: AppleMusicPlaybackProvider(provider: AppleMusicProvider()))
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let dsp = NowPlayingDSP(burns: burns)
+        seq.dsp = dsp
+        seq.djTimings = { DJMode.Timings(lead: 3, fade: 0.8, glide: 0.3) }
+        let cacheURL = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-djblend-loud-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: cacheURL) }
+        seq.loudnessCache = LoudnessCache(fileURL: cacheURL)
+        addTeardownBlock { @MainActor in seq.stop(); dsp.disengage() }
+        return Rig(rips: rips, burns: burns, seq: seq, dsp: dsp)
+    }
+
+    private func writeStems(_ r: Rig, _ ids: [String]) throws {
+        let part = try StemAudioProbe.bundled("stem-noise-12s", in: Self.self)
+        for id in ids {
+            let dir = try XCTUnwrap(r.burns.localURL(forSong: id)).deletingLastPathComponent()
+            for n in MixEngine.stemNames { try part.write(to: dir.appendingPathComponent("stem-\(id)-\(n).mp3")) }
+            XCTAssertTrue(r.burns.stemsBurned(forSong: id))
+        }
+    }
+
+    private func startDJ(_ r: Rig, _ ids: [String]) async throws {
+        r.seq.play(ids.map { SetlistPlayer.Item(id: $0, title: $0, artist: "A") })
+        await waitUntil("\(ids[0]) playing") { r.rips.nowPlaying?.songId == ids[0] }
+        r.seq.setDJMode(true)
+        await StemAudioProbe.wait(timeout: 8) { r.dsp.isReady }
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        await waitUntil("engaged + armed") { r.seq.mixEngaged && r.dsp.djArmed }
+        if !r.dsp.isPlaying { r.dsp.resume() }
+    }
+
+    /// The Stem Lock's incoming is on its stems, vocals off, BEFORE the host's track-start steps.
+    /// BREAK: remove `dsp.setDJIncomingStems(Set(stemLock.enabledParts))` in `djAdvanceAtFadeStart`.
+    func testStemLockedIncomingStartsOnItsStems() async throws {
+        let r = try rig(["a", "b"])
+        try writeStems(r, ["a", "b"])
+        try await startDJ(r, ["a", "b"])
+        r.seq.setStemLockForTesting(StemLockState(enabled: true, stemsOn: true, muted: ["vocals"], volumes: [:]))
+        r.seq.applyLocksForTesting()
+        await waitUntil("A on its stems") { r.dsp.stemsOnAir && r.dsp.stemHandover == nil }
+        var atStart: (stems: Bool, vocals: Float?)?
+        let host = r.dsp.onDJIncomingEngaged
+        r.dsp.onDJIncomingEngaged = { [weak dsp = r.dsp] id, url, ms in
+            atStart = (dsp?.stemsOnAir ?? false, dsp?.stemNodeGainsForTesting["vocals"])
+            host?(id, url, ms)
+        }
+        r.dsp.seek(toSongSeconds: 8.5)
+        await waitUntil("advanced into b", timeout: 10) { atStart != nil }
+        XCTAssertEqual(atStart?.stems, true, "on stems from the first sample")
+        XCTAssertEqual(atStart?.vocals, 0)
+        await waitUntil("done") { !r.dsp.djTransitioning }
+        XCTAssertTrue(r.dsp.stemsOnAir)
+        XCTAssertEqual(r.dsp.mutedStems, ["vocals"])
+    }
+
+    /// FX Lock: the incoming carries its effect at full strength at once (no ramp-in inside the
+    /// blend), and a rolled texture that is a locked effect is dropped.
+    /// BREAK: pass `settledEffects: false` in `djStartFade`; or remove the texture drop in
+    /// `djMakeTransition`.
+    func testLockedEffectsAreThereAtOnceAndNeverSwept() async throws {
+        NowPlayingDSP.fxRampSeconds = 2
+        let r = try rig(["a", "b"])
+        try await startDJ(r, ["a", "b"])
+        var fx: [String: FXLockState.Setting] = [:]
+        for e in MixEngine.Effect.allCases { fx[e.rawValue] = .init(on: true, strength: 0.7) }
+        r.seq.setFXLockForTesting(FXLockState(enabled: true, effects: fx))
+        var wet: Float?
+        let host = r.dsp.onDJIncomingEngaged
+        r.dsp.onDJIncomingEngaged = { [weak dsp = r.dsp] id, url, ms in
+            wet = dsp?.reverbWetDryMix
+            host?(id, url, ms)
+        }
+        r.dsp.seek(toSongSeconds: 8.5)
+        await waitUntil("the transition began", timeout: 10) { r.dsp.djTransitioning }
+        XCTAssertNil(r.dsp.djTextureEffectForTesting, "every effect is locked: no sweep")
+        await waitUntil("advanced", timeout: 10) { wet != nil }
+        XCTAssertEqual(wet ?? 0, 70, accuracy: 0.5, "no ramp-in")
+    }
+}

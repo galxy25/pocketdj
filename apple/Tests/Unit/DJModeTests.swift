@@ -520,7 +520,7 @@ final class DJModeTests: XCTestCase {
         XCTAssertFalse(e.tailDeckActiveForTesting)
     }
 
-    func testMutedStemsDecline() async throws {
+    func testMutedStemsCarryOnTheTailAndDeclineOnlyWithLocksOff() async throws {
         let song = "pdj_djstems"
         var stems: [String: URL] = [:]
         for n in MixEngine.stemNames { stems[n] = try wav(8) }
@@ -533,11 +533,13 @@ final class DJModeTests: XCTestCase {
         XCTAssertTrue(d.setStemMode(true))
         await waitUntil("stems on air") { d.stemsOnAir && d.stemHandover == nil }
         d.toggleStemMute("vocals")
-        XCTAssertEqual(d.beginDJTransition(spec(b)), "stems-muted")
-        d.toggleStemMute("vocals")
+        var off = spec(b, preRoll: 1)
+        off.locksThroughMix = false
+        XCTAssertEqual(d.beginDJTransition(off), "stems-muted", "locks off: as before")
         await waitUntil("stems rendering") { d.stemNodesPlayingForTesting() }
-        XCTAssertNil(d.beginDJTransition(spec(b, preRoll: 1)), "full-mix stems (nothing muted) mix fine")
-        await waitUntil("the tail carries the full mix") { d.tailPlayingForTesting && !d.stemNodesPlayingForTesting() }
+        XCTAssertNil(d.beginDJTransition(spec(b, preRoll: 1)), "locks on: a muted stem mixes")
+        XCTAssertEqual(d.tailStemNamesForTesting, MixEngine.stemNames)
+        await waitUntil("the tail carries the stems") { d.tailPlayingForTesting && !d.stemNodesPlayingForTesting() }
     }
 
     // MARK: - SetlistPlayer DJ (real sequencer + DSP over burned WAVs)
