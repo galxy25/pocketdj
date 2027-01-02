@@ -268,6 +268,23 @@ final class StemLockTests: XCTestCase {
         XCTAssertTrue(r.seq.stemLock.enabled, "the lock stays on")
     }
 
+    /// A muted part must not sound for even a moment: the next track comes up ON its stems — the
+    /// full song never starts. BREAK: pass `startOnStems: nil` in `SetlistPlayer.engageMix`.
+    func testCarriedMuteStartsTheNextTrackOnStems() async throws {
+        let all = MixEngine.stemNames
+        let r = try rig(burned: ["v1", "v2"], remote: ["v1", "v2"], stemsOnDisk: ["v1": all, "v2": all])
+        try await startOnStems(r, ["v1", "v2"])
+        r.dsp.toggleStemMute("vocals")
+        r.seq.setStemLock(true)
+
+        r.seq.skipNext()
+        await waitUntil("v2 playing") { r.dsp.loadedSongId == "v2" && r.dsp.isPlaying }
+        XCTAssertTrue(r.dsp.stemsOnAir)
+        XCTAssertFalse(r.dsp.stemFadeInFlightForTesting(), "no cross from the full song")
+        XCTAssertFalse(r.dsp.mainNodePlayingForTesting(), "the full song never started")
+        XCTAssertEqual(r.dsp.stemNodeVolume("vocals"), 0)
+    }
+
     /// A change MID-TRACK is what carries (not the state the lock was turned on with).
     func testMidTrackChangeUpdatesTheCarriedSet() async throws {
         let all = MixEngine.stemNames

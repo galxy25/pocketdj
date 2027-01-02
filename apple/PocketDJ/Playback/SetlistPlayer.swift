@@ -3021,7 +3021,7 @@ final class SetlistPlayer {
     /// `engageMix` with the position + play state stated by the caller instead of read off the
     /// AVPlayer — the Stem Lock engages in the SAME turn the AVPlayer was handed the new track,
     /// before its clock (or a resume seek) has moved and before it reports playing.
-    private func engageMix(atSeconds at: Double?, play: Bool?) {
+    private func engageMix(atSeconds at: Double?, play: Bool?, carryingStems: Bool = false) {
         performanceSettle()
         guard isRunning, !isSingleActive, index < queue.count, !mixEngaged, let dsp, currentTrackMixable else { return }
         // Phase 4: the row plays from APPLE MUSIC and its local copy exists — the touch cuts over.
@@ -3038,8 +3038,15 @@ final class SetlistPlayer {
         //    AVPlayer is still the only voice at this instant, so no double-audio. This must precede
         //    the card publish so a per-song local track whose catalog `lengthMs` is nil still gets a
         //    real card duration (the DSP slice length) instead of a 0-length card with no scrubber.
+        // A carried mute / gain must be there from the first sample: come up ON the stems when
+        // they're on the device (the full song would sound the muted part until the cross).
+        var stemParts: Set<String>?
+        if carryingStems, !stemLock.muted.isEmpty || stemLock.volumes.values.contains(where: { $0 < 0.999 }) {
+            dsp.applyCarriedStemControls(muted: Set(stemLock.muted), volumes: stemLock.volumes)
+            stemParts = Set(stemLock.enabledParts)
+        }
         dsp.engage(url: np.url, startMs: np.startMs, lengthMs: sliceLengthMs(it, startMs: np.startMs),
-                   atSeconds: atSeconds, songId: it.id, play: false, stemKey: it.stemKey)
+                   atSeconds: atSeconds, songId: it.id, play: false, stemKey: it.stemKey, startOnStems: stemParts)
         // The DSP REFUSED the file (AVAudioFile can't open it — it picks its decoder by extension;
         // a corrupt / mislabelled burn; an empty slice): the AVPlayer keeps the track. Idling it
         // below anyway left a "playing" card over dead air for the whole track (every FX Lock
@@ -3361,7 +3368,7 @@ final class SetlistPlayer {
         }
         if !mixEngaged {
             engageMix(atSeconds: liveClock ? nil : (resumeAtMs.map { Double($0) / 1000 } ?? 0),
-                      play: !player.pausedByListener)
+                      play: !player.pausedByListener, carryingStems: !liveClock)
         }
         guard mixEngaged else {
             // A stream whose buffer isn't far enough yet is refused now and taken later; a local
@@ -3387,6 +3394,7 @@ final class SetlistPlayer {
             StemLock.log("carry song=\(it.id) \(stemLock.logSummary) → UNAVAILABLE (no stems) — full mix, lock kept")
             return
         }
+        if dsp.stemsOnAir { stemLockRequestedAt = nil }   // came up on them: no handover to time
         let local = burns.stemPartsBurned(forSong: it.stemKey)
         StemLock.log("carry song=\(it.id) \(stemLock.logSummary) local=\(local.sorted().joined(separator: ",")) → \(dsp.stemsOnAir ? "on air" : "full mix first, stems loading")")
     }

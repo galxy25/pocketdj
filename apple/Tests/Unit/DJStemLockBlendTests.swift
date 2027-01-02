@@ -205,9 +205,9 @@ final class DJStemLockBlendTests: XCTestCase {
         XCTAssertGreaterThan(levels(y, hz: Self.inHz["bass"]!).max() ?? 0, 0.04, "the incoming was heard")
     }
 
-    /// A Stem Lock start with vocals off (`applyLocksOnTrackStart`'s order, in the turn of the
-    /// engage): no voice from the very first sample.
-    /// BREAK: delete the `applyStemGains()` calls in `applyCarriedStemControls` and `startScheduled`.
+    /// A Stem Lock start with vocals off, in `SetlistPlayer.engageMix`'s order (controls, engage on
+    /// the stems held, then ▶): no voice from the very first sample.
+    /// BREAK: delete the `applyStemGains()` calls in `engage`, `applyCarriedStemControls` and `startScheduled`.
     func testACarriedMuteIsSilentFromTheFirstSample() async throws {
         try skipUnlessAudioDevice()
         let id = "pdj_djblend_carry"
@@ -220,12 +220,13 @@ final class DJStemLockBlendTests: XCTestCase {
         let d = NowPlayingDSP(burns: BurnStore(rips: rips, fileURL: ledger))
         d.profileStemResolve = { $0 == id ? parts : nil }
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: full, startMs: nil, lengthMs: nil, atSeconds: 0, songId: id, play: true, stemKey: id)
+        d.applyCarriedStemControls(muted: ["vocals"], volumes: [:])
+        d.engage(url: full, startMs: nil, lengthMs: nil, atSeconds: 0, songId: id, play: false, stemKey: id,
+                 startOnStems: Self.instrumental)
         XCTAssertTrue(d.isReady, "the DSP engaged")
         let cap = d.captureMixForTesting()
         cap.start()
-        d.applyCarriedStemControls(muted: ["vocals"], volumes: [:])
-        XCTAssertTrue(d.applyStemMode(true))
+        d.resume()
         await StemAudioProbe.capture(cap, atLeast: 1)
         let y = cap.stop()
         printProfile("carry", y, marks: [])
@@ -566,7 +567,7 @@ final class DJStemLockBlendTests: XCTestCase {
         let base = r.d.attachedNodeCountForTesting
         XCTAssertNil(r.d.beginDJTransition(off))
         XCTAssertTrue(r.d.tailStemNamesForTesting.isEmpty)
-        XCTAssertEqual(r.d.attachedNodeCountForTesting, base + 7)
+        XCTAssertEqual(r.d.attachedNodeCountForTesting, base + 8)
         r.d.toggleStemMute("vocals")
         XCTAssertEqual(r.d.djPhase, .idle, "a mute cuts the full-file tail back")
     }

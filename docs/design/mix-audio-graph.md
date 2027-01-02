@@ -434,29 +434,29 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   (`inputMixer` volume + the filter EQ's >100 % boost) sits on top. 0 dB outside DJ Mode / with
   Volume leveling off. Attached at build time like every other main node (graph still write-once).
 - **The tail deck** is the only node set ever attached/detached at runtime, and only on the main
-  mixer's inputs: `beginDJTransition` attaches its 7 nodes, connects the flanger to
-  `mainMixerNode.nextAvailableInputBus`, opens its OWN `AVAudioFile` on the outgoing file (two
-  player nodes never pull from one ExtAudioFile), schedules it from the frame the main voice
-  will be at on a shared future host time (`StemSync.sampleStart` + `voicePlayhead`, 120 ms out —
-  read by host time when the voice's own clock and the mixer's disagree: a 48 kHz song on a node
-  first connected at 44.1 kHz carries the old rate label, and the mixer's sample time read on it
-  put the tail minutes back),
-  starts it there and crosses main → tail over a 60 ms linear handover (`StemSync.crossfade` —
-  identical audio on identical settings, inaudible); then the main voices stop (generation bumped
-  first, so their armed end is stale) and the deck's clock (`clockNode`) rides the tail. While it
+  mixer's inputs: `beginDJTransition` attaches its 8 nodes (player, mixer, time pitch, `fader`,
+  4 effects), connects the flanger to `mainMixerNode.nextAvailableInputBus`, opens its OWN
+  `AVAudioFile` on the outgoing file (two player nodes never pull from one ExtAudioFile) and starts
+  it on a SAMPLE time of the tail's own render timeline (`tailClock`, 120 ms out), at the song
+  position the main voice will be at that instant (`mainStart` + `voicePlayhead` /
+  `stemPlayhead`; `voicePlayhead` reads by host time when the voice's own clock and the mixer's
+  disagree: a 48 kHz song on a node first connected at 44.1 kHz carries the old rate label).
+  The 60 ms linear main → tail handover (`StemSync.crossfade`) is ramped AFTER both time stretchers
+  (main: `scratchMix.outputVolume`; tail: `fader`, between its `timePitch` and `comp`) and starts
+  once the tail's audio is through its stretcher. A gain upstream of a stretcher lands on that
+  unit's own pull grid, so the two ramps would not line up. Then the main voices stop (generation
+  bumped first, so their armed end is stale), the main fader stays closed until the main
+  stretcher's held audio has run out, and the deck's clock (`clockNode`) rides the tail. While it
   does (`tailCarriesSong`) the stem machinery (monitor, handover, stem-stream pump) stands still.
+  A hand-back (a cut before the advance) is the same cross the other way: the main voices start
+  behind the closed main fader and are crossed in once they are through their stretcher.
   The tail carries a leveling ramp that was in flight on at the same rate.
 - **Locks hold through the mix** (`DJModeSettings.locksThroughMix` → `DJTransition.locksThroughMix`;
   np-dj-vibe stage 1). The outgoing on stems leaves ON them: 11 nodes attach (4 stem players + the
-  7 effect/mix nodes; the full-file `tailPlayer` is not attached). The tail chain has its own time
-  pitch, so its players are started on ONE SAMPLE FRAME of the tail's own render timeline
-  (`tailClock`; a group host time would flam them), the song position for that instant read off the
-  main stems (`mainStart` + `stemPlayhead`). The stem handover's 60 ms linear cross is ramped
-  AFTER both time stretchers (main: `scratchMix.outputVolume`; tail: a `fader` mixer between its
-  `timePitch` and `comp`, one more node), starting once the tail's audio is through its stretcher;
-  the main fader stays closed until the main stretcher's held audio has run out. The clock is awaited for `tailClockWait` (three IO
-  buffers, at least 0.1 s); with none the transition declines (`no tail clock`), except on ▶,
-  which logs it and starts on a host time. `play(at:)` is never called on a stopped engine: the
+  7 mix/effect nodes; the full-file `tailPlayer` is not attached), all four started on one sample
+  frame (a group host time would flam them). The clock is awaited for `tailClockWait` (three IO
+  buffers, at least 0.1 s); with none a stem transition declines (`no tail clock`), except on ▶,
+  which logs it and starts on a host time (as a full-file tail always does then). `play(at:)` is never called on a stopped engine: the
   begin declines (`engine stopped`). A start or ▶ that loses the engine during its wait stays
   "playing" at that spot, so the configuration-change handler restarts from there (the playback
   watchdog if no notice comes; the DJ conductor doesn't tick on a stopped engine). After two

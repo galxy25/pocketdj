@@ -2800,12 +2800,12 @@ final class NowPlayingDSP {
         var voices: [AVAudioPlayerNode] { carriesStems ? stems.map { $0.node } : [player] }
         /// The voice whose clock is the outgoing's playhead.
         var lead: AVAudioPlayerNode { stems.first?.node ?? player }
-        /// STEM TAIL only: the handover's gain, AFTER the time-stretch (`scratchMix`'s twin on the
-        /// main chain). A gain upstream of a time-stretch lands when that unit next pulls its
+        /// The handover's (and hand-back's) gain, AFTER the time-stretch (`scratchMix`'s twin on
+        /// the main chain). A gain upstream of a time-stretch lands when that unit next pulls its
         /// input, on its own grid: the two decks' ramps then don't line up (both full at once).
         let fader = AVAudioMixerNode()
         var nodes: [AVAudioNode] {
-            (voices as [AVAudioNode]) + [mixer, timePitch] + (carriesStems ? [fader] : []) + [comp, filter, reverb, flanger]
+            (voices as [AVAudioNode]) + [mixer, timePitch, fader, comp, filter, reverb, flanger]
         }
         /// The reverb / flanger is wet: its wash outlives the dry signal.
         var rings: Bool { !reverb.bypass || !flanger.bypass }
@@ -3105,47 +3105,47 @@ final class NowPlayingDSP {
             engine.connect(t.player, to: t.mixer, format: tf.processingFormat)
         }
         engine.connect(t.mixer, to: t.timePitch, format: canonical)
-        if t.carriesStems {
-            engine.connect(t.timePitch, to: t.fader, format: canonical)
-            engine.connect(t.fader, to: t.comp, format: canonical)
-        } else {
-            engine.connect(t.timePitch, to: t.comp, format: canonical)
-        }
+        engine.connect(t.timePitch, to: t.fader, format: canonical)
+        engine.connect(t.fader, to: t.comp, format: canonical)
         engine.connect(t.comp, to: t.filter, format: canonical)
         engine.connect(t.filter, to: t.reverb, format: canonical)
         engine.connect(t.reverb, to: t.flanger, format: canonical)
         engine.connect(t.flanger, to: engine.mainMixerNode, fromBus: 0,
                        toBus: engine.mainMixerNode.nextAvailableInputBus, format: canonical)
-        // Stems start on a SAMPLE time of the tail's own timeline (one frame for all of them);
-        // the song position is then read off the main stems at that same instant.
-        var tailStart: StemSync.Start?
-        var songPos = Double(frame - segStartFrame) / sampleRate
-        if t.carriesStems {
-            // Its timeline's speed and shift, both BEFORE a time on it is chosen (`applyTail`
-            // states the same values again).
-            t.timePitch.rate = Float(effectiveRate)
-            t.timePitch.pitch = Float(Self.clampPitchCents((_pitch + t.pitchAdd) * 100))
-            // No clock = no common frame: the stems would comb the outgoing for the whole fade.
-            guard let s = tailClock(t, lead: Self.djHandoverLead, rate: effectiveRate) else {
-                disposeTail(t)
-                // Each try blocks the main actor for the whole wait: not every second of the window.
-                djClockMisses += 1
-                if djClockMisses == Self.djMaxClockMisses {
-                    DJMode.log("giving up on a mix out of \(loadedSongId ?? "-"): no tail clock \(djClockMisses) times")
-                }
-                return decline("no tail clock")
+        // The tail starts on a SAMPLE time of its own timeline (one frame for all its stems); the
+        // song position is then read off the main voices at that same instant.
+        // Its timeline's speed and shift, both BEFORE a time on it is chosen (`applyTail` states
+        // the same values again).
+        t.timePitch.rate = Float(effectiveRate)
+        t.timePitch.pitch = Float(Self.clampPitchCents((_pitch + t.pitchAdd) * 100))
+        let clock = tailClock(t, lead: Self.djHandoverLead, rate: effectiveRate)
+        // No clock = no common frame: stems would comb the outgoing for the whole fade, so those
+        // decline. The full file crosses on a host time (60 ms).
+        if clock == nil, t.carriesStems {
+            disposeTail(t)
+            // Each try blocks the main actor for the whole wait: not every second of the window.
+            djClockMisses += 1
+            if djClockMisses == Self.djMaxClockMisses {
+                DJMode.log("giving up on a mix out of \(loadedSongId ?? "-"): no tail clock \(djClockMisses) times")
             }
-            guard engine.isRunning else {               // it may have stopped during the wait
-                disposeTail(t)
-                return decline("engine stopped")
-            }
-            guard let p = stemPlayhead(at: mainStart(atHost: s.hostTime)), p < duration - 0.3 else {
-                disposeTail(t)
-                return decline("too close to the end")
-            }
-            tailStart = s
-            songPos = p
+            return decline("no tail clock")
         }
+        let tailStart = clock ?? StemSync.hostStart(lead: Self.djHandoverLead)
+        guard engine.isRunning else {               // it may have stopped during the wait
+            disposeTail(t)
+            return decline("engine stopped")
+        }
+        let main = mainStart(atHost: tailStart.hostTime)
+        let p: Double? = _stemMode
+            ? stemPlayhead(at: main)
+            : StemSync.voicePlayhead(player, sampleRate: sampleRate, segmentStart: mainSegStartSeconds,
+                                     rate: effectiveRate, at: main)
+        guard let p, p < duration - 0.3 else {
+            disposeTail(t)
+            return decline("too close to the end")
+        }
+        let songPos = p
+        let tailFrame = min(segEndFrame, max(segStartFrame, segStartFrame + AVAudioFramePosition(songPos * sampleRate)))
         t.startSongSeconds = songPos
         // The outgoing's level as heard now; a leveling ramp in flight carries on on the tail.
         t.levelDb = appliedLevelDb
@@ -3158,36 +3158,34 @@ final class NowPlayingDSP {
                       savedClock: (clockNode, clockSR, segStartSongSeconds))
         djPhase = .preRoll
         applyTail(t)
-        let onAir = tailStart?.hostTime ?? start.hostTime
-        if let tailStart {
+        let onAir = tailStart.hostTime
+        if t.carriesStems {
             scheduleTailStems(t, fromSongSeconds: songPos, runId: runId)
-            guard playTailStems(t, at: tailStart) else {
-                tail = nil; djRun = nil; djPhase = .idle
-                disposeTail(t)
-                return decline("engine stopped")
-            }
         } else {
-            t.player.scheduleSegment(tf, startingFrame: frame, frameCount: AVAudioFrameCount(segEndFrame - frame),
+            t.player.scheduleSegment(tf, startingFrame: tailFrame, frameCount: AVAudioFrameCount(segEndFrame - tailFrame),
                                      at: nil) { [weak self] in
                 Task { @MainActor in self?.tailReachedEnd(runId) }
             }
-            t.player.play(at: AVAudioTime(hostTime: start.hostTime))
+        }
+        guard playTailStems(t, at: tailStart) else {
+            tail = nil; djRun = nil; djPhase = .idle
+            disposeTail(t)
+            return decline("engine stopped")
         }
         // The playhead rides the tail from the handover moment on.
         clockNode = t.lead
         clockSR = t.sampleRate
         segStartSongSeconds = t.startSongSeconds
         playAnchor = (onAir, t.startSongSeconds)
-        // A stem tail is crossed AFTER the stretchers, once its audio has come through its own
-        // (it plays unheard until then).
-        let crossAt = t.carriesStems ? onAir + AVAudioTime.hostTime(forSeconds: stretchSettleSeconds) : onAir
+        // Crossed AFTER the stretchers, once the tail's audio has come through its own (it plays
+        // unheard until then).
+        let crossAt = onAir + AVAudioTime.hostTime(forSeconds: stretchSettleSeconds)
         djHandoverTask = StemSync.crossfade(
             atHostTime: crossAt,
             alive: { [weak self] in self?.djRun?.id == runId && self?.djRun?.handoverDone == false },
             apply: { [weak self] g in
                 guard let self, let t = self.tail else { return }
-                if t.carriesStems { self.scratchMix.outputVolume = 1 - g }
-                else { self.setVoiceGains(main: 1 - g, stems: 1 - g) }
+                self.scratchMix.outputVolume = 1 - g
                 t.handoverGain = g
                 self.applyTail(t)
             },
@@ -3317,8 +3315,9 @@ final class NowPlayingDSP {
         t.handoverGain = 1
         applyTail(t)
         // The main stretcher still holds audio of the stopped voices: keep it closed until that
-        // has run out.
-        if t.carriesStems { closeMainFader(for: stretchSettleSeconds + 0.1) }
+        // has run out. No longer: an incoming engaging now is heard after its start lead plus this
+        // same delay.
+        closeMainFader(for: stretchSettleSeconds)
         run.handoverDone = true
         djRun = run
         if startFade, isPlaying, !run.spec.plan.hasPreRoll { djStartFade() }
@@ -3706,13 +3705,15 @@ final class NowPlayingDSP {
             return false
         }
         generation += 1                           // COMMIT: the new main segment owns the end
-        setVoiceGains(main: 0, stems: 0)
         let scheduled = _stemMode ? scheduleStems(fromSongSeconds: p) : scheduleMain(fromSongSeconds: p)
         guard scheduled else {
-            setVoiceGains(main: 1, stems: 1)
             resetDJOverlays()
             return false
         }
+        // The main voices come up unheard behind their stretcher; the cross is made after it.
+        openMainFader()                           // (drops a pending re-open)
+        scratchMix.outputVolume = 0
+        setVoiceGains(main: 1, stems: 1)
         if _stemMode {
             for n in stemVoices() {
                 n.play(at: StemSync.onClock(n, start.when) ? start.when : AVAudioTime(hostTime: start.hostTime))
@@ -3726,11 +3727,11 @@ final class NowPlayingDSP {
         playAnchor = (start.hostTime, p)
         let rid = run.id
         let task = StemSync.crossfade(
-            atHostTime: start.hostTime,
+            atHostTime: start.hostTime + AVAudioTime.hostTime(forSeconds: stretchSettleSeconds),
             alive: { [weak self] in self?.djReturn?.id == rid },
             apply: { [weak self] g in
                 guard let self, let t = self.tail else { return }
-                self.setVoiceGains(main: g, stems: g)
+                self.scratchMix.outputVolume = g
                 t.handoverGain = 1 - g
                 self.applyTail(t)
             },
@@ -3746,6 +3747,7 @@ final class NowPlayingDSP {
         guard let r = djReturn, r.id == rid else { return }
         djReturn = nil
         retireTail(fadeOut: 0, ring: tail?.rings == true ? Self.djTailRingSeconds : 0)
+        openMainFader()
         setVoiceGains(main: 1, stems: 1)
         startDJEase()
         advanceStemHandover()                     // a stem toggle made during the cut acts now
@@ -3758,6 +3760,7 @@ final class NowPlayingDSP {
         djReturn = nil
         r.task.cancel()
         retireTail(fadeOut: engine.isRunning ? Self.djTailCutFadeSeconds : 0, ring: 0)
+        openMainFader()
         setVoiceGains(main: 1, stems: 1)
         settleDJEase()
     }
@@ -3884,12 +3887,8 @@ final class NowPlayingDSP {
         let c = djPhase == .preRoll ? liveControls() : t.base
         t.timePitch.rate = Float(tailEffectiveRate(t))
         t.timePitch.pitch = Float(Self.clampPitchCents((c.pitch + t.pitchAdd) * 100))
-        if t.carriesStems {
-            t.mixer.outputVolume = Float(min(c.volume, 1)) * t.fadeGain
-            t.fader.outputVolume = t.handoverGain
-        } else {
-            t.mixer.outputVolume = Float(min(c.volume, 1)) * t.handoverGain * t.fadeGain
-        }
+        t.mixer.outputVolume = Float(min(c.volume, 1)) * t.fadeGain
+        t.fader.outputVolume = t.handoverGain
         t.filter.globalGain = Float(20 * log10(max(c.volume, 1)) + t.levelDb)
         for s in t.stems { s.node.volume = c.stemMuted.contains(s.name) ? 0 : Float(c.stemVol[s.name] ?? 1.0) }
         for e in MixEngine.Effect.allCases {
