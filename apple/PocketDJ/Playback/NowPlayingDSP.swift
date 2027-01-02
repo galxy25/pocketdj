@@ -384,7 +384,7 @@ final class NowPlayingDSP {
     /// The tempo the playhead clock advances at: the TAIL deck's while it carries the current
     /// song (a DJ pre-roll), else the main chain's effective rate (listener × DJ glide).
     var clockRate: Double {
-        if let t = tail, clockNode === t.player { return tailEffectiveRate(t) }
+        if let t = tail, clockNode === t.lead { return tailEffectiveRate(t) }
         return effectiveRate
     }
 
@@ -463,6 +463,12 @@ final class NowPlayingDSP {
         MixEngine.stemNames.compactMap { stemFiles[$0] != nil ? stemNodes[$0] : nil }.map { StemSync.startFrame(of: $0) }
     }
     func setMainFrontierForTesting(_ seconds: Double) { mainFrontierForTesting = seconds }
+    /// Pretend the wired stems are still streaming (the DJ's "stems streaming" decline).
+    func setStemFrontierForTesting(_ seconds: Double?) { stemFrontier = seconds }
+    var filterBandFrequencyForTesting: Float { filter.bands.first?.frequency ?? 0 }
+    var stemNodeGainsForTesting: [String: Float] {
+        Dictionary(uniqueKeysWithValues: stemFiles.keys.compactMap { n in stemNodes[n].map { (n, $0.volume) } })
+    }
     /// The growing full song's schedulable frontier / scheduled end (song seconds); nil = whole.
     func mainFrontierSecondsForTesting() -> Double? { mainFrontierSeconds }
     func mainScheduledEndSecondsForTesting() -> Double {
@@ -489,6 +495,22 @@ final class NowPlayingDSP {
         }
         return capture
     }
+
+    /// TEST SEAM: what reaches the speaker's side of the graph — the main chain PLUS any DJ tail
+    /// (`captureForTesting` hears the main chain only).
+    func captureMixForTesting() -> MixDeckCapture {
+        if built, !mixCaptureTapped {
+            mixCaptureTapped = true
+            let cap = mixCapture
+            engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024,
+                                            format: engine.mainMixerNode.outputFormat(forBus: 0)) { buffer, _ in
+                cap.append(buffer)
+            }
+        }
+        return mixCapture
+    }
+    @ObservationIgnored private let mixCapture = MixDeckCapture()
+    @ObservationIgnored private var mixCaptureTapped = false
 
     // MARK: - Build (once, lazily)
 
@@ -620,6 +642,7 @@ final class NowPlayingDSP {
         if let o = configChangeObserver { NotificationCenter.default.removeObserver(o); configChangeObserver = nil }
         if let o = interruptionObserver { NotificationCenter.default.removeObserver(o); interruptionObserver = nil }
         if captureTapped { inputMixer.removeTap(onBus: 0); captureTapped = false }
+        if mixCaptureTapped { engine.mainMixerNode.removeTap(onBus: 0); mixCaptureTapped = false }
         if engine.isRunning { engine.stop() }
         engine = AVAudioEngine()
         player = AVAudioPlayerNode()
@@ -661,7 +684,8 @@ final class NowPlayingDSP {
     /// playing). Opening the file is synchronous on the main actor — the same as `MixEngine.loadFile` /
     /// `StemPlayer.load`; a very large analog side could hitch here (see the header note).
     func engage(url: URL, startMs: Int?, lengthMs: Int?, atSeconds: Double, songId: String?,
-                play: Bool, release: (() -> Void)? = nil, stemKey: String) {
+                play: Bool, release: (() -> Void)? = nil, stemKey: String,
+                startOnStems: Set<String>? = nil, settledEffects: Bool = false) {
         build()
         guard built else { release?(); return }
         guard let f = try? AVAudioFile(forReading: url) else { release?(); return }   // unreadable / corrupt
@@ -695,7 +719,23 @@ final class NowPlayingDSP {
         // Bind the varying `player → inputMixer` link to the file's real format (only that link).
         engine.connect(player, to: inputMixer, format: f.processingFormat)
         applyRate(); applyPitch(); applyVolume()
-        applyEffectsAtEngage()
+        if settledEffects {
+            // A DJ blend: the carried effects are there from the first sample (no ramp-in).
+            cancelEffectRamp()
+            for e in MixEngine.Effect.allCases { applyEffect(e) }
+        } else {
+            applyEffectsAtEngage()
+        }
+        // Start ON STEMS (a locked blend): wired before anything sounds. Not all on disk → full mix.
+        if let parts = startOnStems {
+            stemPartsRequired = parts
+            if wireStems() {
+                _stemMode = true
+                applyStemGains()
+            } else {
+                stemPartsRequired = nil
+            }
+        }
 
         let pos = min(max(0, atSeconds), duration)
         pausedAt = pos
@@ -902,9 +942,10 @@ final class NowPlayingDSP {
         // …nor the DJ handover — landed WITHOUT starting the fade (that would advance the set
         // inside a pause): the conductor starts it once ▶ runs the clock again.
         if let run = djRun, !run.handoverDone { djHandoverLanded(run.id, startFade: false) }
+        if let t = tail, t.carriesStems { t.pausedSongSeconds = tailPlayhead() ?? t.pausedSongSeconds }
         player.pause()
         for n in stemNodes.values { n.pause() }
-        tail?.player.pause()                     // DJ: pause pauses BOTH decks (np-dj-mode §3)
+        for n in tail?.voices ?? [] { n.pause() }   // DJ: pause pauses BOTH decks (np-dj-mode §3)
         isPlaying = false
     }
 
@@ -2115,7 +2156,10 @@ final class NowPlayingDSP {
     func toggleStemMute(_ name: String) {
         if _stemMuted.contains(name) { _stemMuted.remove(name) } else { _stemMuted.insert(name) }
         // (The mute is set FIRST: a hand-back schedules the stems with it already applied.)
-        if djPhase != .idle, djRun?.incomingEngaged != true { djCut(reason: "stem mute", restart: true) }
+        // A tail on stems takes the mute itself (`applyStemGains`): the transition carries on.
+        if djPhase != .idle, djRun?.incomingEngaged != true, tail?.carriesStems != true {
+            djCut(reason: "stem mute", restart: true)
+        }
         applyStemGains()
         onUserStemChange?()
         reportListenerMove(ListenerMove(kind: .stemMute, param: name, value: nil, flag: _stemMuted.contains(name)))
@@ -2158,7 +2202,10 @@ final class NowPlayingDSP {
     func stemPartsLanded(_ songId: String, attempt: Int = 0) {
         guard built, isEngaged, stemSongId == songId, !stemFiles.isEmpty, stemFrontier == nil,
               stemStream == nil, stemFiles.count < MixEngine.stemNames.count else { return }
-        guard stemFade == nil else { retryJoin(songId, attempt); return }
+        // A stem tail carries the song: main voices started now would sound a second copy.
+        guard stemFade == nil, !(tailCarriesSong && tail?.carriesStems == true) else {
+            retryJoin(songId, attempt); return
+        }
         guard let got = burns.localStemPartURLs(forSong: songId) else { return }
         var fresh: [String: AVAudioFile] = [:]
         for (name, url) in got.urls where stemFiles[name] == nil {
@@ -2234,6 +2281,7 @@ final class NowPlayingDSP {
             // × the handover crossfade gain (1 when settled).
             node.volume = _stemMuted.contains(name) ? 0 : Float(_stemVol[name] ?? 1.0) * stemVoiceGain
         }
+        if let t = tail, t.carriesStems, djPhase == .preRoll { applyTail(t) }
     }
 
     /// Realize an effect's enabled-state + strength onto its AU — copied from `MixEngine.applyEffect`.
@@ -2592,8 +2640,9 @@ final class NowPlayingDSP {
     //
     // Transport: pause pauses both decks (a pause inside the 60 ms handover lands it but never
     // starts the fade — the conductor does once ▶ runs the clock again); skip / stop
-    // (`disengage`) and seek CUT the tail; a stem toggle / mute before the incoming engaged cuts
-    // back to the main chain (after it, the stems are the incoming's — the fade carries on); a
+    // (`disengage`) and seek CUT the tail; a stem toggle before the incoming engaged cuts back to
+    // the main chain, and so does a mute while the tail plays the full file (a tail on STEMS just
+    // takes it). After it, the stems are the incoming's — the fade carries on; a
     // listener touch on tempo / pitch / effects during the transition ends the glide at once (the
     // listener wins) — the crossfade itself carries on.
     //
@@ -2622,6 +2671,10 @@ final class NowPlayingDSP {
         var levelDb: Double
         /// Song seconds the incoming starts at: past a long silent opening (0 = its top).
         var startSeconds: Double = 0
+        /// Start on these stem parts (the Stem Lock's enabled ones) from the first sample. nil —
+        /// or a set that isn't wholly on disk — starts on the full mix. The host states it at the
+        /// fade start (`setDJIncomingStems`), so a lock changed during the pre-roll counts.
+        var stems: Set<String>? = nil
     }
 
     /// One DJ transition, every decision already made by `AutoTransition` (np-dj-mode §2).
@@ -2636,6 +2689,9 @@ final class NowPlayingDSP {
         var texture: (effect: MixEngine.Effect, peak: Double)?
         var outgoingBeat: AutoTransition.BeatRef
         var incoming: DJIncoming
+        /// `DJModeSettings.locksThroughMix`: the stem and effect state holds through the blend.
+        /// Off: muted stems decline the transition and the outgoing leaves on its full mix.
+        var locksThroughMix = true
     }
 
     enum DJPhase: String { case idle, preRoll, fade, postRoll }
@@ -2679,11 +2735,13 @@ final class NowPlayingDSP {
         var effectOn: [String: Bool] = [:]
         var effectStrength: [String: Double] = [:]
         var effectVariant: [String: EffectVariant] = [:]
+        var stemMuted: Set<String> = []
+        var stemVol: [String: Double] = [:]
     }
 
     private func liveControls() -> ControlState {
         ControlState(rate: _rate, pitch: _pitch, volume: _volume, effectOn: _effectOn, effectStrength: _effectStrength,
-                     effectVariant: _effectVariant)
+                     effectVariant: _effectVariant, stemMuted: _stemMuted, stemVol: _stemVol)
     }
 
     /// The short-lived second chain (see the MARK above).
@@ -2717,7 +2775,19 @@ final class NowPlayingDSP {
         var levelRate = 0.0
         /// The outgoing's leveling status as it was at the handover (the readout's "out" side).
         var levelStatus: NowPlayingDSP.LevelingStatus = .inactive
-        var nodes: [AVAudioNode] { [player, mixer, timePitch, comp, filter, reverb, flanger] }
+        /// The outgoing's STEMS when it is on them (canonical order, vocals first): the tail's own
+        /// readers, summed into `mixer`. Empty — the tail plays the full file on `player`.
+        var stems: [(name: String, node: AVAudioPlayerNode, file: AVAudioFile)] = []
+        var stemPrime: AVAudioFramePosition = 0
+        /// Bumped by every (re)schedule of the stems: a flushed segment's completion is stale.
+        var scheduleGen = 0
+        /// The outgoing's song second when a pause parked the stems (▶ reschedules them from it).
+        var pausedSongSeconds: Double?
+        var carriesStems: Bool { !stems.isEmpty }
+        var voices: [AVAudioPlayerNode] { carriesStems ? stems.map { $0.node } : [player] }
+        /// The voice whose clock is the outgoing's playhead.
+        var lead: AVAudioPlayerNode { stems.first?.node ?? player }
+        var nodes: [AVAudioNode] { (voices as [AVAudioNode]) + [mixer, timePitch, comp, filter, reverb, flanger] }
         /// The reverb / flanger is wet: its wash outlives the dry signal.
         var rings: Bool { !reverb.bypass || !flanger.bypass }
 
@@ -2781,14 +2851,23 @@ final class NowPlayingDSP {
     /// machinery (which reads the clock as the stems' or the main voice's) must stand still.
     private var tailCarriesSong: Bool {
         guard let t = tail else { return false }
-        return clockNode === t.player
+        return clockNode === t.lead
     }
 
     // Test seams (tail-deck state; the audio itself is asserted through `captureForTesting`).
     var tailDeckActiveForTesting: Bool { tail != nil }
     var tailGainForTesting: Float? { tail.map { $0.mixer.outputVolume } }
     var tailRateForTesting: Float? { tail.map { $0.timePitch.rate } }
-    var tailPlayingForTesting: Bool { tail?.player.isPlaying ?? false }
+    var tailPlayingForTesting: Bool { tail?.lead.isPlaying ?? false }
+    /// The stem parts the tail carries (empty = the full file).
+    var tailStemNamesForTesting: [String] { tail?.stems.map { $0.name } ?? [] }
+    var tailStemGainsForTesting: [String: Float] {
+        Dictionary(uniqueKeysWithValues: (tail?.stems ?? []).map { ($0.name, $0.node.volume) })
+    }
+    /// The render frame each tail stem started on (equal = one sample frame).
+    var tailStemStartFramesForTesting: [AVAudioFramePosition?] {
+        (tail?.stems ?? []).map { StemSync.startFrame(of: $0.node) }
+    }
     var mainFadeGainForTesting: Float { djMainFade }
     /// The in-flight transition's incoming song id (a ⏭ in its pre-roll is a skip INTO it).
     var djIncomingSongId: String? { djRun?.spec.incoming.songId }
@@ -2796,6 +2875,7 @@ final class NowPlayingDSP {
     var djOutRate: Double? { djRun?.spec.outRate }
     /// The in-flight transition's plan (a ⏭ hurries / replaces it).
     var djPlanForTesting: AutoTransition.Plan? { djRun?.spec.plan }
+    var djTextureEffectForTesting: MixEngine.Effect? { djRun?.spec.texture?.effect }
     var attachedNodeCountForTesting: Int { engine.attachedNodes.count }
     /// A tail is still attached while it rings / ramps out.
     var retiringTailCountForTesting: Int { retiringTails.count }
@@ -2804,8 +2884,9 @@ final class NowPlayingDSP {
     /// The glide overlay on the main chain's tempo (1 = none).
     var djRateOverlayForTesting: Double { djRateMul }
     /// The tail's playhead (song seconds of the OUTGOING song) while it carries it.
-    func tailPlayheadForTesting() -> Double? {
-        guard let t = tail, let nt = t.player.lastRenderTime, let pt = t.player.playerTime(forNodeTime: nt),
+    func tailPlayheadForTesting() -> Double? { tailPlayhead() }
+    private func tailPlayhead() -> Double? {
+        guard let t = tail, let nt = t.lead.lastRenderTime, let pt = t.lead.playerTime(forNodeTime: nt),
               pt.sampleTime >= 0 else { return nil }
         return t.startSongSeconds + Double(pt.sampleTime) / t.sampleRate
     }
@@ -2934,7 +3015,11 @@ final class NowPlayingDSP {
         guard mainStream == nil, !mainTruncated else { return decline("outgoing not complete to its end") }
         guard let f = file, sampleRate > 0 else { return decline("no file") }
         guard _stemHandover == nil, stemFade == nil else { return decline("stem handover in flight") }
-        if _stemMode, !_stemMuted.isEmpty || _stemVol.values.contains(where: { $0 < 0.999 }) {
+        // The locks hold through the blend: the tail carries the outgoing on its stems at the
+        // listener's mutes and gains. Without that, muted stems can't be mixed (the full file
+        // would bring the muted parts back).
+        let carryStems = spec.locksThroughMix && _stemMode
+        if !carryStems, _stemMode, !_stemMuted.isEmpty || _stemVol.values.contains(where: { $0 < 0.999 }) {
             return decline("stems-muted")
         }
         // Partial (STREAMING) stems keep handing back / appending on their own clock — on the
@@ -2947,6 +3032,15 @@ final class NowPlayingDSP {
         // The tail's OWN reader of the outgoing file (the main player may still be pulling from
         // `file` through the 120 ms lead + 60 ms cross).
         guard let tf = try? AVAudioFile(forReading: f.url) else { return decline("outgoing unreadable") }
+        var tailStems: [(name: String, node: AVAudioPlayerNode, file: AVAudioFile)] = []
+        if carryStems {
+            for name in MixEngine.stemNames {
+                guard let wired = stemFiles[name] else { continue }
+                guard let own = try? AVAudioFile(forReading: wired.url) else { return decline("outgoing unreadable") }
+                tailStems.append((name, AVAudioPlayerNode(), own))
+            }
+            guard !tailStems.isEmpty else { return decline("outgoing unreadable") }
+        }
         // A glide ease left over from a hand-back settles first (its overlays are the main chain's).
         settleDJEase()
         guard let start = StemSync.sampleStart(clocks: [inputMixer], lead: Self.djHandoverLead, rate: effectiveRate) else {
@@ -2962,11 +3056,18 @@ final class NowPlayingDSP {
 
         djRunSeq &+= 1
         let runId = djRunSeq
-        let t = TailDeck(file: tf, sampleRate: sampleRate, base: liveControls())
+        let t = TailDeck(file: tf, sampleRate: tailStems.first?.file.processingFormat.sampleRate ?? sampleRate,
+                         base: liveControls())
+        t.stems = tailStems
+        t.stemPrime = stemPrime
         let canonical = Self.canonicalFormat
         for n in t.nodes { engine.attach(n) }
         t.reverb.loadFactoryPreset(.mediumHall)
-        engine.connect(t.player, to: t.mixer, format: tf.processingFormat)
+        if t.carriesStems {
+            for s in t.stems { engine.connect(s.node, to: t.mixer, format: s.file.processingFormat) }
+        } else {
+            engine.connect(t.player, to: t.mixer, format: tf.processingFormat)
+        }
         engine.connect(t.mixer, to: t.timePitch, format: canonical)
         engine.connect(t.timePitch, to: t.comp, format: canonical)
         engine.connect(t.comp, to: t.filter, format: canonical)
@@ -2974,7 +3075,21 @@ final class NowPlayingDSP {
         engine.connect(t.reverb, to: t.flanger, format: canonical)
         engine.connect(t.flanger, to: engine.mainMixerNode, fromBus: 0,
                        toBus: engine.mainMixerNode.nextAvailableInputBus, format: canonical)
-        t.startSongSeconds = Double(frame - segStartFrame) / sampleRate
+        // Stems start on a SAMPLE time of the tail's own timeline (one frame for all of them);
+        // the song position is then read off the main stems at that same instant.
+        var tailStart: StemSync.Start?
+        var songPos = Double(frame - segStartFrame) / sampleRate
+        if t.carriesStems {
+            t.timePitch.rate = Float(effectiveRate)     // its timeline's speed, before a time on it is chosen
+            let s = tailClock(t, lead: Self.djHandoverLead, rate: effectiveRate)
+            guard let p = stemPlayhead(at: mainStart(atHost: s.hostTime)), p < duration - 0.3 else {
+                disposeTail(t)
+                return decline("too close to the end")
+            }
+            tailStart = s
+            songPos = p
+        }
+        t.startSongSeconds = songPos
         // The outgoing's level as heard now; a leveling ramp in flight carries on on the tail.
         t.levelDb = appliedLevelDb
         t.levelTarget = levelTargetDb
@@ -2986,18 +3101,24 @@ final class NowPlayingDSP {
                       savedClock: (clockNode, clockSR, segStartSongSeconds))
         djPhase = .preRoll
         applyTail(t)
-        t.player.scheduleSegment(tf, startingFrame: frame, frameCount: AVAudioFrameCount(segEndFrame - frame),
-                                 at: nil) { [weak self] in
-            Task { @MainActor in self?.tailReachedEnd(runId) }
+        let onAir = tailStart?.hostTime ?? start.hostTime
+        if let tailStart {
+            scheduleTailStems(t, fromSongSeconds: songPos, runId: runId)
+            playTailStems(t, at: tailStart)
+        } else {
+            t.player.scheduleSegment(tf, startingFrame: frame, frameCount: AVAudioFrameCount(segEndFrame - frame),
+                                     at: nil) { [weak self] in
+                Task { @MainActor in self?.tailReachedEnd(runId) }
+            }
+            t.player.play(at: AVAudioTime(hostTime: start.hostTime))
         }
-        t.player.play(at: AVAudioTime(hostTime: start.hostTime))
         // The playhead rides the tail from the handover moment on.
-        clockNode = t.player
-        clockSR = sampleRate
+        clockNode = t.lead
+        clockSR = t.sampleRate
         segStartSongSeconds = t.startSongSeconds
-        playAnchor = (start.hostTime, t.startSongSeconds)
+        playAnchor = (onAir, t.startSongSeconds)
         djHandoverTask = StemSync.crossfade(
-            atHostTime: start.hostTime,
+            atHostTime: onAir,
             alive: { [weak self] in self?.djRun?.id == runId && self?.djRun?.handoverDone == false },
             apply: { [weak self] g in
                 guard let self, let t = self.tail else { return }
@@ -3009,14 +3130,89 @@ final class NowPlayingDSP {
         startDJConductor(runId)
         publishDJDisplay()
         let p = spec.plan
-        DJMode.log("transition start song=\(loadedSongId ?? "-") → \(spec.incoming.songId) at=\(String(format: "%.2f", pos))s "
+        DJMode.log("transition start song=\(loadedSongId ?? "-") → \(spec.incoming.songId) at=\(String(format: "%.2f", songPos))s "
                    + "preroll=\(String(format: "%.1f", p.preRollSeconds))s fade=\(String(format: "%.1f", p.fadeSeconds))s "
                    + "postroll=\(String(format: "%.1f", p.hasPostRoll ? p.postRollSeconds : 0))s "
                    + "rate=\(String(format: "%.3f", spec.outRate))→\(String(format: "%.3f", spec.inRate)) "
                    + "pitch=\(String(format: "%+.2f", spec.outPitch))/\(String(format: "%+.2f", spec.inPitch)) "
                    + "fx=\(spec.texture.map { "\($0.effect.rawValue):\(String(format: "%.2f", $0.peak))" } ?? "none") "
-                   + "level=\(String(format: "%+.1f", appliedLevelDb))→\(String(format: "%+.1f", spec.incoming.levelDb))dB")
+                   + "level=\(String(format: "%+.1f", appliedLevelDb))→\(String(format: "%+.1f", spec.incoming.levelDb))dB"
+                   + (t.carriesStems ? " stems=\(t.stems.map { $0.name }.joined(separator: ","))" : ""))
         return nil
+    }
+
+    // MARK: The tail's stems
+
+    /// The incoming's stem parts, stated by the host at the fade start (nil = the full mix).
+    func setDJIncomingStems(_ parts: Set<String>?) { djRun?.spec.incoming.stems = parts }
+
+    /// A group start `lead` seconds out on the tail's OWN render timeline (its chain has its own
+    /// time-stretch, so the main chain's sample times mean nothing on it). Freshly connected
+    /// nodes have rendered within a cycle or two; without a clock by then, a host time.
+    private func tailClock(_ t: TailDeck, lead: Double, rate: Double) -> StemSync.Start {
+        let clocks: [AVAudioNode?] = t.voices.map { $0 as AVAudioNode? } + [t.mixer]
+        let deadline = Date().addingTimeInterval(0.1)
+        while Date() < deadline {
+            if clocks.contains(where: { $0?.lastRenderTime?.isSampleTimeValid == true }),
+               let s = StemSync.sampleStart(clocks: clocks, lead: lead, rate: rate) { return s }
+            usleep(1_000)
+        }
+        return StemSync.hostStart(lead: lead)
+    }
+
+    /// The main chain's render timeline at host time `host` — what `stemPlayhead` reads the
+    /// outgoing's position at (exact, not a render cycle's guess).
+    private func mainStart(atHost host: UInt64) -> StemSync.Start {
+        guard let rt = inputMixer.lastRenderTime, rt.isSampleTimeValid, rt.isHostTimeValid else {
+            return (AVAudioTime(hostTime: host), host)
+        }
+        let dt = AVAudioTime.seconds(forHostTime: host) - AVAudioTime.seconds(forHostTime: rt.hostTime)
+        let frames = AVAudioFramePosition(dt * rt.sampleRate * max(0.05, effectiveRate))
+        return (AVAudioTime(sampleTime: rt.sampleTime + frames, atRate: rt.sampleRate), host)
+    }
+
+    private func scheduleTailStems(_ t: TailDeck, fromSongSeconds pos: Double, runId: Int) {
+        t.scheduleGen += 1
+        let gen = t.scheduleGen
+        t.startSongSeconds = pos
+        for (i, s) in t.stems.enumerated() {
+            s.node.stop()
+            let from = StemSync.frame(s.file, prime: t.stemPrime, atSeconds: pos)
+            guard s.file.length > from else { continue }
+            var done: AVAudioNodeCompletionHandler?
+            if i == 0 {
+                done = { [weak self] in
+                    Task { @MainActor in
+                        // (A re-schedule flushes this segment: its completion is stale.)
+                        if let now = self?.tail?.scheduleGen, now != gen { return }
+                        self?.tailReachedEnd(runId)
+                    }
+                }
+            }
+            s.node.scheduleSegment(s.file, startingFrame: from, frameCount: AVAudioFrameCount(s.file.length - from),
+                                   at: nil, completionHandler: done)
+        }
+    }
+
+    private func playTailStems(_ t: TailDeck, at start: StemSync.Start) {
+        let together = t.voices.allSatisfy { StemSync.sharesTimeline($0, start.when) }
+        let when = together ? start.when : AVAudioTime(hostTime: start.hostTime)
+        for n in t.voices { n.play(at: when) }
+    }
+
+    /// ▶ on a parked stem tail: paused nodes resumed one by one can come up a render cycle
+    /// apart, so they are rescheduled and started on one frame again.
+    private func resumeTailStems(_ t: TailDeck) {
+        guard let runId = djRun?.id else { return }
+        let pos = t.pausedSongSeconds ?? t.startSongSeconds
+        t.pausedSongSeconds = nil
+        scheduleTailStems(t, fromSongSeconds: pos, runId: runId)
+        let start = tailClock(t, lead: StemSync.startLead, rate: tailEffectiveRate(t))
+        playTailStems(t, at: start)
+        if djPhase == .preRoll {
+            segStartSongSeconds = pos
+            playAnchor = (start.hostTime, pos)
+        }
     }
 
     /// The 60 ms handover landed: the main voices stop (generation first), the tail is the song.
@@ -3131,11 +3327,16 @@ final class NowPlayingDSP {
             return
         }
         // The tail keeps the outgoing's scope; the main chain takes the incoming's.
-        t.release = fileRelease
+        let fileScope = fileRelease
+        let stemScope = t.carriesStems ? stemRelease : nil
+        t.release = { fileScope?(); stemScope?() }
         fileRelease = nil
+        if t.carriesStems { stemRelease = nil }
+        let blend = djRun?.spec.locksThroughMix == true
+        let stemParts = blend ? djRun?.spec.incoming.stems : nil    // (the host's, stated just now)
         djEngagingIncoming = true
         engage(url: inc.url, startMs: inc.startMs, lengthMs: inc.lengthMs, atSeconds: inc.startSeconds, songId: inc.songId,
-               play: false, release: inc.release, stemKey: inc.stemKey)
+               play: false, release: inc.release, stemKey: inc.stemKey, startOnStems: stemParts, settledEffects: blend)
         djEngagingIncoming = false
         guard isEngaged, loadedSongId == inc.songId, file != nil else {
             // (engage released the incoming's scope.) The host already advanced: it plays the
@@ -3160,7 +3361,7 @@ final class NowPlayingDSP {
         // refer to one instant.
         let lead = StemSync.startLead
         let startHost = mach_absolute_time() + AVAudioTime.hostTime(forSeconds: lead)
-        let tailAt = StemSync.voicePlayhead(t.player, sampleRate: t.sampleRate, segmentStart: t.startSongSeconds,
+        let tailAt = StemSync.voicePlayhead(t.lead, sampleRate: t.sampleRate, segmentStart: t.startSongSeconds,
                                             rate: tailEffectiveRate(t), atHostTime: startHost)
             ?? (tailPos + lead * tailEffectiveRate(t))
         var offset = AutoTransition.phaseAlignOffset(outgoing: run.spec.outgoingBeat, outgoingPosition: tailAt,
@@ -3226,11 +3427,17 @@ final class NowPlayingDSP {
         if let run = djRun, !run.handoverDone { djHandoverLanded(run.id, startFade: false) }
         configureSession()
         guard startEngineIfNeeded() else { return }
-        t.player.play()
+        if t.carriesStems { resumeTailStems(t) } else { t.player.play() }
         if djPhase != .preRoll {
-            if _stemMode { for n in stemVoices() { n.play() } } else { player.play() }
+            if _stemMode, djRun?.spec.locksThroughMix == true {
+                startAudio(fromSongSeconds: currentTime)     // the incoming's stems, on one frame
+            } else {
+                if _stemMode { for n in stemVoices() { n.play() } } else { player.play() }
+                playAnchor = nil
+            }
+        } else if !t.carriesStems {
+            playAnchor = nil
         }
-        playAnchor = nil
         isPlaying = true
         refreshStemMonitor()
     }
@@ -3369,7 +3576,7 @@ final class NowPlayingDSP {
         applyRate(); applyPitch(); applyVolume()
         for e in MixEngine.Effect.allCases { applyEffect(e) }
         guard let start = StemSync.sampleStart(clocks: [inputMixer], lead: StemSync.startLead, rate: effectiveRate),
-              let p = StemSync.voicePlayhead(t.player, sampleRate: t.sampleRate, segmentStart: t.startSongSeconds,
+              let p = StemSync.voicePlayhead(t.lead, sampleRate: t.sampleRate, segmentStart: t.startSongSeconds,
                                              rate: tailRate, atHostTime: start.hostTime),
               p < duration - 0.3 else {
             resetDJOverlays()
@@ -3503,7 +3710,7 @@ final class NowPlayingDSP {
     private func retireTail(fadeOut: Double, ring: Double) {
         guard let t = tail else { return }
         tail = nil
-        if clockNode === t.player { clockNode = nil }
+        if clockNode === t.lead { clockNode = nil }
         guard built, engine.isRunning, fadeOut > 0 || ring > 0 else { disposeTail(t); return }
         retiringTails.append(t)
         Task { @MainActor [weak self] in
@@ -3515,7 +3722,7 @@ final class NowPlayingDSP {
                     t.mixer.outputVolume = from * Float(1 - Double(i) / Double(steps))
                 }
             }
-            t.player.stop()                        // its completion is stale (run gone / checked)
+            for v in t.voices { v.stop() }         // their completions are stale (run gone / checked)
             t.release?(); t.release = nil
             if ring > 0 { try? await Task.sleep(nanoseconds: UInt64(ring * 1_000_000_000)) }
             guard let self, self.retiringTails.contains(where: { $0 === t }) else { return }
@@ -3527,8 +3734,9 @@ final class NowPlayingDSP {
     /// auto-re-wired onto it), then the nodes detached, then its scope released.
     private func disposeTail(_ t: TailDeck) {
         retiringTails.removeAll { $0 === t }
-        t.player.stop()
-        if t.player.engine === engine {
+        t.scheduleGen += 1
+        for v in t.voices where v.engine === engine { v.stop() }
+        if t.mixer.engine === engine {
             for n in t.nodes.reversed() { engine.disconnectNodeOutput(n) }
             for n in t.nodes { engine.detach(n) }
         }
@@ -3554,6 +3762,7 @@ final class NowPlayingDSP {
         t.timePitch.pitch = Float(Self.clampPitchCents((c.pitch + t.pitchAdd) * 100))
         t.mixer.outputVolume = Float(min(c.volume, 1)) * t.handoverGain * t.fadeGain
         t.filter.globalGain = Float(20 * log10(max(c.volume, 1)) + t.levelDb)
+        for s in t.stems { s.node.volume = c.stemMuted.contains(s.name) ? 0 : Float(c.stemVol[s.name] ?? 1.0) }
         for e in MixEngine.Effect.allCases {
             var on = c.effectOn[e.rawValue] ?? false
             var s = Float(c.effectStrength[e.rawValue] ?? 0.5)

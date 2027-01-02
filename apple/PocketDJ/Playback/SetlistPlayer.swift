@@ -4735,10 +4735,16 @@ final class SetlistPlayer {
         let level = cfg.volumeLeveling ? (djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) ?? 0) : 0
         let head = djSpan(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs)?.djStartSeconds ?? 0
         let incoming = Self.djIncoming(next, source: src, beat: bb, levelDb: level, startSeconds: head)
+        var texture = cfg.effectSweeps ? nextDJTexture() : nil
+        // A sweep never takes a locked effect: that blend goes without one.
+        if cfg.locksThroughMix, fxLock.enabled, let t = texture, fxLock.effects[t.effect.rawValue]?.on == true {
+            texture = nil
+        }
         return NowPlayingDSP.DJTransition(plan: plan, outRate: g.outRate, outPitch: g.outPitch,
                                           inRate: g.inRate, inPitch: g.inPitch,
-                                          texture: cfg.effectSweeps ? nextDJTexture() : nil,
-                                          outgoingBeat: ba, incoming: incoming)
+                                          texture: texture,
+                                          outgoingBeat: ba, incoming: incoming,
+                                          locksThroughMix: cfg.locksThroughMix)
     }
 
     /// A ⏭ now would be ignored: a skip's mix is starting, or the new song is still fading in.
@@ -4875,6 +4881,18 @@ final class SetlistPlayer {
             dsp.applyCarriedEffects(fxLock.effects)
             applyingFXLock = false
         }
+        // The Stem Lock too, in the same turn: the incoming starts on its stems at the locked
+        // mutes and gains from its first sample (when the enabled parts are on disk).
+        if djModeSettings().locksThroughMix, let dsp {
+            if stemLock.wantsStems {
+                applyingStemLock = true
+                dsp.applyCarriedStemControls(muted: Set(stemLock.muted), volumes: stemLock.volumes)
+                applyingStemLock = false
+                dsp.setDJIncomingStems(Set(stemLock.enabledParts))
+            } else {
+                dsp.setDJIncomingStems(nil)
+            }
+        }
         // The incoming's play opens at the fade start: song time 0, neutral settings, and automated
         // (its glide is the DJ's, not the listener's).
         performanceBegin(it, songMs: 0, settings: .neutral, automated: true)
@@ -4900,6 +4918,7 @@ final class SetlistPlayer {
         prefetchUpcoming()
         // The Stem Lock (stems on the incoming) and the DJ re-plan + arm + level, as at any start.
         applyLocksOnTrackStart(resumeAtMs: nil, liveClock: true)
+        if dsp.stemsOnAir { stemLockRequestedAt = nil }     // it came in on its stems: nothing pending
     }
 
     /// A ⏭'s mix was refused at its fade start (the queue moved, Transitions went off …): the
