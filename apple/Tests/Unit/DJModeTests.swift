@@ -1,5 +1,6 @@
 import AVFoundation
 import Observation
+import os
 import XCTest
 @testable import PocketDJ
 
@@ -630,6 +631,56 @@ final class DJModeTests: XCTestCase {
         XCTAssertTrue(r.seq.djMode.enabled)
         r.seq.djReplan(reason: "test")
         XCTAssertEqual(r.seq.queue.map(\.id), ids)
+    }
+
+    /// The planner's candidates carry the energy and mood seams.
+    func testDJCandidatesCarryEnergyAndMood() throws {
+        let ids = (0..<8).map { "t\($0)" }
+        // Energy: only t5 suits the build.
+        let a = try rig(ids)
+        a.seq.originProvider = { _ in (.playlist, "p") }
+        a.seq.djEnergy = { $0 == "t5" ? 0.55 : 0.02 }
+        a.seq.play(ids.map(item))
+        a.seq.setDJMode(true)
+        a.seq.djReplan(reason: "test")
+        XCTAssertLessThanOrEqual(try XCTUnwrap(a.seq.queue.map(\.id).firstIndex(of: "t5")), 2)
+        // Mood: t5 shares the playing song's tag (as does the held next row).
+        let b = try rig(ids)
+        b.seq.originProvider = { _ in (.playlist, "p") }
+        b.seq.djSongFacts = { DJMode.SongFacts(mood: ["t0", "t1", "t5"].contains($0) ? ["calm"] : ["party"]) }
+        b.seq.play(ids.map(item))
+        b.seq.setDJMode(true)
+        b.seq.djReplan(reason: "test")
+        XCTAssertLessThanOrEqual(try XCTUnwrap(b.seq.queue.map(\.id).firstIndex(of: "t5")), 2)
+    }
+
+    /// The timbre table is neither asked nor loaded until DJ Mode plans.
+    func testTimbreIsNotLoadedWithDJModeOff() async throws {
+        let r = try rig(["a", "b", "c"])
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-dj-perf-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let loaded = expectation(description: "loaded")
+        loaded.assertForOverFulfill = false
+        var asks = 0
+        let loads = OSAllocatedUnfairLock(initialState: 0)
+        let table = DJTimbreTable {
+            loads.withLock { $0 += 1 }
+            loaded.fulfill()
+            return ["a": ["loud": 0.1, "punch": 0.1], "b": ["loud": 0.9, "punch": 0.9]]
+        }
+        r.seq.djEnergy = { asks += 1; return table[$0] }
+        r.seq.performance = PerformanceStore(directory: dir)   // its row facts must not ask either
+        r.seq.play(["a", "b", "c"].map(item))
+        await waitUntil("a playing") { r.rips.nowPlaying?.songId == "a" }
+        r.seq.djReplan(reason: "test")
+        XCTAssertEqual(asks, 0)
+        try await Task.sleep(for: .milliseconds(300))   // room for an eager load to show itself
+        XCTAssertEqual(loads.withLock { $0 }, 0, "nothing loaded before DJ Mode")
+        r.seq.setDJMode(true)
+        r.seq.djReplan(reason: "test")
+        XCTAssertGreaterThan(asks, 0)
+        await fulfillment(of: [loaded], timeout: 5)
+        await waitUntil("ranked") { table["b"] == 1 }
     }
 
     /// DJ ⇒ Mix Mode; Mix Mode off ⇒ DJ off; no session ⇒ no-op; stop ends it; a new play keeps it.

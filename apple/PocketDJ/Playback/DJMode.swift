@@ -38,6 +38,28 @@ struct DJModeSettings: Equatable, Sendable {
     }
 }
 
+/// Energy percentiles for DJ Mode's selector: nothing loads until the first ask, then the table
+/// arrives off the main actor (the next re-plan sees it). Only the numbers are kept.
+@MainActor
+final class DJTimbreTable {
+    private var energies: [String: Double] = [:]
+    private var loading = false
+    private let load: @Sendable () async -> [String: SimilarityFamilies.TimbreVector]
+
+    init(load: @escaping @Sendable () async -> [String: SimilarityFamilies.TimbreVector]) { self.load = load }
+
+    subscript(id: String) -> Double? {
+        if energies.isEmpty, !loading {
+            loading = true
+            Task { [load] in
+                energies = await Task.detached(priority: .utility) { VibeArc.percentiles(await load()) }.value
+                loading = false
+            }
+        }
+        return energies[id]
+    }
+}
+
 enum DJMode {
     /// The `[dj]` DiagLog lane (song ids only, never titles) + the Now Playing trace — plan,
     /// transition start / decline reasons, leveling gains.
@@ -78,9 +100,12 @@ extension DJMode {
         var year: Int?
         /// Credited artist keys — the selector's artist spacing (`DJSetPlanner.artistSpacing`).
         var artists: Set<String> = []
+        /// Sentiment tags.
+        var mood: Set<String> = []
 
         init(bpm: Double? = nil, camelot: String? = nil, genre: String? = nil, year: Int? = nil,
-             artists: Set<String> = []) {
+             artists: Set<String> = [], mood: Set<String> = []) {
+            self.mood = mood
             self.bpm = bpm; self.camelot = camelot; self.genre = genre; self.year = year
             self.artists = artists
         }
