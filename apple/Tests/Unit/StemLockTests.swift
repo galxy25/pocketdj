@@ -236,6 +236,13 @@ final class StemLockTests: XCTestCase {
         await waitUntil("track 0 on stems") { r.dsp.stemsOnAir }
     }
 
+    /// A song still starting has not built the audio engine yet, so asking `isReady` straight away
+    /// would always skip. Give it time to come up; skip only on a host with no audio device.
+    private func skipUnlessEngineComesUp(_ r: Rig) async throws {
+        for _ in 0..<160 where !r.dsp.isReady { try await Task.sleep(nanoseconds: 50_000_000) }
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+    }
+
     /// LOCK ON: the set on air when the track changes — stems on, bass muted, drums at half —
     /// is what the next track comes up with.
     func testLockedStemSetCarriesToTheNextTrack() async throws {
@@ -343,7 +350,7 @@ final class StemLockTests: XCTestCase {
         r.seq.toggleHeldStem("vocals")
         XCTAssertFalse(r.seq.mixEngaged)
         XCTAssertEqual(r.seq.stemLockIndicator, .loading)
-        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        try await skipUnlessEngineComesUp(r)
         await waitUntil("h1 without vocals") { r.dsp.loadedSongId == "h1" && r.dsp.stemsOnAir }
         XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
         XCTAssertTrue(r.dsp.isStemMuted("vocals"))
@@ -359,7 +366,7 @@ final class StemLockTests: XCTestCase {
         XCTAssertTrue(r.seq.isStartPending, "precondition: still starting")
         r.seq.toggleHeldStem("vocals")
         XCTAssertFalse(r.seq.mixEngaged, "nothing moves before first audio")
-        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        try await skipUnlessEngineComesUp(r)
         await waitUntil("flagged") { r.seq.stemLockIndicator == .unavailable }
         XCTAssertEqual(r.dsp.loadedSongId, "n1")
         XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
