@@ -359,8 +359,10 @@ final class StemLockTests: XCTestCase {
         XCTAssertTrue(r.seq.isStartPending, "precondition: still starting")
         r.seq.toggleHeldStem("vocals")
         XCTAssertFalse(r.seq.mixEngaged, "nothing moves before first audio")
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         await waitUntil("flagged") { r.seq.stemLockIndicator == .unavailable }
-        XCTAssertGreaterThan(Double(r.seq.sessionPositionMs()) / 1000, 5.5)
+        XCTAssertEqual(r.dsp.loadedSongId, "n1")
+        XCTAssertGreaterThan(r.dsp.currentTime, 5.5)
         XCTAssertEqual(r.seq.index, 0)
     }
 
